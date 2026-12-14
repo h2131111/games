@@ -99,8 +99,32 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .wait-note{color:var(--dim);font-size:14px;line-height:1.7}
 
 /* ---------- game ---------- */
-#screen-game{max-width:1180px;margin:0 auto;padding:10px 10px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-.topbar{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+#screen-game{max-width:1180px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;touch-action:pan-x pan-y}
+#screen-game.zoomed{touch-action:none}
+.zoom-stage{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:0 0;will-change:transform;padding:8px 10px 0}
+.battle{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px;scrollbar-width:thin}
+.rotate-hint{display:none;text-align:center;color:var(--vio2);background:#241d3d;border:1px solid var(--vio-deep);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;margin-bottom:8px}
+@media (orientation:portrait) and (max-width:760px){.rotate-hint{display:block}}
+.energy-strip{flex:0 0 auto;padding:7px 2px 0}
+.hand-dock{flex:0 0 auto;height:calc(198px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:8px 2px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(27,25,38,.65),rgba(13,12,18,.95))}
+.float-panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(256px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:45;width:min(660px,96%);max-height:54dvh;overflow-y:auto;background:linear-gradient(180deg,#2c2550,#1c1830);border:1.5px solid var(--vio);border-radius:16px;padding:12px 14px;box-shadow:0 18px 48px rgba(0,0,0,.65)}
+.float-panel .d-txt{font-size:13.5px;line-height:1.6;color:var(--dim)}
+.float-panel .d-txt b{color:var(--ink);font-size:15px}
+.fp-head{display:flex;align-items:flex-start;gap:10px}
+.fp-head .d-txt{flex:1;min-width:0}
+.target-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.target-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#17142a;border:1.5px solid var(--danger);color:var(--ink);border-radius:12px;padding:9px 12px;font-size:13.5px;line-height:1.5}
+.target-row:active{background:#2a1c34}
+.target-row .t-name{font-weight:900;white-space:nowrap}
+.target-row .t-prev{flex:1;min-width:0;color:var(--dim)}
+.target-row .t-prev b{color:#f2b8c8}
+.target-row.summon-row{border-color:#6e4a5e;margin-left:18px;width:calc(100% - 18px)}
+.target-row:disabled{opacity:.45;border-color:var(--line);cursor:not-allowed}
+.fp-btns{display:flex;gap:9px;justify-content:flex-end;margin-top:11px}
+.coin-line{text-align:center;font-size:17px;font-weight:900;color:var(--vio2);background:#241d3d;border:1px solid var(--vio-deep);border-radius:13px;padding:12px;margin-bottom:14px;line-height:1.7}
+.coin-line small{display:block;color:var(--dim);font-size:12.5px;font-weight:700}
+.topbar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.topbar .chipbtn{padding:6px 10px;font-size:12.5px;white-space:nowrap}
 .turn-banner{flex:1;text-align:center;font-weight:900;letter-spacing:.1em;font-size:15px;color:var(--vio2)}
 .turn-banner .round{color:var(--faint);font-size:12px;letter-spacing:.2em}
 .opps{display:grid;gap:9px}
@@ -126,7 +150,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .mtag.poison{color:#9fe08b;border-color:#3d6b34}
 .mtag.weak{color:#e8c98b;border-color:#6b5a34}
 .mtag.trap{color:var(--pink);border-color:#6e3a66}
-.field{display:flex;gap:7px;margin-top:8px;min-height:64px;flex-wrap:wrap}
+.field{display:flex;gap:7px;margin-top:7px;min-height:42px;flex-wrap:wrap}
 .summon{position:relative;width:62px;border:1.5px solid #4a4270;border-radius:11px;overflow:hidden;background:#191627;text-align:center;padding:0;color:var(--ink)}
 .summon img{width:100%;height:38px;object-fit:cover;object-position:50% 22%;display:block;filter:saturate(.8)}
 .summon .s-name{font-size:10.5px;font-weight:800;line-height:1.3;padding:2px 2px 0;white-space:nowrap;overflow:hidden}
@@ -161,10 +185,11 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .playbtn:disabled{opacity:.4}
 .cancelbtn{background:none;border:1px solid var(--line);color:var(--dim);border-radius:11px;padding:11px 14px;font-weight:800;white-space:nowrap}
 .target-note{margin-top:9px;text-align:center;color:#f2b8c8;font-weight:900;font-size:15px;letter-spacing:.06em}
-.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;padding-bottom:6px}
+.hand{display:flex;gap:8px;justify-content:center;flex-wrap:nowrap;height:100%}
+.hand-empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--faint);font-weight:800}
 
 /* ---------- cards ---------- */
-.card{position:relative;width:118px;height:182px;border-radius:13px;padding:0;text-align:left;color:var(--ink);overflow:hidden;flex:0 0 auto;
+.card{position:relative;width:118px;max-width:118px;min-width:0;height:100%;border-radius:13px;padding:0;text-align:left;color:var(--ink);overflow:hidden;flex:1 1 0;
   background:linear-gradient(180deg,#26223a,#171423);border:2px solid var(--r-common);transition:transform .15s,box-shadow .15s}
 .card.r-rare{border-color:var(--r-rare)} .card.r-epic{border-color:var(--r-epic);box-shadow:0 0 14px rgba(176,127,255,.35)}
 .card.r-legend{border-color:var(--r-legend);box-shadow:0 0 20px rgba(240,168,232,.5)}
@@ -177,14 +202,15 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .card .c-body{padding:3px 8px 7px;position:relative}
 .card .c-name{font-weight:900;font-size:14.5px;line-height:1.3}
 .card .c-type{font-size:10.5px;font-weight:800;color:var(--vio2);margin:1px 0 3px}
-.card .c-desc{font-size:11px;line-height:1.5;color:#cfc8e4}
+.card .c-desc{font-size:11px;line-height:1.5;color:#cfc8e4;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.card .c-cap{color:var(--shield);font-weight:800}
 .card.playable{cursor:pointer}
 .card.playable:hover{transform:translateY(-8px)}
 .card.sel{transform:translateY(-12px);box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 0 2px #fff}
 .card.dim{opacity:.55}
 .card .c-chain{color:var(--pink);font-weight:800}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px;justify-items:center}
-.gallery .card{width:124px;height:190px;cursor:default}
+.gallery .card{width:124px;max-width:124px;height:190px;flex:0 0 auto;cursor:default}
 .gallery .card img.c-art{height:76px}
 
 /* ---------- overlays ---------- */
@@ -209,15 +235,46 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
   .opps.n3 .pp-name{font-size:12.5px}
   .opps.n3 .pp-hpnum{font-size:14px}
   .opps.n3 .summon{width:50px}
-  .card{width:calc(25vw - 13px);min-width:80px;height:160px}
-  .card img.c-art{height:46px}
+  .card img.c-art{height:34px}
+  .card .c-shade{top:16px}
+  .card .c-body{padding-top:1px}
   .card .c-name{font-size:12.5px}
-  .card .c-desc{font-size:10px;line-height:1.42}
+  .card .c-desc{font-size:10px;line-height:1.42;-webkit-line-clamp:7}
   .hand{gap:6px}
+  .hand-dock{height:calc(186px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .float-panel{bottom:calc(242px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .chainbox{flex-basis:92px}
   .logbox{font-size:12px;min-height:66px}
   .endbtn{padding:11px 16px;font-size:15px}
   .room-code{font-size:44px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .zoom-stage{padding:6px 10px 0}
+  .topbar{margin-bottom:5px}
+  .turn-banner{font-size:13.5px}
+  .turn-banner br{display:none}
+  .turn-banner .round{margin-right:8px}
+  .battle{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-areas:"arena opps" "arena me";gap:8px;overflow-y:auto}
+  .g-opps{grid-area:opps}.g-arena{grid-area:arena;margin:0;height:100%}.g-me{grid-area:me}
+  .opps{gap:6px}
+  .ppanel{padding:6px 9px}
+  .pp-ava{width:32px;height:32px}
+  .pp-name{font-size:13px}.pp-hpnum{font-size:14px}
+  .hpbar{margin:4px 0}
+  .field{min-height:34px;margin-top:4px}
+  .pp-prof{display:none}
+  .energy-strip{padding-top:4px}
+  .energy-strip .endbtn{padding:8px 18px}
+  .summon{width:52px}.summon img{height:24px}
+  .logbox{max-height:none;min-height:0;font-size:12px}
+  .chainbox{flex-basis:88px}
+  .chainbox .c-num{font-size:23px}
+  .me-row{margin-top:6px!important}
+  .endbtn{padding:9px 18px;font-size:14.5px}
+  .hand-dock{height:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding-top:6px}
+  .float-panel{bottom:calc(202px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - 214px)}
+  .card img.c-art{height:36px}.card .c-shade{top:20px}
+  .card .c-name{font-size:12.5px}.card .c-desc{font-size:10px;line-height:1.4;-webkit-line-clamp:5}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -280,11 +337,12 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
     <summary>規則總覽（點開）</summary>
     <ul>
       <li><b>目標</b>：把其他玩家的生命打到 0，最後存活者獲勝。2–4 人混戰，可自由選擇攻擊對象。</li>
-      <li><b>回合流程</b>：回合開始抽 1 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。</li>
-      <li><b>五種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從（下回合起可攻擊，場上最多 3 隻）；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）。</li>
+      <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。</li>
+      <li><b>五種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加，<b>護盾上限 20</b>）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從（下回合起可攻擊，場上最多 3 隻）；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）。</li>
       <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴）；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）。部分卡牌還會依連鎖值放大效果。</li>
       <li><b>稀有度</b>：普通（灰）＜ 稀有（藍）＜ 史詩（紫）＜ 傳說（粉），每套牌組都有一張傳說王牌。</li>
       <li><b>狀態</b>：中毒在回合開始扣血；弱化使下一次攻擊傷害 −3；嘲諷隨從在場時，對手必須先攻擊它（穿透與全體傷害除外）。</li>
+      <li><b>操作</b>：無目標牌（全體法術／陷阱／召喚／防禦等）點了直接打出；需要選目標的牌會跳出浮層預覽實際傷害再點目標。手機建議橫放，戰場可雙指捏合縮放、拖動平移、雙擊空白處重置視角。</li>
       <li><b>牌庫抽完</b>：之後每次抽牌改受遞增的疲勞傷害，拖太久會被自己耗死。</li>
     </ul>
   </details>
@@ -507,7 +565,7 @@ if(checkDeath(p,null)){advanceTurn();return}
 }
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
-drawCard(p,false);
+drawCard(p,false); drawCard(p,false);
 if(!p.alive){if(G.phase==="play")advanceTurn();return}
 log("— 第 "+G.round+" 輪，<b>"+esc(p.name)+"</b> 的回合（能量 "+p.energy+"）—");
 fx("turn",p.id,0);
@@ -664,7 +722,7 @@ aliveOpponents(p).forEach(function(o){dealDamage(p,o,allDmg,{})});
 if(card.dmgOthers&&tgt){
 aliveOpponents(p).forEach(function(o){if(o.id!==tgt.id)dealDamage(p,o,card.dmgOthers,{})});
 }
-if(card.shield){var sh=card.shield+resonance;p.shield=Math.min(20,p.shield+sh);log("<b>"+esc(p.name)+"</b> 獲得 "+sh+" 點護盾（共 "+p.shield+"）。");fx("shield",p.id,sh)}
+if(card.shield){var sh=card.shield+resonance;var shBefore=p.shield;p.shield=Math.min(20,p.shield+sh);var shGain=p.shield-shBefore;log("<b>"+esc(p.name)+"</b> 獲得 "+shGain+" 點護盾（共 "+p.shield+"/20"+(shGain<sh?"，已達上限 20":"")+"）。");fx("shield",p.id,shGain)}
 if(card.heal){var heal=card.heal+resonance;var before=p.hp;p.hp=Math.min(p.maxHp,p.hp+heal);log("<b>"+esc(p.name)+"</b> 回復 "+(p.hp-before)+" 點生命。");fx("heal",p.id,p.hp-before)}
 if(card.drain){var b2=p.hp;p.hp=Math.min(p.maxHp,p.hp+card.drain);fx("heal",p.id,p.hp-b2)}
 if(card.energy){p.energy+=card.energy;log("<b>"+esc(p.name)+"</b> 獲得 "+card.energy+" 點能量。")}
@@ -717,10 +775,28 @@ return null;
 }
 
 /* ================= AI ================= */
-function aiPickTarget(p){
+function aiPickTarget(p,dmg,card){
   var opps=aliveOpponents(p);
   if(!opps.length)return null;
   opps.sort(function(a,b){return (a.hp+a.shield)-(b.hp+b.shield)});
+  dmg=dmg||3;
+  /* 先看有沒有能斬殺的本體（無嘲諷時） */
+  for(var i=0;i<opps.length;i++){
+    if(!tauntSummons(opps[i]).length&&opps[i].hp+opps[i].shield<=dmg)return {playerId:opps[i].id};
+  }
+  /* 會攻擊隨從：能擊殺高攻隨從、或隨從威脅大時優先清場（狀態牌仍打本體） */
+  if(!(card&&(card.poison||card.weak))){
+    var best=null,bestScore=0;
+    opps.forEach(function(o){
+      o.summons.forEach(function(sm){
+        var score=0;
+        if(sm.hp<=dmg)score=10+sm.atk*4+(sm.taunt?6:0);       /* 能擊殺 */
+        else if(sm.atk>=5&&sm.hp<=dmg+3)score=6+sm.atk*2;      /* 高威脅先削 */
+        if(score>bestScore){bestScore=score;best={playerId:o.id,summonUid:sm.uid}}
+      });
+    });
+    if(best)return best;
+  }
   var t=opps[0], taunts=tauntSummons(t);
   if(taunts.length)return {playerId:t.id,summonUid:taunts[0].uid};
   return {playerId:t.id};
@@ -735,7 +811,12 @@ function aiScore(p,card){
   if(card.t==="trap")s+=p.traps.length>=2?-999:(p.traps.length?8:20);
   if(card.dmg){s+=card.dmg*(card.hits||1)*3;if(card.dmg>=lowest)s+=80}
   if(card.dmgAll)s+=card.dmgAll*3*Math.max(1,opps.length);
-  if(card.shield)s+=card.shield*(p.hp<p.maxHp*.45?2.4:1.1);
+  if(card.shield){
+    var effShield=Math.min(card.shield,Math.max(0,20-p.shield));
+    s+=effShield*(p.hp<p.maxHp*.45?2.4:1.1);
+    s-=(card.shield-effShield)*3.2; /* 護盾接近上限 20 時不浪費大護盾牌 */
+    if(p.shield>=16&&card.shield>=7&&!card.dmg)s-=40;
+  }
   if(card.heal)s+=p.hp<p.maxHp*.6?card.heal*2.6:card.heal*.4;
   if(card.poison)s+=8; if(card.weak)s+=6;
   s-=card.c*1.5;
@@ -751,7 +832,7 @@ function aiTakeTurn(){
     /* 先指揮隨從攻擊 */
     var ready=p.summons.filter(function(s){return s.ready&&!s.attacked});
     if(ready.length){
-      var err=engineSummonAttack(p.id,ready[0].uid,aiPickTarget(p));
+      var err=engineSummonAttack(p.id,ready[0].uid,aiPickTarget(p,Math.max(1,ready[0].atk-(p.weak?3:0))));
       afterChange();
       if(!err){setTimeout(step,750);return}
     }
@@ -767,7 +848,7 @@ function aiTakeTurn(){
     });
     if(best>=0){
       var card=CARDS[p.hand[best]];
-      var target=needsTarget(card)?aiPickTarget(p):null;
+      var target=needsTarget(card)?aiPickTarget(p,(card.dmg||3)*(card.hits||1),card):null;
       var err2=enginePlay(p.id,best,target);
       afterChange();
       if(!err2){setTimeout(step,850);return}
@@ -789,7 +870,7 @@ function publicState(forId){
         energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,weak:p.weak,
         handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
-        summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,prof:s.prof}}),
+        summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof}}),
         traps:p.traps.map(function(t){return{cardId:p.id===forId?t.cardId:null}})};
     })
   };
@@ -901,14 +982,53 @@ function joinRoom(code){
     else toast("連線錯誤："+err.type);
   });
 }
+function sanitizeLog(l){
+return esc(String(l)).replace(/&lt;b&gt;/g,"<b>").replace(/&lt;\/b&gt;/g,"</b>");
+}
+function sanitizeState(st){
+if(!st||!Array.isArray(st.players))return null;
+st.log=Array.isArray(st.log)?st.log.map(function(l){return String(l).slice(0,300)}):[];
+st.typesPlayed=Array.isArray(st.typesPlayed)?st.typesPlayed.filter(function(t){return TYPE_NAME[t]}):[];
+st.fx=Array.isArray(st.fx)?st.fx.filter(function(f){return f&&typeof f.kind==="string"}).map(function(f){
+return {kind:f.kind,targetId:String(f.targetId||""),amount:Number(f.amount)||0}}):[];
+st.chain=Math.max(0,parseInt(st.chain,10)||0);
+st.round=Math.max(1,parseInt(st.round,10)||1);
+st.players=st.players.slice(0,4).map(function(p){
+p=p||{};
+var prof=PROFS[p.prof]?p.prof:"shadow";
+return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20),prof:prof,isAI:!!p.isAI,
+hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
+energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
+poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,weak:p.weak?1:0,
+handCount:Number(p.handCount)||0,
+hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
+deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
+summons:Array.isArray(p.summons)?p.summons.slice(0,3).map(function(sm){sm=sm||{};
+return {uid:parseInt(sm.uid,10)||0,n:String(sm.n||"隨從").slice(0,20),atk:Number(sm.atk)||0,
+hp:Number(sm.hp)||0,maxHp:Number(sm.maxHp)||1,taunt:sm.taunt?1:0,ready:!!sm.ready,
+attacked:!!sm.attacked,summoned:!!sm.summoned,prof:PROFS[sm.prof]?sm.prof:prof}}):[],
+traps:Array.isArray(p.traps)?p.traps.slice(0,2).map(function(t){
+return {cardId:t&&CARDS[t.cardId]?t.cardId:null}}):[]};
+});
+return st;
+}
+function sanitizeLobby(lb){
+if(!lb||!Array.isArray(lb.players))return null;
+lb.code=String(lb.code||"").slice(0,8);
+lb.players=lb.players.slice(0,4).map(function(p){p=p||{};
+return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20),
+prof:PROFS[p.prof]?p.prof:"shadow",isAI:!!p.isAI,host:!!p.host}});
+return lb;
+}
 function guestOnData(msg){
   if(!msg||!msg.t)return;
   if(msg.t==="joined"){myId=msg.yourId;roomCode=msg.code;showLobby()}
-  else if(msg.t==="lobby"){lobby=msg.lobby;showLobby();renderLobby()}
+  else if(msg.t==="lobby"){lobby=sanitizeLobby(msg.lobby);if(lobby){showLobby();renderLobby()}}
   else if(msg.t==="full"){toast("房間已滿（最多 4 人）")}
   else if(msg.t==="err"){toast(msg.msg)}
   else if(msg.t==="state"){
-    view=msg.state;
+    view=sanitizeState(msg.state);
+    if(!view)return;
     $("screen-home").classList.add("hidden");
     $("screen-lobby").classList.add("hidden");
     $("screen-game").classList.remove("hidden");
@@ -946,30 +1066,31 @@ return '<button class="'+cls+'" '+(opts.attrs||"")+' aria-label="'+esc(c.n)+'">'
 +'<div class="c-cost">'+c.c+'</div>'
 +'<div class="c-rarity">'+RARITY_NAME[c.r]+'</div>'
 +'<div class="c-body"><div class="c-name">'+esc(c.n)+'</div>'
-+'<div class="c-type">'+TYPE_NAME[c.t]+'・'+PROFS[prof].name+chainNote+'</div>'
-+'<div class="c-desc">'+esc(c.desc)+'</div></div></button>';
++'<div class="c-type">'+TYPE_NAME[c.t]+chainNote+'</div>'
++'<div class="c-desc">'+esc(c.desc)+((c.shield||(c.trap&&c.trap.kind==="reflectShield"))?' <span class="c-cap">護盾上限 20。</span>':"")+'</div></div></button>';
 }
 function summonHTML(s,ownerId,isMine,myTurn){
 var cls="summon"+(s.ready&&isMine&&myTurn?" ready":"")+(!s.ready?" sleep":"");
 var attrs="";
 if(targeting&&ownerId!==myId)cls+=" targetable";
 if(targeting&&targeting.kind==="summon"&&targeting.summonUid===s.uid)cls+=" picked";
-attrs='data-summon="'+s.uid+'" data-owner="'+ownerId+'"';
+attrs='data-summon="'+(parseInt(s.uid,10)||0)+'" data-owner="'+esc(ownerId)+'"';
 return '<button class="'+cls+'" '+attrs+' aria-label="'+esc(s.n)+'">'
 +(s.taunt?'<span class="taunt-tag">嘲諷</span>':"")
++((isMine&&myTurn)?'<span class="taunt-tag" style="left:auto;right:2px;color:'+(s.ready?"#7fd6a8":"#a79fc0")+'">'+(s.ready?"可攻擊":s.attacked?"已攻擊":"下回合")+'</span>':"")
 +'<img src="'+PROFS[s.prof].img+'" alt="" style="object-position:50% 30%">'
 +'<div class="s-name">'+esc(s.n)+'</div>'
 +'<div class="s-stats"><span class="atk">攻 '+s.atk+'</span> · <span class="hp">血 '+s.hp+'</span></div></button>';
 }
 function metaTags(p,isMe){
 var h="";
-if(p.shield>0)h+='<span class="mtag sh">護盾 '+p.shield+'</span>';
+h+='<span class="mtag sh">護盾 '+p.shield+'/20</span>';
 h+='<span class="mtag">能量 '+p.energy+'/'+p.maxEnergy+'</span>';
 h+='<span class="mtag">手牌 '+p.handCount+'</span>';
 h+='<span class="mtag">牌庫 '+p.deckCount+'</span>';
-if(p.traps.length)h+='<span class="mtag trap">陷阱 ×'+p.traps.length+(isMe?"（"+p.traps.map(function(t){return CARDS[t.cardId].n}).join("、")+"）":"")+'</span>';
-if(p.poison>0)h+='<span class="mtag poison">中毒 '+p.poison+'（'+p.poisonTurns+' 回合）</span>';
-if(p.weak)h+='<span class="mtag weak">弱化</span>';
+if(p.traps.length)h+='<span class="mtag trap">陷阱 ×'+p.traps.length+(isMe?"（"+p.traps.map(function(t){return t.cardId&&CARDS[t.cardId]?CARDS[t.cardId].n:"陷阱"}).join("、")+"）":"")+'</span>';
+if(p.poison>0)h+='<span class="mtag poison">中毒 '+p.poison+'/回合・剩 '+p.poisonTurns+' 回合</span>';
+if(p.weak)h+='<span class="mtag weak">弱化・下次攻擊 −3</span>';
 if(!p.alive)h+='<span class="mtag">已倒下</span>';
 return h;
 }
@@ -979,7 +1100,7 @@ if(targeting&&!isMe&&p.alive)cls+=" targetable";
 var field=p.summons.length
 ? p.summons.map(function(s){return summonHTML(s,p.id,isMe,myTurn)}).join("")
 : '<span class="field-empty">場上沒有隨從</span>';
-return '<div class="'+cls+'" id="pp-'+p.id+'" data-player="'+p.id+'">'
+return '<div class="'+cls+'" id="pp-'+esc(p.id)+'" data-player="'+esc(p.id)+'">'
 +'<div class="pp-head"><img class="pp-ava" src="'+PROFS[p.prof].img+'" alt="'+esc(PROFS[p.prof].name)+'">'
 +'<div style="min-width:0"><div class="pp-name">'+esc(p.name)+(isMe?"（你）":"")+(p.isAI?" · AI":"")+'</div>'
 +'<div class="pp-prof">'+PROFS[p.prof].name+'・'+PROFS[p.prof].role+'</div></div>'
@@ -988,48 +1109,186 @@ return '<div class="'+cls+'" id="pp-'+p.id+'" data-player="'+p.id+'">'
 +'<div class="pp-meta">'+metaTags(p,isMe)+'</div>'
 +'<div class="field">'+field+'</div></div>';
 }
+var endConfirm=false;
+var zoomState={s:1,x:0,y:0};
+function canPlayWhy(me,c,myTurn){
+if(!myTurn)return "還沒輪到你";
+if(c.c>me.energy)return "能量不足（需要 "+c.c+"，目前 "+me.energy+"）";
+if(c.t==="summon"&&me.summons.length>=3)return "隨從已滿（最多 3 隻）";
+if(c.t==="trap"&&me.traps.length>=2)return "陷阱已滿（最多蓋 2 張）";
+return "";
+}
+function resonanceNote(){
+if(view.chain>=2)return "共鳴生效中：這是本回合第 "+(view.chain+1)+" 張，傷害／護盾／治療 +2";
+if(view.chain===1)return "共鳴進度 1/3：這是第 2 張，尚未共鳴；下一張（第 3 張）起 +2";
+return "共鳴進度 0/3：第 3 張起傷害／護盾／治療 +2";
+}
+function previewCardDamage(me,card,tgt,tgtSummon){
+var parts=["基礎 "+card.dmg],dmg=card.dmg;
+var resonance=view.chain>=2?2:0;
+if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
+if(me.weak){dmg-=3;parts.push("弱化 −3")}
+if(card.chainBonus&&view.chain>=1){dmg+=card.chainBonus;parts.push("連鎖加成 +"+card.chainBonus)}
+if(card.chainDmg&&view.chain>0){dmg+=card.chainDmg*view.chain;parts.push("連鎖終結 +"+(card.chainDmg*view.chain)+"（已出 "+view.chain+" 張）")}
+if(card.shieldBonus){var sb=Math.floor(me.shield/3);if(sb){dmg+=sb;parts.push("護盾加成 +"+sb)}}
+if(card.sacrifice&&!me.summons.length){dmg=Math.ceil(dmg/2);parts.push("無隨從獻祭，傷害減半")}
+if(card.condNoShield&&!tgtSummon&&tgt.shield===0){dmg+=card.condNoShield;parts.push("目標無護盾 +"+card.condNoShield)}
+else if(card.condNoShield&&!tgtSummon)parts.push("目標有護盾，無盾加成不觸發");
+dmg=Math.max(1,dmg);
+var hits=card.hits||1,total=dmg*hits;
+var blocked=(!tgtSummon&&!card.pierce)?Math.min(tgt.shield,total):0;
+return {perHit:dmg,hits:hits,total:total,parts:parts,blocked:blocked,hpLoss:total-blocked};
+}
+function cardExtraNote(me,card){
+var notes=[],resonance=view.chain>=2?2:0;
+if(card.poison)notes.push("目標中毒 "+card.poison+"/回合・2 回合");
+if(card.weak)notes.push("目標弱化（下次攻擊 −3）");
+if(card.drain)notes.push("自己回復 "+card.drain+" 生命");
+if(card.self)notes.push("自己受 "+card.self+" 點傷害");
+if(card.dmgOthers)notes.push("其他敵人受 "+card.dmgOthers+" 點傷害");
+if(card.shield)notes.push("自己獲得 "+Math.min(card.shield+resonance,Math.max(0,20-me.shield))+" 點護盾（上限 20，目前 "+me.shield+"/20）");
+if(card.heal)notes.push("自己回復 "+(card.heal+resonance)+" 生命");
+if(card.sacrifice)notes.push(me.summons.length?"獻祭自己生命最低的隨從":"目前沒有隨從可獻祭");
+return notes;
+}
+function targetRowsHTML(me){
+var opps=view.players.filter(function(p){return p.id!==myId&&p.alive});
+var isCard=targeting.kind==="card";
+var card=isCard?CARDS[me.hand[targeting.handIndex]]:null;
+var mySummon=!isCard?me.summons.filter(function(x){return x.uid===targeting.summonUid})[0]:null;
+var h='<div class="target-list">';
+opps.forEach(function(o){
+var taunts=o.summons.filter(function(x){return x.taunt});
+var bodyBlocked=taunts.length&&!(card&&card.pierce);
+var prev="";
+if(isCard&&card.dmg){
+var pv=previewCardDamage(me,card,o,null);
+prev="預覽 <b>"+pv.total+" 傷害</b>"+(pv.hits>1?"（"+pv.perHit+"×"+pv.hits+" 段）":"")
++(card.pierce?"・穿透護盾":pv.blocked?"・護盾擋 "+pv.blocked+"，扣血 "+pv.hpLoss:"・扣血 "+pv.hpLoss)
++"<br><small>"+pv.parts.join("、")+"</small>";
+}else if(!isCard&&mySummon){
+var dmg=Math.max(1,mySummon.atk-(me.weak?3:0));
+var blocked=Math.min(o.shield,dmg);
+prev="預覽 <b>"+dmg+" 傷害</b>"+(me.weak?"（攻擊 "+mySummon.atk+" − 弱化 3）":"")
++(blocked?"・護盾擋 "+blocked+"，扣血 "+(dmg-blocked):"・扣血 "+dmg);
+}else if(isCard){
+prev="施加效果（無直接傷害）";
+}
+if(o.traps.length)prev+="<br><small>對方蓋有陷阱 ×"+o.traps.length+"，攻擊可能觸發</small>";
+h+='<button class="target-row" data-target-player="'+esc(o.id)+'" '+(bodyBlocked?"disabled":"")+'>'
++'<span class="t-name">'+esc(o.name)+'</span>'
++'<span class="t-prev">生命 '+o.hp+'/'+o.maxHp+'・護盾 '+o.shield+'/20'
++(bodyBlocked?"<br><b>有嘲諷隨從，必須先攻擊它</b>":"<br>"+prev)+'</span></button>';
+o.summons.forEach(function(sm){
+var sprev="";
+if(isCard&&card.dmg){
+var pv2=previewCardDamage(me,card,o,sm);
+sprev="預覽 <b>"+pv2.total+" 傷害</b>"+(pv2.hits>1?"（"+pv2.perHit+"×"+pv2.hits+" 段）":"")
++"・隨從剩 "+Math.max(0,sm.hp-pv2.total)+" 血"+(pv2.total>=sm.hp?"（擊破）":"")
++"<br><small>"+pv2.parts.join("、")+"</small>";
+}else if(!isCard&&mySummon){
+var d2=Math.max(1,mySummon.atk-(me.weak?3:0));
+sprev="預覽 <b>"+d2+" 傷害</b>・隨從剩 "+Math.max(0,sm.hp-d2)+" 血"+(d2>=sm.hp?"（擊破）":"")
++"・受反擊 "+sm.atk+"（"+esc(mySummon.n)+" 剩 "+Math.max(0,mySummon.hp-sm.atk)+" 血"+(sm.atk>=mySummon.hp?"，會倒下":"")+"）";
+}
+h+='<button class="target-row summon-row" data-target-player="'+esc(o.id)+'" data-target-summon="'+(parseInt(sm.uid,10)||0)+'">'
++'<span class="t-name">'+esc(sm.n)+(sm.taunt?"（嘲諷）":"")+'</span>'
++'<span class="t-prev">攻 '+sm.atk+'・血 '+sm.hp+'/'+sm.maxHp+"<br>"+sprev+'</span></button>';
+});
+});
+return h+"</div>";
+}
+function floatPanelHTML(me,myTurn){
+if(endConfirm&&myTurn){
+var playable=me.hand?me.hand.filter(function(cid){return !canPlayWhy(me,CARDS[cid],myTurn)}).length:0;
+var ready=me.summons.filter(function(x){return x.ready}).length;
+return '<div class="float-panel"><div class="d-txt"><b>確定結束回合？</b><br>你還有 '
++(playable?playable+" 張可出的牌":"")+(playable&&ready?"、":"")+(ready?ready+" 隻可攻擊的隨從":"")
++"，剩餘能量 "+me.energy+"/"+me.maxEnergy+"。</div>"
++'<div class="fp-btns"><button class="cancelbtn" id="btn-end-cancel">繼續出牌</button>'
++'<button class="playbtn" id="btn-end-confirm">仍要結束</button></div></div>';
+}
+if(targeting&&myTurn){
+var head="";
+if(targeting.kind==="card"){
+var c=CARDS[me.hand[targeting.handIndex]];
+var extra=cardExtraNote(me,c);
+head='<b>「'+esc(c.n)+'」</b> '+RARITY_NAME[c.r]+'・'+TYPE_NAME[c.t]+'・費用 '+c.c+' 能量<br>'+esc(c.desc)
++((c.shield||(c.trap&&c.trap.kind==="reflectShield"))?' <span style="color:var(--shield);font-weight:800">護盾上限 20。</span>':"")
++"<br>"+resonanceNote()+(extra.length?"<br>"+extra.join("；"):"")
++"<br><b style='color:#f2b8c8'>點下方目標打出（也可直接點戰場上的對手／隨從）</b>";
+}else{
+var s=me.summons.filter(function(x){return x.uid===targeting.summonUid})[0];
+if(!s)return "";
+head='<b>'+esc(s.n)+' 攻擊</b> 攻 '+s.atk+'・血 '+s.hp+'/'+s.maxHp+(me.weak?"<br>你受到弱化，這次攻擊 −3":"")
++"<br><b style='color:#f2b8c8'>點下方目標攻擊（也可直接點戰場上的對手／隨從）</b>";
+}
+return '<div class="float-panel"><div class="fp-head"><div class="d-txt">'+head+'</div>'
++'<button class="cancelbtn" id="btn-cancel-target">取消</button></div>'
++targetRowsHTML(me)+"</div>";
+}
+if(selCard>=0&&me.hand&&me.hand[selCard]){
+var c2=CARDS[me.hand[selCard]];
+var why=canPlayWhy(me,c2,myTurn);
+return '<div class="float-panel"><div class="fp-head"><div class="d-txt"><b>「'+esc(c2.n)+'」</b> '
++RARITY_NAME[c2.r]+'・'+TYPE_NAME[c2.t]+'・費用 '+c2.c+' 能量<br>'+esc(c2.desc)
++((c2.shield||(c2.trap&&c2.trap.kind==="reflectShield"))?' <span style="color:var(--shield);font-weight:800">護盾上限 20（目前 '+me.shield+'/20）。</span>':"")
++(why?'<br><span style="color:var(--danger);font-weight:800">'+why+"</span>":"")
++'</div><button class="cancelbtn" id="btn-cancel-sel">關閉</button></div></div>';
+}
+return "";
+}
 function renderGame(){
 if(!view)return;
+if(view.phase==="play")coinAwarded=false;
 var me=view.players.filter(function(p){return p.id===myId})[0];
 var opps=view.players.filter(function(p){return p.id!==myId});
 var myTurn=view.turnId===myId&&view.phase==="play"&&me&&me.alive;
 var turnPlayer=view.players.filter(function(p){return p.id===view.turnId})[0];
-var h="";
+if(!myTurn){targeting=null;endConfirm=false}
+if(me&&me.hand&&selCard>=me.hand.length)selCard=-1;
+if(targeting&&targeting.kind==="card"&&(!me||!me.hand||!me.hand[targeting.handIndex]))targeting=null;
+var chainHint=view.chain>=3?"共鳴生效中：每張 +2"
+:view.chain===2?"共鳴 2/3：下一張起 +2"
+:view.chain===1?"共鳴 1/3：再出 2 張觸發"
+:"共鳴 0/3：第 3 張起 +2";
+var h='<div class="zoom-stage" style="transform:translate('+zoomState.x+'px,'+zoomState.y+'px) scale('+zoomState.s+')">';
 h+='<div class="topbar"><button class="chipbtn" id="btn-quit">離開</button>'
 +'<div class="turn-banner"><span class="round">第 '+view.round+' 輪</span><br>'
 +(view.phase==="over"?"對戰結束":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
++'<button class="chipbtn'+(zoomState.s>1.02?" on":"")+'" id="btn-zoom-reset">重置視角</button>'
 +'<button class="chipbtn'+(musicOn?" on":"")+'" id="btn-music2">音樂</button>'
 +'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效</button></div>';
-h+='<div class="opps n'+opps.length+'">'+opps.map(function(p){return playerPanel(p,false,myTurn)}).join("")+'</div>';
-h+='<div class="arena"><div class="logbox" id="logbox">'
-+view.log.map(function(l,i){return '<div class="'+(i>=view.log.length-3?"lg-new":"")+'">'+l+'</div>'}).join("")
+h+='<div class="rotate-hint">建議橫放手機遊玩，戰場左右展開（直放也能玩）</div>';
+h+='<div class="battle">';
+h+='<div class="opps n'+opps.length+' g-opps">'+opps.map(function(p){return playerPanel(p,false,myTurn)}).join("")+'</div>';
+h+='<div class="arena g-arena"><div class="logbox" id="logbox">'
++view.log.map(function(l,i){return '<div class="'+(i>=view.log.length-3?"lg-new":"")+'">'+sanitizeLog(l)+'</div>'}).join("")
 +'</div><div class="chainbox"><div class="c-num">×'+view.chain+'</div><div class="c-lab">連鎖</div>'
-+'<div class="c-hint">'+(view.chain>=2?"共鳴中：每張 +2":view.chain===1?"再出 2 張觸發共鳴":"一回合連打 3 張起共鳴 +2")+'<br>已出類型 '+view.typesPlayed.length+'/3</div></div></div>';
++'<div class="c-hint">'+chainHint+'<br>類型 '+view.typesPlayed.length+'/3・異式連鎖抽 1</div></div></div>';
 if(me){
-h+=playerPanel(me,true,myTurn);
-h+='<div class="me-row" style="margin-top:10px"><div class="energy"><span class="e-lab">能量</span>'
+h+='<div class="g-me">'+playerPanel(me,true,myTurn)+'</div>';
+}
+h+='</div>'; /* battle */
+if(me){
+h+='<div class="energy-strip"><div class="me-row"><div class="energy"><span class="e-lab">能量</span>'
 +Array.from({length:me.maxEnergy},function(_,i){return '<span class="orb'+(i<me.energy?"":" off")+'"></span>'}).join("")
 +'<span style="font-weight:900;color:var(--vio2)">'+me.energy+'/'+me.maxEnergy+'</span></div>'
-+'<button class="endbtn" id="btn-end" '+(myTurn?"":"disabled")+'>結束回合</button></div>';
-if(targeting){
-h+='<div class="target-note">選擇攻擊目標（點對手或其隨從）<button class="cancelbtn" id="btn-cancel-target" style="margin-left:10px">取消</button></div>';
-}else if(selCard>=0&&me.hand&&me.hand[selCard]){
-var cid=me.hand[selCard],c=CARDS[cid];
-var canPlay=myTurn&&c.c<=me.energy&&!(c.t==="summon"&&me.summons.length>=3)&&!(c.t==="trap"&&me.traps.length>=2);
-var why=!myTurn?"還沒輪到你":c.c>me.energy?"能量不足（需要 "+c.c+"）":c.t==="summon"&&me.summons.length>=3?"隨從已滿":c.t==="trap"&&me.traps.length>=2?"陷阱已滿":"";
-h+='<div class="detailbar"><div class="d-txt"><b>「'+esc(c.n)+'」</b> '+RARITY_NAME[c.r]+'・'+TYPE_NAME[c.t]+'・費用 '+c.c+' 能量<br>'+esc(c.desc)+(why?'<br><span style="color:var(--danger);font-weight:800">'+why+'</span>':"")+'</div>'
-+'<button class="cancelbtn" id="btn-cancel-sel">取消</button>'
-+'<button class="playbtn" id="btn-play" '+(canPlay?"":"disabled")+'>'+(needsTarget(c)?"選擇目標":"打出這張牌")+'</button></div>';
++'<button class="endbtn" id="btn-end" '+(myTurn?"":"disabled")+'>結束回合</button></div></div>';
 }
-h+='<div class="hand" id="hand">'
-+(me.hand?me.hand.map(function(cid,i){
+if(me){
+h+='<div class="hand-dock"><div class="hand" id="hand">'
++(me.hand&&me.hand.length?me.hand.map(function(cid,i){
 var c=CARDS[cid];
-return cardHTML(cid,me.prof,{playable:myTurn,sel:i===selCard,dim:!myTurn||c.c>me.energy,attrs:'data-hand="'+i+'"'});
-}).join(""):"")
-+'</div>';
-if(me.hand&&me.hand.length===0)h+='<p style="text-align:center;color:var(--faint)">手牌空了，結束回合抽新牌。</p>';
+var isSel=i===selCard||(targeting&&targeting.kind==="card"&&targeting.handIndex===i);
+return cardHTML(cid,me.prof,{playable:myTurn&&!canPlayWhy(me,c,myTurn),sel:isSel,dim:!myTurn||!!canPlayWhy(me,c,myTurn),attrs:'data-hand="'+i+'"'});
+}).join(""):'<div class="hand-empty">手牌空了，結束回合抽 2 張新牌。</div>')
++'</div></div>';
+h+=floatPanelHTML(me,myTurn);
 }
+h+='</div>'; /* zoom-stage */
 $("screen-game").innerHTML=h;
+$("screen-game").classList.toggle("zoomed",zoomState.s>1.02);
 var lb=$("logbox"); if(lb)lb.scrollTop=lb.scrollHeight;
 bindGameEvents(me,myTurn);
 playFx();
@@ -1062,33 +1321,50 @@ var quit=$("btn-quit");
 if(quit)quit.onclick=function(){leaveGame()};
 var m2=$("btn-music2"); if(m2)m2.onclick=function(){toggleMusic()};
 var s2=$("btn-sfx2"); if(s2)s2.onclick=function(){toggleSfx()};
+var zr=$("btn-zoom-reset"); if(zr)zr.onclick=function(){resetZoom()};
 var end=$("btn-end");
-if(end)end.onclick=function(){selCard=-1;targeting=null;sendAction({kind:"end"})};
+if(end)end.onclick=function(){
+if(!myTurn||!me)return;
+var playable=me.hand?me.hand.filter(function(cid){return !canPlayWhy(me,CARDS[cid],myTurn)}).length:0;
+var ready=me.summons.filter(function(x){return x.ready}).length;
+if((playable>0||ready>0)&&!endConfirm){endConfirm=true;targeting=null;selCard=-1;renderGame();return}
+selCard=-1;targeting=null;endConfirm=false;sendAction({kind:"end"});
+};
+var ec=$("btn-end-confirm");
+if(ec)ec.onclick=function(){selCard=-1;targeting=null;endConfirm=false;sendAction({kind:"end"})};
+var ecc=$("btn-end-cancel");
+if(ecc)ecc.onclick=function(){endConfirm=false;renderGame()};
 var cs=$("btn-cancel-sel"); if(cs)cs.onclick=function(){selCard=-1;renderGame()};
 var ct=$("btn-cancel-target"); if(ct)ct.onclick=function(){targeting=null;renderGame()};
-var play=$("btn-play");
-if(play)play.onclick=function(){
-if(selCard<0||!me.hand)return;
-var c=CARDS[me.hand[selCard]];
-if(needsTarget(c)){
-var opps=view.players.filter(function(p){return p.id!==myId&&p.alive});
-if(opps.length===1&&tauntSummons(opps[0]).length===0){
-var idx=selCard; selCard=-1;
-sendAction({kind:"play",handIndex:idx,target:{playerId:opps[0].id}});
-}else{
-targeting={kind:"card",handIndex:selCard}; selCard=-1; renderGame();
-}
-}else{
-var idx2=selCard; selCard=-1;
-sendAction({kind:"play",handIndex:idx2,target:null});
-}
+document.querySelectorAll("[data-target-player]").forEach(function(el){
+el.onclick=function(){
+if(!targeting||el.disabled)return;
+var pid=el.getAttribute("data-target-player");
+var suid=el.getAttribute("data-target-summon");
+var target={playerId:pid};
+if(suid)target.summonUid=parseInt(suid,10);
+var t=targeting; targeting=null; selCard=-1; endConfirm=false;
+if(t.kind==="card")sendAction({kind:"play",handIndex:t.handIndex,target:target});
+else sendAction({kind:"summonAtk",summonUid:t.summonUid,target:target});
 };
+});
 document.querySelectorAll("[data-hand]").forEach(function(el){
 el.onclick=function(){
 audio(); startMusic();
 var i=parseInt(el.getAttribute("data-hand"),10);
-selCard=(selCard===i?-1:i); targeting=null;
+if(!me||!me.hand||!me.hand[i])return;
+var c=CARDS[me.hand[i]];
+endConfirm=false;
+if(targeting&&targeting.kind==="card"&&targeting.handIndex===i){targeting=null;renderGame();return}
+if(myTurn&&!canPlayWhy(me,c,myTurn)){
+selCard=-1;
+if(needsTarget(c)){targeting={kind:"card",handIndex:i};sfx("play");renderGame()}
+else{targeting=null;sendAction({kind:"play",handIndex:i,target:null})}
+}else{
+targeting=null;
+selCard=(selCard===i?-1:i);
 sfx("draw"); renderGame();
+}
 };
 });
 document.querySelectorAll("[data-player]").forEach(function(el){
@@ -1096,7 +1372,7 @@ el.onclick=function(ev){
 if(!targeting)return;
 var pid=el.getAttribute("data-player");
 if(pid===myId)return;
-var t=targeting; targeting=null;
+var t=targeting; targeting=null; selCard=-1; endConfirm=false;
 if(t.kind==="card")sendAction({kind:"play",handIndex:t.handIndex,target:{playerId:pid}});
 else sendAction({kind:"summonAtk",summonUid:t.summonUid,target:{playerId:pid}});
 };
@@ -1107,28 +1383,54 @@ ev.stopPropagation();
 var uid=parseInt(el.getAttribute("data-summon"),10);
 var owner=el.getAttribute("data-owner");
 if(targeting&&owner!==myId){
-var t=targeting; targeting=null;
+var t=targeting; targeting=null; selCard=-1; endConfirm=false;
 if(t.kind==="card")sendAction({kind:"play",handIndex:t.handIndex,target:{playerId:owner,summonUid:uid}});
 else sendAction({kind:"summonAtk",summonUid:t.summonUid,target:{playerId:owner,summonUid:uid}});
 return;
 }
 if(owner===myId&&myTurn){
 var s=me.summons.filter(function(x){return x.uid===uid})[0];
-if(s&&s.ready){targeting={kind:"summon",summonUid:uid};selCard=-1;renderGame()}
-else toast("這隻隨從本回合不能攻擊（剛召喚或已攻擊）");
+if(s&&s.ready){
+if(targeting&&targeting.kind==="summon"&&targeting.summonUid===uid)targeting=null;
+else targeting={kind:"summon",summonUid:uid};
+selCard=-1;endConfirm=false;renderGame();
+}
+else toast(s&&s.attacked?"這隻隨從本回合已攻擊":"這隻隨從剛召喚，下回合才能攻擊");
 }
 };
 });
 }
 function leaveGame(){
-cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false;
+cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false; endConfirm=false; resetZoom(true);
 $("screen-game").classList.add("hidden");
 $("screen-lobby").classList.add("hidden");
 $("screen-home").classList.remove("hidden");
 hideOverlay();
 }
+var coinAwarded=false, coinResult=null;
+function awardCoins(){
+if(coinAwarded||!view||view.phase!=="over")return coinResult;
+coinAwarded=true;
+var won=view.winnerId===myId, draw=!view.winnerId;
+var opps=Math.max(1,view.players.length-1);
+var base=won?[60,90,120][Math.min(2,opps-1)]:draw?20:10;
+var streak=0,balance=0;
+try{streak=parseInt(localStorage.getItem("leyou-card-streak")||"0",10)||0}catch(e){}
+var bonus=0;
+if(won){streak+=1;bonus=Math.min(50,(streak-1)*10)}
+else if(!draw)streak=0;
+var amount=base+bonus;
+try{
+balance=(parseInt(localStorage.getItem("leyou-coins")||"0",10)||0)+amount;
+localStorage.setItem("leyou-coins",String(balance));
+localStorage.setItem("leyou-card-streak",String(streak));
+}catch(e){balance=amount}
+coinResult={amount:amount,base:base,bonus:bonus,streak:streak,balance:balance,won:won,draw:draw,opps:opps};
+return coinResult;
+}
 function showGameOver(){
 if(!view||view.phase!=="over")return;
+var coins=awardCoins();
 var winner=view.players.filter(function(p){return p.id===view.winnerId})[0];
 var iWon=view.winnerId===myId;
 sfx(iWon?"win":"lose");
@@ -1139,6 +1441,10 @@ return '<div class="lp"><img src="'+PROFS[p.prof].img+'" alt=""><div><div class=
 }).join("");
 showOverlay('<h2>'+(winner?(iWon?"你獲勝了！":esc(winner.name)+" 獲勝"):"平手")+'</h2>'
 +'<p class="sheet-sub">第 '+view.round+' 輪分出勝負。'+(mode==="host"?"可以再開一局，朋友不用重新加入。":"")+'</p>'
++(coins?'<div class="coin-line">獲得平台金幣 +'+coins.amount+'<small>'
++(coins.won?"勝利獎勵 "+coins.base+"（對 "+coins.opps+" 位對手）"+(coins.bonus?"＋連勝加碼 "+coins.bonus+"（"+coins.streak+" 連勝）":coins.streak>1?"（"+coins.streak+" 連勝）":"")
+:coins.draw?"平手獎勵 "+coins.base:"安慰獎 "+coins.base)
++'・平台金幣餘額 '+coins.balance+'</small></div>':"")
 +'<div class="lobby-players">'+rows+'</div>'
 +'<div class="lobby-btns">'
 +(mode!=="guest"?'<button class="bigbtn" id="btn-rematch">再來一局</button>':"")
@@ -1147,7 +1453,7 @@ var rm=$("btn-rematch");
 if(rm)rm.onclick=function(){
 hideOverlay();
 var defs=G.players.map(function(p){return{id:p.id,name:p.name.replace("（AI接手）",""),prof:p.prof,isAI:p.isAI}});
-selCard=-1;targeting=null;window.scrollTo(0,0);
+selCard=-1;targeting=null;endConfirm=false;coinAwarded=false;window.scrollTo(0,0);
 startGame(defs);
 };
 $("btn-home").onclick=leaveGame;
@@ -1291,6 +1597,113 @@ $("btn-create").onclick=function(){readName();audio();startMusic();createRoom()}
 $("btn-join").onclick=function(){readName();audio();startMusic();joinRoom($("inp-code").value.trim())};
 $("inp-code").addEventListener("keydown",function(e){if(e.key==="Enter")$("btn-join").click()});
 document.addEventListener("pointerdown",function(){audio();if(musicOn)startMusic()},{once:true});
+
+/* ================= 戰場縮放與平移（雙指捏合／拖動／雙擊重置） ================= */
+function clampZoom(){
+var el=$("screen-game"); if(!el)return;
+var w=el.clientWidth,h=el.clientHeight;
+zoomState.s=Math.max(1,Math.min(2.6,zoomState.s));
+if(zoomState.s<=1.02){zoomState.s=1;zoomState.x=0;zoomState.y=0;return}
+zoomState.x=Math.max(-(zoomState.s-1)*w-30,Math.min(30,zoomState.x));
+zoomState.y=Math.max(-(zoomState.s-1)*h-30,Math.min(30,zoomState.y));
+}
+function applyZoom(){
+clampZoom();
+var stage=document.querySelector(".zoom-stage");
+if(stage)stage.style.transform="translate("+zoomState.x+"px,"+zoomState.y+"px) scale("+zoomState.s+")";
+var el=$("screen-game");
+if(el)el.classList.toggle("zoomed",zoomState.s>1.02);
+var btn=$("btn-zoom-reset");
+if(btn)btn.classList.toggle("on",zoomState.s>1.02);
+}
+function resetZoom(silent){
+zoomState.s=1;zoomState.x=0;zoomState.y=0;
+applyZoom();
+if(!silent&&view)renderGame();
+}
+(function bindZoom(){
+var el=$("screen-game"); if(!el)return;
+var pointers={},pinch=null,pan=null,suppressUntil=0,lastTap=0,lastTapPos=null;
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy)}
+el.addEventListener("click",function(e){
+if(Date.now()<suppressUntil){e.stopPropagation();e.preventDefault()}
+},true);
+el.addEventListener("pointerdown",function(e){
+pointers[e.pointerId]={x:e.clientX,y:e.clientY,t:Date.now(),target:e.target};
+var ids=Object.keys(pointers);
+if(ids.length===2){
+var a=pointers[ids[0]],b=pointers[ids[1]];
+pinch={d:dist(a,b),s:zoomState.s,x:zoomState.x,y:zoomState.y,
+cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};
+pan=null;suppressUntil=Date.now()+400;
+}else if(ids.length===1&&zoomState.s>1.02){
+pan={x:e.clientX,y:e.clientY,zx:zoomState.x,zy:zoomState.y,moved:false};
+}
+});
+el.addEventListener("pointermove",function(e){
+if(!pointers[e.pointerId])return;
+pointers[e.pointerId].x=e.clientX;pointers[e.pointerId].y=e.clientY;
+var ids=Object.keys(pointers);
+if(pinch&&ids.length>=2){
+var a=pointers[ids[0]],b=pointers[ids[1]];
+var d=dist(a,b); if(d<10)return;
+var ns=Math.max(1,Math.min(2.6,pinch.s*d/pinch.d));
+var rect=el.getBoundingClientRect();
+var cx=(a.x+b.x)/2-rect.left,cy=(a.y+b.y)/2-rect.top;
+var pcx=pinch.cx-rect.left,pcy=pinch.cy-rect.top;
+zoomState.x=cx-(pcx-pinch.x)*(ns/pinch.s);
+zoomState.y=cy-(pcy-pinch.y)*(ns/pinch.s);
+zoomState.s=ns;
+suppressUntil=Date.now()+400;
+applyZoom();
+e.preventDefault();
+}else if(pan&&ids.length===1){
+var dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+if(Math.abs(dx)+Math.abs(dy)>7)pan.moved=true;
+if(pan.moved){
+zoomState.x=pan.zx+dx;zoomState.y=pan.zy+dy;
+suppressUntil=Date.now()+250;
+applyZoom();
+e.preventDefault();
+}
+}
+});
+function endPointer(e){
+var rec=pointers[e.pointerId];
+delete pointers[e.pointerId];
+if(pinch&&Object.keys(pointers).length<2){pinch=null;suppressUntil=Date.now()+350;applyZoom()}
+if(pan&&Object.keys(pointers).length===0){if(pan.moved)suppressUntil=Date.now()+300;pan=null}
+/* 雙擊／雙敲空白處重置視角 */
+if(rec&&Date.now()-rec.t<300&&Math.abs(e.clientX-rec.x)+Math.abs(e.clientY-rec.y)<12){
+var t=e.target;
+var onControl=t&&t.closest&&t.closest("button,input,select,a,.float-panel");
+if(!onControl){
+var now=Date.now();
+if(now-lastTap<380&&lastTapPos&&Math.abs(e.clientX-lastTapPos.x)+Math.abs(e.clientY-lastTapPos.y)<48){
+resetZoom();lastTap=0;lastTapPos=null;suppressUntil=now+300;
+}else{lastTap=now;lastTapPos={x:e.clientX,y:e.clientY}}
+}
+}
+}
+el.addEventListener("pointerup",endPointer);
+el.addEventListener("pointercancel",endPointer);
+el.addEventListener("dblclick",function(e){
+var t=e.target;
+if(!(t&&t.closest&&t.closest("button,input,select,a,.float-panel")))resetZoom();
+});
+el.addEventListener("wheel",function(e){
+if(!e.ctrlKey&&!e.metaKey)return;
+e.preventDefault();
+var rect=el.getBoundingClientRect();
+var cx=e.clientX-rect.left,cy=e.clientY-rect.top;
+var ns=Math.max(1,Math.min(2.6,zoomState.s*(e.deltaY<0?1.12:0.89)));
+zoomState.x=cx-(cx-zoomState.x)*(ns/zoomState.s);
+zoomState.y=cy-(cy-zoomState.y)*(ns/zoomState.s);
+zoomState.s=ns;applyZoom();
+},{passive:false});
+window.addEventListener("resize",function(){applyZoom()});
+})();
+
 renderProfs();
 </script>
 </body>
