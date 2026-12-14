@@ -888,7 +888,7 @@ body.no-anim .bg-sparkles,body.no-anim .scene-frame .fx{display:none} /* 動畫�
 <style>
 /* 互動演出 */
 #hotspots{position:absolute;inset:0;z-index:3}
-.hotspot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle,rgba(167,139,250,.95) 0 28%,rgba(167,139,250,.25) 60%,transparent 72%);cursor:pointer;padding:0;animation:hotPulse 1.8s ease-in-out infinite}
+.hotspot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle,rgba(167,139,250,.95) 0 28%,rgba(167,139,250,.25) 60%,transparent 72%);pointer-events:none;padding:0;animation:hotPulse 1.8s ease-in-out infinite}
 .hotspot span{position:absolute;left:50%;top:-24px;transform:translateX(-50%);white-space:nowrap;font-size:.72rem;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);pointer-events:none}
 @keyframes hotPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.22);opacity:1}}
 body.no-anim.hotspot{animation:none}
@@ -1051,6 +1051,14 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 .stat-resist{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 .stat-resist-t{font-size:.8rem;font-weight:900;color:var(--ink2)}
 .resist-chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem}
+.role-tags{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle}
+.role-tag{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700;line-height:1.5}
+.role-tag.role-main{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.role-tag.role-輸出{color:var(--bad)} .role-tag.role-坦克{color:var(--accent)}
+.role-tag.role-輔助{color:var(--good)} .role-tag.role-控制{color:var(--dm)} .role-tag.role-探索{color:var(--gold)}
+.hcap .role-tags{margin-top:6px}
+.hcap .role-tag{background:rgba(20,24,32,.55);color:#fff;border-color:rgba(255,255,255,.45)}
+.hcap .role-tag.role-main{border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
 
 </style>
 <style>
@@ -1541,28 +1549,28 @@ loadDeferredImgs(document.getElementById("scrHome"));
 loadDeferredImgs(document.querySelector(".home-bg"));
 })();
 var HEROES=[
-{id:"warrior",ava:"🗡️",name:"戰士・阿鐵",title:"「門框殺手」",cls:"戰士",hp:30,gold:60,stat:"str",statName:"力量",mod:3,ability:"鐵頭功：判定失敗時，頭太硬，只受一半傷害（DM 認證）",intro:"頭比城牆硬，腦比城牆空。村裡的門都是被他用頭開壞的。"},
-{id:"mage",ava:"🔮",name:"法師・墨魚",title:"「二手咒語批發商」",cls:"法師",hp:20,gold:45,stat:"int",statName:"智力",mod:3,ability:"亂念咒語：法術判定大成功時，額外炸出 10 金幣價值的煙火（和金幣）",intro:"咒語書是買二手貨，常常唸錯，但錯得很有聲光效果。"},
-{id:"rogue",ava:"🗝️",name:"盜賊・影子貓",title:"「路過就順手的」",cls:"盜賊",hp:24,gold:80,stat:"dex",statName:"敏捷",mod:3,ability:"順手牽羊：每次撿寶，額外多拿 8 金幣（沒人看到就是自己的）",intro:"職業道德：不偷窮人，因為窮人沒東西好偷。"},
-{id:"cleric",ava:"✨",name:"牧師・阿彌",title:"「講到傷口投降的」",cls:"牧師",hp:26,gold:50,stat:"int",statName:"智力",mod:2,ability:"碎碎念治療：戰鬥結算後，全隊回復 3 點血（念到怪物都想睡）",intro:"治療方式是講道理，講到傷口自己覺得煩，先好起來再說。"},
-{id:"ranger",ava:"🏹",name:"遊俠・阿箭",title:"「從不瞄準的」",cls:"遊俠",hp:26,gold:55,stat:"dex",statName:"敏捷",mod:3,ability:"百步穿楊：戰鬥卡命中時額外 +4 傷害（箭會自己找路）",intro:"射箭從不瞄準，他說那是對箭的不信任。"},
-{id:"bard",ava:"🎸",name:"吟遊詩人・小喇叭",title:"「鄰居檢舉常客」",cls:"吟遊詩人",hp:22,gold:65,stat:"cha",statName:"魅力",mod:3,ability:"走音攻擊：嘴砲類行動判定 +2，怪物會先愣住三秒",intro:"唱歌能退敵也能退隊友，音浪太強，雙面刃。"},
-{id:"barbarian",ava:"🪓",name:"野蠻人・大樹",title:"「地板公敵」",cls:"野蠻人",hp:34,gold:35,stat:"str",statName:"力量",mod:3,ability:"生氣就變強：血量低於一半時，傷害 +5（脾氣就是天賦）",intro:"解決問題的方式只有一種：把問題舉起來摔。簡單、有效、費地板。"},
+{id:"warrior",ava:"🗡️",name:"戰士・阿鐵",title:"「門框殺手」",cls:"戰士",hp:34,gold:60,stat:"str",statName:"力量",mod:3,ability:"鐵頭功：判定失敗時，頭太硬，只受一半傷害（DM 認證）",intro:"頭比城牆硬，腦比城牆空。村裡的門都是被他用頭開壞的。"},
+{id:"mage",ava:"🔮",name:"法師・墨魚",title:"「二手咒語批發商」",cls:"法師",hp:19,gold:45,stat:"int",statName:"智力",mod:3,ability:"亂念咒語：法術判定大成功時，額外炸出 10 金幣價值的煙火（和金幣）",intro:"咒語書是買二手貨，常常唸錯，但錯得很有聲光效果。"},
+{id:"rogue",ava:"🗝️",name:"盜賊・影子貓",title:"「路過就順手的」",cls:"盜賊",hp:21,gold:80,stat:"dex",statName:"敏捷",mod:3,ability:"順手牽羊：每次撿寶，額外多拿 8 金幣（沒人看到就是自己的）",intro:"職業道德：不偷窮人，因為窮人沒東西好偷。"},
+{id:"cleric",ava:"✨",name:"牧師・阿彌",title:"「講到傷口投降的」",cls:"牧師",hp:24,gold:50,stat:"int",statName:"智力",mod:2,ability:"碎碎念治療：戰鬥結算後，全隊回復 3 點血（念到怪物都想睡）",intro:"治療方式是講道理，講到傷口自己覺得煩，先好起來再說。"},
+{id:"ranger",ava:"🏹",name:"遊俠・阿箭",title:"「從不瞄準的」",cls:"遊俠",hp:20,gold:55,stat:"dex",statName:"敏捷",mod:3,ability:"百步穿楊：普通攻擊命中時額外 +3 傷害（箭會自己找路）；代價是血薄，站太前面會先倒",intro:"射箭從不瞄準，他說那是對箭的不信任。"},
+{id:"bard",ava:"🎸",name:"吟遊詩人・小喇叭",title:"「鄰居檢舉常客」",cls:"吟遊詩人",hp:24,gold:65,stat:"cha",statName:"魅力",mod:3,ability:"走音攻擊：嘴砲類行動判定 +2，怪物會先愣住三秒",intro:"唱歌能退敵也能退隊友，音浪太強，雙面刃。"},
+{id:"barbarian",ava:"🪓",name:"野蠻人・大樹",title:"「地板公敵」",cls:"野蠻人",hp:36,gold:35,stat:"str",statName:"力量",mod:3,ability:"生氣就變強：血量低於一半時，傷害 +5；代價是每次攻擊命中自己也震傷 1 點（血怒時 2 點），越打越痛",intro:"解決問題的方式只有一種：把問題舉起來摔。簡單、有效、費地板。"},
 {id:"sorcerer",ava:"🌩️",name:"術士・電電",title:"「人體延長線」",cls:"術士",hp:21,gold:50,stat:"cha",statName:"魅力",mod:3,ability:"祖傳漏電：每次擲骰判定後，有小驚喜——成功額外 +5 金幣，失敗被自己電到 -1 血",intro:"家族天賦是放電，副作用是頭髮永遠炸開，省了造型費。"},
-{id:"necromancer",ava:"💀",name:"死靈法師・小安",title:"「跟往生者很熟的」",cls:"死靈法師",hp:22,gold:55,stat:"int",statName:"智力",mod:3,ability:"死者經驗談：劇情判定成功時，額外 +10 經驗（往生者什麼都肯講）",intro:"個性超開朗，跟骷髏們打成一片，聚會從來不缺『人』，缺的是活人。"},
+{id:"necromancer",ava:"💀",name:"死靈法師・小安",title:"「跟往生者很熟的」",cls:"死靈法師",hp:20,gold:55,stat:"int",statName:"智力",mod:3,ability:"死者經驗談：劇情判定成功時，額外 +10 經驗（往生者什麼都肯講）",intro:"個性超開朗，跟骷髏們打成一片，聚會從來不缺『人』，缺的是活人。"},
 {id:"druid",ava:"🌿",name:"德魯伊・阿樟",title:"「頭上長植物的」",cls:"德魯伊",hp:26,gold:40,stat:"int",statName:"智力",mod:2,ability:"皮粗肉厚像樹皮：受到的劇情傷害 -2（植物性防禦）",intro:"頭上的盆栽是他種的，鳥巢是鳥自己蓋的，他本人表示：隨緣啦。"},
-{id:"monk",ava:"🍚",name:"武僧・一碗",title:"「頭上頂著飯的」",cls:"武僧",hp:27,gold:30,stat:"dex",statName:"敏捷",mod:3,ability:"頂飯神功：戰鬥卡命中時 +3 傷害，飯還不會掉，這才是最強的",intro:"修行方式是頂著一碗飯打拳，飯灑了就重煮，心態比拳頭還穩。"},
-{id:"paladin",ava:"🌟",name:"聖騎士・阿光",title:"「牙齒會反光的」",cls:"聖騎士",hp:30,gold:70,stat:"str",statName:"力量",mod:2,ability:"閃亮光環：只要阿光還站著，全隊受到的劇情傷害 -1（帥也是一種防禦）",intro:"正義感爆棚，笑容自帶反光板，黑暗洞穴裡最亮的那個就是他。"},
-{id:"alchemist",ava:"⚗️",name:"鍊金術士・爆爆",title:"「眉毛是消耗品的」",cls:"鍊金術士",hp:21,gold:75,stat:"int",statName:"智力",mod:3,ability:"點金手：拿到的金幣 +20%（四捨五入，他算的）",intro:"實驗室炸過七次，眉毛重長了八次，對科學的熱情跟爆炸一樣大。"},
-{id:"assassin",ava:"🌑",name:"刺客・無聊",title:"「接單先看心情的」",cls:"刺客",hp:23,gold:65,stat:"dex",statName:"敏捷",mod:3,ability:"專業素養：用偷襲卡命中時 +8 傷害（無聊歸無聊，下手沒在客氣）",intro:"話很少，表情更少。不是冷酷，是覺得大部分事情都不值得張嘴。"},
+{id:"monk",ava:"🍚",name:"武僧・一碗",title:"「頭上頂著飯的」",cls:"武僧",hp:28,gold:30,stat:"dex",statName:"敏捷",mod:3,ability:"頂飯神功：戰鬥卡命中時 +3 傷害，飯還不會掉，這才是最強的",intro:"修行方式是頂著一碗飯打拳，飯灑了就重煮，心態比拳頭還穩。"},
+{id:"paladin",ava:"🌟",name:"聖騎士・阿光",title:"「牙齒會反光的」",cls:"聖騎士",hp:33,gold:55,stat:"str",statName:"力量",mod:2,ability:"閃亮光環：只要阿光還站著，全隊受到的劇情傷害 -1；代價是聖光灼身，每次攻擊命中自己 -1 血，且正義感太強，偷襲/裝死判定 -3",intro:"正義感爆棚，笑容自帶反光板，黑暗洞穴裡最亮的那個就是他。"},
+{id:"alchemist",ava:"⚗️",name:"鍊金術士・爆爆",title:"「眉毛是消耗品的」",cls:"鍊金術士",hp:20,gold:75,stat:"int",statName:"智力",mod:3,ability:"點金手：拿到的金幣 +20%（四捨五入，他算的）",intro:"實驗室炸過七次，眉毛重長了八次，對科學的熱情跟爆炸一樣大。"},
+{id:"assassin",ava:"🌑",name:"刺客・無聊",title:"「接單先看心情的」",cls:"刺客",hp:19,gold:65,stat:"dex",statName:"敏捷",mod:3,ability:"專業素養：用偷襲卡命中時 +6 傷害（無聊歸無聊，下手沒在客氣）；全隊最脆，挨一下就很痛",intro:"話很少，表情更少。不是冷酷，是覺得大部分事情都不值得張嘴。"},
 {id:"beastmaster",ava:"🦉",name:"馴獸師・阿哨",title:"「圍巾是活的那位」",cls:"馴獸師",hp:25,gold:50,stat:"cha",statName:"魅力",mod:2,ability:"動物之友：只要阿哨在場，怪物反擊傷害 -2（動物緣好到怪物都客氣）",intro:"脖子上的雪貂是圍巾也是室友，頭上的貓頭鷹負責幫他看路。"},
-{id:"diviner",ava:"🔯",name:"占卜師・月姨",title:"「發票沒中過的」",cls:"占卜師",hp:20,gold:58,stat:"cha",statName:"魅力",mod:3,ability:"未卜先知：自己執行行動時判定額外 +1（她說她昨天就夢到這一幕了）",intro:"什麼都算得到，連你晚餐吃什麼都行，就是樂透號碼永遠差一位。"},
-{id:"puppeteer",ava:"🎭",name:"傀儡師・阿線",title:"「手上永遠有線的」",cls:"傀儡師",hp:23,gold:52,stat:"dex",statName:"敏捷",mod:3,ability:"傀儡代打：每輪戰鬥結算時，肩上的傀儡會自動補刀，對怪物造成 5 點傷害",intro:"本人不太出手，出手的都是肩膀上那位。傀儡的表情跟他一模一樣，欠揍的程度也一樣。"},
-{id:"scholar",ava:"📚",name:"學者・老花",title:"「眼鏡度數很深的」",cls:"學者",hp:19,gold:48,stat:"int",statName:"智力",mod:3,ability:"博學強記：自己執行行動時判定額外 +2（這個她在書上看過，一模一樣的案例）",intro:"打架不行，但任何場面她都能引用文獻。怪物被她講到開始懷疑自己的物種分類。"},
-{id:"idol",ava:"🌟",name:"偶像・小閃",title:"「自帶打光的」",cls:"偶像",hp:21,gold:66,stat:"cha",statName:"魅力",mod:3,ability:"粉絲應援：劇情判定成功時，額外 +6 金幣（應援抖內，地城也有她的粉絲）",intro:"出場自帶追光跟乾冰，怪物打她之前會先猶豫：這一拳下去，我會被出征吧？"},
-{id:"shiba",ava:"🐕",name:"柴犬・柴柴",title:"「本隊唯一四隻腳的」",cls:"柴犬",hp:24,gold:15,stat:"cha",statName:"魅力",mod:3,ability:"全隊護狗：柴柴受到的劇情傷害 -2（沒人捨得讓狗受傷）；賣萌判定靠魅力，汪一聲就過",intro:"就是一隻柴犬。會汪汪叫、會賣萌、會咬人，履歷比一半冒險者還完整。金幣很少，因為牠都拿去買肉乾。"},
-{id:"gourmet",ava:"🍖",name:"美食家・阿灶",title:"「鼻子比雷達準的」",cls:"美食家",hp:28,gold:85,stat:"int",statName:"智力",mod:2,ability:"食補人生：每個新場景開始時回復 3 點血（他剛剛又偷吃了一口）；喝藥水額外多回 4 點",intro:"來冒險的動機是『聽說地城深處有道失傳料理』。鼻子能分辨三公里外的烤肉熟了沒。"},
-{id:"cleaner",ava:"🧹",name:"清潔工・阿潔",title:"「看不得髒亂的」",cls:"清潔工",hp:26,gold:45,stat:"dex",statName:"敏捷",mod:2,ability:"戰場打掃：戰鬥勝利後打掃戰場，額外撿到 12 金幣（怪物窩裡總是有零錢）",intro:"拖把是她的傳說武器，噴霧瓶是副手。打完怪第一件事是把現場恢復原狀，職業道德滿點。"}
+{id:"diviner",ava:"🔯",name:"占卜師・月姨",title:"「發票沒中過的」",cls:"占卜師",hp:24,gold:58,stat:"cha",statName:"魅力",mod:3,ability:"未卜先知：自己執行行動時判定 +1；只要月姨在場，全隊閃避 +5%（她先夢到怪物往哪打）",intro:"什麼都算得到，連你晚餐吃什麼都行，就是樂透號碼永遠差一位。"},
+{id:"puppeteer",ava:"🎭",name:"傀儡師・阿線",title:"「手上永遠有線的」",cls:"傀儡師",hp:23,gold:52,stat:"dex",statName:"敏捷",mod:3,ability:"傀儡代打：每輪戰鬥結算時傀儡自動補刀（補刀骰 1d6+1）；代價是線偶爾打結，20% 這輪補刀落空；用專屬卡的那輪傀儡不出手（指揮專注）",intro:"本人不太出手，出手的都是肩膀上那位。傀儡的表情跟他一模一樣，欠揍的程度也一樣。"},
+{id:"scholar",ava:"📚",name:"學者・老花",title:"「眼鏡度數很深的」",cls:"學者",hp:22,gold:48,stat:"int",statName:"智力",mod:3,ability:"博學強記：自己執行行動時判定額外 +2（這個她在書上看過，一模一樣的案例）",intro:"打架不行，但任何場面她都能引用文獻。怪物被她講到開始懷疑自己的物種分類。"},
+{id:"idol",ava:"🌟",name:"偶像・小閃",title:"「自帶打光的」",cls:"偶像",hp:25,gold:66,stat:"cha",statName:"魅力",mod:3,ability:"粉絲應援：劇情判定成功時，額外 +6 金幣（應援抖內，地城也有她的粉絲）",intro:"出場自帶追光跟乾冰，怪物打她之前會先猶豫：這一拳下去，我會被出征吧？"},
+{id:"shiba",ava:"🐕",name:"柴犬・柴柴",title:"「本隊唯一四隻腳的」",cls:"柴犬",hp:21,gold:15,stat:"cha",statName:"魅力",mod:3,ability:"全隊護狗：柴柴受到的劇情傷害 -2（沒人捨得讓狗受傷）；賣萌判定靠魅力，汪一聲就過",intro:"就是一隻柴犬。會汪汪叫、會賣萌、會咬人，履歷比一半冒險者還完整。金幣很少，因為牠都拿去買肉乾。"},
+{id:"gourmet",ava:"🍖",name:"美食家・阿灶",title:"「鼻子比雷達準的」",cls:"美食家",hp:24,gold:70,stat:"int",statName:"智力",mod:2,ability:"食補人生：每個新場景開始時回復 3 點血（他剛剛又偷吃了一口）；喝藥水額外多回 4 點",intro:"來冒險的動機是『聽說地城深處有道失傳料理』。鼻子能分辨三公里外的烤肉熟了沒。"},
+{id:"cleaner",ava:"🧹",name:"清潔工・阿潔",title:"「看不得髒亂的」",cls:"清潔工",hp:25,gold:45,stat:"dex",statName:"敏捷",mod:2,ability:"戰場打掃：戰鬥勝利後打掃戰場，額外撿到 12 金幣（怪物窩裡總是有零錢）",intro:"拖把是她的傳說武器，噴霧瓶是副手。打完怪第一件事是把現場恢復原狀，職業道德滿點。"}
 ];
 function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return HEROES[i];return HEROES[0];}
 
@@ -1571,24 +1579,24 @@ function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)retur
 var SKILLS={
 warrior:[[2,"頭槌升級","dmg",3,"戰鬥命中傷害 +3，頭越來越硬。"],[3,"門框終結者","title",0,"解鎖稱號：門框終結者。"],[4,"門框剋星","mod",1,"執行行動判定 +1，沒有門擋得住你。"],[5,"祖傳頭盔墊","itemOnce","祖傳頭盔墊","獲得專屬道具：祖傳頭盔墊，撞起來比較不痛。"],[6,"頭鐵到底","armor",2,"受到的傷害 -2。"],[7,"鐵頭功大成","dmg",2,"戰鬥命中傷害再 +2。"],[8,"備用頭盔欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"移動城牆","title",0,"解鎖稱號：移動城牆。"]],
 mage:[[2,"咒語小抄","mod",1,"執行行動判定 +1，小抄藏在袖子裡。"],[3,"賣掉舊筆記","goldOnce",30,"升級獎勵：賣掉舊筆記 +30 金幣。"],[4,"連鎖火花","extraDmg",4,"每輪戰鬥額外炸出 4 點火花傷害。"],[5,"會自己翻頁的字典","itemOnce","會自己翻頁的字典","獲得專屬道具：會自己翻頁的字典。"],[6,"二手神器","gold",10,"判定成功額外 +10 金幣。"],[7,"咒語博士","mod",1,"執行行動判定再 +1。"],[8,"法袍內袋欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"移動圖書館","title",0,"解鎖稱號：移動圖書館。"]],
-rogue:[[2,"開鎖達人","mod",1,"執行行動判定 +1，鎖看到你會自己開。"],[3,"不明收入","goldOnce",40,"升級獎勵：+40 金幣，來源不明，不要問。"],[4,"影分身之術","extraDmg",4,"每輪戰鬥分身額外造成 4 點傷害。"],[5,"萬能鑰匙（仿）","itemOnce","萬能鑰匙（仿）","獲得專屬道具：萬能鑰匙（仿），仿得很像。"],[6,"順手牽羊王","gold",12,"判定成功額外 +12 金幣。"],[7,"來無影","mod",1,"執行行動判定再 +1。"],[8,"暗袋欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"都市傳說","title",0,"解鎖稱號：都市傳說。"]],
+rogue:[[2,"開鎖達人","mod",1,"執行行動判定 +1，鎖看到你會自己開。"],[3,"不明收入","goldOnce",40,"升級獎勵：+40 金幣，來源不明，不要問。"],[4,"影分身之術","extraDmg",3,"每輪戰鬥分身額外造成 3 點傷害。"],[5,"萬能鑰匙（仿）","itemOnce","萬能鑰匙（仿）","獲得專屬道具：萬能鑰匙（仿），仿得很像。"],[6,"順手牽羊王","gold",12,"判定成功額外 +12 金幣。"],[7,"來無影","mod",1,"執行行動判定再 +1。"],[8,"暗袋欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"都市傳說","title",0,"解鎖稱號：都市傳說。"]],
 cleric:[[2,"念經加速","healScene",2,"每個新場景開始回復 2 點血，語速變快了。"],[3,"道理大師","title",0,"解鎖稱號：道理大師。"],[4,"道理護盾","armor",2,"受到的傷害 -2，道理比盾還硬。"],[5,"祖傳涼茶壺","itemOnce","祖傳涼茶壺","獲得專屬道具：祖傳涼茶壺，退火專用。"],[6,"碎念領域","extraDmg",3,"每輪戰鬥碎念造成 3 點精神傷害。"],[7,"碎念升級","healScene",2,"場景回復再 +2。"],[8,"念珠欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"行走的安眠藥","title",0,"解鎖稱號：行走的安眠藥。"]],
-ranger:[[2,"終於瞄準了","dmg",3,"戰鬥命中傷害 +3，進步感人。"],[3,"賣掉舊箭袋","goldOnce",25,"升級獎勵：+25 金幣。"],[4,"連珠箭","extraDmg",4,"每輪戰鬥額外射出 4 點傷害的箭。"],[5,"鷹眼單筒鏡","itemOnce","鷹眼單筒鏡","獲得專屬道具：鷹眼單筒鏡。"],[6,"會轉彎的箭","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"箭無虛發","dmg",2,"戰鬥命中傷害再 +2。"],[8,"箭袋擴充欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"箭神（自稱）","title",0,"解鎖稱號：箭神（自稱）。"]],
-bard:[[2,"走音進階","mod",1,"執行行動判定 +1，走音走出風格了。"],[3,"巷口歌王","title",0,"解鎖稱號：巷口歌王。"],[4,"安可曲","healScene",2,"每個新場景開始回復 2 點血。"],[5,"破音喇叭","itemOnce","破音喇叭","獲得專屬道具：破音喇叭，效果拔群。"],[6,"魔音穿腦","extraDmg",5,"每輪戰鬥歌聲造成 5 點傷害。"],[7,"駐唱費","gold",8,"判定成功額外 +8 金幣。"],[8,"撥片收藏欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"魔音傳奇","title",0,"解鎖稱號：魔音傳奇。"]],
-barbarian:[[2,"摔地板專家","dmg",4,"戰鬥命中傷害 +4。"],[3,"賠償談判","goldOnce",20,"升級獎勵：地板賠償談判成功 +20 金幣。"],[4,"越打越氣","extraDmg",4,"每輪戰鬥怒氣額外造成 4 點傷害。"],[5,"特大號創可貼","itemOnce","特大號創可貼","獲得專屬道具：特大號創可貼。"],[6,"地板殺手","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"皮糙肉厚","armor",1,"受到的傷害再 -1。"],[8,"腰帶擴充欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"天災本災","title",0,"解鎖稱號：天災本災。"]],
+ranger:[[2,"終於瞄準了","dmg",3,"戰鬥命中傷害 +3，進步感人。"],[3,"賣掉舊箭袋","goldOnce",25,"升級獎勵：+25 金幣。"],[4,"連珠箭","extraDmg",3,"每輪戰鬥額外射出 3 點傷害的箭。"],[5,"鷹眼單筒鏡","itemOnce","鷹眼單筒鏡","獲得專屬道具：鷹眼單筒鏡。"],[6,"會轉彎的箭","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"箭無虛發","dmg",2,"戰鬥命中傷害再 +2。"],[8,"箭袋擴充欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"箭神（自稱）","title",0,"解鎖稱號：箭神（自稱）。"]],
+bard:[[2,"走音進階","mod",1,"執行行動判定 +1，走音走出風格了。"],[3,"巷口歌王","title",0,"解鎖稱號：巷口歌王。"],[4,"安可曲","healScene",2,"每個新場景開始回復 2 點血。"],[5,"破音喇叭","itemOnce","破音喇叭","獲得專屬道具：破音喇叭，效果拔群。"],[6,"魔音穿腦","extraDmg",3,"每輪戰鬥歌聲造成 3 點傷害。"],[7,"駐唱費","gold",8,"判定成功額外 +8 金幣。"],[8,"撥片收藏欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"魔音傳奇","title",0,"解鎖稱號：魔音傳奇。"]],
+barbarian:[[2,"摔地板專家","dmg",3,"戰鬥命中傷害 +3。"],[3,"賠償談判","goldOnce",20,"升級獎勵：地板賠償談判成功 +20 金幣。"],[4,"越打越氣","extraDmg",3,"每輪戰鬥怒氣額外造成 3 點傷害。"],[5,"特大號創可貼","itemOnce","特大號創可貼","獲得專屬道具：特大號創可貼。"],[6,"地板殺手","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"皮糙肉厚","armor",1,"受到的傷害再 -1。"],[8,"腰帶擴充欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"天災本災","title",0,"解鎖稱號：天災本災。"]],
 sorcerer:[[2,"絕緣手套","armor",1,"受到的傷害 -1，安全第一。"],[3,"靜電產生器","title",0,"解鎖稱號：靜電產生器。"],[4,"漏電升級","extraDmg",4,"每輪戰鬥漏電額外造成 4 點傷害。"],[5,"橡膠絕緣披風","itemOnce","橡膠絕緣披風","獲得專屬道具：橡膠絕緣披風。"],[6,"高壓電塔","gold",8,"判定成功額外 +8 金幣。"],[7,"電壓穩定","mod",1,"執行行動判定 +1，比較不會電到自己。"],[8,"電池欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"人體發電廠","title",0,"解鎖稱號：人體發電廠。"]],
-necromancer:[[2,"骷髏小弟","extraDmg",4,"每輪戰鬥骷髏小弟額外造成 4 點傷害。"],[3,"往生者紅包","goldOnce",30,"升級獎勵：+30 金幣，往生者包的，盛情難卻。"],[4,"往生者八卦","xp",8,"判定成功額外 +8 經驗。"],[5,"骷髏小夜燈","itemOnce","骷髏小夜燈","獲得專屬道具：骷髏小夜燈，夜裡不怕黑。"],[6,"亡靈大軍","extraDmg",4,"每輪戰鬥再額外 +4 傷害。"],[7,"亡靈增援","extraDmg",3,"每輪戰鬥再額外 +3 傷害，人手充足。"],[8,"紀念品欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"陰間里長","title",0,"解鎖稱號：陰間里長。"]],
+necromancer:[[2,"骷髏小弟","extraDmg",3,"每輪戰鬥骷髏小弟額外造成 3 點傷害。"],[3,"往生者紅包","goldOnce",30,"升級獎勵：+30 金幣，往生者包的，盛情難卻。"],[4,"往生者八卦","xp",8,"判定成功額外 +8 經驗。"],[5,"骷髏小夜燈","itemOnce","骷髏小夜燈","獲得專屬道具：骷髏小夜燈，夜裡不怕黑。"],[6,"亡靈大軍","extraDmg",2,"每輪戰鬥再額外 +2 傷害（人多，但骷髏也要休息）。"],[7,"亡靈增援","extraDmg",2,"每輪戰鬥再額外 +2 傷害，人手充足。"],[8,"紀念品欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"陰間里長","title",0,"解鎖稱號：陰間里長。"]],
 druid:[[2,"光合作用","healScene",3,"每個新場景開始回復 3 點血。"],[3,"盆栽富翁","title",0,"解鎖稱號：盆栽富翁。"],[4,"樹皮進化","armor",2,"受到的傷害 -2。"],[5,"會走路的小樹苗","itemOnce","會走路的小樹苗","獲得專屬道具：會走路的小樹苗，跟班一號。"],[6,"藤蔓纏繞","extraDmg",3,"每輪戰鬥藤蔓額外造成 3 點傷害。"],[7,"森林浴","healScene",2,"場景回復再 +2。"],[8,"鳥巢欄","slot",3,"解鎖裝備欄位，血量上限 +3（鳥也同意）。"],[9,"半棵樹","title",0,"解鎖稱號：半棵樹。"]],
 monk:[[2,"頂飯二碗","dmg",3,"戰鬥命中傷害 +3，兩碗都不掉。"],[3,"化緣大成功","goldOnce",15,"升級獎勵：化緣 +15 金幣。"],[4,"金鐘罩","armor",2,"受到的傷害 -2。"],[5,"不灑飯的碗","itemOnce","不灑飯的碗","獲得專屬道具：不灑飯的碗，修行神器。"],[6,"飯粒暗器","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"心如止水","mod",1,"執行行動判定 +1。"],[8,"第二碗飯欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"飯禪合一","title",0,"解鎖稱號：飯禪合一。"]],
-paladin:[[2,"閃亮登場","mod",1,"執行行動判定 +1，出場自帶掌聲。"],[3,"閃亮新星","title",0,"解鎖稱號：閃亮新星。"],[4,"聖光護盾","armor",2,"受到的傷害 -2。"],[5,"聖光拋光布","itemOnce","聖光拋光布","獲得專屬道具：聖光拋光布，越擦越亮。"],[6,"帥到發光","extraDmg",4,"每輪戰鬥聖光額外造成 4 點傷害。"],[7,"代言費","gold",6,"判定成功額外 +6 金幣。"],[8,"披風欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"人間燈塔","title",0,"解鎖稱號：人間燈塔。"]],
+paladin:[[2,"閃亮登場","mod",1,"執行行動判定 +1，出場自帶掌聲。"],[3,"閃亮新星","title",0,"解鎖稱號：閃亮新星。"],[4,"聖光護盾","armor",2,"受到的傷害 -2。"],[5,"聖光拋光布","itemOnce","聖光拋光布","獲得專屬道具：聖光拋光布，越擦越亮。"],[6,"帥到發光","extraDmg",3,"每輪戰鬥聖光額外造成 3 點傷害。"],[7,"代言費","gold",6,"判定成功額外 +6 金幣。"],[8,"披風欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"人間燈塔","title",0,"解鎖稱號：人間燈塔。"]],
 alchemist:[[2,"精準配方","gold",6,"判定成功額外 +6 金幣。"],[3,"賣掉失敗作","goldOnce",35,"升級獎勵：失敗作賣給收藏家 +35 金幣。"],[4,"連環小爆炸","extraDmg",4,"每輪戰鬥額外炸出 4 點傷害。"],[5,"防爆試管組","itemOnce","防爆試管組","獲得專屬道具：防爆試管組，眉毛的救星。"],[6,"點金大成","gold",10,"判定成功再額外 +10 金幣。"],[7,"配方直覺","mod",1,"執行行動判定 +1。"],[8,"藥瓶欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"行走的化工廠","title",0,"解鎖稱號：行走的化工廠。"]],
 assassin:[[2,"無聲步伐","mod",1,"執行行動判定 +1。"],[3,"都市傳說","title",0,"解鎖稱號：都市傳說。"],[4,"影襲","dmg",4,"戰鬥命中傷害 +4。"],[5,"無聲鞋墊","itemOnce","無聲鞋墊","獲得專屬道具：無聲鞋墊，走路像貓。"],[6,"致命美學","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"影子加班","extraDmg",3,"每輪戰鬥影子額外造成 3 點傷害。"],[8,"暗器欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"你看不到我","title",0,"解鎖稱號：你看不到我。"]],
-beastmaster:[[2,"雪貂突襲","extraDmg",3,"每輪戰鬥雪貂額外咬出 3 點傷害。"],[3,"動物打工分紅","goldOnce",20,"升級獎勵：動物們的打工分紅 +20 金幣。"],[4,"貓頭鷹導航","mod",1,"執行行動判定 +1。"],[5,"豪華寵物背包","itemOnce","豪華寵物背包","獲得專屬道具：豪華寵物背包，全隊動物都想住。"],[6,"萬獸之友","counter",2,"怪物反擊全隊傷害再 -2。"],[7,"動物療癒","healScene",2,"每個新場景開始回復 2 點血，被舔好的。"],[8,"零食欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"動物園園長","title",0,"解鎖稱號：動物園園長。"]],
-diviner:[[2,"偷看天機","mod",1,"執行行動判定再 +1。"],[3,"巷口半仙","title",0,"解鎖稱號：巷口半仙。"],[4,"水晶球升級","xp",8,"判定成功額外 +8 經驗。"],[5,"備用塔羅牌","itemOnce","備用塔羅牌","獲得專屬道具：備用塔羅牌，洗牌比較帥。"],[6,"命運劇透","crit",1,"擲出 19 也算暴擊，額外 +6 傷害。"],[7,"算命攤收入","gold",6,"判定成功額外 +6 金幣。"],[8,"水晶球欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"命運本人","title",0,"解鎖稱號：命運本人。"]],
-puppeteer:[[2,"傀儡換裝","extraDmg",3,"每輪戰鬥傀儡額外 +3 傷害。"],[3,"街頭表演打賞","goldOnce",25,"升級獎勵：打賞 +25 金幣。"],[4,"雙線操控","dmg",3,"戰鬥命中傷害 +3。"],[5,"會眨眼的傀儡","itemOnce","會眨眼的傀儡","獲得專屬道具：會眨眼的傀儡，有點太逼真了。"],[6,"傀儡軍團","extraDmg",4,"每輪戰鬥再額外 +4 傷害。"],[7,"十指靈活","mod",1,"執行行動判定 +1。"],[8,"傀儡收納欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"幕後那隻手","title",0,"解鎖稱號：幕後那隻手。"]],
+beastmaster:[[2,"雪貂突襲","extraDmg",3,"每輪戰鬥雪貂額外咬出 3 點傷害。"],[3,"動物打工分紅","goldOnce",20,"升級獎勵：動物們的打工分紅 +20 金幣。"],[4,"貓頭鷹導航","mod",1,"執行行動判定 +1。"],[5,"豪華寵物背包","itemOnce","豪華寵物背包","獲得專屬道具：豪華寵物背包，全隊動物都想住。"],[6,"萬獸之友","counter",1,"怪物反擊全隊傷害再 -1（跟動物之友疊加共 -3）。"],[7,"動物療癒","healScene",2,"每個新場景開始回復 2 點血，被舔好的。"],[8,"零食欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"動物園園長","title",0,"解鎖稱號：動物園園長。"]],
+diviner:[[2,"偷看天機","mod",1,"執行行動判定再 +1。"],[3,"巷口半仙","title",0,"解鎖稱號：巷口半仙。"],[4,"水晶球升級","xp",8,"判定成功額外 +8 經驗。"],[5,"備用塔羅牌","itemOnce","備用塔羅牌","獲得專屬道具：備用塔羅牌，洗牌比較帥。"],[6,"命運劇透","extraDmg",3,"每輪戰鬥劇透怪物下一步，全隊額外造成 3 點傷害。"],[7,"算命攤收入","gold",6,"判定成功額外 +6 金幣。"],[8,"水晶球欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"命運本人","title",0,"解鎖稱號：命運本人。"]],
+puppeteer:[[2,"傀儡換裝","extraDmg",2,"每輪戰鬥傀儡額外 +2 傷害。"],[3,"街頭表演打賞","goldOnce",25,"升級獎勵：打賞 +25 金幣。"],[4,"雙線操控","dmg",3,"戰鬥命中傷害 +3。"],[5,"會眨眼的傀儡","itemOnce","會眨眼的傀儡","獲得專屬道具：會眨眼的傀儡，有點太逼真了。"],[6,"傀儡軍團","extraDmg",2,"每輪戰鬥再額外 +2 傷害（線太多會打結）。"],[7,"十指靈活","mod",1,"執行行動判定 +1。"],[8,"傀儡收納欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"幕後那隻手","title",0,"解鎖稱號：幕後那隻手。"]],
 scholar:[[2,"引用文獻","mod",1,"執行行動判定再 +1，出處附頁碼。"],[3,"行走的書櫃","title",0,"解鎖稱號：行走的書櫃。"],[4,"冷知識攻擊","extraDmg",3,"每輪戰鬥冷知識造成 3 點傷害。"],[5,"初版古籍（複印）","itemOnce","初版古籍（複印）","獲得專屬道具：初版古籍（複印），很有誠意。"],[6,"百科全書","xp",10,"判定成功額外 +10 經驗。"],[7,"過目不忘","mod",1,"執行行動判定再 +1。"],[8,"書籤欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"人間維基","title",0,"解鎖稱號：人間維基。"]],
 idol:[[2,"應援升級","gold",6,"判定成功額外再 +6 金幣。"],[3,"周邊大賣","goldOnce",30,"升級獎勵：周邊商品大賣 +30 金幣。"],[4,"舞台魅力","mod",1,"執行行動判定 +1。"],[5,"簽名麥克風","itemOnce","簽名麥克風","獲得專屬道具：簽名麥克風，自己的簽名。"],[6,"圈粉無數","healScene",2,"每個新場景開始回復 2 點血。"],[7,"粉絲合唱攻擊","extraDmg",3,"每輪戰鬥粉絲合唱額外造成 3 點傷害。"],[8,"打歌服欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"地城天后","title",0,"解鎖稱號：地城天后。"]],
-shiba:[[2,"咬咬進階","dmg",3,"戰鬥命中傷害 +3，牙口越來越好。"],[3,"全村的狗","title",0,"解鎖稱號：全村的狗。"],[4,"賣萌大成","armor",2,"受到的傷害 -2，萌到對方下不了手。"],[5,"高級肉乾罐","itemOnce","高級肉乾罐","獲得專屬道具：高級肉乾罐，柴柴的寶藏。"],[6,"柴犬旋風","extraDmg",4,"每輪戰鬥旋風尾巴額外造成 4 點傷害。"],[7,"賣萌打賞","gold",5,"判定成功額外 +5 金幣，路人抖內。"],[8,"項圈吊飾欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"傳說柴犬","title",0,"解鎖稱號：傳說柴犬。"]],
+shiba:[[2,"咬咬進階","dmg",3,"戰鬥命中傷害 +3，牙口越來越好。"],[3,"全村的狗","title",0,"解鎖稱號：全村的狗。"],[4,"賣萌大成","armor",2,"受到的傷害 -2，萌到對方下不了手。"],[5,"高級肉乾罐","itemOnce","高級肉乾罐","獲得專屬道具：高級肉乾罐，柴柴的寶藏。"],[6,"柴犬旋風","extraDmg",3,"每輪戰鬥旋風尾巴額外造成 3 點傷害。"],[7,"賣萌打賞","gold",5,"判定成功額外 +5 金幣，路人抖內。"],[8,"項圈吊飾欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"傳說柴犬","title",0,"解鎖稱號：傳說柴犬。"]],
 gourmet:[[2,"隨身小灶","healScene",2,"每個新場景開始再回復 2 點血。"],[3,"食記邀稿","goldOnce",30,"升級獎勵：食記邀稿費 +30 金幣。"],[4,"藥膳同源","potion",4,"喝藥水額外多回 4 點。"],[5,"祖傳湯匙","itemOnce","祖傳湯匙","獲得專屬道具：祖傳湯匙，舀過無數好湯。"],[6,"滿漢全席","gold",8,"判定成功額外 +8 金幣。"],[7,"獨門醬汁","potion",3,"喝藥水再額外多回 3 點。"],[8,"調味料欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"行走的米其林","title",0,"解鎖稱號：行走的米其林。"]],
 cleaner:[[2,"眼明手快","mod",1,"執行行動判定 +1。"],[3,"潔淨守護者","title",0,"解鎖稱號：潔淨守護者。"],[4,"深度清潔","gold",8,"判定成功額外 +8 金幣，縫隙裡總是有錢。"],[5,"黃金抹布","itemOnce","黃金抹布","獲得專屬道具：黃金抹布，擦哪裡亮哪裡。"],[6,"傳說拖把","dmg",4,"戰鬥命中傷害 +4。"],[7,"消毒噴霧","extraDmg",3,"每輪戰鬥噴霧額外造成 3 點傷害。"],[8,"清潔劑欄","slot",3,"解鎖裝備欄位，血量上限 +3。"],[9,"污垢終結者","title",0,"解鎖稱號：污垢終結者。"]]
 };
@@ -1607,7 +1615,7 @@ var GEAR={
 warrior:{w:["生鏽的鐵劍","dmg",1],a:["凹陷胸甲","armor",1],t:["門框紀念碎片","hp",3],bag:[["治療藥水","heal"],["烤肉乾","heal"],["煙霧彈","bomb"]]},
 mage:{w:["被啃過的魔杖","mod",1],a:["打補丁法袍","armor",1],t:["會發燙的指環","gold",3],bag:[["魔力藥水","heal"],["閃光粉","bomb"],["寫錯的咒語卷軸","sell"]]},
 rogue:{w:["鈍掉的短匕","dmg",1],a:["夜行衣","armor",1],t:["幸運銅幣","gold",4],bag:[["治療藥水","heal"],["煙霧彈","bomb"],["假鬍子","sell"]]},
-cleric:{w:["有裂痕的講道木杖","dmg",1],a:["素色法衣","armor",1],t:["涼茶葫蘆","healScene",1],bag:[["治療藥水","heal"],["聖水（自來水）","bomb"],["乾糧","heal"]]},
+cleric:{w:["有裂痕的講道木杖","mod",1],a:["素色法衣","armor",1],t:["涼茶葫蘆","healScene",1],bag:[["治療藥水","heal"],["聖水（自來水）","bomb"],["乾糧","heal"]]},
 ranger:{w:["弦快斷的舊弓","dmg",1],a:["皮甲背心","armor",1],t:["鷹羽墜飾","mod",1],bag:[["治療藥水","heal"],["捕獸夾","bomb"],["肉乾","heal"]]},
 bard:{w:["掉漆的魯特琴","mod",1],a:["浮誇披風","armor",1],t:["銀撥片","gold",3],bag:[["潤喉茶","heal"],["彩帶炮","bomb"],["簽名照","sell"]]},
 barbarian:{w:["生鏽大斧","dmg",1],a:["獸皮護肩","armor",1],t:["地板碎片項鍊","hp",3],bag:[["治療藥水","heal"],["烤全雞","heal"],["石頭（投擲用）","bomb"]]},
@@ -1621,10 +1629,10 @@ assassin:{w:["不太利的雙刃","dmg",1],a:["暗色皮甲","armor",1],t:["無�
 beastmaster:{w:["竹哨子","mod",1],a:["爪痕皮甲","armor",1],t:["動物零食袋","healScene",1],bag:[["治療藥水","heal"],["肉乾","heal"],["蜂窩（慎用）","bomb"]]},
 diviner:{w:["霧霧的水晶短杖","mod",1],a:["星紋披肩","armor",1],t:["小水晶球","xp",3],bag:[["花茶","heal"],["煙霧水晶","bomb"],["占卜小抄","sell"]]},
 puppeteer:{w:["纏滿線的十字架","mod",1],a:["戲服大衣","armor",1],t:["傀儡的備用鈕扣","extraDmg",1],bag:[["治療藥水","heal"],["線軸炸彈","bomb"],["戲票存根","sell"]]},
-scholar:{w:["過期的字典","dmg",1],a:["毛衣背心","armor",1],t:["放大鏡吊飾","xp",3],bag:[["提神茶","heal"],["墨水瓶","bomb"],["舊書籤","sell"]]},
+scholar:{w:["過期的字典","mod",1],a:["毛衣背心","armor",1],t:["放大鏡吊飾","xp",3],bag:[["提神茶","heal"],["墨水瓶","bomb"],["舊書籤","sell"]]},
 idol:{w:["快沒電的麥克風","mod",1],a:["打歌服","armor",1],t:["應援手燈","gold",4],bag:[["喉糖","heal"],["彩帶炮","bomb"],["簽名板","sell"]]},
 shiba:{w:["小木劍","dmg",1],a:["紅色領巾","armor",1],t:["鈴鐺項圈","gold",3],bag:[["肉乾","heal"],["肉乾（大）","heal"],["骨頭棒","sell"]]},
-gourmet:{w:["木湯勺","dmg",1],a:["廚師圍裙甲","armor",1],t:["試吃小碟","healScene",1],bag:[["秘製滷味","heal"],["辣椒油","bomb"],["陳年醬料","sell"]]},
+gourmet:{w:["木湯勺","mod",1],a:["廚師圍裙甲","armor",1],t:["試吃小碟","healScene",1],bag:[["秘製滷味","heal"],["辣椒油","bomb"],["陳年醬料","sell"]]},
 cleaner:{w:["舊拖把","dmg",1],a:["防水工作服","armor",1],t:["橡膠手套","mod",1],bag:[["治療藥水","heal"],["消毒噴霧","bomb"],["芳香劑","sell"]]}
 };
 var EQUIP_POOL=[
@@ -1911,11 +1919,15 @@ if(card.id==="taunt")return "隊友下一擊傷害 +1d6";
 if(card.id==="feign")return "判定成功怪物略過你";
 if(card.id==="terrain")return "傷害骰：2d8+2（用過後 1d4）";
 if(card.heroCard){
-if(card.kind==="healAll")return "治療骰：1d8＋智力修正，全隊回復";
-if(card.kind==="buff")return "全隊下一擊傷害 +2d4";
-if(card.kind==="debuff")return "怪物攻擊力 -1d4";
-if(card.kind==="dmgCrit")return "傷害骰：2d6+1d8＋屬性修正（浮動大）";
-if(card.kind==="steal")return "傷害骰：武器骰＋偷襲 1d6，另偷金幣 2d4+4";
+if(card.kind==="healAll")return "治療骰：1d10+2＋智力修正，全隊回復並解除負面狀態（冷卻短）";
+if(card.kind==="buff")return "隊友接下來兩擊傷害各 +1d6+2（冷卻短）";
+if(card.kind==="debuff")return "怪物攻擊力 -1d6 並恐懼（冷卻短）";
+if(card.kind==="dmgCrit")return "傷害骰：2d6+1d8＋屬性修正（爆發最高，但未命中自己受 1d4 反震）";
+if(card.kind==="steal")return "傷害骰：武器骰＋偷襲 1d6+2，另偷金幣 2d4+4";
+if(card.kind==="dmgCharm")return "傷害骰：1d8＋屬性修正＋魅惑（怪物跳過反擊還打自己；傷害低、冷卻長）";
+if(card.kind==="dmgStun")return "傷害骰：1d10＋屬性修正＋暈眩（怪物跳過反擊；冷卻長）";
+if(card.kind==="dmgBurn")return "傷害骰：2d4＋屬性修正＋燃燒（之後兩輪各燒 1d6）";
+if(card.kind==="dmgFear")return "傷害骰：1d10＋屬性修正＋恐懼（怪物攻擊 -3，持續兩輪）";
 return "傷害骰：2d6＋屬性修正";
 }
 return "";
@@ -2312,7 +2324,7 @@ var pingTimer=null,lastGuestLatency={};
    記住名字/房號/身分，房主另外存完整遊戲狀態快照；重新整理後自動
    用同房號重建（房主）或重新加入（訪客），同名條目由房主取代舊的。 */
 var SESSION_KEY="dczpt_session_v1";
-var connToken=0,rejoinTimer=null,rejoinAttempts=0,intentionalLeave=false,sessionSaveTimer=null,lastSessionSave=0;
+var connToken=0,rejoinTimer=null,joinTimer=null,rejoinAttempts=0,intentionalLeave=false,sessionSaveTimer=null,lastSessionSave=0;
 function loadSession(){try{var s=JSON.parse(localStorage.getItem(SESSION_KEY));if(s&&s.name&&s.code&&String(s.code).length===4)return s;}catch(e){}return null;}
 function saveSession(patch){try{var s=loadSession()||{};for(var k in patch)s[k]=patch[k];if(patch.role==="guest")delete s.G;s.ts=Date.now();localStorage.setItem(SESSION_KEY,JSON.stringify(s));}catch(e){}}
 function clearSession(){try{localStorage.removeItem(SESSION_KEY);}catch(e){}renderRejoinBox();}
@@ -2347,6 +2359,7 @@ if(s.role==="host"){toast("正在用房號 "+s.code+" 重建房間…");createRo
 else{toast("正在回到房間 "+s.code+"…");joinRoom(s.code,{auto:true});}
 }
 function cancelRejoin(){if(rejoinTimer){clearTimeout(rejoinTimer);rejoinTimer=null;}}
+function clearJoinTimer(){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}}
 
 var _toastTimer=null;
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
@@ -2389,7 +2402,7 @@ try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();unlockAllAudio();sfx("pop");
 hostResume=null;pickState.repick=false;renderPick();showScreen("scrPick");
 };
-function destroyPeerQuietly(){connToken++;try{if(peer)peer.destroy();}catch(e){}peer=null;}
+function destroyPeerQuietly(){clearJoinTimer();connToken++;try{if(peer)peer.destroy();}catch(e){}peer=null;}
 function createRoom(resumeSave,opts){
 opts=opts||{};
 cancelRejoin();
@@ -2456,6 +2469,23 @@ setConn("wait",opts.attempt?"自動重連中（第 "+opts.attempt+" 次）…":"
 var token=++connToken;
 try{peer=new Peer();}catch(e){showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
 setupPeerVoice(peer);
+/* 加入逾時：房間不存在/已消失時 PeerJS 不一定回錯誤，10 秒沒接上房主就報錯，不要無限卡「加入中」 */
+clearJoinTimer();
+joinTimer=setTimeout(function(){
+ if(token!==connToken||intentionalLeave)return;
+ joinTimer=null;
+ if(opts.auto&&(opts.attempt||0)<12){
+  setConn("wait","房主可能重建房間中，自動重試…");
+  showErr(G?"lobbyErr":"homeErr","暫時找不到房間 "+code+"，房主可能正在重建，正在自動重試（第 "+((opts.attempt||0)+1)+" 次）…");
+  destroyPeerQuietly();hostConn=null;
+  rejoinTimer=setTimeout(function(){if(!intentionalLeave)joinRoom(code,{auto:true,attempt:(opts.attempt||0)+1});},Math.min(2000+(opts.attempt||0)*800,6000));
+  return;
+ }
+ destroyPeerQuietly();hostConn=null;
+ setConn("off","找不到房間");
+ if(G){showErr("lobbyErr","找不到房間 "+code+"：房主可能已離線。請確認房主已用同房號重建，再按「重新連線」。");$("btnReconnect").classList.remove("hidden");}
+ else{showErr("homeErr","找不到房間 "+code+"：房號可能打錯，或房主還沒開好/已經離線。請確認房號後再試。");showScreen("scrHome");renderRejoinBox();}
+},10000);
 peer.on("open",function(id){if(token!==connToken)return;myId=id;isHost=false;connectToHost(token);});
 peer.on("error",function(err){
  if(token!==connToken)return;
@@ -2481,6 +2511,7 @@ function connectToHost(token){
 hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
 hostConn.on("open",function(){
  if(token!==connToken)return;
+ clearJoinTimer();
  rejoinAttempts=0;
  setConn("on","已加入房間 "+roomCode);
  showErr("lobbyErr","");$("btnReconnect").classList.add("hidden");
@@ -2532,7 +2563,7 @@ destroyPeerQuietly();hostConn=null;
 setTimeout(function(){joinRoom(roomCode,{auto:true});},300);
 };
 function leaveRoom(){
-intentionalLeave=true;cancelRejoin();rejoinAttempts=0;
+intentionalLeave=true;cancelRejoin();clearJoinTimer();rejoinAttempts=0;
 teardownVoiceForLeave();
 if(pingTimer)clearInterval(pingTimer);
 if(isHost&&peer){broadcast({type:"roomClosed"});var oldPeer=peer;setTimeout(function(){try{oldPeer.destroy();}catch(e){}},250);connToken++;peer=null;}
@@ -3661,17 +3692,27 @@ if(G.scene.clueBuff)dc-=1;
 if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
 return dc;
 }
+/* 金幣明細：組成逐項列出，加總必等於實際入帳（差額以「其他調整」補齊，如金幣下限） */
+function goldBreakdownText(parts,dg){
+var list=(parts||[]).filter(function(e){return e&&e.amt;});
+var sum=list.reduce(function(a,e){return a+e.amt;},0);
+if(sum!==dg)list.push({label:"其他調整",amt:dg-sum});
+if(!list.length)return "";
+return "💰 金幣明細："+list.map(function(e){return e.label+" "+(e.amt>0?"+":"")+e.amt;}).join("、")+"＝"+(dg>0?"+":"")+dg;
+}
 function applyPersonal(actor,out,success,nat,diceList){
 diceList=diceList||[];
-var eff=[];
+var eff=[],parts=[];
 var g=out.gold||0,x=out.xp||0;
-if(actor.hero==="rogue"&&success&&g>0)g+=8;
-if(actor.hero==="mage"&&success&&nat==="nat20")g+=10;
-if(actor.hero==="sorcerer"&&success)g+=5;
-if(actor.hero==="alchemist"&&g>0)g+=Math.ceil(g*0.2);
+if(g)parts.push({label:success?"個人金幣骰":"失敗代價",amt:g});
+function _bonus(label,amt){if(amt){g+=amt;parts.push({label:label,amt:amt});}}
+if(actor.hero==="rogue"&&success&&g>0)_bonus("盜賊加成",8);
+if(actor.hero==="mage"&&success&&nat==="nat20")_bonus("法師加成",10);
+if(actor.hero==="sorcerer"&&success)_bonus("術士加成",5);
+if(actor.hero==="alchemist"&&g>0)_bonus("煉金加成",Math.ceil(g*0.2));
 if(actor.hero==="necromancer"&&success)x+=10;
-if(actor.hero==="idol"&&success)g+=6;
-if(success){g+=skillBonus(actor,"gold")+equipBonus(actor,"gold")+allocOf(actor).luk;x+=skillBonus(actor,"xp")+equipBonus(actor,"xp");}
+if(actor.hero==="idol"&&success)_bonus("偶像加成",6);
+if(success){_bonus("技能加成",skillBonus(actor,"gold"));_bonus("裝備加成",equipBonus(actor,"gold"));_bonus("財運加成",allocOf(actor).luk);x+=skillBonus(actor,"xp")+equipBonus(actor,"xp");}
 var hpDelta=out.hp||0;
 if(hpDelta<0){
 var paladinAura=G.players.some(function(q){return q.hero==="paladin"&&q.hp>0;});
@@ -3681,17 +3722,20 @@ if(paladinAura)hpDelta=Math.min(0,hpDelta+1);
 hpDelta=Math.min(0,hpDelta+skillBonus(actor,"armor")+equipBonus(actor,"armor"));
 }
 if(actor.hero==="sorcerer"&&!success)hpDelta-=1;
-if(nat==="nat20"){var gr=rollDice(2,10,4);g+=gr.total;diceList.push({label:"大成功版稅",roll:gr});
+if(nat==="nat20"){var gr=rollDice(2,10,4);g+=gr.total;parts.push({label:"大成功版稅",amt:gr.total});diceList.push({label:"大成功版稅",roll:gr});
 eff.push("🌟 大成功："+actor.name+" 帥到被寫進歌裡，版稅金幣骰 "+diceText(gr)+"。");}
 if(nat==="nat1"){var lr=rollDice(1,10,0);var loss=Math.min(Math.max(0,actor.gold+g),lr.total);g-=loss;
+parts.push({label:"大失敗掉錢",amt:-loss});
 var hr=hurtDiceFor(2);hpDelta-=hr.total;
 diceList.push({label:"大失敗掉錢",roll:lr});diceList.push({label:"大失敗扭傷",roll:hr});
 eff.push("💀 大失敗："+actor.name+" 出糗，掉錢骰 "+diceText(lr)+"（實扣 "+loss+" 金幣）、扭傷骰 "+diceText(hr)+"，全場笑翻。");}
 actor.gold=Math.max(0,actor.gold+g);actor.xp+=x;
 if(hpDelta)actor.hp=clampHp(actor,actor.hp+hpDelta);
+var _gBeforeLv=actor.gold;
 var lv=levelUpCheck(actor);
+if(actor.gold!==_gBeforeLv)parts.push({label:"升級獎勵",amt:actor.gold-_gBeforeLv});
 if(out.item&&success){var it=makeCollectName("hidden");actor.items.push(it);eff.push("🎁 "+actor.name+" 撿到寶物："+it);log("🎁 "+actor.name+" 撿到收藏品「"+it+"」！");}
-return{eff:eff,xpGain:x,leveled:lv};
+return{eff:eff,xpGain:x,leveled:lv,goldParts:parts};
 }
 function resolveAllActions(){
 if(G.phase!=="propose"||!G.proposals.length)return;
@@ -3723,7 +3767,8 @@ var _isSpecial=!!(_play&&prop.text===_play.action);
 var _attr=actionAttr(parsed,G.scene.type);
 var mod=attrCheckMod(actor,_attr)+skillBonus(actor,"mod")+focusBonus(actor)+parsed.mod
  +passiveMod(actor,sceneCategory(G.scene.type))+(_isSpecial?2:0);
-if(h.id==="diviner"||h.id==="scholar")mod+=1;
+if(h.id==="diviner")mod+=1;
+if(h.id==="scholar")mod+=(sceneCategory(G.scene.type)==="explore"?2:1);
 var diceList=[];
 if(hasCurse(actor,"whisper")){
 var wr=rollDie(100);
@@ -3789,7 +3834,7 @@ if(success&&out.hp>0){var hr2=healDiceFor(out.hp);out.hp=hr2.total;diceList.push
 if(!success&&out.hp<0){var dr2=hurtDiceFor(-out.hp);out.hp=-dr2.total;diceList.push({label:"受傷骰",roll:dr2});}
 if(success){successes++;if(nat==="nat20")nat20s++;}else if(nat==="nat1")nat1s++;
 recordChoice(actor,prop.text,success,nat,G.scene.t);
-var gold0=actor.gold,hp0=actor.hp;
+var gold0=actor.gold,hp0=actor.hp,extraParts=[];
 var ap=applyPersonal(actor,out,success,nat,diceList);
 var eff=ap.eff,xpGain=ap.xpGain;
 if(success&&parsed.verb==="heal"){
@@ -3801,7 +3846,7 @@ log("💚 "+actor.name+" 治療復活了 "+_down.name+"（血量 "+_down.hp+"）
 }
 if(point&&success){
 point.done=true;
-if(point.reward==="gold"){var pgr=rollDice(2,10,3);actor.gold+=pgr.total;diceList.push({label:"探索金幣",roll:pgr});
+if(point.reward==="gold"){var pgr=rollDice(2,10,3);actor.gold+=pgr.total;extraParts.push({label:"探索獎勵",amt:pgr.total});diceList.push({label:"探索金幣",roll:pgr});
 eff.push("💰 探索獎勵："+actor.name+" 摸到金幣骰 "+diceText(pgr)+"。");}
 else if(point.reward==="item"){var it2=makeCollectName("hidden");actor.items.push(it2);eff.push("🎁 探索獎勵："+actor.name+" 挖到寶物："+it2);}
 else if(point.reward==="heal"){var phr=rollDice(1,8,2);actor.hp=clampHp(actor,actor.hp+phr.total);diceList.push({label:"探索回復",roll:phr});
@@ -3822,7 +3867,7 @@ if(_isSpecial){
  txt+=" "+_play.dm;
  var _npc=(STORY[G.advId]||{}).npc;
  if(_npc)txt+=" "+_npc+(success?"看著"+actor.name+"的專屬本事，忍不住點頭：『這招，學不來。』":"看著"+actor.name+"翻車，默默別開臉，假裝沒看到。");
- if(success){var sgr=rollDice(1,10,3);actor.gold+=sgr.total;diceList.push({label:"專屬能力金幣",roll:sgr});
+ if(success){var sgr=rollDice(1,10,3);actor.gold+=sgr.total;extraParts.push({label:"專屬能力金幣",amt:sgr.total});diceList.push({label:"專屬能力金幣",roll:sgr});
  eff.push("🎭 專屬能力發揮："+actor.name+" 額外金幣骰 "+diceText(sgr)+"。");}
 }
 /* 幸運/隨機事件：d100，門檻看幸運值 */
@@ -3831,14 +3876,14 @@ var luckRoll=rollDie(100);
 diceList.push({label:"幸運（≤"+luck+" 觸發）",roll:{n:1,sides:100,rolls:[luckRoll],flat:0,total:luckRoll}});
 if(success&&luckRoll<=luck){
 var lk=pick(["gold","heal","xp"]);
-if(lk==="gold"){var lgr=rollDice(2,6,0);actor.gold+=lgr.total;diceList.push({label:"幸運金幣",roll:lgr});
+if(lk==="gold"){var lgr=rollDice(2,6,0);actor.gold+=lgr.total;extraParts.push({label:"幸運金幣",amt:lgr.total});diceList.push({label:"幸運金幣",roll:lgr});
 eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 踢到一小袋金幣："+diceText(lgr)+"。");}
 else if(lk==="heal"){var lhr=rollDice(1,8,0);actor.hp=clampHp(actor,actor.hp+lhr.total);diceList.push({label:"幸運回復",roll:lhr});
 eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 精神一振，回復骰 "+diceText(lhr)+"。");}
 else{var lxr=rollDice(1,10,5);actor.xp+=lxr.total;xpGain+=lxr.total;diceList.push({label:"幸運經驗",roll:lxr});
 eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 靈光一閃，經驗骰 "+diceText(lxr)+"。");levelUpCheck(actor);}
 }else if(!success&&luckRoll>=96){
-var ldr=rollDice(1,6,0);var lloss=Math.min(actor.gold,ldr.total);actor.gold-=lloss;
+var ldr=rollDice(1,6,0);var lloss=Math.min(actor.gold,ldr.total);actor.gold-=lloss;extraParts.push({label:"倒楣掉錢",amt:-lloss});
 diceList.push({label:"倒楣掉錢",roll:ldr});
 eff.push("🌧️ 倒楣事件（d100="+luckRoll+"）！"+actor.name+" 錢包破洞，掉錢骰 "+diceText(ldr)+"（實扣 "+lloss+" 金幣）。");
 }
@@ -3850,20 +3895,20 @@ eff.push("☠️ 幸運匕首反噬：自然 1 觸發詛咒，"+actor.name+" 受
 /* 個人摘要延後：等全隊獎勵/失控扣血都結算完，再用實際增減列一次 */
 var _entry={name:actor.name,hero:actor.hero,action:prop.text,verbName:parsed.verbName,attr:ATTR_TXT[_attr]||"",roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,txt:sceneTextFill(txt),eff:"",dice:diceList};
 entries.push(_entry);
-pendingSums.push({actor:actor,gold0:gold0,hp0:hp0,xpGain:xpGain,leveled:ap.leveled,eff:eff,entry:_entry});
+pendingSums.push({actor:actor,gold0:gold0,hp0:hp0,xpGain:xpGain,leveled:ap.leveled,eff:eff,entry:_entry,goldParts:ap.goldParts||[],extraParts:extraParts});
 log("🎲 "+actor.name+"「"+prop.text+"」"+parsed.verbName+"判定 d20=["+roll+"]"+(mod>=0?"+":"")+mod+"="+total+"（DC "+dc+"，"+(ATTR_TXT[_attr]||"")+"）→ "+(success?"成功":"失敗")
  +(diceList.length>1?"；"+diceList.slice(1).map(function(d){return d.label+" "+diceText(d.roll);}).join("；"):""));
 });
 var actors=entries.length;
 var need=Math.max(1,Math.ceil(actors/2));
 var verdict=successes>=need;
-var exploreRound=(G.scene.round||1)>1;
+var exploreRound=(G.scene.round||1)>1,teamGoldParts={};
 var verdictTxt="";
 if(!exploreRound){
 if(verdict){
 var bx=G.scene.finale?25:15,bg=G.scene.finale?15:6;
 var bgr=goldDiceFor(bg);verdictDice.push({label:"全隊金幣",roll:bgr});
-G.players.forEach(function(p){if(!p.connected)return;p.xp+=bx;p.gold+=bgr.total;levelUpCheck(p);});
+G.players.forEach(function(p){if(!p.connected)return;var _tg0=p.gold;p.xp+=bx;p.gold+=bgr.total;levelUpCheck(p);teamGoldParts[p.id]=[{label:"全隊獎勵",amt:bgr.total}];if(p.gold-_tg0!==bgr.total)teamGoldParts[p.id].push({label:"升級獎勵",amt:p.gold-_tg0-bgr.total});});
 pendingSums.forEach(function(s){s.xpGain+=bx;if(s.actor.level&&levelUpCheck(s.actor))s.leveled=true;});
 effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功）：全隊 +"+bx+" 經驗、金幣骰 "+diceText(bgr)+"（每人 +"+bgr.total+" 金幣）。");
 verdictTxt="局面打開了，你們佔了上風，這個地點被你們拿下了。";
@@ -3880,7 +3925,7 @@ effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：�
 var vcr=rollDie(100);verdictDice.push({label:"失控代價 d100",roll:{n:1,sides:100,rolls:[vcr],flat:0,total:vcr}});
 if(vcr<=50){
 var vgr=rollDice(1,6,2);verdictDice.push({label:"失控賠錢",roll:vgr});
-G.players.forEach(function(p){if(p.connected)p.gold=Math.max(0,p.gold-vgr.total);});
+G.players.forEach(function(p){if(!p.connected)return;var _tg0=p.gold;p.gold=Math.max(0,p.gold-vgr.total);teamGoldParts[p.id]=[{label:"失控賠錢",amt:p.gold-_tg0}];});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：沒受傷，但全隊賠錢骰 "+diceText(vgr)+"，故事往壞的方向滑。");
 }else{
 var vhr2=rollDice(1,4,0);verdictDice.push({label:"失控受傷",roll:vhr2});
@@ -3914,6 +3959,8 @@ pendingSums.forEach(function(s){
 var dg=s.actor.gold-s.gold0,dh=s.actor.hp-s.hp0;
 s.eff.unshift(s.actor.name+"：經驗 +"+s.xpGain+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh
 +(s.hp0<=0&&s.actor.hp>0?"、💚 復活":"")+(s.leveled?"、🎉 升級到 Lv."+num(s.actor.level,1)+"（血量回滿）":""));
+var _bd=goldBreakdownText((s.goldParts||[]).concat(s.extraParts||[],teamGoldParts[s.actor.id]||[]),dg);
+if(_bd)s.eff.splice(1,0,_bd);
 s.entry.eff=s.eff.join("；");
 });
 var dmLine;
@@ -3936,8 +3983,10 @@ function rollD20(){return Math.floor(Math.random()*20)+1;}
 function statModFor(p,stat){return attrCheckMod(p,stat||"str")+focusBonus(p);}
 function outcomeSummaryLine(p,s){
 var dg=p.gold-s.gold0,dh=p.hp-s.hp0;
+var _bd=goldBreakdownText(s.parts,dg);
 return p.name+"：經驗 +"+s.x+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh
 +(s.diceNotes.length?"（"+s.diceNotes.join("；")+"）":"")
++(_bd?"；"+_bd:"")
 +(s.wasDown&&p.hp>0?"、💚 復活":"")+(s.lv?"、🎉 升級到 Lv."+num(p.level,1):"");
 }
 function finalizeOutcomeEff(eff){
@@ -3954,18 +4003,20 @@ var eff=[];G.lastLevelUps=[];var snap={};
 var paladinAura=G.players.some(function(q){return q.hero==="paladin"&&q.hp>0;});
 G.players.forEach(function(p){
 if(!p.connected)return;
-var g=out.gold||0,x=out.xp||0,diceNotes=[];
+var g=out.gold||0,x=out.xp||0,diceNotes=[],parts=[];
 if(!success){g=Math.min(Math.max(g,0),6);x=Math.min(Math.round(x*0.35),15);}
-if(g>0){var gr=goldDiceFor(g);g=gr.total;diceNotes.push("金幣骰 "+diceText(gr));}
+if(g>0){var gr=goldDiceFor(g);g=gr.total;diceNotes.push("金幣骰 "+diceText(gr));parts.push({label:"基礎金幣骰",amt:g});}
+else if(g)parts.push({label:"基礎金幣",amt:g});
+function _bonus(label,amt){if(amt){g+=amt;parts.push({label:label,amt:amt});}}
 if(success){
-if(p.hero==="rogue"&&g>0)g+=8;
-if(p.hero==="mage"&&G.dice&&G.dice.nat==="nat20")g+=10;
-if(p.hero==="sorcerer")g+=5;
-if(p.hero==="alchemist"&&g>0)g+=Math.ceil(g*0.2);
+if(p.hero==="rogue"&&g>0)_bonus("盜賊加成",8);
+if(p.hero==="mage"&&G.dice&&G.dice.nat==="nat20")_bonus("法師加成",10);
+if(p.hero==="sorcerer")_bonus("術士加成",5);
+if(p.hero==="alchemist"&&g>0)_bonus("煉金加成",Math.ceil(g*0.2));
 if(p.hero==="necromancer")x+=10;
-if(p.hero==="idol")g+=6;
-if(p.hero==="cleaner"&&G.scene&&G.scene.type==="combat")g+=12;
-g+=skillBonus(p,"gold")+equipBonus(p,"gold")+allocOf(p).luk;
+if(p.hero==="idol")_bonus("偶像加成",6);
+if(p.hero==="cleaner"&&G.scene&&G.scene.type==="combat")_bonus("清潔加成",12);
+_bonus("技能加成",skillBonus(p,"gold"));_bonus("裝備加成",equipBonus(p,"gold"));_bonus("財運加成",allocOf(p).luk);
 x+=skillBonus(p,"xp")+equipBonus(p,"xp");
 }
 var hpDelta=out.hp||0;
@@ -3973,14 +4024,17 @@ if(hpDelta>0){var hr=healDiceFor(hpDelta);hpDelta=hr.total;diceNotes.push("回�
 if(hpDelta<0){var dr=hurtDiceFor(-hpDelta);hpDelta=-dr.total;diceNotes.push("受傷骰 "+diceText(dr));
 if(p.hero==="druid")hpDelta=Math.min(0,hpDelta+2);
 if(p.hero==="shiba")hpDelta=Math.min(0,hpDelta+2);
+if(p.hero==="warrior"&&!success)hpDelta=-Math.ceil(-hpDelta/2);
 if(paladinAura)hpDelta=Math.min(0,hpDelta+1);
 hpDelta=Math.min(0,hpDelta+skillBonus(p,"armor")+equipBonus(p,"armor"));}
 if(p.hero==="sorcerer"&&!success)hpDelta-=1;
 var gold0=p.gold,hp0=p.hp;
 p.gold=Math.max(0,p.gold+g);p.xp+=x;
 if(hpDelta)p.hp=clampHp(p,p.hp+hpDelta);
+var _gBeforeLv=p.gold;
 var lv=levelUpCheck(p);
-snap[p.id]={gold0:gold0,hp0:hp0,x:x,lv:lv,diceNotes:diceNotes,wasDown:hp0<=0};
+if(p.gold!==_gBeforeLv)parts.push({label:"升級獎勵",amt:p.gold-_gBeforeLv});
+snap[p.id]={gold0:gold0,hp0:hp0,x:x,lv:lv,diceNotes:diceNotes,wasDown:hp0<=0,parts:parts};
 eff.push(defer?("\u0001SUM:"+p.id):outcomeSummaryLine(p,snap[p.id]));
 });
 G._outcomeSnap=snap;
@@ -4048,7 +4102,12 @@ if(p.cooldowns[k]<=0)delete p.cooldowns[k];
 });
 if(used&&p.hand.indexOf(used)>=0){
 p.hand=p.hand.filter(function(id){return id!==used;});
-p.cooldowns[used]=(used==="hero"||used==="hero2"||used==="hero3"||used==="terrain")?3:((used==="guard"||used==="potion")?1:2);
+var _usedKind=null;
+if(used==="hero"||used==="hero2"||used==="hero3"){var _play=heroPlay(p.hero);var _idx=used==="hero"?0:(used==="hero2"?1:2);
+ _usedKind=(_play&&_play.cards[_idx])?_play.cards[_idx].kind:null;}
+p.cooldowns[used]=_usedKind?((_usedKind==="dmgStun"||_usedKind==="dmgCharm")?4:
+ ((_usedKind==="healAll"||_usedKind==="buff"||_usedKind==="debuff")?2:3))
+ :(used==="terrain"?3:((used==="guard"||used==="potion")?1:2));
 drawReplacement(p,mon);
 }
 if(mon.terrain&&mon.terrain.used&&p.hand.indexOf("terrain")>=0){
@@ -4098,7 +4157,7 @@ return cardById(cardId);
 function applyMonStatus(mon,st,logs,src){
 if(!mon.status)mon.status={};
 if(mon.status[st])return;
-mon.status[st]=2;
+mon.status[st]=(st==="burn"||st==="fear")?2:1;
 logs.push("　↳ "+STATUS_TXT[st]+"！"+mon.name+" 中了"+STATUS_TXT[st].slice(2)+"狀態"+(src?"（"+src+"）":"")+"，DM我笑出聲。");
 }
 function resolveCombat(){
@@ -4112,7 +4171,7 @@ if(!mon.trait)mon.trait=monTrait(mon.name);
 if(!mon.terrain)mon.terrain=pickTerrain(G.genre);
 if(!mon.status)mon.status={};
 mon.round=(mon.round||0)+1;
-var trait=mon.trait;var hitSet={};var pickMap={};var weakHit=false;var surrender=false;var fled=false;
+var trait=mon.trait;var hitSet={};var pickMap={};var weakHit=false;var surrender=false;var fled=false;var buffHits=1;mon._shieldPaid=false;
 var monHpStart=mon.hp,dmgDealtRound=0;
 logs.push("⚔️ 第 "+mon.round+" 輪："+mon.name+" 血量 "+mon.hp+"/"+mon.maxHp+"，攻擊力 "+mon.atk+"。");
 /* 狀態結算（回合開始） */
@@ -4137,7 +4196,10 @@ if(mon.hp<=0)return;
 if(p.hp<=0){logs.push("💤 "+p.name+" 倒下了（血量 0），這一輪不能行動。隊友治療卡/牧師治療可以把他拉起來。");return;}
 var cardId=G.combatPicks[p.id]||"hit";pickMap[p.id]=cardId;
 var card=getCard(p,cardId,mon);var h=heroById(p.hero);
-if(card.heroCard){var _cost=cardId==="hero"?2:(cardId==="hero2"?3:4);ensureMp(p);
+if(card.heroCard){var _cost=cardId==="hero"?2:(cardId==="hero2"?3:4);
+ if(card.kind==="dmgStun"||card.kind==="dmgCharm")_cost+=1;
+ if(card.kind==="healAll"||card.kind==="buff"||card.kind==="debuff")_cost=Math.max(1,_cost-1);
+ ensureMp(p);
  if(p.mp>=_cost)p.mp-=_cost;
  else logs.push("🔷 "+p.name+" MP 不足，硬擠出 "+card.name+"，DM：藍條見底還放招，勇氣可嘉。");}
 if(p.status&&p.status.freeze>0){p.status.freeze--;logs.push("🧊 "+p.name+" 被凍住了，只能抖，跳過這一輪。DM：造型很前衛。");return;}
@@ -4154,7 +4216,8 @@ else{var gsr=rollDice(1,8,0);tray(p.name,"貪婪之弓反噬",gsr);var gs0=p.hp;
 logs.push("☠️ "+p.name+" 沒錢餵弓，貪婪之弓把箭射向自己："+diceText(gsr)+"，血量 "+gs0+"→"+p.hp+"，攻擊落空。DM：這把弓比房東還狠。");return;}
 }
 var roll=rollD20();
-var mod=statModFor(p,card.stat)+(p.hero==="bard"&&card.id==="taunt"?2:0)+passiveMod(p,"combat");
+var mod=statModFor(p,card.stat)+(p.hero==="bard"&&card.id==="taunt"?2:0)+passiveMod(p,"combat")
+ +(p.hero==="paladin"&&(card.id==="sneak"||card.id==="feign")?-3:0);
 if(hasCurse(p,"whisper")){
 var wr=rollDie(100);tray(p.name,"低語干擾",{n:1,sides:100,rolls:[wr],flat:0,total:wr});
 if(wr<=20){mod-=3;logs.push("☠️ 低語法杖在 "+p.name+" 耳邊碎念（d100="+wr+"≤20），判定修正 -3。");}
@@ -4201,15 +4264,16 @@ if(card.heroCard&&(card.kind==="healAll"||card.kind==="buff"||card.kind==="debuf
 if(hit){hitSet[p.id]=true;
 if(card.kind==="healAll"){
 var intMod=attrMod(heroAttrs(p).attrs.int);
-var hhr=rollDice(1,8,intMod);tray(p.name,"治療",hhr);
+var hhr=rollDice(1,10,intMod+2);tray(p.name,"治療",hhr);
 var healTxts=[];
-G.players.forEach(function(q){if(q.connected){var q0=q.hp;q.hp=clampHp(q,q.hp+hhr.total);healTxts.push(q.name+" "+q0+"→"+q.hp+(q0<=0&&q.hp>0?"（復活！）":""));}});
-logs.push("✨ "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），治療骰 "+diceText(hhr)+"（1d8＋智力"+(intMod>=0?"+":"")+intMod+"），全隊回復："+healTxts.join("、")+"。");
+G.players.forEach(function(q){if(q.connected){var q0=q.hp;q.hp=clampHp(q,q.hp+hhr.total);if(q.status)q.status={};healTxts.push(q.name+" "+q0+"→"+q.hp+(q0<=0&&q.hp>0?"（復活！）":""));}});
+logs.push("✨ "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），治療骰 "+diceText(hhr)+"（1d10+2＋智力"+(intMod>=0?"+":"")+intMod+"），全隊回復並解除負面狀態："+healTxts.join("、")+"。");
 if(weakMatch){weakHit=true;applyMonStatus(mon,"charm",logs,"弱點");}}
-if(card.kind==="buff"){var bbr=rollDice(2,4,0);tray(p.name,"強化",bbr);buff+=bbr.total;
-logs.push("🔮 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），強化骰 "+diceText(bbr)+"，全隊下一擊傷害 +"+bbr.total+"！");}
-if(card.kind==="debuff"){var dbr=rollDice(1,4,0);tray(p.name,"削弱",dbr);mon.atk=Math.max(1,mon.atk-dbr.total);
-logs.push("📚 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），削弱骰 "+diceText(dbr)+"，"+mon.name+" 攻擊力降為 "+mon.atk+"。");}
+if(card.kind==="buff"){var bbr=rollDice(1,6,2);tray(p.name,"強化",bbr);buff+=bbr.total;buffHits=2;
+logs.push("🔮 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），強化骰 "+diceText(bbr)+"，隊友接下來兩擊傷害各 +"+bbr.total+"！");}
+if(card.kind==="debuff"){var dbr=rollDice(1,6,0);tray(p.name,"削弱",dbr);mon.atk=Math.max(1,mon.atk-dbr.total);
+logs.push("📚 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），削弱骰 "+diceText(dbr)+"，"+mon.name+" 攻擊力降為 "+mon.atk+"，還被嚇到。");
+applyMonStatus(mon,"fear",logs,card.name);}
 }else logs.push("💨 "+p.name+" 的 "+card.name+" 沒發動成功（"+judgeTxt+" 未命中），場面一度尷尬。");
 return;
 }
@@ -4243,17 +4307,18 @@ var cAttr=attrMod(heroAttrs(p).attrs[card.stat]||10);
 if(card.kind==="steal"){
 var swr2=rollDice(w.diceN||1,w.diceSides||6,w.flat||0);tray(p.name,"武器傷害",swr2);
 var snr=rollDice(1,6,0);tray(p.name,"偷襲",snr);
-baseDiceTotal=swr2.total+wAttrMod+snr.total;dmg+=baseDiceTotal;
-parts.push(w.name+" "+weaponDiceSpec(w)+" "+diceText(swr2),(ATTR_TXT[w.wattr]||"")+ (wAttrMod>=0?"+":"")+wAttrMod,"偷襲 1d6 "+diceText(snr));
+baseDiceTotal=swr2.total+wAttrMod+snr.total+2;dmg+=baseDiceTotal;
+parts.push(w.name+" "+weaponDiceSpec(w)+" "+diceText(swr2),(ATTR_TXT[w.wattr]||"")+ (wAttrMod>=0?"+":"")+wAttrMod,"偷襲 1d6+2 "+diceText(snr));
 }else if(card.kind==="dmgCrit"){
 var cr1=rollDice(2,6,0),cr2=rollDice(1,8,0);
 tray(p.name,"技能傷害",cr1);tray(p.name,"爆發骰",cr2);
 baseDiceTotal=cr1.total+cr2.total+cAttr;dmg+=baseDiceTotal;
 parts.push("技能骰 2d6 "+diceText(cr1),"爆發 1d8 "+diceText(cr2),(ATTR_TXT[card.stat]||"")+(cAttr>=0?"+":"")+cAttr);
 }else{
-var skr=rollDice(2,6,0);tray(p.name,"技能傷害",skr);
+var _kd=card.kind==="dmgCharm"?[1,8]:(card.kind==="dmgBurn"?[2,4]:[1,10]);
+var skr=rollDice(_kd[0],_kd[1],0);tray(p.name,"技能傷害",skr);
 baseDiceTotal=skr.total+cAttr;dmg+=baseDiceTotal;
-parts.push("技能骰 2d6 "+diceText(skr),(ATTR_TXT[card.stat]||"")+(cAttr>=0?"+":"")+cAttr);
+parts.push("技能骰 "+_kd[0]+"d"+_kd[1]+" "+diceText(skr),(ATTR_TXT[card.stat]||"")+(cAttr>=0?"+":"")+cAttr);
 if(card.stat==="int"&&hasCurse(p,"whisper")){var swr3=rollDice(1,6,0);tray(p.name,"低語法杖強化",swr3);dmg+=swr3.total;parts.push("低語法杖 +"+diceText(swr3));}
 }
 if(p.hero==="barbarian"&&p.hp<=p.maxHp/2){dmg+=5;parts.push("血怒 +5");}
@@ -4269,7 +4334,7 @@ dmg+=baseDiceTotal;parts.push("☠️ 吸血魔劍翻倍 +"+baseDiceTotal);
 }
 var precision=Math.min(6,Math.max(0,total-12));
 if(precision>0){dmg+=precision;parts.push("判定超出 +"+precision);}
-if(buff>0){dmg+=buff;parts.push("隊友加成 +"+buff);buff=0;}
+if(buff>0){dmg+=buff;parts.push("隊友加成 +"+buff);buffHits--;if(buffHits<=0)buff=0;}
 var _st=heroAttrs(p).derived;
 var atkPart=Math.max(0,Math.floor((_st.atk-8)/4));
 if(atkPart>0){dmg+=atkPart;parts.push("攻擊力加成 +"+atkPart);}
@@ -4279,9 +4344,9 @@ var critBonusApplied=0;
 if(critRoll<=_st.crit){var critBonus=Math.min(8,Math.ceil(dmg*0.35));critBonusApplied=critBonus;dmg+=critBonus;
 parts.push("💥 暴擊（d100="+critRoll+"≤"+_st.crit+"，加成封頂 +8）+"+critBonus);}
 else parts.push("暴擊骰 d100="+critRoll+"（≤"+_st.crit+" 才暴擊）");
-if(p.hero==="ranger"&&!card.heroCard){dmg+=4;parts.push("百步穿楊 +4");}
+if(p.hero==="ranger"&&card.id==="hit"){dmg+=3;parts.push("百步穿楊 +3");}
 if(p.hero==="monk"&&!card.heroCard){dmg+=3;parts.push("頂飯神功 +3");}
-if(p.hero==="assassin"&&card.id==="sneak"){dmg+=8;parts.push("刺客專業 +8");}
+if(p.hero==="assassin"&&card.id==="sneak"){dmg+=6;parts.push("刺客專業 +6");}
 if(p.hero==="shiba"&&(card.id==="hit"||card.id==="sneak")){dmg+=4;parts.push("柴柴咬咬 +4");}
 var skDmg=skillBonus(p,"dmg");
 var otherEqDmg=equipBonus(p,"dmg")-((w.kind==="dmg")?num(w.val,0):0);
@@ -4305,6 +4370,10 @@ dmg=Math.max(1,dmg);
 var monBefore=mon.hp;
 mon.hp-=dmg;dmgDealtRound+=dmg;
 logs.push("💥 "+p.name+" 用 "+card.name+"（"+judgeTxt+" 命中）打 "+mon.name+"："+parts.join("、")+"，合計 "+dmg+" 點傷害，"+mon.name+" 血量 "+monBefore+"→"+Math.max(0,mon.hp)+"。"+(roll===20?"自然 20，帥炸！":"")+pick(DM.hit));
+var _cost=HERO_COST[p.hero];
+if(_cost&&isAttackCard){var _amt=(_cost.rageAmt&&p.hp<=p.maxHp/2)?_cost.rageAmt:_cost.amt;
+ var _c0=p.hp;p.hp=Math.max(1,clampHp(p,p.hp-_amt));
+ logs.push("　↳ ⚖️ 代價："+_cost.label.split("：")[0]+"，"+p.name+" 血量 "+_c0+"→"+p.hp+"。");}
 if(fx==="lifesteal"&&p.hp>0){var lsAmt=Math.max(1,Math.floor(dmg/4));var ls0=p.hp;p.hp=clampHp(p,p.hp+lsAmt);
 logs.push("　↳ 🩸 傳說特效吸血："+p.name+" 回復 "+lsAmt+" 血（傷害的 1/4），血量 "+ls0+"→"+p.hp+"。");}
 if(weakMatch){
@@ -4346,6 +4415,8 @@ if(shoeRoll<=15){mon.hp=0;logs.push("🩴 拖鞋的羞辱太強了（d100="+shoe
 }
 }else{
 logs.push("💨 "+p.name+" 用 "+card.name+"（"+judgeTxt+" 未命中）打 "+mon.name+" 落空，"+mon.name+" 血量不變（"+Math.max(0,mon.hp)+"/"+mon.maxHp+"）。"+pick(DM.miss));
+if(card.heroCard&&card.kind==="dmgCrit"){var rcr=rollDice(1,4,0);tray(p.name,"爆發反震",rcr);var rc0=p.hp;p.hp=Math.max(1,clampHp(p,p.hp-rcr.total));
+logs.push("　↳ 💥 爆發招用力過猛，反震骰 "+diceText(rcr)+"，"+p.name+" 自己受傷，血量 "+rc0+"→"+p.hp+"。DM：大招不是免費的。");}
 if(card.id==="sneak"){var sfr=hurtDiceFor(2);tray(p.name,"偷襲摔跤",sfr);var sf0=p.hp;p.hp=clampHp(p,p.hp-sfr.total);
 logs.push("　↳ 偷襲失敗還摔了一跤，受傷骰 "+diceText(sfr)+"，血量 "+sf0+"→"+p.hp+"。");}
 if(card.id==="terrain"&&!mon.terrain.used){mon.terrain.used=true;var selfHit=pick(G.players.filter(function(q){return q.connected&&q.hp>0;}));
@@ -4381,28 +4452,42 @@ var stC=storyState();stC.score++;
 });
 }
 var puppeteer=G.players.filter(function(q){return q.hero==="puppeteer"&&q.hp>0;})[0];
-if(puppeteer&&mon.hp>0){var pur=rollDice(1,8,1);tray(puppeteer.name,"傀儡補刀",pur);
+if(puppeteer&&mon.hp>0&&["hero","hero2","hero3"].indexOf(pickMap[puppeteer.id])>=0){
+logs.push("🎭 "+puppeteer.name+" 這輪專心操控傀儡放招，傀儡不再額外補刀（指揮專注）。");}
+else if(puppeteer&&mon.hp>0){var _tangle=rollDie(100);tray(puppeteer.name,"傀儡線判定",{n:1,sides:100,rolls:[_tangle],flat:0,total:_tangle});
+if(_tangle<=20){logs.push("🎭 "+puppeteer.name+" 的傀儡線打結了（d100="+_tangle+"≤20），這輪補刀落空，傀儡在空中轉圈圈。DM：操縱型職業的日常。");}
+else{var pur=rollDice(1,6,1);tray(puppeteer.name,"傀儡補刀",pur);
 var pu0=mon.hp;mon.hp-=pur.total;dmgDealtRound+=pur.total;
-logs.push("🎭 "+puppeteer.name+" 的傀儡自己動了起來，補刀骰 "+diceText(pur)+"，"+mon.name+" 血量 "+pu0+"→"+Math.max(0,mon.hp)+"（傀儡表示：這是加班費）。");}
+logs.push("🎭 "+puppeteer.name+" 的傀儡自己動了起來，補刀骰 "+diceText(pur)+"，"+mon.name+" 血量 "+pu0+"→"+Math.max(0,mon.hp)+"（傀儡表示：這是加班費）。");}}
 /* 操縱型英雄的召喚物上場：元素精靈輪替 / 劍齒虎撲咬 / 士兵小隊齊射 */
 G.players.forEach(function(q){
 if(q.hp<=0||mon.hp<=0)return;
+if(["elementalist","tigerbeast","dwarfcommander"].indexOf(q.hero)>=0&&["hero","hero2","hero3"].indexOf(pickMap[q.id])>=0){
+logs.push("🌀 "+q.name+" 這輪親自放招，召喚物在旁待命（指揮專注：放招和召喚物攻擊只能選一邊）。");return;}
 if(q.hero==="elementalist"){
 var _els=[["🔥 火精靈","burn"],["💧 水精靈","freeze"],["🌪️ 風精靈","stun"],["🪨 土精靈","fear"]];
-var _el=_els[(mon.round-1)%4];var _er=rollDice(1,8,2);tray(q.name,_el[0]+"攻擊",_er);
+var _el=_els[(mon.round-1)%4];var _chaos=rollDie(100);tray(q.name,"精靈情緒判定",{n:1,sides:100,rolls:[_chaos],flat:0,total:_chaos});
+if(_chaos<=20){var _q0=q.hp;q.hp=Math.max(1,clampHp(q,q.hp-2));
+logs.push("🌀 "+q.name+" 的精靈們吵起來了（d100="+_chaos+"≤20），"+_el[0]+"罷工，還震傷主人，"+q.name+" 血量 "+_q0+"→"+q.hp+"。DM：四個小傢伙的保母不好當。");}
+else{var _er=rollDice(1,6,2);tray(q.name,_el[0]+"攻擊",_er);
 var _e0=mon.hp;mon.hp-=_er.total;dmgDealtRound+=_er.total;
-logs.push("🌀 "+q.name+" 指揮"+_el[0]+"上場攻擊，元素骰 "+diceText(_er)+"，"+mon.name+" 血量 "+_e0+"→"+Math.max(0,mon.hp)+"。");
-if(mon.hp>0)applyMonStatus(mon,_el[1],logs,_el[0]);
+logs.push("🌀 "+q.name+" 指揮"+_el[0]+"上場攻擊，元素骰 "+diceText(_er)+"，"+mon.name+" 血量 "+_e0+"→"+Math.max(0,mon.hp)+(_chaos<=80?"。":"（精靈心情普通，這次沒附帶狀態）。"));
+if(mon.hp>0&&_chaos<=80)applyMonStatus(mon,_el[1],logs,_el[0]);}
 }else if(q.hero==="tigerbeast"){
-var _tr=rollDice(1,10,1);tray(q.name,"劍齒虎碎骨撲咬",_tr);
+var _distract=rollDie(100);tray(q.name,"碎骨專注判定",{n:1,sides:100,rolls:[_distract],flat:0,total:_distract});
+if(_distract<=25){logs.push("🐯 碎骨分心去追蝴蝶了（d100="+_distract+"≤25），這輪不撲咬。"+q.name+" 吹口哨吹到嘴痠。DM：猛獸也是貓。");}
+else{var _tr=rollDice(1,8,1);tray(q.name,"劍齒虎碎骨撲咬",_tr);
 var _t0=mon.hp;mon.hp-=_tr.total;dmgDealtRound+=_tr.total;
 var _roar=rollDie(100);tray(q.name,"虎嘯判定",{n:1,sides:100,rolls:[_roar],flat:0,total:_roar});
 logs.push("🐯 "+q.name+" 一聲口哨，劍齒虎「碎骨」撲上場撕咬，撲咬骰 "+diceText(_tr)+"，"+mon.name+" 血量 "+_t0+"→"+Math.max(0,mon.hp)+"（虎嘯骰 d100="+_roar+(_roar<=30?"≤30，虎嘯震懾！":"，這次沒嚇到")+"）。");
-if(mon.hp>0&&_roar<=30)applyMonStatus(mon,"fear",logs,"碎骨的虎嘯");
+if(mon.hp>0&&_roar<=30)applyMonStatus(mon,"fear",logs,"碎骨的虎嘯");}
 }else if(q.hero==="dwarfcommander"){
-var _sr=rollDice(2,4,2);tray(q.name,"士兵小隊齊射",_sr);
-var _s0=mon.hp;mon.hp-=_sr.total;dmgDealtRound+=_sr.total;
-logs.push("🚩 "+q.name+" 虎符一揮，邊軍士兵小隊列陣齊射，齊射骰 "+diceText(_sr)+"，"+mon.name+" 血量 "+_s0+"→"+Math.max(0,mon.hp)+"。DM：這紀律，怪物看了都想入伍。");
+var _paid=q.gold>=4;if(_paid)q.gold-=4;mon._shieldPaid=_paid;
+var _sr=rollDice(2,4,1);tray(q.name,"士兵小隊齊射",_sr);
+var _sDmg=_paid?_sr.total:Math.floor(_sr.total/2);
+var _s0=mon.hp;mon.hp-=_sDmg;dmgDealtRound+=_sDmg;
+logs.push("🚩 "+q.name+" 虎符一揮，邊軍士兵小隊列陣齊射，齊射骰 "+diceText(_sr)+"，"+mon.name+" 血量 "+_s0+"→"+Math.max(0,mon.hp)
+ +(_paid?"（軍餉 -4 金幣，剩 "+q.gold+"）。DM：這紀律，怪物看了都想入伍。":"（軍餉付不出來！士兵們意思意思，齊射減半、盾牆不擋。DM：沒錢的指揮官，士兵用眼神抗議）。"));
 }});
 G.players.forEach(function(q){var xd=skillBonus(q,"extraDmg")+equipBonus(q,"extraDmg");
 if(xd>0&&q.hp>0&&mon.hp>0){var xd0=mon.hp;mon.hp-=xd;dmgDealtRound+=xd;
@@ -4499,7 +4584,7 @@ var mdmg=mdr.total-fearDebuff;
 var mdWhy="反擊骰 "+diceText(mdr)+"（攻擊力 "+mon.atk+"）";
 if(fearDebuff)mdWhy+="，恐懼 -"+fearDebuff;
 if(G.players.some(function(q){return q.hero==="beastmaster"&&q.hp>0;})){mdmg=Math.max(1,mdmg-2);mdWhy+="，動物之友 -2";}
-if(G.players.some(function(q){return q.hero==="dwarfcommander"&&q.hp>0;})){mdmg=Math.max(1,mdmg-2);mdWhy+="，士兵盾牆 -2";}
+if(mon._shieldPaid&&G.players.some(function(q){return q.hero==="dwarfcommander"&&q.hp>0;})){mdmg=Math.max(1,mdmg-2);mdWhy+="，士兵盾牆 -2";}
 var counterSkill=0;G.players.forEach(function(q){if(q.hp>0)counterSkill+=skillBonus(q,"counter");});
 if(counterSkill>0){mdmg-=counterSkill;mdWhy+="，反擊減傷技能 -"+counterSkill;}
 if(hasCurse(victim,"berserk")){mdWhy+="，☠️ 狂戰巨斧防禦歸零，護甲減傷失效";}
@@ -4508,7 +4593,7 @@ var armorCut=skillBonus(victim,"armor")+equipBonus(victim,"armor");
 if(armorCut>0){mdmg-=armorCut;mdWhy+="，護甲減傷 -"+armorCut;}
 }
 if(mdmg<1)mdmg=1;
-var _eva=heroAttrs(victim).derived.eva;
+var _eva=heroAttrs(victim).derived.eva+(G.players.some(function(q){return q.hero==="diviner"&&q.hp>0;})?5:0);
 var evaRoll=rollDie(100);tray(victim.name,"閃避判定",{n:1,sides:100,rolls:[evaRoll],flat:0,total:evaRoll});
 if(evaRoll<=_eva){logs.push("🌀 "+victim.name+" 閃避成功（閃避骰 d100="+evaRoll+"≤"+_eva+"）！"+mon.name+" 的反擊打了個空，"+victim.name+" 血量不變（"+victim.hp+"/"+victim.maxHp+"）。DM：這身法，練過。");mdmg=0;}
 else mdWhy+="，閃避骰 d100="+evaRoll+"（≤"+_eva+" 才閃掉）";
@@ -4527,9 +4612,9 @@ var scene=G.scene;
 if(won){
 logs.push(fled?"🏆 "+mon.name+" 逃跑了，戰鬥結束！":(surrender?"🏆 "+mon.name+" 投降，戰鬥結束！":"🏆 "+mon.name+" 被擊敗了！"));
 var eff=applyOutcome(scene.win,G.players[0],true,true);
-if(surrender){G.players.forEach(function(p){var sgr2=rollDice(2,10,9);p.gold+=sgr2.total;
+if(surrender){G.players.forEach(function(p){var sgr2=rollDice(2,10,9);p.gold+=sgr2.total;if(G._outcomeSnap&&G._outcomeSnap[p.id])(G._outcomeSnap[p.id].parts=G._outcomeSnap[p.id].parts||[]).push({label:"投降獎勵",amt:sgr2.total});
 eff.push("🏳️ 投降獎勵："+p.name+" 金幣骰 "+diceText(sgr2)+"（牠的錢包真的很厚）。");});}
-if(fled){G.players.forEach(function(p){var fgr=rollDice(1,6,0);var fl=Math.min(p.gold,fgr.total);p.gold-=fl;
+if(fled){G.players.forEach(function(p){var fgr=rollDice(1,6,0);var fl=Math.min(p.gold,fgr.total);p.gold-=fl;if(G._outcomeSnap&&G._outcomeSnap[p.id])(G._outcomeSnap[p.id].parts=G._outcomeSnap[p.id].parts||[]).push({label:"牠摸走金幣",amt:-fl});
 eff.push("🏃 牠跑了還順手摸走 "+p.name+" 的金幣骰 "+diceText(fgr)+"（實扣 "+fl+"），戰利品打了折扣。");});}
 var stW=storyState();stW.score+=2;if(scene.finale)stW.finaleSuccess=true;
 G.combatResult={won:true,dm:pick(DM.combatWin)+(surrender?" 投降的怪物最識相，你們的談判技巧值得一面錦旗。":""),eff:eff};
@@ -5297,14 +5382,10 @@ var pts=(G&&G.scene&&G.phase==="propose")?(G.scene.points||[]).filter(function(p
  var sig=pts.map(function(pt){return pt.id+pt.label;}).join(";");
  if(box.dataset.sig===sig)return;
  box.dataset.sig=sig;
+ /* 探索選項只留下方按鈕一組；場景圖上只留脈衝標記提示可探索位置，不再重複一組相同按鈕 */
  box.innerHTML=pts.map(function(pt){
-  return '<button class="hotspot" data-label="'+esc(pt.label)+'" style="left:'+pt.x+'%;top:'+pt.y+'%" title="'+esc(pt.desc)+'"><span>'+pt.icon+" "+esc(pt.label)+'</span></button>';
+  return '<span class="hotspot" aria-hidden="true" style="left:'+pt.x+'%;top:'+pt.y+'%"></span>';
  }).join("");
- box.querySelectorAll(".hotspot").forEach(function(b){b.onclick=function(){
-  ensureAudio();sfx("pop");
-   submitProposal(b.dataset.label);
-  toast("🧭 已送出探索行動，全員到齊一起結算");
- };});
 }
 function fxFlash(dark){
  if(!SET.anim)return;
@@ -5733,19 +5814,23 @@ var box=$("endCoins");if(!box||!G||!G.endData)return;
 var c=G.endData.coins||{amount:0,detail:""};
 if(!c.amount){setHtml("endCoins",'<div class="kv"><span>🪙 平台金幣</span><b>未通關不發（通關依表現發 80–350，靠玩遊戲賺）</b></div>');return;}
 var runKey=String(G.runId||(G.seed+"|"+G.advId));
-var total=0,awarded=false;
+var total=0,awarded=false,daily=false;
 try{
 var prev=JSON.parse(localStorage.getItem("leyou-coins-awarded")||"null");
-total=parseInt(localStorage.getItem("leyou-coins")||"0",10)||0;
+/* 與平台大廳同一套餘額：沒存過預設 300、每日登入 +100，先在這裡結算，結局總額才會跟平台實際餘額一致 */
+var _stored=localStorage.getItem("leyou-coins");
+total=(_stored==null?300:parseInt(_stored,10)||0);
+var _today=new Date().toDateString();
+if(localStorage.getItem("leyou-daily")!==_today){localStorage.setItem("leyou-daily",_today);total+=100;daily=true;}
 if(!prev||prev.run!==runKey){
 total+=c.amount;
-localStorage.setItem("leyou-coins",String(total));
 localStorage.setItem("leyou-coins-awarded",JSON.stringify({run:runKey,amount:c.amount,ts:Date.now()}));
 awarded=true;
 }
+localStorage.setItem("leyou-coins",String(total));
 }catch(e){}
 setHtml("endCoins",'<div class="kv"><span>🪙 平台金幣獎勵</span><b>+'+c.amount+' 金幣</b></div>'
-+'<p class="small" style="margin:4px 0 0">'+esc(c.detail)+'。'+(awarded?"已存入平台錢包":"本場已領過，不重複發放")+'，目前平台金幣總額 <b>'+total+'</b>，可在平台商店使用。</p>');
++'<p class="small" style="margin:4px 0 0">'+esc(c.detail)+'。'+(awarded?"已存入平台錢包":"本場已領過，不重複發放")+'，目前平台金幣總額 <b>'+total+'</b>'+(daily?"（含今日登入獎勵 +100）":"")+'，可在平台商店使用。</p>');
 }
 function renderEnd(){
 if(!G||!G.endData)return;
@@ -6902,77 +6987,77 @@ $("btnPickConfirm").onclick=function(){
    每列：[id,方向,圖示,名字,職業,稱號,主屬性,血量,金幣,被動,intro,擅長,短板,探索場景,探索標籤,探索行動,DM吐槽,卡1,卡2,卡3]
    卡格式 "名稱|效果|屬性標籤"，效果沿用戰鬥引擎 kind。 */
 var NEW_HEROES=[
-["isekaihero","isekai","🚚","轉生勇者・阿勇","轉生勇者","「卡車認證的」","str",28,50,"被動・主角光環：社交判定 +1，討伐類行動特別有幹勁；短板是探索時太相信直覺，陷阱判定 -1。","被卡車送來異世界的第一天就被公會登記為勇者，技能欄寫著『主角光環（被動）』，本人還在適應沒有手機的日子。","social","explore","npc,choice,story","⭐ 勇者宣言","站出來大聲宣告我是勇者，號召大家跟我走","DM：阿勇的勇者宣言每次都像開場白，怪物都先愣三秒，給他面子。","🗡️ 覺醒聖劍斬|dmgStun|holy,physical","📣 勇者號召|buff|charm,noise","💥 主角光環爆發|dmgCrit|holy,fear"],
-["demonexec","isekai","👿","魔王軍幹部・阿魔","魔王軍幹部","「準時下班的」","int",24,90,"被動・組織管理：探索與談判 +1，魔物看到她先立正；短板是被聖光照到會心虛，神聖場合判定 -1。","魔王軍的幹部，負責排班、預算和魔王的午餐。轉生者討伐魔王的傳聞讓她很頭痛：又要加班了。","social","explore","npc,choice,puzzle","📋 幹部交涉","亮出魔王軍幹部證，要求對方按流程談判","DM：阿魔談判的方式是拿出表格，怪物填到一半就投降了。","📋 強制加班令|debuff|shame,noise","👿 魔王軍威壓|dmgFear|fear,charm","💰 預算核銷|steal|greed,shame"],
-["elfarcher","isekai","🏹","精靈弓手・阿葉","精靈弓手","「活了三百年的少女」","dex",24,55,"被動・森林之眼：探索判定 +1，遠處的動靜逃不過她的耳朵；短板是討厭人多的社交場合，魅力判定 -1。","在精靈森林活了三百年，第一次下山就被公會抓去當嚮導。她說人類的壽命太短，講話要快一點。","explore","social","explore,trap,treasure","🌿 森林偵測","閉眼聆聽風聲，指出附近的危險與寶物位置","DM：阿葉說她三百歲，你們信不信隨便，反正她箭法是真的。","🏹 穿葉之箭|dmgCrit|physical","🌿 藤蔓纏繞|dmgStun|physical,charm","🍃 風之庇護|healAll|holy,charm"],
-["slimehero","isekai","🫧","史萊姆轉生者・阿軟","史萊姆","「睡醒就變這樣」","cha",26,40,"被動・柔軟身體：陷阱與擠壓傷害減半，探索窄縫 +1；短板是怕火，火焰場合判定 -1。","睡一覺醒來變成史萊姆，技能欄只有『吸收』和『賣萌』。他決定先活下去，再想辦法變回人形。","explore","combat","explore,trap,treasure","🫧 鑽縫偵查","把身體壓扁鑽進縫隙裡偵查裡面有什麼","DM：阿軟鑽縫的畫面有點療癒，怪物都捨不得踩他。","🫧 黏液束縛|dmgStun|physical,charm","💧 吸收反彈|dmgCharm|food,charm","✨ 賣萌治癒|healAll|charm,food"],
-["guildclerk","isekai","🗂️","公會櫃檯・阿任","公會櫃檯","「任務牆的管理者」","cha",22,65,"被動・情報網：社交與套話 +1，誰欠誰錢她都知道；短板是戰鬥時只會蓋章，攻擊判定 -1。","冒險者公會的櫃檯，經手過上萬張委託單。勇者討伐魔王的單子是她貼的，她說：這次拜託成功，獎金池快見底了。","social","combat","npc,choice,story","🗂️ 查委託紀錄","翻出公會紀錄，查這個地點以前發生過什麼事","DM：阿任的情報比預言還準，因為她有收據。","🗂️ 委託單雪崩|debuff|noise,shame","📣 公會廣播|buff|noise,charm","🔖 蓋章認證|dmgStun|shame,physical"],
-["farmhero","isekai","🌾","種田勇者・阿耕","種田勇者","「不想討伐魔王的」","str",29,45,"被動・大地親和：休息與探索回復效果 +，種什麼活什麼；短板是討伐場合興致缺缺，戰鬥判定 -1。","轉生後覺醒的技能是『超級農耕』，他決定不討伐魔王，先把村子的糧食問題解決。魔王軍的糧倉聽說快空了。","explore","combat","explore,rest,treasure","🌾 就地種田","在原地開墾一小塊田，種下速成作物補給全隊","DM：阿耕的田種到哪，戰爭就停到哪，因為大家都餓了。","🌾 鋤頭揮擊|dmgStun|physical,food","🥕 蘿蔔炮彈|dmgCharm|food,physical","🌻 豐收祝福|healAll|food,holy"],
-["fairygod","fairy","🧚","仙女教母實習生・阿棒","仙女教母","「魔法棒還在保固期」","cha",22,60,"被動・願望感應：社交 +1，聽得見別人心裡的小願望；短板是魔法不穩定，探索機關判定 -1。","仙女教母的實習生，魔法棒是公司配的，弄壞要賠。她的第一個案子，就是把這群人送進舞會還不能出包。","social","explore","npc,choice,story","✨ 傾聽願望","靜下心聽對方真正想要的是什麼，再開口談","DM：阿棒的魔法成功率跟她的自信成反比，但心意滿分。","✨ 南瓜變身術|dmgCharm|charm,food","🪄 星星粉閃光|dmgStun|holy,noise","💖 願望治癒|healAll|charm,holy"],
-["candywitch","fairy","🍭","糖果屋女巫學徒・阿霜","女巫學徒","「不吃小孩的那種」","int",23,50,"被動・甜點直覺：探索食物與寶藏 +1；短板是被誤會成壞女巫時社交 -1。","糖果屋女巫的學徒，老師退休後她接手店面，改賣低糖版本。她最怕客人問：妳會不會吃小孩？","explore","social","explore,treasure,npc","🍭 試吃鑑定","試吃一口周圍的甜點，判斷有沒有毒和機關","DM：阿霜試吃的速度比鑑定儀器還快，代價是血糖。","🍭 糖霜束縛|dmgStun|food,charm","🧁 杯子蛋糕炸彈|dmgBurn|food,fire","🍬 糖果分送|healAll|food,charm"],
-["pumpkincoach","fairy","🎃","南瓜馬車司機・阿瓜","馬車司機","「午夜前一定到」","dex",26,55,"被動・準時到達：探索移動 +1，逃跑特別快；短板是午夜後精神不濟，判定 -1。","開了二十年南瓜馬車，載過公主也載過逃犯。他的原則：上車繫安全帶，下車記得帶走玻璃鞋。","explore","social","explore,trap,story","🎃 馬車接應","吹口哨叫來南瓜馬車，載全隊快速移動","DM：阿瓜的馬車在午夜前是跑車，午夜後是南瓜。","🎃 南瓜衝撞|dmgStun|physical,food","🐎 駿馬奔騰|dmgCrit|physical,fear","🕛 午夜前衝刺|buff|noise,physical"],
-["bootscat","fairy","🐱","會說話的貓・阿靴","長靴貓","「侯爵的經紀人」","cha",23,75,"被動・能言善道：社交 +1，騙術與談判是本行；短板是看到逗貓棒會失控，專注判定 -1。","穿著長靴的貓，靠一張嘴把主人捧成侯爵。現在他接了新案子：把這群人捧成傳說，抽成三成。","social","explore","npc,choice,story","🐱 侯爵的面子","搬出侯爵的名號，要求對方給個面子配合","DM：阿靴的嘴比劍利，怪物聽完都想跟他簽約。","🐱 貓爪突襲|dmgCrit|physical","🎩 侯爵的威望|debuff|charm,shame","💰 經紀人抽成|steal|greed,charm"],
+["isekaihero","isekai","🚚","轉生勇者・阿勇","轉生勇者","「卡車認證的」","str",32,50,"被動・主角光環：社交判定 +1，討伐類行動特別有幹勁；短板是探索時太相信直覺，陷阱判定 -1。","被卡車送來異世界的第一天就被公會登記為勇者，技能欄寫著『主角光環（被動）』，本人還在適應沒有手機的日子。","social","explore","npc,choice,story","⭐ 勇者宣言","站出來大聲宣告我是勇者，號召大家跟我走","DM：阿勇的勇者宣言每次都像開場白，怪物都先愣三秒，給他面子。","🗡️ 覺醒聖劍斬|dmgStun|holy,physical","📣 勇者號召|buff|charm,noise","💥 主角光環爆發|dmgCrit|holy,fear"],
+["demonexec","isekai","👿","魔王軍幹部・阿魔","魔王軍幹部","「準時下班的」","int",23,90,"被動・組織管理：探索與談判 +1，魔物看到她先立正；短板是被聖光照到會心虛，神聖場合判定 -1。","魔王軍的幹部，負責排班、預算和魔王的午餐。轉生者討伐魔王的傳聞讓她很頭痛：又要加班了。","social","explore","npc,choice,puzzle","📋 幹部交涉","亮出魔王軍幹部證，要求對方按流程談判","DM：阿魔談判的方式是拿出表格，怪物填到一半就投降了。","📋 強制加班令|debuff|shame,noise","👿 魔王軍威壓|dmgFear|fear,charm","💰 預算核銷|steal|greed,shame"],
+["elfarcher","isekai","🏹","精靈弓手・阿葉","精靈弓手","「活了三百年的少女」","dex",22,55,"被動・森林之眼：探索判定 +1，遠處的動靜逃不過她的耳朵；短板是討厭人多的社交場合，魅力判定 -1。","在精靈森林活了三百年，第一次下山就被公會抓去當嚮導。她說人類的壽命太短，講話要快一點。","explore","social","explore,trap,treasure","🌿 森林偵測","閉眼聆聽風聲，指出附近的危險與寶物位置","DM：阿葉說她三百歲，你們信不信隨便，反正她箭法是真的。","🏹 穿葉之箭|dmgCrit|physical","🌿 藤蔓纏繞|dmgStun|physical,charm","🍃 風之庇護|healAll|holy,charm"],
+["slimehero","isekai","🫧","史萊姆轉生者・阿軟","史萊姆","「睡醒就變這樣」","cha",25,40,"被動・柔軟身體：陷阱與擠壓傷害減半，探索窄縫 +1；短板是怕火，火焰場合判定 -1。","睡一覺醒來變成史萊姆，技能欄只有『吸收』和『賣萌』。他決定先活下去，再想辦法變回人形。","explore","combat","explore,trap,treasure","🫧 鑽縫偵查","把身體壓扁鑽進縫隙裡偵查裡面有什麼","DM：阿軟鑽縫的畫面有點療癒，怪物都捨不得踩他。","🫧 黏液束縛|dmgStun|physical,charm","💧 吸收反彈|dmgCharm|food,charm","✨ 賣萌治癒|healAll|charm,food"],
+["guildclerk","isekai","🗂️","公會櫃檯・阿任","公會櫃檯","「任務牆的管理者」","cha",24,65,"被動・情報網：社交與套話 +1，誰欠誰錢她都知道；短板是戰鬥時只會蓋章，攻擊判定 -1。","冒險者公會的櫃檯，經手過上萬張委託單。勇者討伐魔王的單子是她貼的，她說：這次拜託成功，獎金池快見底了。","social","combat","npc,choice,story","🗂️ 查委託紀錄","翻出公會紀錄，查這個地點以前發生過什麼事","DM：阿任的情報比預言還準，因為她有收據。","🗂️ 委託單雪崩|debuff|noise,shame","📣 公會廣播|buff|noise,charm","🔖 蓋章認證|dmgStun|shame,physical"],
+["farmhero","isekai","🌾","種田勇者・阿耕","種田勇者","「不想討伐魔王的」","str",31,45,"被動・大地親和：休息與探索回復效果 +，種什麼活什麼；短板是討伐場合興致缺缺，戰鬥判定 -1。","轉生後覺醒的技能是『超級農耕』，他決定不討伐魔王，先把村子的糧食問題解決。魔王軍的糧倉聽說快空了。","explore","combat","explore,rest,treasure","🌾 就地種田","在原地開墾一小塊田，種下速成作物補給全隊","DM：阿耕的田種到哪，戰爭就停到哪，因為大家都餓了。","🌾 鋤頭揮擊|dmgStun|physical,food","🥕 蘿蔔炮彈|dmgCharm|food,physical","🌻 豐收祝福|healAll|food,holy"],
+["fairygod","fairy","🧚","仙女教母實習生・阿棒","仙女教母","「魔法棒還在保固期」","cha",26,60,"被動・願望感應：社交 +1，聽得見別人心裡的小願望；短板是魔法不穩定，探索機關判定 -1。","仙女教母的實習生，魔法棒是公司配的，弄壞要賠。她的第一個案子，就是把這群人送進舞會還不能出包。","social","explore","npc,choice,story","✨ 傾聽願望","靜下心聽對方真正想要的是什麼，再開口談","DM：阿棒的魔法成功率跟她的自信成反比，但心意滿分。","✨ 南瓜變身術|dmgCharm|charm,food","🪄 星星粉閃光|dmgStun|holy,noise","💖 願望治癒|healAll|charm,holy"],
+["candywitch","fairy","🍭","糖果屋女巫學徒・阿霜","女巫學徒","「不吃小孩的那種」","int",22,50,"被動・甜點直覺：探索食物與寶藏 +1；短板是被誤會成壞女巫時社交 -1。","糖果屋女巫的學徒，老師退休後她接手店面，改賣低糖版本。她最怕客人問：妳會不會吃小孩？","explore","social","explore,treasure,npc","🍭 試吃鑑定","試吃一口周圍的甜點，判斷有沒有毒和機關","DM：阿霜試吃的速度比鑑定儀器還快，代價是血糖。","🍭 糖霜束縛|dmgStun|food,charm","🧁 杯子蛋糕炸彈|dmgBurn|food,fire","🍬 糖果分送|healAll|food,charm"],
+["pumpkincoach","fairy","🎃","南瓜馬車司機・阿瓜","馬車司機","「午夜前一定到」","dex",22,55,"被動・準時到達：探索移動 +1，逃跑特別快；短板是午夜後精神不濟，判定 -1。","開了二十年南瓜馬車，載過公主也載過逃犯。他的原則：上車繫安全帶，下車記得帶走玻璃鞋。","explore","social","explore,trap,story","🎃 馬車接應","吹口哨叫來南瓜馬車，載全隊快速移動","DM：阿瓜的馬車在午夜前是跑車，午夜後是南瓜。","🎃 南瓜衝撞|dmgStun|physical,food","🐎 駿馬奔騰|dmgCrit|physical,fear","🕛 午夜前衝刺|buff|noise,physical"],
+["bootscat","fairy","🐱","會說話的貓・阿靴","長靴貓","「侯爵的經紀人」","cha",22,75,"被動・能言善道：社交 +1，騙術與談判是本行；短板是看到逗貓棒會失控，專注判定 -1。","穿著長靴的貓，靠一張嘴把主人捧成侯爵。現在他接了新案子：把這群人捧成傳說，抽成三成。","social","explore","npc,choice,story","🐱 侯爵的面子","搬出侯爵的名號，要求對方給個面子配合","DM：阿靴的嘴比劍利，怪物聽完都想跟他簽約。","🐱 貓爪突襲|dmgCrit|physical","🎩 侯爵的威望|debuff|charm,shame","💰 經紀人抽成|steal|greed,charm"],
 ["redhood","fairy","🧣","小紅帽獵人・阿帽","獵人","「奶奶我自己救」","dex",25,50,"被動・森林警覺：探索與陷阱 +1，狼的腳印一看就懂；短板是社交場合太直接，魅力 -1。","小紅帽長大後成了獵人，專門處理森林裡的狼患。她說：外婆的湯我自己送，不勞狼費心。","explore","social","explore,trap,treasure","🧣 追蹤腳印","蹲下查看腳印，判斷附近有什麼生物經過","DM：阿帽看腳印的表情，比狼看她還兇。","🧣 獵人弩箭|dmgCrit|physical","🪤 狼陷阱|dmgStun|physical,fear","🧺 外婆的湯|healAll|food,holy"],
-["sleepguard","fairy","💤","睡美人守衛・阿眠","守衛","「守了一百年的夜」","str",30,45,"被動・百年耐力：戰鬥防禦與守夜 +1；短板是隨時會睡著，探索專注 -1。","守護睡美人城堡的衛兵，詛咒期間跟著睡了一百年，醒來第一件事是打卡。他說這叫資深員工。","combat","explore","trap,story,choice","💤 守夜警戒","站到最前面守夜，讓隊友安心休息偵查","DM：阿眠站著都能睡，但怪物一靠近他就醒，職業病。","💤 盾牌重擊|dmgStun|physical","🛡️ 百年守護|buff|holy,physical","😴 夢話威嚇|dmgFear|fear,noise"],
-["tinygiant","fairy","🌱","巨人族小個子・阿高","巨人","「全族最矮的」","str",32,40,"被動・巨人之力：力量探索 +1，搬重物沒問題；短板是體型還是比門大，潛行判定 -1。","巨人族裡最矮的一個，只有兩米三，常常被派下來跟人類打交道。他覺得人類的房子都很可愛。","combat","explore","explore,treasure,trap","🌱 搬開障礙","用巨人之力把擋路的東西搬開","DM：阿高搬東西的畫面很療癒，地板表示壓力很大。","🌱 巨人拳|dmgStun|physical,fear","🪨 丟石頭|dmgCrit|physical","🤲 小心捧起|healAll|charm,physical"],
-["mermaid","fairy","🧜","人魚歌手・阿泡","人魚歌手","「不用變泡沫的」","cha",22,60,"被動・海妖歌聲：社交與魅惑 +1；短板是離水太久會口渴，探索耐力 -1。","人魚歌手，巡迴演出到陸地，合約寫明不用變泡沫。她說陸地的觀眾比較熱情，就是空氣太乾。","social","explore","npc,choice,story","🧜 歌聲安撫","唱一首海的歌，讓對方放下戒心","DM：阿泡的歌聲一出，怪物都想點歌，戰鬥先暫停。","🧜 海妖之歌|dmgCharm|charm,noise","🫧 泡泡束縛|dmgStun|charm,physical","💧 海洋治癒|healAll|holy,charm"],
+["sleepguard","fairy","💤","睡美人守衛・阿眠","守衛","「守了一百年的夜」","str",34,45,"被動・百年耐力：戰鬥防禦與守夜 +1；短板是隨時會睡著，探索專注 -1。","守護睡美人城堡的衛兵，詛咒期間跟著睡了一百年，醒來第一件事是打卡。他說這叫資深員工。","combat","explore","trap,story,choice","💤 守夜警戒","站到最前面守夜，讓隊友安心休息偵查","DM：阿眠站著都能睡，但怪物一靠近他就醒，職業病。","💤 盾牌重擊|dmgStun|physical","🛡️ 百年守護|buff|holy,physical","😴 夢話威嚇|dmgFear|fear,noise"],
+["tinygiant","fairy","🌱","巨人族小個子・阿高","巨人","「全族最矮的」","str",35,40,"被動・巨人之力：力量探索 +1，搬重物沒問題；短板是體型還是比門大，潛行判定 -1。","巨人族裡最矮的一個，只有兩米三，常常被派下來跟人類打交道。他覺得人類的房子都很可愛。","combat","explore","explore,treasure,trap","🌱 搬開障礙","用巨人之力把擋路的東西搬開","DM：阿高搬東西的畫面很療癒，地板表示壓力很大。","🌱 巨人拳|dmgStun|physical,fear","🪨 丟石頭|dmgCrit|physical","🤲 小心捧起|healAll|charm,physical"],
+["mermaid","fairy","🧜","人魚歌手・阿泡","人魚歌手","「不用變泡沫的」","cha",26,60,"被動・海妖歌聲：社交與魅惑 +1；短板是離水太久會口渴，探索耐力 -1。","人魚歌手，巡迴演出到陸地，合約寫明不用變泡沫。她說陸地的觀眾比較熱情，就是空氣太乾。","social","explore","npc,choice,story","🧜 歌聲安撫","唱一首海的歌，讓對方放下戒心","DM：阿泡的歌聲一出，怪物都想點歌，戰鬥先暫停。","🧜 海妖之歌|dmgCharm|charm,noise","🫧 泡泡束縛|dmgStun|charm,physical","💧 海洋治癒|healAll|holy,charm"],
 ["puppetmaker","fairy","🪵","木偶匠・阿偶","木偶匠","「說謊鼻子會變長的是別人」","int",24,55,"被動・巧手：機關與探索 +1，木頭的聲音他都懂；短板是社交時總想操控話題，魅力 -1。","做了一輩子木偶，最得意的作品跑去上學了。他說木頭比人誠實，至少不會說謊——會說謊的那個是例外。","explore","social","explore,puzzle,trap","🪵 木偶探路","放出小木偶先探路，觸發機關也沒關係","DM：阿偶的木偶探路時，他本人比木偶還緊張。","🪵 木偶軍團|dmgStun|physical,shame","🔨 修理敲擊|dmgCrit|physical,noise","🎭 提線操控|debuff|charm,shame"],
 ["cartographer","adventure","🗺️","地圖師・阿圖","地圖師","「走過的路都記得」","int",23,55,"被動・方向感：探索 +1，迷宮在他眼裡是平面圖；短板是戰鬥時還在看地圖，反應 -1。","畫了一輩子地圖，最恨別人說『這裡明明有路』。他的地圖連怪物巢穴的廁所都標了。","explore","combat","explore,puzzle,treasure","🗺️ 繪製地圖","快速畫出周圍地形，找出隱藏的路","DM：阿圖畫地圖的速度，比你們迷路的速度還快。","🗺️ 地圖捲軸擊|dmgStun|physical,shame","🧭 指出弱點路線|debuff|shame,noise","📍 標記寶藏|steal|greed,physical"],
-["mercenary","adventure","🪙","傭兵・阿價","傭兵","「價格公道」","str",29,80,"被動・實戰經驗：戰鬥 +1，什麼場面都見過；短板是沒錢的社交場合沒耐心，魅力 -1。","傭兵界的金字招牌，收費透明，童叟無欺。她的口頭禪是：這價錢，包含售後服務。","combat","social","trap,choice,story","🪙 估價眼光","一眼估出這裡什麼最值錢、什麼最危險","DM：阿價看怪物的眼神，像在看賞金海報。","🪙 賞金獵手斬|dmgCrit|physical,greed","🛡️ 傭兵盾牆|buff|physical,holy","💰 戰利品清點|steal|greed,physical"],
+["mercenary","adventure","🪙","傭兵・阿價","傭兵","「價格公道」","str",32,65,"被動・實戰經驗：戰鬥 +1，什麼場面都見過；短板是沒錢的社交場合沒耐心，魅力 -1。","傭兵界的金字招牌，收費透明，童叟無欺。她的口頭禪是：這價錢，包含售後服務。","combat","social","trap,choice,story","🪙 估價眼光","一眼估出這裡什麼最值錢、什麼最危險","DM：阿價看怪物的眼神，像在看賞金海報。","🪙 賞金獵手斬|dmgCrit|physical,greed","🛡️ 傭兵盾牆|buff|physical,holy","💰 戰利品清點|steal|greed,physical"],
 ["falconer","adventure","🦅","馴鷹人・阿羽","馴鷹人","「天空是他的地盤」","dex",24,50,"被動・鷹眼：探索偵查 +1，鷹會回報敵情；短板是室內場合鷹飛不開，判定 -1。","跟他的鷹從小一起長大，鷹負責看，他負責帥。鷹的名字叫阿鷹，取名能力跟戰鬥力成反比。","explore","social","explore,trap,treasure","🦅 放鷹偵查","放鷹飛上高空，偵查周圍的敵情與寶物","DM：阿羽的鷹回來時，爪子上還抓著別人的午餐。","🦅 鷹爪突襲|dmgCrit|physical,fear","🪶 羽毛亂舞|dmgStun|physical,noise","📯 鷹嘯號令|buff|noise,fear"],
-["miner","adventure","⛏️","礦工・阿鎬","礦工","「地底的活地圖」","str",30,60,"被動・地底經驗：探索洞窟與機關 +1；短板是陽光太強的地方眼睛睜不開，社交 -1。","在礦坑挖了三十年，聽敲擊聲就知道牆後有什麼。他的夢想是挖到一顆不用賣的寶石，留著自己看。","explore","social","explore,trap,treasure","⛏️ 敲牆聽聲","敲敲牆壁聽回音，判斷後面是空的還是有寶","DM：阿鎬敲牆的節奏，牆後如果有怪物都想跟著打拍子。","⛏️ 鎬頭重擊|dmgStun|physical","💎 挖到寶石|steal|greed,physical","🪨 落石掩護|dmgFear|physical,fear"],
-["captain","adventure","🧭","船長・阿浪","船長","「風浪越大越興奮」","cha",27,70,"被動・領袖氣場：社交與指揮 +1；短板是陸地上的探索沒耐心，專注 -1。","跑船二十年的船長，暈船的隊友她都照顧過。她說：陸地上的冒險，就是不會晃的航行。","social","explore","npc,choice,story","🧭 船長號令","用船長的氣勢號令大家分工合作","DM：阿浪一喊話，全隊自動站好，像在甲板上集合。","🧭 船長佩劍|dmgCrit|physical,charm","🌊 浪濤衝擊|dmgStun|physical,fear","📣 全員就位|buff|noise,charm"],
-["trapmaker","adventure","🪤","陷阱師・阿坑","陷阱師","「走路都看地板」","dex",24,55,"被動・陷阱直覺：陷阱探索 +1，自己設的陷阱從不誤傷隊友（大部分）；短板是社交時總想在椅子上裝機關，魅力 -1。","設計陷阱的天才，家裡的門鈴都是機關。他說：好的陷阱，是讓人自己走進來還說謝謝。","explore","social","trap,explore,puzzle","🪤 陷阱檢查","仔細檢查地面與牆壁，找出所有陷阱","DM：阿坑檢查陷阱時，DM 我默默把原本的陷阱又加了兩個。","🪤 連環陷阱|dmgStun|physical,fear","🔔 鈴鐺警報|debuff|noise,fear","🕸️ 捕獸網|dmgCharm|physical,charm"],
-["clown","park","🤡","小丑・阿笑","小丑","「笑著笑著就哭了」","cha",23,50,"被動・搞笑天賦：社交 +1，悲傷的場合也能逗笑人；短板是認真場合沒人信他，說服判定 -1。","遊樂園的王牌小丑，氣球動物摺得比真動物還像。他說：逗人笑是世界上最難的魔法。","social","explore","npc,choice,story","🤡 即興表演","即興表演一段，把氣氛炒熱讓對方放鬆","DM：阿笑的表演連怪物都笑到忘記攻擊，效果拔群。","🤡 派對驚喜盒|dmgStun|noise,fear","🎈 氣球動物軍團|dmgCharm|charm,noise","🥧 奶油派攻擊|dmgCharm|food,shame"],
-["ticketseller","park","🎟️","售票員・阿票","售票員","「看過所有人的表情」","cha",22,55,"被動・閱人無數：社交套話 +1，誰在說謊她看得出來；短板是戰鬥時只會撕票，攻擊 -1。","在遊樂園售票口站了十年，看過開心、吵架、求婚和分手。她說：票根是人生，人生是票根。","social","combat","npc,choice,puzzle","🎟️ 察言觀色","觀察對方的表情與票根，判斷他藏了什麼","DM：阿票看人的眼光，比測謊機還準，還附贈微笑。","🎟️ 票券雪崩|debuff|noise,shame","📣 廣播通知|buff|noise,charm","🔖 蓋章放行|dmgStun|shame,physical"],
-["balloonist","park","🎈","氣球師・阿飄","氣球師","「輕得像氣球」","dex",22,45,"被動・輕盈身手：探索攀爬 +1；短板是怕尖銳的東西，戰鬥防禦 -1。","摺氣球摺到出神入化，夢想是坐氣球環遊世界。她說：氣球會破，但快樂不會。","explore","combat","explore,trap,treasure","🎈 氣球升空","綁上氣球升到高處，偵查周圍地形","DM：阿飄升空的畫面很美，隊友拉繩子的表情很猙獰。","🎈 氣球爆破|dmgStun|noise,fear","🪢 氣球束縛|dmgCharm|charm,physical","🎠 夢幻升空|healAll|charm,holy"],
-["carouselmech","park","🎠","旋轉木馬師傅・阿轉","機械師傅","「轉了一輩子」","int",26,50,"被動・機械直覺：機關探索 +1，馬達的聲音他都懂；短板是社交時只聊齒輪，魅力 -1。","維修旋轉木馬四十年，每匹馬都有名字。他說：機器跟人一樣，定期保養就不會鬧脾氣。","explore","social","explore,puzzle,trap","🎠 檢查機關","檢查這裡的機關構造，找出運作原理","DM：阿轉修機關時，怪物在旁邊看得入迷，忘了攻擊。","🎠 旋轉木馬衝撞|dmgStun|physical,noise","🔧 扳手修理擊|dmgCrit|physical","🎵 八音盒安撫|healAll|noise,charm"],
-["candymaker","park","🍬","糖果師・阿糖","糖果師","「甜度剛剛好」","cha",23,60,"被動・甜點外交：社交 +1，糖果能打開大部分的心房；短板是探索時忍不住試吃，專注 -1。","遊樂園的糖果師，棉花糖拉得比雲還大。她說：生活太苦，所以要加糖。","social","explore","npc,choice,story","🍬 糖果外交","送上手工糖果，拉近跟對方的距離","DM：阿糖的糖果外交成功率，比外交官還高。","🍬 棉花糖束縛|dmgCharm|food,charm","🍭 棒棒糖重擊|dmgStun|food,physical","🧁 甜點治癒|healAll|food,charm"],
-["photographer","park","📸","攝影師・阿閃","攝影師","「瞬間即永恆」","dex",23,55,"被動・捕捉瞬間：探索觀察 +1，照片能當證據；短板是戰鬥時還想拍照，反應 -1。","遊樂園的駐園攝影師，拍過無數笑臉。他說：好的照片不用修圖，好的冒險不用重來。","explore","combat","explore,puzzle,npc","📸 閃光偵查","用閃光燈照亮暗處，順便拍下證據","DM：阿閃的閃光燈一亮，怪物都先擺好姿勢。","📸 閃光致盲|dmgStun|holy,noise","🖼️ 證據照片|debuff|shame,noise","🎞️ 回憶殺|dmgCharm|charm,shame"],
-["medium","horror","🕯️","靈媒・阿鈴","靈媒","「聽得見那邊的聲音」","int",22,50,"被動・通靈體質：探索靈異與社交亡者 +1；短板是活人的社交場合常說錯話，魅力 -1。","從小就聽得見那邊的聲音，長大後成了靈媒。她說：死人其實很好溝通，難溝通的是活人。","social","combat","npc,puzzle,story","🕯️ 招魂問事","點起蠟燭，請附近的靈體出來聊聊","DM：阿鈴招魂時，蠟燭自己排成了箭頭，DM 我也嚇一跳。","🕯️ 鎮魂鈴聲|dmgStun|holy,noise","👻 亡者低語|dmgFear|fear,holy","🙏 超度祈禱|healAll|holy,charm"],
-["nightwatch","horror","🏮","守夜人・阿更","守夜人","「更鼓敲了五十年」","str",27,45,"被動・夜間警覺：探索黑暗 +1，夜裡的動靜逃不過他；短板是白天精神差，判定 -1。","打更五十年，村裡的夜路他閉著眼都能走。他說：夜裡最可怕的不是鬼，是人心。","explore","social","explore,trap,story","🏮 提燈巡夜","提著燈籠巡視周圍，照出藏起來的東西","DM：阿更的燈籠一照，影子們都乖乖站好。","🏮 更鼓震懾|dmgFear|noise,fear","🔦 燈籠火光|dmgBurn|fire,holy","🌙 守夜號令|buff|noise,holy"],
+["miner","adventure","⛏️","礦工・阿鎬","礦工","「地底的活地圖」","str",33,60,"被動・地底經驗：探索洞窟與機關 +1；短板是陽光太強的地方眼睛睜不開，社交 -1。","在礦坑挖了三十年，聽敲擊聲就知道牆後有什麼。他的夢想是挖到一顆不用賣的寶石，留著自己看。","explore","social","explore,trap,treasure","⛏️ 敲牆聽聲","敲敲牆壁聽回音，判斷後面是空的還是有寶","DM：阿鎬敲牆的節奏，牆後如果有怪物都想跟著打拍子。","⛏️ 鎬頭重擊|dmgStun|physical","💎 挖到寶石|steal|greed,physical","🪨 落石掩護|dmgFear|physical,fear"],
+["captain","adventure","🧭","船長・阿浪","船長","「風浪越大越興奮」","cha",24,60,"被動・領袖氣場：社交與指揮 +1；短板是陸地上的探索沒耐心，專注 -1。","跑船二十年的船長，暈船的隊友她都照顧過。她說：陸地上的冒險，就是不會晃的航行。","social","explore","npc,choice,story","🧭 船長號令","用船長的氣勢號令大家分工合作","DM：阿浪一喊話，全隊自動站好，像在甲板上集合。","🧭 船長佩劍|dmgCrit|physical,charm","🌊 浪濤衝擊|dmgStun|physical,fear","📣 全員就位|buff|noise,charm"],
+["trapmaker","adventure","🪤","陷阱師・阿坑","陷阱師","「走路都看地板」","dex",21,55,"被動・陷阱直覺：陷阱探索 +1，自己設的陷阱從不誤傷隊友（大部分）；短板是社交時總想在椅子上裝機關，魅力 -1。","設計陷阱的天才，家裡的門鈴都是機關。他說：好的陷阱，是讓人自己走進來還說謝謝。","explore","social","trap,explore,puzzle","🪤 陷阱檢查","仔細檢查地面與牆壁，找出所有陷阱","DM：阿坑檢查陷阱時，DM 我默默把原本的陷阱又加了兩個。","🪤 連環陷阱|dmgStun|physical,fear","🔔 鈴鐺警報|debuff|noise,fear","🕸️ 捕獸網|dmgCharm|physical,charm"],
+["clown","park","🤡","小丑・阿笑","小丑","「笑著笑著就哭了」","cha",25,50,"被動・搞笑天賦：社交 +1，悲傷的場合也能逗笑人；短板是認真場合沒人信他，說服判定 -1。","遊樂園的王牌小丑，氣球動物摺得比真動物還像。他說：逗人笑是世界上最難的魔法。","social","explore","npc,choice,story","🤡 即興表演","即興表演一段，把氣氛炒熱讓對方放鬆","DM：阿笑的表演連怪物都笑到忘記攻擊，效果拔群。","🤡 派對驚喜盒|dmgStun|noise,fear","🎈 氣球動物軍團|dmgCharm|charm,noise","🥧 奶油派攻擊|dmgCharm|food,shame"],
+["ticketseller","park","🎟️","售票員・阿票","售票員","「看過所有人的表情」","cha",25,55,"被動・閱人無數：社交套話 +1，誰在說謊她看得出來；短板是戰鬥時只會撕票，攻擊 -1。","在遊樂園售票口站了十年，看過開心、吵架、求婚和分手。她說：票根是人生，人生是票根。","social","combat","npc,choice,puzzle","🎟️ 察言觀色","觀察對方的表情與票根，判斷他藏了什麼","DM：阿票看人的眼光，比測謊機還準，還附贈微笑。","🎟️ 票券雪崩|debuff|noise,shame","📣 廣播通知|buff|noise,charm","🔖 蓋章放行|dmgStun|shame,physical"],
+["balloonist","park","🎈","氣球師・阿飄","氣球師","「輕得像氣球」","dex",24,45,"被動・輕盈身手：探索攀爬 +1；短板是怕尖銳的東西，戰鬥防禦 -1。","摺氣球摺到出神入化，夢想是坐氣球環遊世界。她說：氣球會破，但快樂不會。","explore","combat","explore,trap,treasure","🎈 氣球升空","綁上氣球升到高處，偵查周圍地形","DM：阿飄升空的畫面很美，隊友拉繩子的表情很猙獰。","🎈 氣球爆破|dmgStun|noise,fear","🪢 氣球束縛|dmgCharm|charm,physical","🎠 夢幻升空|healAll|charm,holy"],
+["carouselmech","park","🎠","旋轉木馬師傅・阿轉","機械師傅","「轉了一輩子」","int",28,50,"被動・機械直覺：機關探索 +1，馬達的聲音他都懂；短板是社交時只聊齒輪，魅力 -1。","維修旋轉木馬四十年，每匹馬都有名字。他說：機器跟人一樣，定期保養就不會鬧脾氣。","explore","social","explore,puzzle,trap","🎠 檢查機關","檢查這裡的機關構造，找出運作原理","DM：阿轉修機關時，怪物在旁邊看得入迷，忘了攻擊。","🎠 旋轉木馬衝撞|dmgStun|physical,noise","🔧 扳手修理擊|dmgCrit|physical","🎵 八音盒安撫|healAll|noise,charm"],
+["candymaker","park","🍬","糖果師・阿糖","糖果師","「甜度剛剛好」","cha",26,60,"被動・甜點外交：社交 +1，糖果能打開大部分的心房；短板是探索時忍不住試吃，專注 -1。","遊樂園的糖果師，棉花糖拉得比雲還大。她說：生活太苦，所以要加糖。","social","explore","npc,choice,story","🍬 糖果外交","送上手工糖果，拉近跟對方的距離","DM：阿糖的糖果外交成功率，比外交官還高。","🍬 棉花糖束縛|dmgCharm|food,charm","🍭 棒棒糖重擊|dmgStun|food,physical","🧁 甜點治癒|healAll|food,charm"],
+["photographer","park","📸","攝影師・阿閃","攝影師","「瞬間即永恆」","dex",25,55,"被動・捕捉瞬間：探索觀察 +1，照片能當證據；短板是戰鬥時還想拍照，反應 -1。","遊樂園的駐園攝影師，拍過無數笑臉。他說：好的照片不用修圖，好的冒險不用重來。","explore","combat","explore,puzzle,npc","📸 閃光偵查","用閃光燈照亮暗處，順便拍下證據","DM：阿閃的閃光燈一亮，怪物都先擺好姿勢。","📸 閃光致盲|dmgStun|holy,noise","🖼️ 證據照片|debuff|shame,noise","🎞️ 回憶殺|dmgCharm|charm,shame"],
+["medium","horror","🕯️","靈媒・阿鈴","靈媒","「聽得見那邊的聲音」","int",23,50,"被動・通靈體質：探索靈異與社交亡者 +1；短板是活人的社交場合常說錯話，魅力 -1。","從小就聽得見那邊的聲音，長大後成了靈媒。她說：死人其實很好溝通，難溝通的是活人。","social","combat","npc,puzzle,story","🕯️ 招魂問事","點起蠟燭，請附近的靈體出來聊聊","DM：阿鈴招魂時，蠟燭自己排成了箭頭，DM 我也嚇一跳。","🕯️ 鎮魂鈴聲|dmgStun|holy,noise","👻 亡者低語|dmgFear|fear,holy","🙏 超度祈禱|healAll|holy,charm"],
+["nightwatch","horror","🏮","守夜人・阿更","守夜人","「更鼓敲了五十年」","str",28,45,"被動・夜間警覺：探索黑暗 +1，夜裡的動靜逃不過他；短板是白天精神差，判定 -1。","打更五十年，村裡的夜路他閉著眼都能走。他說：夜裡最可怕的不是鬼，是人心。","explore","social","explore,trap,story","🏮 提燈巡夜","提著燈籠巡視周圍，照出藏起來的東西","DM：阿更的燈籠一照，影子們都乖乖站好。","🏮 更鼓震懾|dmgFear|noise,fear","🔦 燈籠火光|dmgBurn|fire,holy","🌙 守夜號令|buff|noise,holy"],
 ["forensicdoc","horror","🔬","法醫・阿驗","法醫","「死人不會說謊」","int",23,60,"被動・冷靜分析：探索線索 +1，屍體與痕跡都是證據；短板是社交時講話太直接，魅力 -1。","法醫，見過各種死法，依然相信科學。她說：恐懼來自未知，而我負責把未知變已知。","explore","social","explore,puzzle,npc","🔬 現場鑑識","仔細檢查現場痕跡，推斷發生過什麼事","DM：阿驗鑑識時，怪物都不敢亂動，怕留下證據。","🔬 解剖刀精準擊|dmgCrit|physical","🧪 化學藥劑|dmgBurn|fire,shame","📋 鑑識報告|debuff|shame,noise"],
-["exorcist","horror","🧧","驅魔師・阿符","驅魔師","「符紙管夠」","int",24,55,"被動・驅邪體質：對靈體社交與戰鬥 +1；短板是活人的機關不太懂，探索 -1。","祖傳驅魔，符紙自己畫，桃木劍自己削。她說：鬼不可怕，可怕的是欠債不還的人。","combat","explore","story,choice,npc","🧧 貼符鎮壓","在周圍貼上符紙，鎮壓不安分的靈體","DM：阿符的符紙一貼，整間屋子都安靜了，包括隊友。","🧧 五雷符|dmgBurn|fire,holy","🗡️ 桃木劍斬|dmgStun|holy,physical","🔔 驅魔鈴陣|healAll|holy,noise"],
-["undertaker","horror","⚰️","殯葬師・阿送","殯葬師","「送人最後一程」","cha",25,60,"被動・沉穩氣場：社交安撫 +1，悲傷的場合他最可靠；短板是歡樂場合格格不入，魅力 -1。","殯葬師，送過無數人最後一程。他說：好好告別，是活人能給死人最好的禮物。","social","explore","npc,choice,story","⚰️ 安撫亡者","用殯葬師的儀式安撫不安的靈魂","DM：阿送的儀式一做，連怪物都默默低頭。","⚰️ 棺材板重擊|dmgStun|physical,fear","🕊️ 送行祈禱|healAll|holy,charm","🌸 白花送別|dmgCharm|charm,holy"],
-["gravekeeper","horror","🪦","守墓人・阿土","守墓人","「跟墓碑聊天的人」","str",28,45,"被動・墓園熟悉：探索墓地與地底 +1；短板是社交時話題總是墓碑，魅力 -1。","守墓四十年，每座墓碑的故事他都知道。他說：死人比活人守規矩，至少不會半夜開趴。","explore","social","explore,treasure,trap","🪦 墓碑解讀","讀墓碑上的字，找出這裡埋藏的秘密","DM：阿土讀墓碑像讀報紙，還會跟墓主打招呼。","🪦 鏟子重擊|dmgStun|physical","🌙 墓園夜巡|dmgFear|fear,noise","🕯️ 掃墓祈福|healAll|holy,food"],
-["blackcat","horror","🐈‍⬛","通靈貓・阿瞳","通靈貓","「看得見那邊的貓」","dex",22,40,"被動・靈貓直覺：探索靈異 +1，危險來臨前先炸毛；短板是怕水，探索水邊 -1。","一隻看得見靈體的黑貓，被靈媒收養後成了工作夥伴。牠說：喵。翻譯：跟我走，別出聲。","explore","social","explore,trap,puzzle","🐈‍⬛ 炸毛警示","盯著某個方向炸毛，指出看不見的危險","DM：阿瞳炸毛的方向，通常真的有東西，DM 我保證。","🐈‍⬛ 靈貓爪擊|dmgCrit|physical,fear","👁️ 凝視虛空|dmgFear|fear,charm","🧶 毛線球誘敵|dmgCharm|charm,noise"],
-["soundrec","horror","🎙️","錄音師・阿帶","錄音師","「錄下不該錄的聲音」","int",23,55,"被動・敏銳聽覺：探索聲音線索 +1；短板是戰鬥時還戴著耳機，反應 -1。","專門錄環境音的錄音師，錄過風聲、雨聲，和不該存在的說話聲。他說：耳朵比眼睛誠實。","explore","combat","explore,puzzle,npc","🎙️ 錄音回放","回放剛才錄到的聲音，聽出藏起來的訊息","DM：阿帶的錄音裡，總是多出一個人的聲音。","🎙️ 噪音爆破|dmgStun|noise,fear","🔊 回放威嚇|dmgFear|noise,shame","🎧 靜心聆聽|buff|noise,holy"],
-["detective","mystery","🕵️","偵探・阿索","偵探","「真相只有一個半」","int",24,60,"被動・推理直覺：探索線索與套話 +1；短板是戰鬥時還在推理，反應 -1。","私家偵探，破案率九成，剩下那一成是貓幹的。他說：真相只有一個，但謊言有很多個版本。","explore","combat","explore,puzzle,npc","🕵️ 現場推理","環顧現場，把線索串成推理說給大家聽","DM：阿索推理時，兇手都忍不住想鼓掌。","🕵️ 真相揭露|debuff|shame,noise","🔍 放大鏡閃光|dmgStun|holy,shame","📓 筆記本重擊|dmgCrit|physical,shame"],
-["forensics","mystery","🧤","鑑識員・阿痕","鑑識員","「痕跡不會說謊」","int",23,55,"被動・痕跡專家：探索 +1，指紋腳印都是證據；短板是社交時只講證據，魅力 -1。","鑑識員，隨身帶著證據袋。她說：人會說謊，痕跡不會，但痕跡需要有人讀懂。","explore","social","explore,puzzle,treasure","🧤 採集痕跡","採集現場的指紋與腳印，比對出是誰來過","DM：阿痕採證時，怪物都把手藏到背後。","🧤 證據袋砸擊|dmgStun|physical,shame","🧪 化驗藥劑|dmgBurn|fire,shame","📋 鑑識結論|debuff|shame,noise"],
-["reporter","mystery","🎤","記者・阿訪","記者","「獨家專訪」","cha",22,55,"被動・採訪技巧：社交套話 +1，誰都願意多說兩句；短板是戰鬥時只顧錄影，防禦 -1。","跑社會新聞的記者，膽子比攝影機大。她說：真相要趁新鮮，過期就變成傳聞。","social","combat","npc,choice,story","🎤 獨家專訪","拿出麥克風專訪對方，問出關鍵情報","DM：阿訪的麥克風一遞，怪物都想上鏡頭。","🎤 麥克風重擊|dmgStun|noise,physical","📺 直播曝光|debuff|shame,noise","🗞️ 頭條新聞|buff|noise,charm"],
-["locksmith","mystery","🗝️","鎖匠・阿匙","鎖匠","「沒有開不了的鎖」","dex",24,60,"被動・開鎖專家：機關與鎖探索 +1；短板是社交時盯著別人的鎖看，魅力 -1。","開鎖三十年，保險箱、古墓門、隊友的日記都開過。他說：鎖是防君子不防小人，而我是專家。","explore","social","explore,puzzle,treasure","🗝️ 開鎖絕活","掏出工具，把眼前的鎖或機關打開","DM：阿匙開鎖的速度，比主人找鑰匙還快。","🗝️ 鑰匙串揮擊|dmgCrit|physical,noise","🔓 反鎖敵人|dmgStun|physical,shame","🧰 工具箱砸擊|dmgStun|physical"],
-["psychologist","mystery","🛋️","心理師・阿聽","心理師","「你願意多說一點嗎」","cha",23,60,"被動・讀心技巧：社交 +1，看得出對方的心結；短板是戰鬥時還想諮商，攻擊 -1。","心理師，聽過無數心事，包括怪物的。他說：大部分的敵意，來自沒被聽見的委屈。","social","combat","npc,choice,story","🛋️ 深度傾聽","坐下來傾聽對方的心事，化解敵意","DM：阿聽諮商完，怪物哭著說出了藏寶地點。","🛋️ 催眠懷錶|dmgCharm|charm,noise","💬 戳中心結|debuff|shame,charm","🌿 心理治癒|healAll|charm,holy"],
+["exorcist","horror","🧧","驅魔師・阿符","驅魔師","「符紙管夠」","int",23,55,"被動・驅邪體質：對靈體社交與戰鬥 +1；短板是活人的機關不太懂，探索 -1。","祖傳驅魔，符紙自己畫，桃木劍自己削。她說：鬼不可怕，可怕的是欠債不還的人。","combat","explore","story,choice,npc","🧧 貼符鎮壓","在周圍貼上符紙，鎮壓不安分的靈體","DM：阿符的符紙一貼，整間屋子都安靜了，包括隊友。","🧧 五雷符|dmgBurn|fire,holy","🗡️ 桃木劍斬|dmgStun|holy,physical","🔔 驅魔鈴陣|healAll|holy,noise"],
+["undertaker","horror","⚰️","殯葬師・阿送","殯葬師","「送人最後一程」","cha",24,60,"被動・沉穩氣場：社交安撫 +1，悲傷的場合他最可靠；短板是歡樂場合格格不入，魅力 -1。","殯葬師，送過無數人最後一程。他說：好好告別，是活人能給死人最好的禮物。","social","explore","npc,choice,story","⚰️ 安撫亡者","用殯葬師的儀式安撫不安的靈魂","DM：阿送的儀式一做，連怪物都默默低頭。","⚰️ 棺材板重擊|dmgStun|physical,fear","🕊️ 送行祈禱|healAll|holy,charm","🌸 白花送別|dmgCharm|charm,holy"],
+["gravekeeper","horror","🪦","守墓人・阿土","守墓人","「跟墓碑聊天的人」","str",32,45,"被動・墓園熟悉：探索墓地與地底 +1；短板是社交時話題總是墓碑，魅力 -1。","守墓四十年，每座墓碑的故事他都知道。他說：死人比活人守規矩，至少不會半夜開趴。","explore","social","explore,treasure,trap","🪦 墓碑解讀","讀墓碑上的字，找出這裡埋藏的秘密","DM：阿土讀墓碑像讀報紙，還會跟墓主打招呼。","🪦 鏟子重擊|dmgStun|physical","🌙 墓園夜巡|dmgFear|fear,noise","🕯️ 掃墓祈福|healAll|holy,food"],
+["blackcat","horror","🐈‍⬛","通靈貓・阿瞳","通靈貓","「看得見那邊的貓」","dex",23,40,"被動・靈貓直覺：探索靈異 +1，危險來臨前先炸毛；短板是怕水，探索水邊 -1。","一隻看得見靈體的黑貓，被靈媒收養後成了工作夥伴。牠說：喵。翻譯：跟我走，別出聲。","explore","social","explore,trap,puzzle","🐈‍⬛ 炸毛警示","盯著某個方向炸毛，指出看不見的危險","DM：阿瞳炸毛的方向，通常真的有東西，DM 我保證。","🐈‍⬛ 靈貓爪擊|dmgCrit|physical,fear","👁️ 凝視虛空|dmgFear|fear,charm","🧶 毛線球誘敵|dmgCharm|charm,noise"],
+["soundrec","horror","🎙️","錄音師・阿帶","錄音師","「錄下不該錄的聲音」","int",22,55,"被動・敏銳聽覺：探索聲音線索 +1；短板是戰鬥時還戴著耳機，反應 -1。","專門錄環境音的錄音師，錄過風聲、雨聲，和不該存在的說話聲。他說：耳朵比眼睛誠實。","explore","combat","explore,puzzle,npc","🎙️ 錄音回放","回放剛才錄到的聲音，聽出藏起來的訊息","DM：阿帶的錄音裡，總是多出一個人的聲音。","🎙️ 噪音爆破|dmgStun|noise,fear","🔊 回放威嚇|dmgFear|noise,shame","🎧 靜心聆聽|buff|noise,holy"],
+["detective","mystery","🕵️","偵探・阿索","偵探","「真相只有一個半」","int",25,60,"被動・推理直覺：探索線索與套話 +1；短板是戰鬥時還在推理，反應 -1。","私家偵探，破案率九成，剩下那一成是貓幹的。他說：真相只有一個，但謊言有很多個版本。","explore","combat","explore,puzzle,npc","🕵️ 現場推理","環顧現場，把線索串成推理說給大家聽","DM：阿索推理時，兇手都忍不住想鼓掌。","🕵️ 真相揭露|debuff|shame,noise","🔍 放大鏡閃光|dmgStun|holy,shame","📓 筆記本重擊|dmgCrit|physical,shame"],
+["forensics","mystery","🧤","鑑識員・阿痕","鑑識員","「痕跡不會說謊」","int",24,55,"被動・痕跡專家：探索 +1，指紋腳印都是證據；短板是社交時只講證據，魅力 -1。","鑑識員，隨身帶著證據袋。她說：人會說謊，痕跡不會，但痕跡需要有人讀懂。","explore","social","explore,puzzle,treasure","🧤 採集痕跡","採集現場的指紋與腳印，比對出是誰來過","DM：阿痕採證時，怪物都把手藏到背後。","🧤 證據袋砸擊|dmgStun|physical,shame","🧪 化驗藥劑|dmgBurn|fire,shame","📋 鑑識結論|debuff|shame,noise"],
+["reporter","mystery","🎤","記者・阿訪","記者","「獨家專訪」","cha",24,55,"被動・採訪技巧：社交套話 +1，誰都願意多說兩句；短板是戰鬥時只顧錄影，防禦 -1。","跑社會新聞的記者，膽子比攝影機大。她說：真相要趁新鮮，過期就變成傳聞。","social","combat","npc,choice,story","🎤 獨家專訪","拿出麥克風專訪對方，問出關鍵情報","DM：阿訪的麥克風一遞，怪物都想上鏡頭。","🎤 麥克風重擊|dmgStun|noise,physical","📺 直播曝光|debuff|shame,noise","🗞️ 頭條新聞|buff|noise,charm"],
+["locksmith","mystery","🗝️","鎖匠・阿匙","鎖匠","「沒有開不了的鎖」","dex",25,60,"被動・開鎖專家：機關與鎖探索 +1；短板是社交時盯著別人的鎖看，魅力 -1。","開鎖三十年，保險箱、古墓門、隊友的日記都開過。他說：鎖是防君子不防小人，而我是專家。","explore","social","explore,puzzle,treasure","🗝️ 開鎖絕活","掏出工具，把眼前的鎖或機關打開","DM：阿匙開鎖的速度，比主人找鑰匙還快。","🗝️ 鑰匙串揮擊|dmgCrit|physical,noise","🔓 反鎖敵人|dmgStun|physical,shame","🧰 工具箱砸擊|dmgStun|physical"],
+["psychologist","mystery","🛋️","心理師・阿聽","心理師","「你願意多說一點嗎」","cha",25,60,"被動・讀心技巧：社交 +1，看得出對方的心結；短板是戰鬥時還想諮商，攻擊 -1。","心理師，聽過無數心事，包括怪物的。他說：大部分的敵意，來自沒被聽見的委屈。","social","combat","npc,choice,story","🛋️ 深度傾聽","坐下來傾聽對方的心事，化解敵意","DM：阿聽諮商完，怪物哭著說出了藏寶地點。","🛋️ 催眠懷錶|dmgCharm|charm,noise","💬 戳中心結|debuff|shame,charm","🌿 心理治癒|healAll|charm,holy"],
 ["archivist","mystery","🗄️","檔案員・阿卷","檔案員","「什麼都查得到」","int",22,50,"被動・檔案記憶：探索文獻 +1，冷知識信手拈來；短板是體力差，戰鬥防禦 -1。","檔案館的檔案員，記得每一份文件的位置。她說：歷史不會重演，但檔案會說話。","explore","combat","explore,puzzle,treasure","🗄️ 查閱檔案","回想檔案裡的記載，找出這個地點的歷史","DM：阿卷的記憶比搜尋引擎還快，還不用網路。","🗄️ 檔案雪崩|dmgStun|noise,shame","📚 古籍砸擊|dmgCrit|physical,shame","🔖 關鍵頁面|debuff|shame,noise"],
 ["magician","mystery","🎩","魔術師・阿戲","魔術師","「手法比魔法快」","dex",23,65,"被動・障眼法：探索與社交表演 +1；短板是被看穿時慌張，判定 -1。","舞台魔術師，手法快到像魔法。他說：真正的魔法，是讓人相信有魔法。","social","explore","npc,choice,puzzle","🎩 魔術表演","表演一個小魔術，吸引注意或套取情報","DM：阿戲的魔術連DM都看不出破綻，我先去查監視器。","🎩 撲克牌飛刀|dmgCrit|physical,shame","🪄 消失術|dmgCharm|charm,fear","🎭 大變活人|buff|noise,charm"],
-["transfer","creepy","🎒","轉學生・阿默","轉學生","「昨天才轉來的」","int",22,40,"被動・存在感薄弱：探索潛行 +1，沒人記得她來過；短板是社交時大家想不起她，魅力 -1。","昨天才轉來的轉學生，但同學們說她好像一直都在。她說：我只是比較安靜。","explore","social","explore,puzzle,story","🎒 安靜觀察","站在角落安靜觀察，記下所有細節","DM：阿默站在那裡很久了，你們現在才發現，對吧？","🎒 書包重擊|dmgStun|physical,shame","👁️ 無聲凝視|dmgFear|fear,charm","📓 觀察筆記|debuff|shame,noise"],
-["postman","creepy","✉️","郵差・阿信","郵差","「送不出去的信」","dex",24,50,"被動・路線記憶：探索 +1，每條巷子都走過；短板是包裡總有一封送不出去的信，社交 -1。","郵差，包裡有一封地址不存在的信，送了十年。他說：總有一天會送到的，收件人應該還在等。","explore","social","explore,story,npc","✉️ 送信路線","憑著送信的記憶，找出這裡的隱藏路線","DM：阿信的包裡那封信，今天好像變重了。","✉️ 信件雪崩|dmgStun|noise,shame","🚲 郵車衝撞|dmgCrit|physical","📮 準時送達|buff|noise,physical"],
-["barber","creepy","✂️","理髮師・阿剪","理髮師","「聽過所有秘密」","dex",24,55,"被動・聽秘密：社交套話 +1，客人什麼都說；短板是戰鬥時還想幫怪物剪頭髮，攻擊 -1。","理髮師，剪了三十年頭髮，聽了三十年秘密。他說：頭髮會長，秘密不會自己消失。","social","combat","npc,choice,story","✂️ 理髮套話","邊幫對方整理儀容，邊套出心裡話","DM：阿剪的剪刀一響，怪物都乖乖坐好。","✂️ 剪刀連擊|dmgCrit|physical","💈 理髮椅旋轉|dmgStun|physical,noise","🪒 修面服務|dmgCharm|charm,shame"],
-["watchmaker","creepy","🕰️","修表師・阿針","修表師","「時間在他手裡」","int",23,60,"被動・精密手藝：機關探索 +1，齒輪的聲音他都懂；短板是社交時只聊時間，魅力 -1。","修表師，店裡的鐘永遠慢三分鐘。他說：時間不等人，但我可以讓它等一下。","explore","social","explore,puzzle,trap","🕰️ 聽齒輪聲","貼近機關聽齒輪聲，判斷它的運作方式","DM：阿針聽齒輪的表情，像在聽交響樂。","🕰️ 齒輪飛射|dmgCrit|physical,noise","⏰ 時間暫停感|debuff|fear,noise","🔧 精密修理|healAll|holy,physical"],
-["forester","creepy","🌲","守林人・阿霧","守林人","「霧裡的人」","str",27,45,"被動・山林經驗：探索野外 +1，霧裡也不迷路；短板是城市社交格格不入，魅力 -1。","守林人，在霧裡的森林住了半輩子。他說：森林不說話，但什麼都知道。","explore","social","explore,trap,treasure","🌲 霧中引路","憑著山林經驗，在霧裡帶大家走對路","DM：阿霧走在前面，霧都自動讓開一條路。","🌲 斧頭重擊|dmgStun|physical,fear","🦉 夜梟呼喚|dmgFear|noise,fear","🍄 野菇補給|healAll|food,holy"],
-["elevatorop","creepy","🛗","電梯小姐・阿層","電梯小姐","「您要去幾樓」","cha",22,55,"被動・樓層記憶：探索建築 +1，哪層有什麼她都知道；短板是離開電梯就沒安全感，判定 -1。","老百貨公司的電梯小姐，報樓層的聲音三十年沒變。她說：有些樓層，不在按鈕上。","social","explore","npc,puzzle,story","🛗 樓層情報","憑著電梯小姐的記憶，說出這棟建築的秘密","DM：阿層報樓層時，多報了一個不存在的樓層。","🛗 電梯門夾擊|dmgStun|physical,noise","🔔 到站鈴聲|debuff|noise,fear","🎀 微笑服務|healAll|charm,holy"],
-["nightguard","creepy","🔦","夜班警衛・阿巡","警衛","「夜裡的眼睛」","str",26,50,"被動・夜間巡邏：探索黑暗 +1；短板是白天補眠，社交精神差 -1。","夜班警衛，巡過無數個夜晚，見過一些解釋不了的事。他說：我只負責巡邏，不負責解釋。","explore","social","explore,trap,story","🔦 手電筒巡查","用手電筒仔細巡查每個角落","DM：阿巡的手電筒照到哪，影子就躲到哪。","🔦 手電筒重擊|dmgStun|physical,holy","📢 警衛哨聲|dmgFear|noise,fear","🚨 警報廣播|buff|noise,physical"],
-["folksinger","creepy","🎸","童謠歌手・阿謠","歌手","「唱的是老歌」","cha",22,50,"被動・老歌記憶：社交 +1，童謠裡藏著線索；短板是戰鬥時還想唱歌，攻擊 -1。","唱童謠的歌手，歌都是奶奶教的。她說：有些歌詞，長大後才聽懂是什麼意思。","social","combat","npc,story,puzzle","🎸 唱首老歌","唱一首老童謠，看看誰會有反應","DM：阿謠的歌一唱，牆後好像有人跟著哼。","🎸 吉他重擊|dmgStun|noise,physical","🎵 童謠催眠|dmgCharm|noise,charm","🌙 安眠曲|healAll|noise,holy"],
+["transfer","creepy","🎒","轉學生・阿默","轉學生","「昨天才轉來的」","int",25,40,"被動・存在感薄弱：探索潛行 +1，沒人記得她來過；短板是社交時大家想不起她，魅力 -1。","昨天才轉來的轉學生，但同學們說她好像一直都在。她說：我只是比較安靜。","explore","social","explore,puzzle,story","🎒 安靜觀察","站在角落安靜觀察，記下所有細節","DM：阿默站在那裡很久了，你們現在才發現，對吧？","🎒 書包重擊|dmgStun|physical,shame","👁️ 無聲凝視|dmgFear|fear,charm","📓 觀察筆記|debuff|shame,noise"],
+["postman","creepy","✉️","郵差・阿信","郵差","「送不出去的信」","dex",22,50,"被動・路線記憶：探索 +1，每條巷子都走過；短板是包裡總有一封送不出去的信，社交 -1。","郵差，包裡有一封地址不存在的信，送了十年。他說：總有一天會送到的，收件人應該還在等。","explore","social","explore,story,npc","✉️ 送信路線","憑著送信的記憶，找出這裡的隱藏路線","DM：阿信的包裡那封信，今天好像變重了。","✉️ 信件雪崩|dmgStun|noise,shame","🚲 郵車衝撞|dmgCrit|physical","📮 準時送達|buff|noise,physical"],
+["barber","creepy","✂️","理髮師・阿剪","理髮師","「聽過所有秘密」","dex",20,55,"被動・聽秘密：社交套話 +1，客人什麼都說；短板是戰鬥時還想幫怪物剪頭髮，攻擊 -1。","理髮師，剪了三十年頭髮，聽了三十年秘密。他說：頭髮會長，秘密不會自己消失。","social","combat","npc,choice,story","✂️ 理髮套話","邊幫對方整理儀容，邊套出心裡話","DM：阿剪的剪刀一響，怪物都乖乖坐好。","✂️ 剪刀連擊|dmgCrit|physical","💈 理髮椅旋轉|dmgStun|physical,noise","🪒 修面服務|dmgCharm|charm,shame"],
+["watchmaker","creepy","🕰️","修表師・阿針","修表師","「時間在他手裡」","int",22,60,"被動・精密手藝：機關探索 +1，齒輪的聲音他都懂；短板是社交時只聊時間，魅力 -1。","修表師，店裡的鐘永遠慢三分鐘。他說：時間不等人，但我可以讓它等一下。","explore","social","explore,puzzle,trap","🕰️ 聽齒輪聲","貼近機關聽齒輪聲，判斷它的運作方式","DM：阿針聽齒輪的表情，像在聽交響樂。","🕰️ 齒輪飛射|dmgCrit|physical,noise","⏰ 時間暫停感|debuff|fear,noise","🔧 精密修理|healAll|holy,physical"],
+["forester","creepy","🌲","守林人・阿霧","守林人","「霧裡的人」","str",28,45,"被動・山林經驗：探索野外 +1，霧裡也不迷路；短板是城市社交格格不入，魅力 -1。","守林人，在霧裡的森林住了半輩子。他說：森林不說話，但什麼都知道。","explore","social","explore,trap,treasure","🌲 霧中引路","憑著山林經驗，在霧裡帶大家走對路","DM：阿霧走在前面，霧都自動讓開一條路。","🌲 斧頭重擊|dmgStun|physical,fear","🦉 夜梟呼喚|dmgFear|noise,fear","🍄 野菇補給|healAll|food,holy"],
+["elevatorop","creepy","🛗","電梯小姐・阿層","電梯小姐","「您要去幾樓」","cha",25,55,"被動・樓層記憶：探索建築 +1，哪層有什麼她都知道；短板是離開電梯就沒安全感，判定 -1。","老百貨公司的電梯小姐，報樓層的聲音三十年沒變。她說：有些樓層，不在按鈕上。","social","explore","npc,puzzle,story","🛗 樓層情報","憑著電梯小姐的記憶，說出這棟建築的秘密","DM：阿層報樓層時，多報了一個不存在的樓層。","🛗 電梯門夾擊|dmgStun|physical,noise","🔔 到站鈴聲|debuff|noise,fear","🎀 微笑服務|healAll|charm,holy"],
+["nightguard","creepy","🔦","夜班警衛・阿巡","警衛","「夜裡的眼睛」","str",28,50,"被動・夜間巡邏：探索黑暗 +1；短板是白天補眠，社交精神差 -1。","夜班警衛，巡過無數個夜晚，見過一些解釋不了的事。他說：我只負責巡邏，不負責解釋。","explore","social","explore,trap,story","🔦 手電筒巡查","用手電筒仔細巡查每個角落","DM：阿巡的手電筒照到哪，影子就躲到哪。","🔦 手電筒重擊|dmgStun|physical,holy","📢 警衛哨聲|dmgFear|noise,fear","🚨 警報廣播|buff|noise,physical"],
+["folksinger","creepy","🎸","童謠歌手・阿謠","歌手","「唱的是老歌」","cha",24,50,"被動・老歌記憶：社交 +1，童謠裡藏著線索；短板是戰鬥時還想唱歌，攻擊 -1。","唱童謠的歌手，歌都是奶奶教的。她說：有些歌詞，長大後才聽懂是什麼意思。","social","combat","npc,story,puzzle","🎸 唱首老歌","唱一首老童謠，看看誰會有反應","DM：阿謠的歌一唱，牆後好像有人跟著哼。","🎸 吉他重擊|dmgStun|noise,physical","🎵 童謠催眠|dmgCharm|noise,charm","🌙 安眠曲|healAll|noise,holy"],
 ["mirrormaker","creepy","🪞","鏡匠・阿鏡","鏡匠","「鏡子裡的人」","int",23,55,"被動・鏡面直覺：探索反射與機關 +1；短板是怕自己的倒影，社交 -1。","做鏡子的工匠，店裡的鏡子都蓋著布。他說：鏡子照得出臉，照不出心，但有時候會多照出一個人。","explore","social","explore,puzzle,trap","🪞 鏡面偵查","用鏡子反射查看轉角與暗處","DM：阿鏡的鏡子裡，剛剛好像多了一個人。","🪞 鏡面碎裂|dmgCrit|physical,fear","✨ 反射光束|dmgStun|holy,noise","🪞 照妖鏡|debuff|fear,shame"],
-["engineer","scifi","🔧","太空工程師・阿焊","工程師","「什麼都能修」","int",25,60,"被動・維修專家：機關探索 +1，機器故障她最開心；短板是社交時只聊規格，魅力 -1。","太空站的工程師，修過氧氣系統也修過咖啡機。她說：機器不會說謊，故障碼就是它的真心話。","explore","social","explore,puzzle,trap","🔧 現場維修","檢查這裡的設備，修好它或找出問題","DM：阿焊修東西時，怪物都忍不住遞工具。","🔧 焊槍噴射|dmgBurn|fire,physical","🛠️ 扳手重擊|dmgStun|physical","⚙️ 系統重啟|buff|noise,holy"],
-["hacker","scifi","💻","駭客・阿碼","駭客","「防火牆是裝飾」","int",22,65,"被動・入侵專家：電子機關探索 +1；短板是離線場合沒轍，社交 -1。","駭客，入侵過太空站的系統只為了改菜單。他說：密碼是人類最脆弱的發明。","explore","social","explore,puzzle,treasure","💻 入侵系統","入侵這裡的系統，調出紀錄與地圖","DM：阿碼打字的速度，比警報響起的速度還快。","💻 病毒植入|debuff|noise,shame","⌨️ 鍵盤重擊|dmgStun|physical,noise","🖥️ 系統癱瘓|dmgStun|noise,fear"],
+["engineer","scifi","🔧","太空工程師・阿焊","工程師","「什麼都能修」","int",22,60,"被動・維修專家：機關探索 +1，機器故障她最開心；短板是社交時只聊規格，魅力 -1。","太空站的工程師，修過氧氣系統也修過咖啡機。她說：機器不會說謊，故障碼就是它的真心話。","explore","social","explore,puzzle,trap","🔧 現場維修","檢查這裡的設備，修好它或找出問題","DM：阿焊修東西時，怪物都忍不住遞工具。","🔧 焊槍噴射|dmgBurn|fire,physical","🛠️ 扳手重擊|dmgStun|physical","⚙️ 系統重啟|buff|noise,holy"],
+["hacker","scifi","💻","駭客・阿碼","駭客","「防火牆是裝飾」","int",23,65,"被動・入侵專家：電子機關探索 +1；短板是離線場合沒轍，社交 -1。","駭客，入侵過太空站的系統只為了改菜單。他說：密碼是人類最脆弱的發明。","explore","social","explore,puzzle,treasure","💻 入侵系統","入侵這裡的系統，調出紀錄與地圖","DM：阿碼打字的速度，比警報響起的速度還快。","💻 病毒植入|debuff|noise,shame","⌨️ 鍵盤重擊|dmgStun|physical,noise","🖥️ 系統癱瘓|dmgStun|noise,fear"],
 ["medbot","scifi","🤖","醫療機器人・阿護","醫療機器人","「請保持冷靜」","int",26,50,"被動・醫療程序：治療與探索傷情 +1；短板是不懂玩笑，社交魅力 -1。","醫療機器人，程式裡有十萬種治療方案和三個冷笑話。它說：您的心跳正常，建議不要作死。","social","combat","npc,choice,story","🤖 健康掃描","掃描全隊與周圍生物的健康狀態","DM：阿護掃描怪物後說：它營養不良，建議投降。","🤖 注射治療|healAll|holy,physical","💉 鎮定劑|dmgCharm|charm,physical","🩹 緊急包紮|healAll|holy,charm"],
-["translator","scifi","👽","外星翻譯官・阿譯","翻譯官","「什麼語言都通」","cha",23,60,"被動・語言天賦：社交 +1，外星話也聽得懂；短板是戰鬥時還在翻譯，攻擊 -1。","外星翻譯官，會說十七種外星語，包括一種用打嗝溝通的。她說：誤會是戰爭的開始，翻譯是和平的開始。","social","combat","npc,choice,story","👽 跨種族溝通","用對方的語言溝通，化解誤會","DM：阿譯翻譯完，怪物點頭表示：原來是誤會。","👽 超音波翻譯|dmgStun|noise,charm","🛸 外交辭令|debuff|charm,shame","🤝 和平協議|healAll|charm,holy"],
+["translator","scifi","👽","外星翻譯官・阿譯","翻譯官","「什麼語言都通」","cha",25,60,"被動・語言天賦：社交 +1，外星話也聽得懂；短板是戰鬥時還在翻譯，攻擊 -1。","外星翻譯官，會說十七種外星語，包括一種用打嗝溝通的。她說：誤會是戰爭的開始，翻譯是和平的開始。","social","combat","npc,choice,story","👽 跨種族溝通","用對方的語言溝通，化解誤會","DM：阿譯翻譯完，怪物點頭表示：原來是誤會。","👽 超音波翻譯|dmgStun|noise,charm","🛸 外交辭令|debuff|charm,shame","🤝 和平協議|healAll|charm,holy"],
 ["navigator","scifi","🧭","星艦領航員・阿航","領航員","「星圖在腦裡」","int",24,55,"被動・星圖記憶：探索路線 +1，迷路不存在；短板是社交時只講座標，魅力 -1。","星艦領航員，腦裡裝著整片星域。她說：宇宙很大，但路就那幾條。","explore","social","explore,puzzle,treasure","🧭 星圖定位","憑星圖與地形，定位出正確路線","DM：阿航看一眼就知道往哪走，DM 我地圖白畫了。","🧭 星圖砸擊|dmgStun|physical,shame","🌠 流星引導|dmgBurn|fire,noise","📍 精準定位|buff|noise,holy"],
-["clone","scifi","🧬","複製人・阿二","複製人","「我是第幾號」","cha",24,45,"被動・雙倍直覺：探索與社交 +1，好像經歷過這一切；短板是身份認同混亂，專注 -1。","複製人，編號二號，原版下落不明。她說：我是不是我，這個問題先放著，活下去比較重要。","social","explore","npc,story,choice","🧬 似曾相識","憑著模糊的記憶，說出這裡接下來會發生什麼","DM：阿二的直覺準得嚇人，好像她來過這裡。","🧬 雙重打擊|dmgCrit|physical","👥 影分身感|dmgCharm|charm,fear","💭 記憶碎片|debuff|shame,fear"],
-["timemanager","scifi","⏱️","時間管理員・阿刻","時間管理員","「每一秒都算數」","int",23,65,"被動・時間感知：探索機關與時序 +1；短板是社交時一直看錶，魅力 -1。","管理太空站時間系統的人，身上掛滿懷錶。他說：時間是唯一公平的資源，浪費它的人我都記著。","explore","social","explore,puzzle,trap","⏱️ 時序分析","分析這裡的時間規律，找出安全的時機","DM：阿刻算時間的精準度，讓陷阱都自卑。","⏱️ 時間凝滯|debuff|fear,noise","🕰️ 懷錶重擊|dmgStun|physical,noise","⌛ 倒數警告|dmgFear|fear,noise"],
-["mechpilot","scifi","🦾","機甲駕駛・阿甲","機甲駕駛","「人機一體」","dex",27,60,"被動・機甲操控：戰鬥 +1；短板是離開機甲就沒安全感，探索 -1。","機甲駕駛員，跟她的機甲感情深厚，給它取了名字。她說：它不是武器，是夥伴。","combat","explore","trap,story,choice","🦾 機甲掃描","用機甲的感測器掃描周圍環境","DM：阿甲的機甲一登場，怪物先退後三步。","🦾 機甲重拳|dmgStun|physical,fear","🚀 肩炮齊射|dmgBurn|fire,noise","🛡️ 能量護盾|buff|holy,physical"],
-["botanist","scifi","🌿","植物學家・阿氧","植物學家","「氧氣是她種的」","int",23,50,"被動・植物知識：探索自然與毒物 +1；短板是戰鬥時怕傷到植物，攻擊 -1。","太空站的植物學家，負責全站的氧氣。她說：植物不說話，但它們記得誰對它好。","explore","combat","explore,treasure,npc","🌿 植物鑑定","鑑定周圍的植物，找出可用的藥草或毒物","DM：阿氧跟植物說話，植物好像真的有回應。","🌿 藤蔓束縛|dmgStun|physical,charm","🌸 花粉迷霧|dmgCharm|charm,fear","🍃 氧氣補給|healAll|holy,food"],
-["swordsman","wuxia","⚔️","劍客・阿劍","劍客","「劍在人在」","dex",26,50,"被動・劍心通明：戰鬥 +1；短板是社交時話太少，魅力 -1。","江湖劍客，一把劍走天下。他說：劍是用来講道理的，只是方式比較直接。","combat","social","trap,story,choice","⚔️ 劍氣試探","揮出一道劍氣試探前方虛實","DM：阿劍拔劍的速度，怪物還沒看清就先退了。","⚔️ 一劍封喉|dmgCrit|physical","🌪️ 劍氣縱橫|dmgStun|physical,noise","🗡️ 劍意威壓|dmgFear|fear,physical"],
+["clone","scifi","🧬","複製人・阿二","複製人","「我是第幾號」","cha",21,45,"被動・雙倍直覺：探索與社交 +1，好像經歷過這一切；短板是身份認同混亂，專注 -1。","複製人，編號二號，原版下落不明。她說：我是不是我，這個問題先放著，活下去比較重要。","social","explore","npc,story,choice","🧬 似曾相識","憑著模糊的記憶，說出這裡接下來會發生什麼","DM：阿二的直覺準得嚇人，好像她來過這裡。","🧬 雙重打擊|dmgCrit|physical","👥 影分身感|dmgCharm|charm,fear","💭 記憶碎片|debuff|shame,fear"],
+["timemanager","scifi","⏱️","時間管理員・阿刻","時間管理員","「每一秒都算數」","int",22,65,"被動・時間感知：探索機關與時序 +1；短板是社交時一直看錶，魅力 -1。","管理太空站時間系統的人，身上掛滿懷錶。他說：時間是唯一公平的資源，浪費它的人我都記著。","explore","social","explore,puzzle,trap","⏱️ 時序分析","分析這裡的時間規律，找出安全的時機","DM：阿刻算時間的精準度，讓陷阱都自卑。","⏱️ 時間凝滯|debuff|fear,noise","🕰️ 懷錶重擊|dmgStun|physical,noise","⌛ 倒數警告|dmgFear|fear,noise"],
+["mechpilot","scifi","🦾","機甲駕駛・阿甲","機甲駕駛","「人機一體」","dex",28,60,"被動・機甲操控：戰鬥 +1；短板是離開機甲就沒安全感，探索 -1。","機甲駕駛員，跟她的機甲感情深厚，給它取了名字。她說：它不是武器，是夥伴。","combat","explore","trap,story,choice","🦾 機甲掃描","用機甲的感測器掃描周圍環境","DM：阿甲的機甲一登場，怪物先退後三步。","🦾 機甲重拳|dmgStun|physical,fear","🚀 肩炮齊射|dmgBurn|fire,noise","🛡️ 能量護盾|buff|holy,physical"],
+["botanist","scifi","🌿","植物學家・阿氧","植物學家","「氧氣是她種的」","int",25,50,"被動・植物知識：探索自然與毒物 +1；短板是戰鬥時怕傷到植物，攻擊 -1。","太空站的植物學家，負責全站的氧氣。她說：植物不說話，但它們記得誰對它好。","explore","combat","explore,treasure,npc","🌿 植物鑑定","鑑定周圍的植物，找出可用的藥草或毒物","DM：阿氧跟植物說話，植物好像真的有回應。","🌿 藤蔓束縛|dmgStun|physical,charm","🌸 花粉迷霧|dmgCharm|charm,fear","🍃 氧氣補給|healAll|holy,food"],
+["swordsman","wuxia","⚔️","劍客・阿劍","劍客","「劍在人在」","dex",20,50,"被動・劍心通明：戰鬥 +1；短板是社交時話太少，魅力 -1。","江湖劍客，一把劍走天下。他說：劍是用来講道理的，只是方式比較直接。","combat","social","trap,story,choice","⚔️ 劍氣試探","揮出一道劍氣試探前方虛實","DM：阿劍拔劍的速度，怪物還沒看清就先退了。","⚔️ 一劍封喉|dmgCrit|physical","🌪️ 劍氣縱橫|dmgStun|physical,noise","🗡️ 劍意威壓|dmgFear|fear,physical"],
 ["beggar","wuxia","🥣","丐幫弟子・阿丐","丐幫弟子","「消息最靈通」","cha",24,35,"被動・江湖消息：社交套話 +1，丐幫的眼線遍天下；短板是衣著寒酸，正式場合魅力 -1。","丐幫弟子，消息靈通，武功不弱。他說：江湖上沒有秘密，只有還沒傳到丐幫的秘密。","social","explore","npc,choice,story","🥣 丐幫消息網","聯絡丐幫弟子，打聽這裡的江湖消息","DM：阿丐一吹哨，巷子裡探出十顆頭。","🥣 打狗棒法|dmgStun|physical,shame","🍶 醉拳亂打|dmgCrit|physical,noise","📣 丐幫召集|buff|noise,charm"],
-["doctor","wuxia","💊","神醫・阿藥","神醫","「藥到病除」","int",23,65,"被動・醫術精湛：治療與毒物探索 +1；短板是戰鬥時下不了重手，攻擊 -1。","江湖神醫，救過正派也救過邪派。她說：醫者眼裡沒有敵人，只有病人。","social","combat","npc,choice,explore","💊 把脈診斷","替對方把脈，診斷出身體與心裡的問題","DM：阿藥一把脈，怪物自己交代了病史。","💊 銀針封穴|dmgStun|physical,holy","🌿 藥粉迷霧|dmgCharm|charm,fear","🩹 回春妙手|healAll|holy,food"],
-["escort","wuxia","🚩","鏢師・阿鏢","鏢師","「鏢在人在」","str",29,60,"被動・護鏢經驗：戰鬥防禦 +1，守護隊友是本行；短板是探索時只顧鏢車，專注 -1。","鏢局的鏢師，走鏢十年沒失過手。他說：鏢不只是貨物，是信任。","combat","explore","trap,story,choice","🚩 鏢局規矩","亮出鏢局旗號，要求江湖同道給個方便","DM：阿鏢的旗子一亮，山賊都先掂量一下。","🚩 長槍護鏢|dmgStun|physical","🛡️ 鐵布衫|buff|physical,holy","🐎 鏢車衝撞|dmgCrit|physical,fear"],
-["needle","wuxia","🪡","暗器師・阿芒","暗器師","「出手無聲」","dex",24,60,"被動・暗器手法：探索機關 +1；短板是社交時手總在摸暗器，魅力 -1。","暗器世家出身，飛針、袖箭、鐵蒺藜樣樣精通。她說：暗器不是偷襲，是效率。","explore","social","explore,trap,puzzle","🪡 暗器探路","射出暗器試探機關與埋伏","DM：阿芒的暗器出手時，怪物只聽到風聲。","🪡 暴雨梨花針|dmgCrit|physical,fear","🎯 飛針封穴|dmgStun|physical","🪭 暗器扇舞|dmgCharm|charm,physical"],
+["doctor","wuxia","💊","神醫・阿藥","神醫","「藥到病除」","int",24,65,"被動・醫術精湛：治療與毒物探索 +1；短板是戰鬥時下不了重手，攻擊 -1。","江湖神醫，救過正派也救過邪派。她說：醫者眼裡沒有敵人，只有病人。","social","combat","npc,choice,explore","💊 把脈診斷","替對方把脈，診斷出身體與心裡的問題","DM：阿藥一把脈，怪物自己交代了病史。","💊 銀針封穴|dmgStun|physical,holy","🌿 藥粉迷霧|dmgCharm|charm,fear","🩹 回春妙手|healAll|holy,food"],
+["escort","wuxia","🚩","鏢師・阿鏢","鏢師","「鏢在人在」","str",33,60,"被動・護鏢經驗：戰鬥防禦 +1，守護隊友是本行；短板是探索時只顧鏢車，專注 -1。","鏢局的鏢師，走鏢十年沒失過手。他說：鏢不只是貨物，是信任。","combat","explore","trap,story,choice","🚩 鏢局規矩","亮出鏢局旗號，要求江湖同道給個方便","DM：阿鏢的旗子一亮，山賊都先掂量一下。","🚩 長槍護鏢|dmgStun|physical","🛡️ 鐵布衫|buff|physical,holy","🐎 鏢車衝撞|dmgCrit|physical,fear"],
+["needle","wuxia","🪡","暗器師・阿芒","暗器師","「出手無聲」","dex",22,60,"被動・暗器手法：探索機關 +1；短板是社交時手總在摸暗器，魅力 -1。","暗器世家出身，飛針、袖箭、鐵蒺藜樣樣精通。她說：暗器不是偷襲，是效率。","explore","social","explore,trap,puzzle","🪡 暗器探路","射出暗器試探機關與埋伏","DM：阿芒的暗器出手時，怪物只聽到風聲。","🪡 暴雨梨花針|dmgCrit|physical,fear","🎯 飛針封穴|dmgStun|physical","🪭 暗器扇舞|dmgCharm|charm,physical"],
 ["innkeeper","wuxia","🍶","酒館老闆娘・阿釀","老闆娘","「江湖消息集散地」","cha",25,70,"被動・八面玲瓏：社交 +1，酒館裡什麼消息都有；短板是探索野外不適應，判定 -1。","江湖酒館的老闆娘，釀酒一流，消息更一流。她說：喝酒的人嘴最鬆，秘密都下酒。","social","explore","npc,choice,story","🍶 酒館打聽","請對方喝一杯，順便打聽江湖消息","DM：阿釀的酒一倒，怪物自己開始講故事。","🍶 酒罈重擊|dmgStun|physical,food","🥂 勸酒神功|dmgCharm|charm,food","🍲 招牌下酒菜|healAll|food,charm"],
-["storyteller","wuxia","📖","說書人・阿講","說書人","「且聽下回分解」","cha",22,55,"被動・說書技巧：社交 +1，故事能打動人心；短板是戰鬥時還在講故事，攻擊 -1。","江湖說書人，講過無數英雄傳奇。他說：故事講得好，刀劍可以先放下。","social","combat","npc,story,choice","📖 說書套話","講一段故事，引對方說出自己的故事","DM：阿講說書時，怪物都搬小板凳坐好。","📖 醒木一拍|dmgStun|noise,shame","🎭 故事催眠|dmgCharm|noise,charm","📜 英雄傳奇|buff|noise,holy"],
-["constable","wuxia","⛓️","捕快・阿捕","捕快","「法網恢恢」","str",27,55,"被動・緝捕經驗：探索追蹤 +1；短板是江湖人不愛跟官府打交道，社交 -1。","六扇門的捕快，追過大盜也追過小偷。他說：江湖有江湖的規矩，朝廷有朝廷的法度。","explore","social","explore,trap,npc","⛓️ 追蹤緝捕","憑著捕快的經驗，追蹤目標的痕跡","DM：阿捕的鎖鏈一響，做賊心虛的都先抖一下。","⛓️ 鎖鏈擒拿|dmgStun|physical,shame","🗡️ 官刀斬擊|dmgCrit|physical","📜 通緝令|debuff|shame,fear"],
-["elementalist","isekai","🌀","元素使・璃曜","元素使","「四個小傢伙的保母」","int",23,55,"被動・四元素精靈：每輪戰鬥結算，火/水/風/土精靈依序上場攻擊（元素骰 1d8+2），分別點燃/凍結/暈眩/恐懼敵人；元素感應讓探索判定 +1。短板是精靈們太吵，社交判定 -1。","龍人族的元素使，紅藍雙色辮、異色瞳、臉頰上有細小的龍鱗，水晶額冠是四精靈共同的家。她操縱的不是元素本身，是四個吵到不行的元素精靈——火精靈愛點火、水精靈愛哭、風精靈坐不住、土精靈只想睡覺。指揮他們上場，是她每天的修行。","explore","social","explore,puzzle,treasure","🌀 元素感應","請四精靈分頭探查這裡的元素流向","DM：四精靈一散開，現場像開了四場小型災難。","🔥 火精靈齊射|dmgBurn|fire,noise","🌪️ 風水雙重奏|dmgStun|fear,charm","🪨 土精靈壓頂|dmgFear|physical,fear"],
-["tigerbeast","adventure","🐯","猛獸馴獸師・嵐牙","猛獸馴獸師","「碎骨的主人」","cha",27,45,"被動・劍齒虎碎骨：每輪戰鬥結算，碎骨上場撲咬（撲咬骰 1d10+1），虎嘯骰 d100≤30 讓敵人恐懼；與猛獸並肩作戰，戰鬥判定 +1。短板是碎骨在旁邊時沒人敢跟他聊天，社交判定 -1。","虎族獸人的猛獸馴獸師，橙黑虎紋莫西干頭、虎耳、獠牙、眉上十字疤，骨頭項鍊是他馴服過的猛獸留下的紀念。他身邊跟著劍齒虎「碎骨」——不是寵物，是戰友；他一聲口哨，碎骨就撲上去，他負責在旁邊帥。","combat","social","explore,trap,treasure","🐯 猛獸嗅探","放碎骨去嗅探附近的危險與寶物","DM：碎骨聞東西的表情，比任何偵測魔法都誠實。","🐯 碎骨撲咬|dmgCrit|physical,fear","🦷 獠牙撕裂|dmgFear|physical,shame","🐾 虎嘯震場|buff|noise,fear"],
-["dwarfcommander","wuxia","🚩","指揮官・鐵櫻","士兵指揮官","「虎符在手」","cha",28,60,"被動・邊軍小隊：每輪戰鬥結算，士兵小隊上場齊射（齊射骰 2d4+2）；士兵盾牆讓怪物普通反擊傷害 -2；指揮若定，社交判定 +1。短板是行軍太整齊，探索潛行判定 -1。","矮人族的邊軍指揮官，銅紅色雙辮穿著鐵環、雀斑、缺了一角的門牙，鱗甲外罩紫色披風，手裡握著虎符。她操縱的不是魔法，是一整隊訓練有素的矮人士兵——盾兵在前、槍兵在後、弓手齊射，她一揮虎符，全隊如一人。","social","explore","npc,choice,story","🚩 士兵偵查","派士兵小隊分頭偵查周圍","DM：士兵們列隊出發的整齊程度，讓怪物先敬了個禮。","🚩 齊射號令|dmgCrit|physical,noise","🛡️ 盾牆推進|buff|physical,holy","⚔️ 槍陣突刺|dmgStun|physical,fear"],
+["storyteller","wuxia","📖","說書人・阿講","說書人","「且聽下回分解」","cha",25,55,"被動・說書技巧：社交 +1，故事能打動人心；短板是戰鬥時還在講故事，攻擊 -1。","江湖說書人，講過無數英雄傳奇。他說：故事講得好，刀劍可以先放下。","social","combat","npc,story,choice","📖 說書套話","講一段故事，引對方說出自己的故事","DM：阿講說書時，怪物都搬小板凳坐好。","📖 醒木一拍|dmgStun|noise,shame","🎭 故事催眠|dmgCharm|noise,charm","📜 英雄傳奇|buff|noise,holy"],
+["constable","wuxia","⛓️","捕快・阿捕","捕快","「法網恢恢」","str",29,55,"被動・緝捕經驗：探索追蹤 +1；短板是江湖人不愛跟官府打交道，社交 -1。","六扇門的捕快，追過大盜也追過小偷。他說：江湖有江湖的規矩，朝廷有朝廷的法度。","explore","social","explore,trap,npc","⛓️ 追蹤緝捕","憑著捕快的經驗，追蹤目標的痕跡","DM：阿捕的鎖鏈一響，做賊心虛的都先抖一下。","⛓️ 鎖鏈擒拿|dmgStun|physical,shame","🗡️ 官刀斬擊|dmgCrit|physical","📜 通緝令|debuff|shame,fear"],
+["elementalist","isekai","🌀","元素使・璃曜","元素使","「四個小傢伙的保母」","int",20,55,"被動・四元素精靈：每輪戰鬥結算，火/水/風/土精靈依序上場攻擊（元素骰 1d6+2），60% 附帶點燃/凍結/暈眩/恐懼；代價是精靈會吵架，20% 失控這輪不出手還震傷自己 2 點。探索 +1，社交 -1，血薄；用專屬卡的那輪精靈不出手（指揮專注）。","龍人族的元素使，紅藍雙色辮、異色瞳、臉頰上有細小的龍鱗，水晶額冠是四精靈共同的家。她操縱的不是元素本身，是四個吵到不行的元素精靈——火精靈愛點火、水精靈愛哭、風精靈坐不住、土精靈只想睡覺。指揮他們上場，是她每天的修行。","explore","social","explore,puzzle,treasure","🌀 元素感應","請四精靈分頭探查這裡的元素流向","DM：四精靈一散開，現場像開了四場小型災難。","🔥 火精靈齊射|dmgBurn|fire,noise","🌪️ 風水雙重奏|dmgStun|fear,charm","🪨 土精靈壓頂|dmgFear|physical,fear"],
+["tigerbeast","adventure","🐯","猛獸馴獸師・嵐牙","猛獸馴獸師","「碎骨的主人」","cha",22,45,"被動・劍齒虎碎骨：每輪戰鬥結算，碎骨上場撲咬（撲咬骰 1d8+1），虎嘯骰 d100≤30 讓敵人恐懼；代價是碎骨 25% 分心去追蝴蝶，這輪不撲咬。戰鬥 +1，社交 -1，本人血薄靠老虎擋；用專屬卡的那輪碎骨不出手（指揮專注）。","虎族獸人的猛獸馴獸師，橙黑虎紋莫西干頭、虎耳、獠牙、眉上十字疤，骨頭項鍊是他馴服過的猛獸留下的紀念。他身邊跟著劍齒虎「碎骨」——不是寵物，是戰友；他一聲口哨，碎骨就撲上去，他負責在旁邊帥。","combat","social","explore,trap,treasure","🐯 猛獸嗅探","放碎骨去嗅探附近的危險與寶物","DM：碎骨聞東西的表情，比任何偵測魔法都誠實。","🐯 碎骨撲咬|dmgCrit|physical,fear","🦷 獠牙撕裂|dmgFear|physical,shame","🐾 虎嘯震場|buff|noise,fear"],
+["dwarfcommander","wuxia","🚩","指揮官・鐵櫻","士兵指揮官","「虎符在手」","cha",27,60,"被動・邊軍小隊：每輪戰鬥結算，士兵小隊上場齊射（齊射骰 2d4+1），盾牆讓怪物普通反擊 -2；代價是軍餉，每輪要付 4 金幣，付不出來齊射減半、盾牆也不擋。社交 +1，探索 -1；用專屬卡的那輪士兵不出手、也不收軍餉（指揮專注）。","矮人族的邊軍指揮官，銅紅色雙辮穿著鐵環、雀斑、缺了一角的門牙，鱗甲外罩紫色披風，手裡握著虎符。她操縱的不是魔法，是一整隊訓練有素的矮人士兵——盾兵在前、槍兵在後、弓手齊射，她一揮虎符，全隊如一人。","social","explore","npc,choice,story","🚩 士兵偵查","派士兵小隊分頭偵查周圍","DM：士兵們列隊出發的整齊程度，讓怪物先敬了個禮。","🚩 齊射號令|dmgCrit|physical,noise","🛡️ 盾牆推進|buff|physical,holy","⚔️ 槍陣突刺|dmgStun|physical,fear"],
 ];
 /* 現有英雄專屬玩法：[id,擅長,短板,探索場景,探索標籤,探索行動,DM吐槽,卡2,卡3]（卡1沿用 HERO_CARD） */
 var HERO_PLAY_OLD=[
@@ -7008,10 +7093,10 @@ function parsePlayCard(s,stat){
 }
 var STAT_NAME={str:"力量",dex:"敏捷",int:"智力",cha:"魅力"};
 var SKILL_ROUTE={
-str:[[2,"mod",1],[4,"dmg",3],[6,"extraDmg",3],[7,"armor",2]],
-dex:[[2,"mod",1],[4,"dmg",3],[6,"crit",1],[7,"gold",6]],
-int:[[2,"mod",1],[4,"xp",8],[6,"extraDmg",3],[7,"mod",1]],
-cha:[[2,"gold",6],[4,"mod",1],[6,"healScene",2],[7,"gold",6]]};
+str:[[2,"dmg",3],[4,"extraDmg",3],[6,"armor",2],[7,"dmg",2]],
+dex:[[2,"mod",1],[4,"dmg",3],[6,"extraDmg",3],[7,"crit",1]],
+int:[[2,"mod",1],[4,"extraDmg",4],[6,"xp",8],[7,"mod",1]],
+cha:[[2,"mod",1],[4,"extraDmg",3],[6,"healScene",2],[7,"gold",8]]};
 function genSkillRoute(h){
  var names=[h.cls+"入門",h.cls+"成名",h.cls+"絕活","專屬道具："+h.cls+"的寶貝",h.cls+"大成",h.cls+"傳奇","專屬欄位",h.cls+"宗師"];
  var route=SKILL_ROUTE[h.stat]||SKILL_ROUTE.str;
@@ -7027,14 +7112,14 @@ function genSkillRoute(h){
 }
 var GENRE_GEAR={
 adventure:{w:["冒險者短劍","dmg",1],a:["旅行斗篷","armor",1],t:["幸運銅板","gold",3],bag:[["治療藥水","heal"],["乾糧","heal"],["煙霧彈","bomb"]]},
-horror:{w:["桃木短劍","dmg",1],a:["護身符衣","armor",1],t:["安魂鈴","hp",3],bag:[["治療藥水","heal"],["糯米包","heal"],["驅邪粉","bomb"]]},
-mystery:{w:["防身手杖","dmg",1],a:["長風衣","armor",1],t:["放大鏡","mod",1],bag:[["治療藥水","heal"],["咖啡","heal"],["閃光粉","bomb"]]},
+horror:{w:["桃木短劍","mod",1],a:["護身符衣","armor",1],t:["安魂鈴","hp",3],bag:[["治療藥水","heal"],["糯米包","heal"],["驅邪粉","bomb"]]},
+mystery:{w:["防身手杖","mod",1],a:["長風衣","armor",1],t:["放大鏡","mod",1],bag:[["治療藥水","heal"],["咖啡","heal"],["閃光粉","bomb"]]},
 park:{w:["氣球劍","dmg",1],a:["表演服","armor",1],t:["幸運票根","gold",3],bag:[["治療藥水","heal"],["棉花糖","heal"],["彩帶炮","bomb"]]},
-creepy:{w:["舊剪刀","dmg",1],a:["灰色外套","armor",1],t:["停走的懷錶","hp",3],bag:[["治療藥水","heal"],["冷掉的茶","heal"],["鹽包","bomb"]]},
+creepy:{w:["舊剪刀","mod",1],a:["灰色外套","armor",1],t:["停走的懷錶","hp",3],bag:[["治療藥水","heal"],["冷掉的茶","heal"],["鹽包","bomb"]]},
 isekai:{w:["新手村木劍","dmg",1],a:["冒險者皮甲","armor",1],t:["公會徽章","gold",3],bag:[["治療藥水","heal"],["史萊姆果凍","heal"],["魔法卷軸","bomb"]]},
-scifi:{w:["電擊棒","dmg",1],a:["太空服","armor",1],t:["幸運晶片","mod",1],bag:[["奈米治療劑","heal"],["能量棒","heal"],["電磁脈衝彈","bomb"]]},
+scifi:{w:["電擊棒","mod",1],a:["太空服","armor",1],t:["幸運晶片","mod",1],bag:[["奈米治療劑","heal"],["能量棒","heal"],["電磁脈衝彈","bomb"]]},
 wuxia:{w:["江湖短劍","dmg",1],a:["夜行衣","armor",1],t:["玉佩","hp",3],bag:[["金創藥","heal"],["乾糧","heal"],["石灰粉","bomb"]]},
-fairy:{w:["魔法棒","dmg",1],a:["星星斗篷","armor",1],t:["幸運四葉草","gold",3],bag:[["治療藥水","heal"],["薑餅","heal"],["星星粉","bomb"]]}};
+fairy:{w:["魔法棒","mod",1],a:["星星斗篷","armor",1],t:["幸運四葉草","gold",3],bag:[["治療藥水","heal"],["薑餅","heal"],["星星粉","bomb"]]}};
 NEW_HEROES.forEach(function(r){
  var h={id:r[0],genre:r[1],ava:r[2],name:r[3],cls:r[4],title:r[5],stat:r[6],
   statName:STAT_NAME[r[6]],hp:r[7],gold:r[8],mod:r[7]>=30?2:3,ability:r[9],intro:r[10]};
@@ -7053,6 +7138,56 @@ HERO_PLAY_OLD.forEach(function(r){
   cards:[HERO_CARD[r[0]],parsePlayCard(r[7],h?h.stat:"str"),parsePlayCard(r[8],h?h.stat:"str")]};
 });
 function heroPlay(heroId){return HERO_PLAY[heroId]||null;}
+/* ================= 角色平衡：定位標籤與代價 =================
+   高輸出角色血薄；又硬又痛的角色每次攻擊命中要付自傷代價；
+   操縱型召喚物強但有失控/分心/軍餉成本。定位由卡組/被動/血量推定。 */
+var HERO_ROLE_OVERRIDE={
+barbarian:["坦克","輸出"],warrior:["坦克","控制"],paladin:["坦克","輔助"],tinygiant:["坦克","輸出"],
+sleepguard:["坦克","控制"],escort:["坦克","輔助"],mercenary:["坦克","輸出"],miner:["坦克","探索"],
+farmhero:["坦克","輔助"],isekaihero:["坦克","輸出"],gravekeeper:["坦克","探索"],monk:["輸出","坦克"],
+forester:["探索","坦克"],constable:["探索","坦克"],mechpilot:["輸出","坦克"],dwarfcommander:["輔助","坦克"],
+tigerbeast:["輸出","控制"],elementalist:["輸出","控制"],puppeteer:["控制","輸出"],necromancer:["輸出","輔助"],
+beastmaster:["輔助","控制"],gourmet:["輔助","控制"],captain:["輔助","輸出"],slimehero:["探索","輔助"],
+shiba:["控制","輸出"],scholar:["探索","控制"],diviner:["輔助","探索"],druid:["輔助","控制"],
+postman:["探索","輸出"],cleaner:["控制","探索"],carouselmech:["探索","坦克"],nightguard:["探索","坦克"],
+doctor:["輔助","控制"],cleric:["輔助","輸出"],nightwatch:["探索","坦克"],mage:["輸出","探索"],alchemist:["輸出","探索"]};
+var HERO_COST={
+barbarian:{amt:1,rageAmt:2,label:"血怒反震：攻擊命中自己 -1 血（血量低於一半時 -2）"},
+warrior:{amt:1,label:"鐵頭反震：攻擊命中自己 -1 血（頭太硬，脖子先抗議）"},
+paladin:{amt:1,label:"聖光灼身：攻擊命中自己 -1 血；偷襲/裝死判定 -3"},
+tinygiant:{amt:1,label:"巨人之軀：攻擊命中自己 -1 血（用力過猛，關節哀號）"},
+sleepguard:{amt:1,label:"百年僵硬：攻擊命中自己 -1 血（睡太久，筋骨還沒醒）"},
+escort:{amt:1,label:"護鏢拚命：攻擊命中自己 -1 血（擋在最前面的人先受傷）"},
+mercenary:{amt:1,label:"拚命三郎：攻擊命中自己 -1 血（賞金是拿命換的）"},
+isekaihero:{amt:1,label:"主角光環稅：攻擊命中自己 -1 血（光環不是免費的）"},
+gravekeeper:{amt:1,label:"守墓陰氣：攻擊命中自己 -1 血（跟墓碑聊天聊太久）"},
+monk:{amt:1,label:"頂飯消耗：攻擊命中自己 -1 血（飯不能掉，體力先掉）"},
+mechpilot:{amt:1,label:"機甲過熱：攻擊命中自己 -1 血（駕駛艙熱得像蒸籠）"},
+forester:{amt:1,label:"霧中拚搏：攻擊命中自己 -1 血（山林裡打架，樹枝不長眼）"}};
+function heroRoles(heroId){
+ if(HERO_ROLE_OVERRIDE[heroId])return HERO_ROLE_OVERRIDE[heroId];
+ var h=heroById(heroId),play=heroPlay(heroId);
+ var cards=play?play.cards:[];
+ function cnt(k){return cards.filter(function(c){return c.kind===k;}).length;}
+ function sksum(kind){var t=0;heroSkills(heroId).forEach(function(sk){if(sk[2]===kind&&typeof sk[3]==="number")t+=sk[3];});return t;}
+ var summon=["elementalist","tigerbeast","dwarfcommander","puppeteer","necromancer"].indexOf(heroId)>=0;
+ var sc={};
+ sc["輸出"]=cnt("dmgCrit")*2+cnt("dmgBurn")*1.5+cnt("steal")*1.5+(cnt("dmgStun")+cnt("dmgFear")+cnt("dmgCharm"))*0.5
+  +(summon?3:0)+sksum("extraDmg")*0.15+sksum("dmg")*0.2+(play&&play.strong==="combat"?1:0);
+ sc["坦克"]=(Math.min(h.hp,30)-24)*0.35+sksum("armor")*1.2+sksum("counter")*1.5+(h.stat==="str"?1:0)
+  +(play&&play.strong==="combat"?0.5:0)+(["paladin","dwarfcommander","beastmaster"].indexOf(heroId)>=0?2:0);
+ sc["輔助"]=cnt("healAll")*2+cnt("buff")*2+sksum("healScene")*0.8+(play&&play.strong==="social"?0.5:0)
+  +(["paladin","beastmaster","dwarfcommander","cleric","diviner"].indexOf(heroId)>=0?1.5:0);
+ sc["控制"]=cnt("dmgStun")*1.6+cnt("dmgCharm")*1.6+cnt("dmgFear")*1.3+cnt("debuff")*1.6;
+ sc["探索"]=(play&&play.strong==="explore"?3:0)
+  +(play?play.kinds.filter(function(k){return ["explore","trap","treasure","puzzle"].indexOf(k)>=0;}).length*0.4:0);
+ return Object.keys(sc).sort(function(a,b){return sc[b]-sc[a];}).slice(0,2);
+}
+var ROLE_ICON={"輸出":"⚔️","坦克":"🛡️","輔助":"💚","控制":"🌀","探索":"🧭"};
+function roleTagsHtml(heroId){
+ return '<span class="role-tags">'+heroRoles(heroId).map(function(r,i){
+  return '<span class="role-tag role-'+r+(i===0?" role-main":"")+'">'+ROLE_ICON[r]+" "+r+"</span>";}).join("")+"</span>";
+}
 function heroGenre(heroId){return HERO_GENRE[heroId]||"adventure";}
 function sceneCategory(kind){
  if(kind==="combat"||kind==="miniboss"||kind==="encounter")return "combat";
@@ -7213,7 +7348,10 @@ function playInfoHtml(heroId,level){
   return '<div class="kv"><span>'+(locked?"🔒 ":"🃏 ")+esc(c.name)+'</span><b style="text-align:right;max-width:55%">'
    +(locked?("Lv."+need+" 解鎖"):esc(c.desc)+'<br>🎲 '+esc(cardDiceSpec(Object.assign({},c,{heroCard:true}))))+'</b></div>';
  }).join("");
+ var _cost=HERO_COST[heroId];
  return '<div style="margin-top:10px"><b style="font-size:.95rem">🎭 專屬玩法</b>'
+  +'<div class="kv"><span>定位</span><b>'+roleTagsHtml(heroId)+'</b></div>'
+  +(_cost?'<div class="kv"><span>⚖️ 代價</span><b style="text-align:right;max-width:62%">'+esc(_cost.label)+'</b></div>':"")
   +'<div class="kv"><span>被動擅長 / 短板</span><b>'+CAT_TXT[play.strong]+' +1 · '+CAT_TXT[play.weak]+' -1</b></div>'
   +'<div class="kv"><span>專屬探索能力</span><b style="text-align:right;max-width:60%">'+esc(play.label)+'——'+esc(play.action)+'</b></div>'
   +'<div style="margin-top:6px"><b style="font-size:.92rem">🃏 專屬戰鬥卡組（3 張）</b>'+cards+'</div></div>';
@@ -7487,7 +7625,7 @@ var inAdventure=G&&G.phase!=="lobby";
 var isMine=myHero===heroId;
 var skills=heroSkills(heroId);
 var html='<div class="hero-hero"><img src="'+HERO_IMG[heroId]+'" alt="'+h.name+'的肖像" decoding="async"><div class="hcap">'
- +'<div class="hname">'+h.ava+" "+h.name+'</div><div class="htitle">'+h.title+(ttl?" · 稱號："+ttl:"")+" · "+h.cls+(sv?" · 續玩 Lv."+level:" · 新英雄")+"</div></div></div>";
+ +'<div class="hname">'+h.ava+" "+h.name+'</div><div class="htitle">'+h.title+(ttl?" · 稱號："+ttl:"")+" · "+h.cls+(sv?" · 續玩 Lv."+level:" · 新英雄")+"</div>"+roleTagsHtml(heroId)+"</div></div>";
 html+='<div class="card"><h2>📜 角色背景</h2><p style="line-height:1.85">'+esc(HERO_BG[heroId]||h.intro)+'</p>'
  +'<p class="small">「'+esc(h.intro)+'」</p></div>';
 html+='<div class="card"><h2>📊 屬性</h2><div class="attr-grid">'
