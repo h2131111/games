@@ -1112,7 +1112,8 @@ else if(kind==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)tone(m
 }
 /* 角色配音：每位牌手選角/登場/出招/受擊/勝利各一句專屬台詞（assets/voice/<char>-<event>.mp3）。
    音色方向：妮亞=女聲語速正常有抑揚頓挫（不喵）；小啞=小孩可憐聲；巴頓=50歲大叔煙酒嗓粗獷低沉有歲月感；
-   鐵衛九號=機器人生硬斷句；波波=不講話只有黏黏噗啾聲；烏魯克=低沉獸人；其餘角色各有專屬音色符合形象。 */
+   鐵衛九號=機器人生硬斷句；波波=不講話只有黏黏噗啾聲；烏魯克=低沉獸人；其餘角色各有專屬音色符合形象。
+   洛緹登場（element-enter）為使用者提供的真人錄音：「火、冰、雷、風，今天聽誰的呢？」 */
 var voiceOn=true, voiceAudio=null, voiceBusyUntil=0, voiceLastAt={}, voiceEnterDone=false;
 function speakVoice(charId,event,force){
 if(!voiceOn||!CHARS[charId])return;
@@ -1126,6 +1127,8 @@ try{
   if(voiceAudio){voiceAudio.pause();voiceAudio=null}
   voiceAudio=new Audio("assets/voice/"+charId+"-"+event+".mp3");
   voiceAudio.volume=.95;
+  var va=voiceAudio;
+  va.addEventListener("loadedmetadata",function(){if(va===voiceAudio&&isFinite(va.duration))voiceBusyUntil=Math.max(voiceBusyUntil,Date.now()+va.duration*1000)});
   var pr=voiceAudio.play(); if(pr&&pr.catch)pr.catch(function(){});
   voiceBusyUntil=now+2600;
 }catch(e){}
