@@ -341,6 +341,27 @@ button.shapecell:hover{border-color:var(--purple2)}
 .taskchips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .taskchip{background:rgba(13,12,18,.45);border:1px solid var(--deep);border-radius:999px;
   padding:3px 11px;font-size:12.5px;color:#cfc9e6}
+
+/* ---------- 劇情真相 ---------- */
+.storybox{background:#1d1830;border:1px solid #4a3a7a;border-left:3px solid var(--purple);
+  border-radius:10px;padding:10px 13px;margin:10px 0;font-size:14px;line-height:1.75;color:#ddd6f5}
+.storybox.intro{border-left-color:#6a5aa8;color:#c9c2e4;font-style:italic}
+.storybox .st{color:var(--purple2);font-weight:800;font-size:13px;letter-spacing:.05em;margin-bottom:4px;font-style:normal}
+.logline.story{color:#d8c9f5;background:rgba(91,67,158,.16);border-radius:8px;padding:8px 10px;margin:4px 0}
+.truthitem{background:#1d1830;border:1px solid #4a3a7a;border-radius:12px;padding:11px 13px;margin-bottom:9px}
+.truthitem.locked{opacity:.55;border-color:var(--line);background:var(--bg2)}
+.truthitem .tt{color:var(--purple2);font-weight:800;font-size:13.5px;margin-bottom:4px}
+.truthitem .tb{font-size:14px;line-height:1.75;color:#ddd6f5}
+.stab{font-size:13px;padding:12px 2px}
+@media(max-width:700px){.diffwrap{grid-template-columns:1fr}}
+.diffcell{overflow:hidden}
+.diffcell .sceneobj{display:inline-block;line-height:1;will-change:transform}
+.diffcell .badge{position:absolute;font-size:11px;color:#e8cf6a;text-shadow:0 0 3px #000;pointer-events:none}
+.diffcell .badge.b0{left:3px;top:2px}.diffcell .badge.b1{right:3px;top:2px}
+.diffcell .badge.b2{left:3px;bottom:2px}.diffcell .badge.b3{right:3px;bottom:2px}
+.tile{width:66px;min-height:92px}
+.tile .tshape span{display:inline-block;line-height:1}
+.tile .tdots{font-size:10px;letter-spacing:1px;max-width:58px;line-height:1.25;text-align:center}
 </style>
 <script src="escape-img-1.js"></script><script src="escape-img-2.js"></script><script src="escape-img-3.js"></script><script src="escape-img-4.js"></script><script>window.__fixImgs=function(){document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return window.__IMGS[n]||m;}));});window.__fixImgs();},800);</script></head>
 <body>
@@ -880,60 +901,99 @@ function genDigitClues(digits,diffKey){
    每題線索都寫在面板上、解法唯一（形狀題用枚舉驗證唯一解），
    不靠無線索硬猜；答錯扣時，選滿/選好才判定一次。 */
 
-/* ---- 眼力題：找不同 ---- */
+/* ---- 眼力題：公館全景圖找不同（豐富場景、細微差異） ----
+   每格是一個場景物件，同時帶底色、大小、傾斜、左右翻轉、
+   顏色濾鏡與角落小記號；摹本的差異只動其中一項且幅度細微，
+   要逐格比對才找得齊。 */
 function genSpot(diffKey){
-  var cols=diffKey==="easy"?3:4,rows=diffKey==="expert"?5:4;
-  var diffCount=diffKey==="easy"?3:diffKey==="expert"?5:4;
-  var glyphs=["☾","★","⚷","◉","♜","✿","♞","⬟"];
-  var colors=["#c4aef2","#f0b45a","#5fd6a5","#8fb4d9","#f28bb4","#e8e4f2"];
-  var left=[],i;
-  for(i=0;i<cols*rows;i++)
-    left.push({g:glyphs[Math.floor(Math.random()*glyphs.length)],
-               c:colors[Math.floor(Math.random()*colors.length)],dot:Math.random()<0.3});
-  var right=left.map(function(x){return {g:x.g,c:x.c,dot:x.dot};});
+  var cols=diffKey==="easy"?5:6,rows=diffKey==="easy"?4:diffKey==="expert"?6:5;
+  var diffCount=diffKey==="easy"?4:diffKey==="expert"?8:6;
+  var pools={
+    sky:["🌙","⭐","✨","☁️","🦉","🦇","⭐","✨"],
+    roof:["🏰","🔔","🪟","🕯️","🦇","🧱","🔔","🪟"],
+    wall:["🪟","🚪","🖼️","🕯️","🔑","🛡️","🪞","🪟"],
+    garden:["🌲","🌹","🌿","🗿","⛲","🍄","🌸","🌲"],
+    ground:["🪨","🌿","🌸","🍂","🕸️","🐈","🍄","🌿"]
+  };
+  var zoneRows=rows===4?["sky","wall","garden","ground"]:
+               rows===6?["sky","roof","wall","wall","garden","ground"]:
+                        ["sky","roof","wall","garden","ground"];
+  var bgs=["#1e1a2e","#241d3d","#1a2436","#1d2b22","#2b1f2e","#26221a"];
+  var badges=["✦","●","✿","◆"];
+  var pairs={"⭐":"✨","✨":"⭐","🌹":"🌸","🌸":"🌹","🌲":"🌳","🦉":"🦇","🦇":"🦉",
+             "🔔":"🛎️","🕯️":"🏮","🌙":"🌛","🍄":"🍂","🪨":"🗿","🗿":"🪨"};
+  var flippable=["🦉","🦇","🏰","🔑","🗿","🐈","🚪","🖼️","🌙","⛲"];
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  var left=[],r,c;
+  for(r=0;r<rows;r++)for(c=0;c<cols;c++){
+    left.push({e:pick(pools[zoneRows[r]]),bg:pick(bgs),
+      s:pick([0.92,1,1,1.08]),rot:pick([-6,0,0,6]),
+      flip:Math.random()<0.3,f:"",
+      badge:Math.random()<0.3?pick(badges):"",bp:Math.floor(Math.random()*4)});
+  }
+  var right=left.map(function(x){return {e:x.e,bg:x.bg,s:x.s,rot:x.rot,flip:x.flip,f:x.f,badge:x.badge,bp:x.bp};});
   var idxs=shuffle(left.map(function(_,k){return k;})).slice(0,diffCount);
-  idxs.forEach(function(k){
-    var mode=Math.floor(Math.random()*3);
-    if(mode===0){var g;do{g=glyphs[Math.floor(Math.random()*glyphs.length)];}while(g===right[k].g);right[k].g=g;}
-    else if(mode===1){var c;do{c=colors[Math.floor(Math.random()*colors.length)];}while(c===right[k].c);right[k].c=c;}
-    else right[k].dot=!right[k].dot;
+  var modes=shuffle([0,1,2,3,4,5,6]);
+  idxs.forEach(function(k,di){
+    var cell=right[k],mode=modes[di%modes.length];
+    if(mode===3&&flippable.indexOf(cell.e)<0)mode=4;
+    if(mode===6&&!pairs[cell.e])mode=0;
+    if(mode===0)cell.f=pick(["brightness(1.38)","brightness(.66)","hue-rotate(40deg)","saturate(.3)","sepia(.65)"]);
+    else if(mode===1)cell.s=cell.s>=1?0.78:1.24;
+    else if(mode===2)cell.rot=cell.rot+pick([18,-18,24,-24]);
+    else if(mode===3)cell.flip=!cell.flip;
+    else if(mode===4){var b;do{b=pick([""].concat(badges));}while(b===cell.badge);cell.badge=b;
+      if(b)cell.bp=Math.floor(Math.random()*4);}
+    else if(mode===5){var g;do{g=pick(bgs);}while(g===cell.bg);cell.bg=g;}
+    else cell.e=pairs[cell.e];
   });
   return {cols:cols,rows:rows,left:left,right:right,answer:idxs.slice().sort(function(a,b){return a-b;}),sel:[]};
 }
 
-/* ---- 圖形題：圖案規律（形狀/顏色/點數/箭頭各自成規律） ---- */
+/* ---- 圖形題：多層規律（形狀＋顏色＋數量＋旋轉同時變化） ----
+   四層各有自己的週期與步進，週期互不相同，整塊磚不會簡單重複；
+   候選磚幾乎都只和正解差一層，必須四層都看對才選得出來。 */
 function genPattern(diffKey){
-  var shapes=["●","▲","■","◆","★","⬟"];
-  var colors=[["#e0657a","紅"],["#5a8fd6","藍"],["#7fc98f","綠"],["#e8cf6a","黃"],["#9b7ede","紫"],["#ef9a52","橙"]];
-  var shapeSet=shuffle(shapes).slice(0,3),colorSet=shuffle(colors).slice(0,3);
-  var s0=Math.floor(Math.random()*3),c0=Math.floor(Math.random()*3);
-  var sStep=1+Math.floor(Math.random()*2),cStep=1+Math.floor(Math.random()*2);
-  var d0=1+Math.floor(Math.random()*4),dStep=1+Math.floor(Math.random()*2);
-  var r0=Math.floor(Math.random()*4)*45,rStep=diffKey==="expert"?(Math.random()<0.5?45:90):0;
-  var active={shape:true,color:true,dots:diffKey!=="easy",rot:diffKey==="expert"};
+  var shapesAll=["▲","◆","★","⬟","⬢","✦"];
+  var colorsAll=[["#e0657a","紅"],["#5a8fd6","藍"],["#7fc98f","綠"],["#e8cf6a","黃"],["#9b7ede","紫"],["#ef9a52","橙"]];
+  var cfg=diffKey==="easy"?{seq:6,shapes:4,colors:3,dots:4,opts:6}:
+          diffKey==="expert"?{seq:8,shapes:5,colors:5,dots:6,opts:8}:
+                             {seq:7,shapes:4,colors:5,dots:5,opts:8};
+  var shapeSet=shuffle(shapesAll).slice(0,cfg.shapes);
+  var colorSet=shuffle(colorsAll).slice(0,cfg.colors);
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  function steps(n){var a=[];for(var i=1;i<n;i++){var x=i,y=n;while(y){var t=x%y;x=y;y=t;}
+    if(x===1)a.push(i);}return a;} /* 步進與週期互質，每層才會走遍全部取值 */
+  var s0=Math.floor(Math.random()*cfg.shapes),c0=Math.floor(Math.random()*cfg.colors);
+  var sStep=pick(steps(cfg.shapes)),cStep=pick(steps(cfg.colors));
+  var d0=1+Math.floor(Math.random()*cfg.dots),dStep=pick(steps(cfg.dots));
+  var r0=pick([0,45,90,135]);
+  var rStep=diffKey==="easy"?pick([90,270]):pick([45,90,135,225,270,315]);
   function tile(i){
-    return {shape:shapeSet[(s0+i*sStep)%3],
-            color:colorSet[(c0+i*cStep)%3][0],colorName:colorSet[(c0+i*cStep)%3][1],
-            dots:active.dots?(((d0-1+i*dStep)%4)+1):2,
-            rot:active.rot?((r0+i*rStep)%360):0};
+    var col=colorSet[(c0+i*cStep)%cfg.colors];
+    return {shape:shapeSet[(s0+i*sStep)%cfg.shapes],
+            color:col[0],colorName:col[1],
+            dots:((d0-1+i*dStep)%cfg.dots)+1,
+            rot:(r0+i*rStep)%360};
   }
-  var seq=[],i;for(i=0;i<5;i++)seq.push(tile(i));
-  var ans=tile(5);
+  var seq=[],i;for(i=0;i<cfg.seq;i++)seq.push(tile(i));
+  var ans=tile(cfg.seq);
   function key(x){return x.shape+"|"+x.color+"|"+x.dots+"|"+x.rot;}
+  var fields=shuffle(["shape","color","dots","rot","shape","color","dots","rot"]).slice(0,cfg.opts-1);
   var options=[ans],guard=0;
-  while(options.length<6&&guard++<200){
+  while(options.length<cfg.opts&&guard++<300){
+    var f=fields[options.length-1]||pick(["shape","color","dots","rot"]);
     var o={shape:ans.shape,color:ans.color,colorName:ans.colorName,dots:ans.dots,rot:ans.rot};
-    var fields=["shape","color"];if(active.dots)fields.push("dots");if(active.rot)fields.push("rot");
-    var f=fields[Math.floor(Math.random()*fields.length)];
-    if(f==="shape")o.shape=shapeSet[Math.floor(Math.random()*3)];
-    if(f==="color"){var cc=colorSet[Math.floor(Math.random()*3)];o.color=cc[0];o.colorName=cc[1];}
-    if(f==="dots")o.dots=1+Math.floor(Math.random()*4);
-    if(f==="rot")o.rot=(ans.rot+45*(1+Math.floor(Math.random()*4)))%360;
+    if(f==="shape"){do{o.shape=pick(shapeSet);}while(o.shape===ans.shape);}
+    else if(f==="color"){var cc;do{cc=pick(colorSet);}while(cc[0]===ans.color);o.color=cc[0];o.colorName=cc[1];}
+    else if(f==="dots"){do{o.dots=1+Math.floor(Math.random()*cfg.dots);}while(o.dots===ans.dots);}
+    else o.rot=(ans.rot+pick([45,90,135,180,225,270,315]))%360;
     if(options.some(function(x){return key(x)===key(o);}))continue;
     options.push(o);
   }
   options=shuffle(options);
-  return {seq:seq,options:options,answer:options.indexOf(ans),active:active,sel:null};
+  return {seq:seq,options:options,answer:options.indexOf(ans),
+          active:{shape:true,color:true,dots:true,rot:true},sel:null};
 }
 
 /* ---- 文字題：藏頭 / 諧音 / 字謎 ---- */
@@ -1144,6 +1204,64 @@ function allocateClues(gen,publicKeys){
   if(!priv.length&&extra.length)priv=[extra.shift()];
   return {pub:pub,priv:priv,extra:extra};
 }
+/* ================= 劇情：每道謎題揭露一段真相 =================
+   公館不是牢房：製鐘匠陸衡與畫家蘇蔓把一生拆進九道謎題，
+   解開一道，拼回一段。藍墨假線索的出處也在真相裡。
+   揭露進度存在 G.story，全隊同步，側欄「真相」頁可回看。 */
+var STORY_ORDER=["spot","pattern","poem","book","shape","lateral","wheel","wire","digit"];
+var STORY={
+ spot:{ch:"真相一",title:"畫裡少了誰",where:"玄關・找不同",
+  intro:"牆上這幅是蘇蔓筆下的公館全景，旁邊的摹本卻被人動過手腳——被改動的地方，正是她不想讓人忘記的地方。",
+  text:"畫框暗格裡夾著一張小像：製鐘匠陸衡、畫家蘇蔓，和他們的女兒小羽。蘇蔓晚年開始忘事，怕自己連女兒的臉都記不住，把小羽畫進公館的每一幅畫裡。摹本上那些細微的改動，是她一筆一筆補回去的痕跡。"},
+ pattern:{ch:"真相二",title:"花磚的規律",where:"溫室・圖案規律",
+  intro:"溫室花磚不是裝飾，是蘇蔓教小羽認花、認季節的遊戲——形狀、顏色、數量、方向，全是她留下的記號。",
+  text:"蘇蔓先忘記花名，再忘記季節。陸衡把溫室鋪成規律花磚：她每天走一遍，答對下一塊，就笑著說「今天我還記得」。這道題，是他替她留住記憶的方法。"},
+ poem:{ch:"真相三",title:"她寫給他的字謎",where:"書房・字謎",
+  intro:"日記裡的字謎是蘇蔓清醒時寫的，寫給陸衡，也寫給未來的自己。",
+  text:"字謎夾頁寫著：「我知道我會忘。不要直接告訴我答案，讓我自己想起來——想起來的，才是我的。」這座公館所有的謎題，都是她在清醒時親手設計的。"},
+ book:{ch:"真相四",title:"書架後面",where:"書房・書架符號",
+  intro:"書脊上的符號，是蘇蔓給每段回憶取的記號；順序排對，書架才肯打開。",
+  text:"暗格裡除了鏡片和保險絲，還有一排貼著標籤的小盒子：第一次見面、婚禮、小羽出生……陸衡把她忘記的東西一件件收好，等她解開書架，自己拿出來看。"},
+ shape:{ch:"真相五",title:"石像的羽翼",where:"溫室・對稱拼圖",
+  intro:"石像底座的拼圖，拼的是蘇蔓最常畫的那個圖案。",
+  text:"圖案拼完，是一對展開的羽翼——那是小羽名字的由來。蘇蔓說女兒像鳥，總有一天要飛出這座公館；她不攔，只把羽翼刻在石像上，天天看。"},
+ lateral:{ch:"真相六",title:"守則板背面",where:"玄關・守則題",
+  intro:"守則板不是公館的規矩，是陸衡寫給自己的照顧守則。",
+  text:"守則板背面刻著：「不要替她做完。蠟燭先照路、最後才燒藤——順序錯了，東西就沒了。她的記憶也一樣，急不得。」每一條守則，都是他照顧蘇蔓時學到的教訓。"},
+ wheel:{ch:"真相七",title:"顏料的顏色",where:"地下室・顏色轉輪",
+  intro:"轉輪的顏色順序，是蘇蔓調顏料的習慣；陸衡不懂畫，卻把她的顏料管一支支排成了機關。",
+  text:"轉輪底座刻著陸衡的字：「她認不得我，卻認得顏色。紅加藍，是她畫晚霞的紫；黃加藍，是她畫溫室的綠。只要顏色還在，她就還在。」"},
+ wire:{ch:"真相八",title:"藍墨水的主人",where:"地下室・電箱接線",
+  intro:"電箱的線，是陸衡照蘇蔓的顏料順序接的；接對了，公館的燈才會為她亮。",
+  text:"燈亮起來的那一刻，牆角的藍墨塗鴉看得更清楚了——筆跡和蘇蔓的一模一樣，只是顫抖歪斜。藍墨假線索不是公館偽造的，是她遺忘時寫錯的自己。陸衡在日記裡撒了謊，只為替她留一點體面。"},
+ digit:{ch:"真相九",title:"保險箱裡的信",where:"書房・保險箱密碼",
+  intro:"保險箱是蘇蔓清醒時親手鎖上的，大門鑰匙和她最後一封信都在裡面。",
+  text:"信上寫著：「能解開所有謎題的人，是願意把我們的故事聽完的人。大門鑰匙給你，公館的地契請交給小羽——不要賣，不要拆。鐘聲停下之前，謝謝你陪我把這一生，再想起來一次。」"}
+};
+var STORY_EPILOGUE="你們帶著信與地契走出大門，身後鐘聲敲了最後一下，像有人在樓上輕輕說了聲謝謝。這座公館不是牢房，是一個人替另一個人留住的一生。";
+function revealStory(key){
+  if(!G.story)G.story=[];
+  if(G.story.indexOf(key)>=0)return;
+  G.story.push(key);
+  var st=STORY[key];
+  logMsg("📖 <b>"+st.ch+"・"+st.title+"</b>："+st.text,"story");
+}
+function storyIntroHtml(key){
+  return '<div class="storybox intro">'+esc(STORY[key].intro)+'</div>';
+}
+function storyRevealHtml(key){
+  var st=STORY[key];
+  return '<div class="storybox"><div class="st">📖 '+st.ch+'・'+st.title+'</div>'+esc(st.text)+'</div>';
+}
+function truthListHtml(){
+  var got=(S&&S.story)||[];
+  return STORY_ORDER.map(function(k){
+    var st=STORY[k],has=got.indexOf(k)>=0;
+    return '<div class="truthitem'+(has?"":" locked")+'"><div class="tt">'+
+      (has?"📖 ":"🔒 ")+st.ch+'・'+(has?st.title:"尚未揭露")+'<span style="color:var(--muted);font-weight:600">（'+st.where+'）</span></div>'+
+      '<div class="tb">'+(has?esc(st.text):"解開這道謎題，就能拼回這一段真相。")+'</div></div>';
+  }).join("");
+}
 function newGame(difficulty){
   var diffKey=DIFFS[difficulty]?difficulty:"normal";
   var diff=diffOf(diffKey);
@@ -1191,7 +1309,7 @@ function newGame(difficulty){
     gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),
     digits:digits,codeLen:digits.length,bookSymbols:bookSymbols,bookOrder:bookOrder,
     wireIds:wireIds,wireOrder:wireOrder,glyphMap:glyphMap,
-    sub:genSubPuzzles(diffKey,bookSymbols,glyphMap),
+    sub:genSubPuzzles(diffKey,bookSymbols,glyphMap),story:[],
     bookPub:bookAlloc.pub,wirePub:wireAlloc.pub,digitPub:digitAlloc.pub,
     privateFragments:privateFragments,extraFragments:shuffle(extraFragments),
     abilityClues:{
@@ -1480,7 +1598,7 @@ function snapshotFor(pid){
     bookSeq:G.bookSeq,wireSeq:G.wireSeq,
     bookSymbols:G.bookSymbols,
     wireList:G.wireIds.map(function(id){return{id:id,name:wireName(id),hex:wireHex(id)};}),
-    codeLength:G.codeLen,sub:publicSub(),
+    codeLength:G.codeLen,sub:publicSub(),story:(G.story||[]).slice(),
     syncPresses:pressInfo(G.syncPresses),finalPresses:pressInfo(G.finalPresses),
     requiredPresses:requiredPresses(),
     pressWindow:G.players.length===1?25:G.diff.window,
@@ -1559,7 +1677,7 @@ emitSfx("pick");broadcast();return;
 if(act.spot==="letter"){
 if(f.letterRead){deny(pid,"信已經看過了");return;}
 f.letterRead=true;
-logMsg("<b>"+esc(p.name)+"</b> 打開玄關信件匣，裡面有一封沒有火漆的信，藍墨水寫著：「保險箱密碼，"+G.fakeLetter+"。」字跡很新，和公館的舊物格格不入。");
+logMsg("<b>"+esc(p.name)+"</b> 打開玄關信件匣，裡面有一封沒有火漆的信，藍墨水寫著：「保險箱密碼，"+G.fakeLetter+"。」筆跡顫抖歪斜，卻和日記裡的黑墨字跡有幾分相似。");
 emitSfx("pick");broadcast();return;
 }
 if(act.spot==="fountain"){
@@ -1585,7 +1703,7 @@ if(f.graffitiRead){deny(pid,"塗鴉已經看過了");return;}
 if(!hasItem(p,"litCandle")&&!f.power){deny(pid,"牆邊太暗了。需要燃燒的蠟燭照亮，或先通電。");return;}
 f.graffitiRead=true;
 if(G.fakeGraffiti)
-logMsg("<b>"+esc(p.name)+"</b> 照亮地下室牆角，藍墨水塗鴉用顏色暗語寫著：「"+G.fakeGraffiti+"。」字跡很新，沒有火漆。");
+logMsg("<b>"+esc(p.name)+"</b> 照亮地下室牆角，藍墨水塗鴉用顏色暗語寫著：「"+G.fakeGraffiti+"。」筆跡顫抖歪斜，沒有火漆。");
 else
 logMsg("<b>"+esc(p.name)+"</b> 照亮地下室牆角，只剩被刮掉的藍墨痕跡，什麼也讀不出來。");
 emitSfx("pick");broadcast();return;
@@ -1673,6 +1791,7 @@ G.bookSeq=[];
 if(bookOk){
 f.bookSolved=true;giveItem(p,"lens");giveItem(p,"fuse");
 logMsg("<b>"+esc(p.name)+"</b> 依序按下「"+chosenBook+"」，書架滑開暗格——裡面是紫水晶鏡片和一顆保險絲！","good");
+      revealStory("book");
 emitSfx("good");
 }else{
 logMsg("<b>"+esc(p.name)+"</b> 按下「"+chosenBook+"」，書架機關喀地重置，順序不對。把約束重新唸出來對一遍！");
@@ -1705,6 +1824,7 @@ G.wireSeq=[];
 if(correct){
 f.wireDone=true;
 logMsg("<b>"+esc(p.name)+"</b> 依序接好「"+chosen+"」，線路通了——但電箱還缺一顆保險絲，燈還沒亮。","good");
+      revealStory("wire");
 emitSfx("good");checkPower();
 }else if(G.wireShield){
 G.wireShield=false;
@@ -1743,6 +1863,7 @@ if(!f.syncDone){deny(pid,"保險箱還有電磁鎖：溫室、書房、地下室
     if(code===G.digits.join("")){
       f.safeOpen=true;giveItem(p,"mainKey");
       logMsg("<b>"+esc(p.name)+"</b> 輸入正確密碼，保險箱彈開——大門鑰匙在裡面！","good");
+      revealStory("digit");
       emitSfx("good");
     }else{
       logMsg("<b>"+esc(p.name)+"</b> 輸入了錯誤密碼。");
@@ -1815,6 +1936,7 @@ broadcast();return;
      if(sel.length!==ans.length||!sel.every(function(x,i){return x===ans[i];})){subWrong("找不同");return;}
      f.spotDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 找齊了畫作的全部不同之處，畫框暗格彈出<b>密碼卡一</b>："+cardText("spot")+"。卡背還刻著圖騰密碼：「"+G.bookPub.spotCard+"。」","good");
+      revealStory("spot");
      emitSfx("good");broadcast();return;
    }
    if(kind==="pattern"){
@@ -1823,6 +1945,7 @@ broadcast();return;
      if(G.sub.pattern.sel!==G.sub.pattern.answer){subWrong("圖案規律");return;}
      f.patternDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 找出圖案規律，石板轉開露出<b>密碼卡二</b>："+cardText("pattern")+"。卡背還刻著圖騰密碼：「"+G.bookPub.patternCard+"。」","good");
+      revealStory("pattern");
      emitSfx("good");broadcast();return;
    }
    if(kind==="poem"){
@@ -1832,6 +1955,7 @@ broadcast();return;
      if(!G.sub.poem.items.every(function(x,i){return G.sub.poem.sel[i]===x.answer;})){subWrong("字謎");return;}
      f.poemDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 解開全部字謎，日記夾層掉出<b>密碼卡三</b>："+cardText("poem")+"。卡背還刻著圖騰密碼：「"+G.bookPub.poemCard+"。」","good");
+      revealStory("poem");
      emitSfx("good");broadcast();return;
    }
    if(kind==="wheel"){
@@ -1841,6 +1965,7 @@ broadcast();return;
      if(!wheelOk){subWrong("顏色轉輪");return;}
      f.wheelDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 把轉輪每一環都對準顏色，電箱線路解鎖！轉輪底座刻著顏色暗語：「"+G.wirePub.wheelCard+"。」","good");
+      revealStory("wheel");
      emitSfx("good");broadcast();return;
    }
    if(kind==="shape"){
@@ -1851,6 +1976,7 @@ broadcast();return;
      if(!shapeOk){subWrong("對稱拼圖");return;}
      f.shapeDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 完成對稱拼圖，石像底座彈開，刻著：「保險箱密碼，"+G.digitPub.shapeCard+"。」形狀鎖解開了！","good");
+      revealStory("shape");
      emitSfx("good");broadcast();return;
    }
    if(kind==="lateral"){
@@ -1859,6 +1985,7 @@ broadcast();return;
      if(!G.sub.lateral.items.every(function(x,i){return G.sub.lateral.sel[i]===x.answer;})){subWrong("守則三問");return;}
      f.lateralDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 答對全部守則題，玄關守則板翻面刻著：「保險箱密碼，"+G.digitPub.lateralCard+"。」守則鎖解開了！","good");
+      revealStory("lateral");
      emitSfx("good");broadcast();return;
    }
    return;
@@ -2003,6 +2130,7 @@ function startGame(){
   });
   if(bonusSec)logMsg("✨ 造型加成：開局倒數額外 +"+bonusSec+" 秒。","good");
   logMsg("你們在《鐘樓公館》的玄關醒來，大門被鐵鍊鎖死。【"+G.diff.name+"難度】"+G.durationMin+" 分鐘後鐘聲停歇，公館將永遠封閉。");
+  logMsg("門邊刻著一行字：「解開所有謎題的人，才有資格離開。」牆上的畫、溫室的花磚、書房的字謎……每一道題好像都藏著這座公館的過去。解開一道，拼回一段真相。");
   logMsg("每個人口袋裡都有紙條——只有自己看得到。謎題有圖形、文字、眼力、顏色轉輪、對稱拼圖、橫向思考、圖騰密碼與邏輯約束，多道可同時分工；沒有任何一張紙條直接寫答案，必須把各房間、各隊友的線索組合起來推理。建議拿紙筆列約束表。");
   logMsg("警告：公館會偽造藍墨水的假線索；前住客的真線索是黑墨、刻字或帶鐘形火漆。卡住時可用分級提示，越具體扣時越多。");
   emitSfx("alarm");
@@ -2291,7 +2419,7 @@ function renderHome(){
   app.innerHTML='<div class="wrap">'+
   '<div class="hero cover"><img src="__IMG36__" alt="《鐘樓公館》主視覺：月夜下的鐘樓公館，八位角色剪影站在鐵門前" width="2048" height="1152">'+
   '<div class="cap"><h1>合作逃脫・《鐘樓公館》</h1>'+
-  '<p>2–8 人各自在家連線，45–70 分鐘逃出這座公館。謎題對標紙筆推理等級：圖形規律、藏頭字謎、找不同、顏色轉輪、對稱拼圖、橫向思考，加上圖騰密碼、顏色暗語與邏輯約束——標準難度每道主謎約 5–10 分鐘思考量，線索足夠、不用硬猜，但答案絕不白給。多道題可同時分工，通電後還要同時操作三處機關。單人也能試玩。</p></div></div>'+
+  '<p>2–8 人各自在家連線，45–70 分鐘逃出這座公館。謎題對標紙筆推理等級：圖形規律、藏頭字謎、找不同、顏色轉輪、對稱拼圖、橫向思考，加上圖騰密碼、顏色暗語與邏輯約束——標準難度每道主謎約 5–10 分鐘思考量，線索足夠、不用硬猜，但答案絕不白給。多道題可同時分工，通電後還要同時操作三處機關。單人也能試玩。每解開一道謎題，就揭露一段公館的真相——這座公館為什麼鎖住你們，答案藏在謎題裡。</p></div></div>'+
 
   '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 平台金幣 '+getCoins()+'，每位角色共 4 套造型，平台金幣 100／180／280 分級解鎖</span></h2>'+
   '<div class="row" style="margin-bottom:12px"><div class="field"><label class="lab">名字</label>'+
@@ -2311,7 +2439,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
   '<details class="how"><summary>怎麼玩</summary><div>'+
   '房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
   '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。<br>'+
-  '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。<br>'+
+  '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發平台金幣，越快逃出越多。<br>'+
   '每位角色共有 4 套造型（原造型＋3 套主題造型），點造型可放大預覽，用平台金幣分級解鎖（100／180／280 金幣，解鎖後永久保留）。造型有遊戲內小效果：階級越高，開局全隊多 15／30／45 秒，180 金幣起能力次數 +1（運動員改最後同步窗口延長），280 金幣再多一張開局靈光提示，每套還有專屬台詞；遊戲中隊友也看得到你換的造型。<br>'+
   '流程環環相扣但多題可同時進行：開書房＋拼三張密碼卡→解碼推理書架拿鏡片與保險絲→開地下室＋轉輪對色→解碼推理接線＋裝保險絲通電→三人分守溫室／書房／地下室同時操作解電磁鎖→解形狀鎖與守則鎖＋推理密碼開保險箱→最後三處拉桿同步。物品組合（蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒）貫穿全程。2 人時同步任兩處、單人依序操作（窗口拉長）。卡住可用分級提示：一級給方向、二級給方法、三級給一小部分，越具體扣時越多（偵探可免費提示）。燃燒的蠟燭能照暗角與木箱、燒藤蔓；每位角色能力都有代價，且只給約束不給答案。'+
@@ -2422,7 +2550,7 @@ return out.join("");
 }
 /* ---- 多元子謎題面板（探索分區：每區一種題型，可同時分工） ---- */
 function tileHtml(t,extra,active){
-  return '<div class="tile '+(extra||"")+'"><div class="tshape" style="color:'+t.color+'">'+t.shape+'</div>'+
+  return '<div class="tile '+(extra||"")+'"><div class="tshape" style="color:'+t.color+'"><span style="transform:rotate('+t.rot+'deg)">'+t.shape+'</span></div>'+
     (active&&active.dots?'<div class="tdots">'+("●".repeat(t.dots)||"")+'</div>':"")+
     (active&&active.rot?'<div class="tarrow" style="transform:rotate('+t.rot+'deg)">↑</div>':"")+'</div>';
 }
@@ -2433,30 +2561,33 @@ function subPanel(room){
     /* 眼力題 */
     if(sub.spot.done){
       out+='<div class="puzzle donepanel"><h4>✓ 找不同・密碼卡一已取得</h4><p>對照：'+
-        (sub.cards.spot?sub.cards.spot.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p></div>';
+        (sub.cards.spot?sub.cards.spot.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p>'+storyRevealHtml("spot")+'</div>';
     }else{
       function diffGrid(cells,clickable){
         return '<div class="cellgrid" style="grid-template-columns:repeat('+sub.spot.cols+',1fr)">'+
           cells.map(function(cell,i){
             var sel=clickable&&sub.spot.sel.indexOf(i)>=0;
-            var inner='<span style="color:'+cell.c+'">'+cell.g+(cell.dot?'<span class="dotmark"></span>':"")+'</span>';
+            var inner='<span class="sceneobj" style="transform:rotate('+cell.rot+'deg) scale('+
+              (cell.flip?-cell.s:cell.s)+','+cell.s+')'+(cell.f?';filter:'+cell.f:'')+'">'+cell.e+'</span>'+
+              (cell.badge?'<span class="badge b'+cell.bp+'">'+cell.badge+'</span>':"");
             return clickable?
-              '<button class="diffcell'+(sel?" sel":"")+'" data-spot="'+i+'" aria-label="右圖第 '+(i+1)+' 格">'+inner+'</button>':
-              '<div class="diffcell">'+inner+'</div>';
+              '<button class="diffcell'+(sel?" sel":"")+'" style="background:'+cell.bg+'" data-spot="'+i+'" aria-label="摹本第 '+(i+1)+' 格">'+inner+'</button>':
+              '<div class="diffcell" style="background:'+cell.bg+'">'+inner+'</div>';
           }).join("")+'</div>';
       }
-      out+='<div class="puzzle"><h4>眼力題・褪色畫作找不同</h4><p>左右兩幅圖看似相同，其實有 <b>'+sub.spot.diffCount+
-        ' 處不同</b>（圖騰、顏色或小圓點）。在右圖點出全部不同之處再提交，選錯警鈴 −30 秒。解開得密碼卡一。</p>'+
-        '<div class="diffwrap"><div class="diffcol"><div class="dlab">原圖</div>'+diffGrid(sub.spot.left,false)+
+      out+='<div class="puzzle"><h4>眼力題・公館全景找不同</h4><p>原畫與摹本看似相同，其實有 <b>'+sub.spot.diffCount+
+        ' 處細微不同</b>——可能是物件換了、顏色深淺、大小、傾斜、左右翻轉、角落小記號或底色。在摹本逐格比對、點出全部不同之處再提交，選錯警鈴 −30 秒。解開得密碼卡一，並揭露一段真相。</p>'+
+        storyIntroHtml("spot")+
+        '<div class="diffwrap"><div class="diffcol"><div class="dlab">原畫</div>'+diffGrid(sub.spot.left,false)+
         '</div><div class="diffcol"><div class="dlab">摹本（點選不同處，已選 '+sub.spot.sel.length+'/'+sub.spot.diffCount+'）</div>'+
         diffGrid(sub.spot.right,true)+'</div></div>'+
         '<button class="btn primary big" data-subsubmit="spot">提交找不同</button></div>';
     }
     /* 橫向思考 */
     if(sub.lateral.done){
-      out+='<div class="puzzle donepanel"><h4>✓ 守則三問・守則鎖已解開</h4><p>保險箱的守則鎖開了，獎勵方程式在紀錄裡。</p></div>';
+      out+='<div class="puzzle donepanel"><h4>✓ 守則三問・守則鎖已解開</h4><p>保險箱的守則鎖開了，獎勵方程式在紀錄裡。</p>'+storyRevealHtml("lateral")+'</div>';
     }else{
-      out+='<div class="puzzle"><h4>橫向思考・公館守則題</h4><p>不是背知識，是想清楚物品、順序與規則。全部選好再一起提交，答錯警鈴 −30 秒。解開保險箱的守則鎖。</p>'+
+      out+='<div class="puzzle"><h4>橫向思考・公館守則題</h4><p>不是背知識，是想清楚物品、順序與規則。全部選好再一起提交，答錯警鈴 −30 秒。解開保險箱的守則鎖，並揭露一段真相。</p>'+storyIntroHtml("lateral")+
         sub.lateral.items.map(function(item,qi){
           return '<div class="qblock"><div class="qtype">第 '+(qi+1)+' 題</div><div class="qtext">'+esc(item.q)+'</div>'+
             '<div class="optrow">'+item.options.map(function(op,oi){
@@ -2470,18 +2601,17 @@ function subPanel(room){
     /* 圖形題 */
     if(sub.pattern.done){
       out+='<div class="puzzle donepanel"><h4>✓ 圖案規律・密碼卡二已取得</h4><p>對照：'+
-        (sub.cards.pattern?sub.cards.pattern.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p></div>';
+        (sub.cards.pattern?sub.cards.pattern.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p>'+storyRevealHtml("pattern")+'</div>';
     }else{
       var act=sub.pattern.active;
-      var ruleParts=["形狀","顏色"];if(act.dots)ruleParts.push("點數");if(act.rot)ruleParts.push("箭頭方向");
-      out+='<div class="puzzle"><h4>圖形題・花紋石板規律</h4><p>五塊石磚排成一列，第六塊缺失。'+ruleParts.join("、")+
-        '各自按固定規律變化，互不影響——把每條規律分開看，選出第六塊再提交，選錯警鈴 −30 秒。解開得密碼卡二。</p>'+
+      out+='<div class="puzzle"><h4>圖形題・花紋石板規律</h4><p>'+sub.pattern.seq.length+' 塊石磚排成一列，下一塊缺失。<b>形狀、顏色、點數（數量）、旋轉方向四層規律同時變化，而且每層週期不同</b>——整塊磚不會簡單重複，候選磚也幾乎只差一層。把四層分開追蹤，選出下一塊再提交，選錯警鈴 −30 秒。解開得密碼卡二，並揭露一段真相。</p>'+
+        storyIntroHtml("pattern")+
         '<div class="tilerow">'+sub.pattern.seq.map(function(t){return tileHtml(t,"",act);}).join("")+
         '<div class="tile unknown">？</div></div>'+
         '<div class="dlab" style="font-size:12.5px;color:var(--muted);font-weight:700">候選石磚</div>'+
         '<div class="tilerow">'+sub.pattern.options.map(function(t,i){
-          return '<button class="tile'+(sub.pattern.sel===i?" sel":"")+'" data-pattern="'+i+'" aria-label="候選 '+(i+1)+'：'+t.colorName+'色'+t.shape+'，'+t.dots+' 點">'+
-            '<div class="tshape" style="color:'+t.color+'">'+t.shape+'</div>'+
+          return '<button class="tile'+(sub.pattern.sel===i?" sel":"")+'" data-pattern="'+i+'" aria-label="候選 '+(i+1)+'：'+t.colorName+'色'+t.shape+'，'+t.dots+' 點，旋轉 '+t.rot+' 度">'+
+            '<div class="tshape" style="color:'+t.color+'"><span style="display:inline-block;transform:rotate('+t.rot+'deg)">'+t.shape+'</span></div>'+
             (act.dots?'<div class="tdots">'+("●".repeat(t.dots)||"")+'</div>':"")+
             (act.rot?'<div class="tarrow" style="transform:rotate('+t.rot+'deg)">↑</div>':"")+'</button>';
         }).join("")+'</div>'+
@@ -2489,7 +2619,7 @@ function subPanel(room){
     }
     /* 形狀空間 */
     if(sub.shape.done){
-      out+='<div class="puzzle donepanel"><h4>✓ 對稱拼圖・形狀鎖已解開</h4><p>保險箱的形狀鎖開了，獎勵方程式在紀錄裡。</p></div>';
+      out+='<div class="puzzle donepanel"><h4>✓ 對稱拼圖・形狀鎖已解開</h4><p>保險箱的形狀鎖開了，獎勵方程式在紀錄裡。</p>'+storyRevealHtml("shape")+'</div>';
     }else{
       var sh=sub.shape,size=sh.size;
       var symText=sh.symmetry==="mirror"?"左右鏡像對稱":"旋轉 180 度對稱";
@@ -2506,7 +2636,7 @@ function subPanel(room){
       }
       for(var c2=0;c2<size;c2++)cells+='<div class="countlab">'+sh.colCounts[c2]+'</div>';
       cells+='<div class="countlab"></div>';
-      out+='<div class="puzzle"><h4>形狀空間題・石像對稱拼圖</h4><p>完整圖案是<b>'+symText+'</b>的；右邊數字是每行填滿的格數，下邊數字是每列填滿的格數。深色格是石板給定的線索，點空白格填上圖案，全部符合對稱與行列計數才算完成。提交錯警鈴 −30 秒。解開保險箱的形狀鎖。</p>'+
+      out+='<div class="puzzle"><h4>形狀空間題・石像對稱拼圖</h4><p>完整圖案是<b>'+symText+'</b>的；右邊數字是每行填滿的格數，下邊數字是每列填滿的格數。深色格是石板給定的線索，點空白格填上圖案，全部符合對稱與行列計數才算完成。提交錯警鈴 −30 秒。解開保險箱的形狀鎖，並揭露一段真相。</p>'+storyIntroHtml("shape")+
         '<div class="shapewrap"><div class="cellgrid" style="grid-template-columns:repeat('+size+',42px) 26px">'+cells+'</div></div><br>'+
         '<button class="btn primary big" data-subsubmit="shape">提交對稱拼圖</button></div>';
     }
@@ -2514,9 +2644,9 @@ function subPanel(room){
   if(room==="library"){
     if(sub.poem.done){
       out+='<div class="puzzle donepanel"><h4>✓ 字謎・密碼卡三已取得</h4><p>對照：'+
-        (sub.cards.poem?sub.cards.poem.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p></div>';
+        (sub.cards.poem?sub.cards.poem.map(function(x){return "「"+x.glyph+"」＝「"+x.symbol+"」";}).join("、"):"")+'</p>'+storyRevealHtml("poem")+'</div>';
     }else{
-      out+='<div class="puzzle"><h4>文字題・日記字謎</h4><p>藏頭、諧音與拆字，全部選好再一起提交，答錯警鈴 −30 秒。解開得密碼卡三。</p>'+
+      out+='<div class="puzzle"><h4>文字題・日記字謎</h4><p>藏頭、諧音與拆字，全部選好再一起提交，答錯警鈴 −30 秒。解開得密碼卡三，並揭露一段真相。</p>'+storyIntroHtml("poem")+
         sub.poem.items.map(function(item,qi){
           return '<div class="qblock"><div class="qtype">'+esc(item.type)+'・第 '+(qi+1)+' 題</div><div class="qtext">'+esc(item.q)+'</div>'+
             '<div class="optrow">'+item.options.map(function(op,oi){
@@ -2528,9 +2658,9 @@ function subPanel(room){
   }
   if(room==="basement"){
     if(sub.wheel.done){
-      out+='<div class="puzzle donepanel"><h4>✓ 顏色轉輪・電箱線路已解鎖</h4><p>轉輪底座的暗語約束在紀錄裡。</p></div>';
+      out+='<div class="puzzle donepanel"><h4>✓ 顏色轉輪・電箱線路已解鎖</h4><p>轉輪底座的暗語約束在紀錄裡。</p>'+storyRevealHtml("wheel")+'</div>';
     }else{
-      out+='<div class="puzzle"><h4>顏色題・轉輪機關</h4><p>每一環頂端（▼ 處）要轉到線索指定的顏色。混色表：紅+藍=紫、黃+藍=綠、紅+黃=橙、紅+白=粉、黑+白=灰；火焰=紅、深海=藍、檸檬=黃。全部對準再提交，錯了警鈴 −30 秒。解開才能接電箱線。</p>'+
+      out+='<div class="puzzle"><h4>顏色題・轉輪機關</h4><p>每一環頂端（▼ 處）要轉到線索指定的顏色。混色表：紅+藍=紫、黃+藍=綠、紅+黃=橙、紅+白=粉、黑+白=灰；火焰=紅、深海=藍、檸檬=黃。全部對準再提交，錯了警鈴 −30 秒。解開才能接電箱線，並揭露一段真相。</p>'+storyIntroHtml("wheel")+
         '<div class="wheelwrap">'+sub.wheel.rings.map(function(ring,ri){
           var chips=ring.seq.map(function(col,ci){
             var angle=-90+(ci-ring.offset)*60;
@@ -2570,7 +2700,7 @@ out+='<div class="puzzle"><h4>電磁鎖同步・'+syncStations[room]+'</h4><p>�
 if(room==="library"&&!f.bookSolved){
 var cardsOk=f.spotDone&&f.patternDone&&f.poemDone;
 out+='<div class="puzzle"><h4>書架符號機關・圖騰密碼</h4><p>'+S.bookSymbols.length+' 本書的書脊各刻一個符號，但全部約束都用圖騰書寫：先拼齊三張密碼卡解碼（找不同、圖案規律、字謎各一張，可同時分工），再把畫、石碑、日記、子謎題獎勵與隊友紙條的約束全部唸出來，列成表交叉排除。藍墨水寫的是假的。選滿 '+S.bookSymbols.length+' 個才判定一次，按錯警鈴 −30 秒。</p>'+cardsHtml()+
-(cardsOk?"":'<div class="gatenote">密碼卡還沒拼齊，機關按不動。缺的卡在上面標示的房間裡。</div>')+
+storyIntroHtml("book")+(cardsOk?"":'<div class="gatenote">密碼卡還沒拼齊，機關按不動。缺的卡在上面標示的房間裡。</div>')+
 '<div class="symrow">'+S.bookSymbols.map(function(sym){
 var picked=S.bookSeq.indexOf(sym)>=0;
 return '<button class="sym" data-sym="'+sym+'"'+(picked||!cardsOk?" disabled":"")+'>'+sym+(picked?" ✓":"")+'</button>';}).join("")+'</div>'+
@@ -2578,6 +2708,7 @@ return '<button class="sym" data-sym="'+sym+'"'+(picked||!cardsOk?" disabled":""
 (S.bookSeq.length?S.bookSeq.map(function(sym,i){return '<span class="wirechip">'+(i+1)+'. '+sym+'</span>';}).join('<span>→</span>'):'<span>還沒選</span>')+
 (S.bookSeq.length?'<button class="btn" id="bookClearBtn">清除重選</button>':"")+'</div></div>';
 }
+if(room==="library"&&f.bookSolved)out+='<div class="puzzle donepanel"><h4>✓ 書架機關已解開</h4>'+storyRevealHtml("book")+'</div>';
 if(room==="library"){
 out+='<div class="puzzle"><h4>牆上保險箱</h4><p>'+
 (f.safeOpen?"保險箱已經打開，大門鑰匙被拿走了。":
@@ -2585,12 +2716,12 @@ out+='<div class="puzzle"><h4>牆上保險箱</h4><p>'+
 !f.syncDone?"電來了，但保險箱還有電磁鎖：溫室日光鏡、書房配重開關、地下室旁路開關，要不同隊友在 "+S.pressWindow+" 秒內同時操作。":
 (!f.shapeDone||!f.lateralDone)?"電磁鎖開了，但保險箱還有"+(!f.shapeDone?"形狀鎖（溫室對稱拼圖）":"")+(!f.shapeDone&&!f.lateralDone?"與":"")+(!f.lateralDone?"守則鎖（玄關橫向思考題）":"")+"，解開才能輸入密碼。可以先推理方程式：噴泉、木箱、紫光牆、子謎題獎勵與隊友紙條。":
 "輸入 "+S.codeLength+" 位密碼（互不重複）。沒有線索直接寫數字：噴泉、木箱、紫光牆、子謎題獎勵與隊友紙條各給一條方程式，組合推理才解得出；藍墨水的信是假的。輸錯警報 −60 秒。")+'</p>'+
-(f.safeOpen?"":'<div class="keypad"><input type="tel" id="codeIn" maxlength="'+S.codeLength+'" inputmode="numeric" placeholder="'+("•".repeat(S.codeLength))+'" value="'+esc(ui.codeDraft)+'">'+
+(f.safeOpen?storyRevealHtml("digit"):storyIntroHtml("digit"))+(f.safeOpen?"":'<div class="keypad"><input type="tel" id="codeIn" maxlength="'+S.codeLength+'" inputmode="numeric" placeholder="'+("•".repeat(S.codeLength))+'" value="'+esc(ui.codeDraft)+'">'+
 '<button class="btn primary big" id="codeBtn">開啟</button></div>')+'</div>';
 }
 if(room==="basement"&&!f.wireDone){
 out+='<div class="puzzle"><h4>電箱線路・顏色暗語</h4><p>依序點選 '+S.wireList.length+' 條線，選滿才判定一次：整組接錯只扣 −30 秒。約束全用顏色暗語書寫（火焰=紅、深海=藍、檸檬=黃、紅與藍相混=紫、黃與藍相混=綠、紅與黃相混=橙、紅與白相混=粉、黑與白相混=灰），先解碼再把維修單、玄關暗角、轉輪獎勵與隊友紙條的約束組合推理；藍墨塗鴉是假的。</p>'+
-(f.wheelDone?"":'<div class="gatenote">轉輪機關還沒對準顏色，線路鎖死中——先解上面的顏色轉輪。</div>')+
+storyIntroHtml("wire")+(f.wheelDone?"":'<div class="gatenote">轉輪機關還沒對準顏色，線路鎖死中——先解上面的顏色轉輪。</div>')+
 '<div class="symrow">'+S.wireList.map(function(w){
 var picked=S.wireSeq.indexOf(w.id)>=0;
 return '<button class="sym wire" data-wire="'+w.id+'"'+(picked||!f.wheelDone?" disabled":"")+'><span class="wiredot" style="background:'+w.hex+'"></span>'+w.name+(picked?" ✓":"")+'</button>';}).join("")+'</div>'+
@@ -2600,6 +2731,7 @@ var wn=id;S.wireList.forEach(function(w){if(w.id===id)wn=w.name;});
 return '<span class="wirechip">'+(i+1)+'. '+wn+'</span>';}).join('<span>→</span>'):'<span>還沒選</span>')+
 (S.wireSeq.length?'<button class="btn" id="wireClearBtn">清除重選</button>':"")+'</div></div>';
 }
+if(room==="basement"&&f.wireDone)out+='<div class="puzzle donepanel"><h4>✓ 電箱線路已接通</h4>'+storyRevealHtml("wire")+'</div>';
 if(room==="basement"&&f.wireDone&&!f.power){
 out+='<div class="puzzle"><h4>電箱缺保險絲</h4><p>線路接對了，但沒有保險絲就不通電。保險絲在書架暗格，解開書架的人身上可能有，請他交給你，或自己去拿。</p>'+
 (S.yourItems.indexOf("fuse")>=0?'<button class="btn primary big" data-act=\'{"a":"installFuse"}\'>裝上保險絲</button>':"")+'</div>';
@@ -2670,7 +2802,7 @@ function lockedPanel(room){
     '</div></div>';
 }
 function sidePanel(){
-  var tabs=[["bag","背包"],["clue","我的線索"],["chat","聊天"],["log","紀錄"]];
+  var tabs=[["bag","背包"],["clue","我的線索"],["truth","真相"+((S.story&&S.story.length)?" "+S.story.length+"/9":"")],["chat","聊天"],["log","紀錄"]];
   var body="";
   if(ui.tab==="bag"){
     var role=roleById(S.yourRole);
@@ -2704,6 +2836,9 @@ function sidePanel(){
     body+=S.yourNotes.map(function(n){
       return '<div class="clue"><div class="ct">'+esc(n.title)+'</div>'+esc(n.text)+'</div>';
     }).join("");
+  }
+  if(ui.tab==="truth"){
+    body+='<p class="note">每解開一道謎題，就拼回一段公館的真相。九段拼齊，才知道這座公館為什麼鎖住你們。</p>'+truthListHtml();
   }
   if(ui.tab==="chat"){
     body+=S.chat.length?S.chat.map(function(m){
@@ -2941,6 +3076,10 @@ function renderResult(){
                '<span class="note">等房主決定是否再來一局。</span>')+
     '<button class="btn big" id="homeBtn">回首頁</button></div>'+
     '</div></div>'+
+    '<div class="card"><h2>公館真相（'+((S.story&&S.story.length)||0)+'/9）</h2>'+
+    (win?'<p class="note" style="font-size:14.5px;color:#ddd6f5">'+STORY_EPILOGUE+'</p>':
+         '<p class="note">真相還沒拼完——下次把九段都解開，聽完這個故事。</p>')+
+    truthListHtml()+'</div>'+
     '<div class="card"><h2>本局紀錄</h2>'+S.log.slice().reverse().map(function(l){
       return '<div class="logline '+l.kind+'">'+l.html+'</div>';}).join("")+'</div></div>';
   var ab=document.getElementById("againBtn");
