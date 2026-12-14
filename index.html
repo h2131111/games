@@ -228,6 +228,28 @@
   #shopFrames>div{min-width:0;padding-top:8px}
   #shopFrames .ava-wrap{margin-top:6px!important}
   .frame-grid{padding:14px 8px!important;overflow-x:hidden}
+
+  /* legendary SVG avatar frames v3 */
+  .ava-wrap{overflow:visible!important}
+  .ava-wrap::before,.ava-wrap::after{content:none!important}
+  .ava-wrap .fr-svg{position:absolute;left:50%;top:50%;width:158%;height:158%;transform:translate(-50%,-50%);
+    pointer-events:none;z-index:3;overflow:visible;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}
+  .ava-wrap .fr-svg .spin{transform-origin:60px 60px;animation:frspin 9s linear infinite}
+  .ava-wrap .fr-svg .spinr{transform-origin:60px 60px;animation:frspinr 13s linear infinite}
+  .ava-wrap .fr-svg .pulse{animation:frsvgpulse 1.9s ease-in-out infinite}
+  .ava-wrap .fr-svg .floaty{animation:frsvgfloat 2.6s ease-in-out infinite}
+  @keyframes frspinr{to{transform:rotate(-360deg)}}
+  @keyframes frsvgpulse{0%,100%{opacity:.72}50%{opacity:1}}
+  @keyframes frsvgfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.4px)}}
+  #profileChip .ava-wrap .fr-svg{width:150%;height:150%}
+  /* layout: no clipping */
+  .ava-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;padding:10px 8px!important;overflow-x:hidden!important;box-sizing:border-box}
+  .ava-grid button{width:100%!important;max-width:62px;height:auto!important;aspect-ratio:1/1;box-sizing:border-box}
+  .frame-grid{gap:26px 22px!important;padding:26px 18px!important;overflow-x:hidden!important;box-sizing:border-box;justify-content:center}
+  .frame-grid button{width:52px!important;height:52px!important;position:relative;overflow:visible!important}
+  #shopFrames{padding:30px 16px 18px!important;gap:26px 14px!important;overflow-x:hidden!important;box-sizing:border-box}
+  #shopFrames>div{min-width:0;padding-top:12px}
+  .sheet{overflow-x:hidden!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -768,6 +790,88 @@ function applyBubble(){
 var _renderShop=renderShop;
 renderShop=function(){_renderShop();renderSkinsBubbles()};
 applyBubble();
+
+/* legendary SVG frames */
+(function(){
+var COL={purple:'#a78bfa',cyan:'#67e8f9',pink:'#f9a8d4',green:'#4ade80',double:'#c4b5fd',rainbow:'#f472b6',circus:'#f87171',shadow:'#8b5cf6',flame:'#fb923c',frost:'#bae6fd',thunder:'#facc15',ocean:'#38bdf8',forest:'#22c55e',sakura:'#fda4af',star:'#e0e7ff',moon:'#cbd5e1',dragon:'#ef4444',phoenix:'#fb923c',crown:'#f5c542',skull:'#e5e7eb',angel:'#fef3c7',demon:'#dc2626',mecha:'#94a3b8',crystal:'#a5f3fc',lava:'#f97316',aurora:'#34d399',galaxy:'#818cf8',void:'#7c6cf0',holy:'#fde68a',blood:'#ef4444',goldleaf:'#e3b341',diamond:'#cffafe',neon:'#e879f9',retro:'#d97706',cyber:'#22d3ee',steampunk:'#c07a2e',fairy:'#f0abfc',witch:'#a78bfa',knight:'#cbd5e1',pirate:'#d6d3d1'};
+var CAT={angel:'wings',phoenix:'wings',fairy:'wings',holy:'wings',dragon:'horns',demon:'horns',blood:'horns',crown:'crown',goldleaf:'crown',knight:'crown',flame:'flame',lava:'flame',thunder:'bolt',neon:'bolt',purple:'bolt',frost:'ice',crystal:'ice',diamond:'ice',cyan:'ice',star:'orbit',galaxy:'orbit',void:'orbit',aurora:'orbit',rainbow:'orbit',double:'orbit',mecha:'gear',steampunk:'gear',cyber:'gear',retro:'gear',sakura:'petal',pink:'petal',forest:'petal',green:'petal',ocean:'wave',moon:'moon',shadow:'moon',witch:'moon',skull:'skull',pirate:'skull',circus:'stars'};
+function gems(c){var o='';for(var i=0;i<8;i++){var a=i*Math.PI/4-Math.PI/2,x=60+42*Math.cos(a),y=60+42*Math.sin(a);
+ o+='<path d="M'+x+' '+(y-4.6)+' L'+(x+3.4)+' '+y+' L'+x+' '+(y+4.6)+' L'+(x-3.4)+' '+y+' Z" fill="'+c+'" stroke="#fff" stroke-width=".8"/>';}return o}
+function orn(cat,c){
+ if(cat==='wings')return '<g class="floaty" fill="'+c+'" stroke="rgba(0,0,0,.45)" stroke-width="1.2">'
+  +'<path d="M24 58 Q2 44 4 22 Q16 34 22 30 Q14 18 20 6 Q30 22 34 40 Q36 52 24 58Z"/>'
+  +'<path d="M96 58 Q118 44 116 22 Q104 34 98 30 Q106 18 100 6 Q90 22 86 40 Q84 52 96 58Z"/></g>';
+ if(cat==='horns')return '<g fill="'+c+'" stroke="rgba(0,0,0,.5)" stroke-width="1.2">'
+  +'<path d="M30 30 Q14 22 12 2 Q28 12 38 22 Q34 28 30 30Z"/><path d="M90 30 Q106 22 108 2 Q92 12 82 22 Q86 28 90 30Z"/>'
+  +'<path d="M22 92 L12 108 L30 100Z"/><path d="M98 92 L108 108 L90 100Z"/></g>';
+ if(cat==='crown')return '<g class="floaty"><path d="M38 22 L44 6 L54 18 L60 2 L66 18 L76 6 L82 22 L80 30 L40 30Z" fill="'+c+'" stroke="rgba(0,0,0,.5)" stroke-width="1.4"/>'
+  +'<circle cx="60" cy="22" r="3.4" fill="#fff"/><circle cx="46" cy="24" r="2.4" fill="#fff"/><circle cx="74" cy="24" r="2.4" fill="#fff"/></g>';
+ if(cat==='flame')return '<g class="pulse" fill="'+c+'" stroke="rgba(0,0,0,.35)" stroke-width="1">'
+  +'<path d="M18 84 Q6 62 16 44 Q18 58 26 62 Q22 44 34 32 Q34 52 30 70 Q28 86 18 84Z"/>'
+  +'<path d="M102 84 Q114 62 104 44 Q102 58 94 62 Q98 44 86 32 Q86 52 90 70 Q92 86 102 84Z"/>'
+  +'<path d="M60 4 Q70 16 64 26 Q60 20 56 26 Q50 16 60 4Z"/></g>';
+ if(cat==='bolt')return '<g class="pulse" fill="'+c+'" stroke="rgba(0,0,0,.45)" stroke-width="1.2">'
+  +'<path d="M16 34 L4 62 L14 62 L8 88 L28 56 L17 56 L26 34Z"/><path d="M104 34 L116 62 L106 62 L112 88 L92 56 L103 56 L94 34Z"/></g>';
+ if(cat==='ice')return '<g fill="'+c+'" stroke="#fff" stroke-width="1" opacity=".95">'
+  +'<path d="M24 34 L12 10 L34 24Z"/><path d="M96 34 L108 10 L86 24Z"/><path d="M60 16 L52 0 L68 0Z"/>'
+  +'<path d="M16 78 L2 92 L22 92Z"/><path d="M104 78 L118 92 L98 92Z"/></g>';
+ if(cat==='orbit')return '<g class="spin"><ellipse cx="60" cy="60" rx="56" ry="20" fill="none" stroke="'+c+'" stroke-width="2.6" transform="rotate(-24 60 60)"/>'
+  +'<circle cx="106" cy="38" r="5" fill="'+c+'" stroke="#fff" stroke-width="1.2"/><circle cx="16" cy="84" r="3.4" fill="#fff"/></g>'
+  +'<g class="spinr"><ellipse cx="60" cy="60" rx="54" ry="17" fill="none" stroke="#fff" stroke-width="1.2" opacity=".55" transform="rotate(28 60 60)"/></g>';
+ if(cat==='gear'){var t='';for(var i=0;i<12;i++){var a=i*30;t+='<rect x="56.5" y="6" width="7" height="13" rx="2" fill="'+c+'" transform="rotate('+a+' 60 60)"/>';}
+  return '<g class="spin">'+t+'</g>';}
+ if(cat==='petal'){var o='<g class="floaty" fill="'+c+'" stroke="rgba(0,0,0,.3)" stroke-width="1">';
+  [[22,26,-40],[98,26,40],[14,66,-80],[106,66,80],[60,8,0]].forEach(function(p){
+   o+='<path d="M0 -11 Q8 -4 0 8 Q-8 -4 0 -11Z" transform="translate('+p[0]+' '+p[1]+') rotate('+p[2]+')"/>';});
+  return o+'</g>';}
+ if(cat==='wave')return '<g fill="none" stroke="'+c+'" stroke-width="4" stroke-linecap="round" class="pulse">'
+  +'<path d="M6 88 Q20 74 34 88 T62 88 T90 88 T114 88"/><path d="M10 102 Q24 90 38 102 T66 102 T94 102" opacity=".6"/></g>'
+  +'<circle cx="18" cy="34" r="4" fill="'+c+'"/><circle cx="104" cy="28" r="3" fill="#fff"/>';
+ if(cat==='moon')return '<g class="floaty"><path d="M84 6 A20 20 0 1 0 84 42 A15 15 0 1 1 84 6Z" fill="'+c+'" stroke="rgba(0,0,0,.4)"/>'
+  +'<path d="M22 18 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4Z" fill="#fff"/></g>';
+ if(cat==='skull')return '<g><circle cx="60" cy="14" r="10" fill="'+c+'" stroke="rgba(0,0,0,.55)" stroke-width="1.4"/>'
+  +'<circle cx="56" cy="13" r="2.8" fill="#111"/><circle cx="64" cy="13" r="2.8" fill="#111"/>'
+  +'<path d="M54 22 h12 M57 22 v4 M63 22 v4" stroke="#111" stroke-width="1.8"/></g>';
+ if(cat==='stars'){var o='<g fill="'+c+'" stroke="rgba(0,0,0,.4)" stroke-width="1">';
+  [[60,8],[16,40],[104,40],[26,98],[94,98]].forEach(function(p){
+   o+='<path d="M0 -10 L2.8 -3 L10 -3 L4.4 1.6 L6.4 9 L0 4.6 L-6.4 9 L-4.4 1.6 L-10 -3 L-2.8 -3Z" transform="translate('+p[0]+' '+p[1]+')"/>';});
+  return o+'</g>';}
+ return '';
+}
+function svgFor(key){
+ var c=COL[key]||'#a78bfa';
+ return '<svg class="fr-svg" viewBox="0 0 120 120" aria-hidden="true">'
+ +'<defs><linearGradient id="fg-'+key+'" x1="0" y1="0" x2="1" y2="1">'
+ +'<stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="'+c+'"/>'
+ +'<stop offset=".72" stop-color="#241d33"/><stop offset="1" stop-color="'+c+'"/></linearGradient></defs>'
+ +orn(CAT[key]||'orbit',c)
+ +'<circle cx="60" cy="60" r="44" fill="none" stroke="rgba(0,0,0,.65)" stroke-width="9"/>'
+ +'<circle cx="60" cy="60" r="44" fill="none" stroke="url(#fg-'+key+')" stroke-width="6.4"/>'
+ +'<circle cx="60" cy="60" r="38.6" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/>'
+ +'<circle cx="60" cy="60" r="49.4" fill="none" stroke="'+c+'" stroke-width="1.6" opacity=".75"/>'
+ +'<path d="M28 34 A40 40 0 0 1 62 20" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>'
+ +gems(c)+'</svg>';
+}
+function decorate(el){
+ var m=/(?:^|\s)fr-([a-z]+)/.exec(el.className||'');if(!m)return;
+ var key=m[1],old=el.querySelector(':scope > .fr-svg');
+ if(key==='none'){if(old)old.remove();el.dataset.frSvg='';return;}
+ if(el.dataset.frSvg===key&&old)return;
+ if(old)old.remove();
+ el.insertAdjacentHTML('beforeend',svgFor(key));
+ el.dataset.frSvg=key;
+}
+function scan(){document.querySelectorAll('.ava-wrap').forEach(decorate);}
+scan();
+new MutationObserver(function(muts){
+ var need=false;
+ muts.forEach(function(mu){
+  if(mu.type==='attributes'&&mu.target.classList&&mu.target.classList.contains('ava-wrap'))decorate(mu.target);
+  else need=true;
+ });
+ if(need)scan();
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+})();
 </script>
 </body>
 </html>
