@@ -1051,6 +1051,73 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 .stat-resist{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 .stat-resist-t{font-size:.8rem;font-weight:900;color:var(--ink2)}
 .resist-chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem}
+
+<style>
+/* ================= 多種骰子 / 裝備品質 / 詛咒裝備 ================= */
+.dice-tray{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;margin:10px 0}
+.dice-tray:empty{display:none}
+.dice-group{display:inline-flex;align-items:center;gap:5px;background:rgba(20,21,25,.55);border:1px solid rgba(166,143,208,.35);border-radius:12px;padding:5px 9px}
+.dice-label{font-size:.78rem;font-weight:900;color:#c9ced8;white-space:nowrap}
+.dice-total{font-weight:900;font-size:1.02rem;color:#f2f3f6;white-space:nowrap}
+.die-chip{display:inline-flex;flex-direction:column;align-items:center;gap:0;line-height:1}
+.die-shape{position:relative;width:38px;height:38px;display:block}
+.die-shape svg{width:38px;height:38px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.die-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.die-cap{font-size:.66rem;font-weight:900;letter-spacing:.04em;margin-top:2px}
+.die-chip.rolling .die-shape{animation:dieTumble .34s ease-in-out infinite alternate}
+@keyframes dieTumble{from{transform:rotate(-13deg) translateY(0)}to{transform:rotate(13deg) translateY(-4px)}}
+.die-chip.max .die-shape svg{filter:drop-shadow(0 0 7px rgba(196,178,230,.95))}
+.die-chip.min .die-shape svg{filter:drop-shadow(0 0 7px rgba(220,110,95,.9))}
+.entry-dice{margin-top:6px;justify-content:flex-start}
+.entry-dice .dice-group{padding:3px 7px}
+.entry-dice .die-shape,.entry-dice .die-shape svg{width:30px;height:30px}
+.entry-dice .die-face{font-size:.8rem}
+.qname{font-weight:900}
+.q0{color:#9aa3ad}.q1{color:#7fc98a}.q2{color:#7ab3e8}.q3{color:#c39be8}.q4{color:#ff8a5c}
+.ccard.q1{border-color:rgba(127,201,138,.65)}
+.ccard.q2{border-color:rgba(122,179,232,.75);box-shadow:0 0 0 1px rgba(122,179,232,.25),0 8px 20px rgba(60,110,170,.25)}
+.ccard.q3{border-color:rgba(178,132,232,.85);box-shadow:0 0 0 1px rgba(178,132,232,.3),0 8px 22px rgba(130,80,200,.35)}
+.ccard.q4{border-color:#ff7a4d;box-shadow:0 0 0 1px rgba(255,122,77,.45),0 0 18px rgba(255,90,50,.45);animation:legendGlow 1.8s ease-in-out infinite alternate}
+@keyframes legendGlow{from{box-shadow:0 0 0 1px rgba(255,122,77,.35),0 0 10px rgba(255,90,50,.3)}to{box-shadow:0 0 0 1px rgba(255,140,80,.65),0 0 24px rgba(255,100,55,.6)}}
+.ccard.q1 .cn{color:#7fc98a}.ccard.q2 .cn{color:#7ab3e8}.ccard.q3 .cn{color:#c39be8}.ccard.q4 .cn{color:#ff8a5c}
+.ccard.cursed{border-color:#c96a5c;background:linear-gradient(180deg,rgba(90,35,35,.55),rgba(45,30,38,.9));box-shadow:0 0 0 1px rgba(201,106,92,.4),0 8px 22px rgba(160,60,50,.3)}
+.ccard.cursed .cn{color:#ff9d8a}
+.curse-txt{color:#ff9d8a;font-weight:800}
+.fx-txt{color:#ffb38a;font-weight:800}
+.equip-desc{font-size:.8rem;color:var(--ink2);line-height:1.55}
+.shop-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+@media(min-width:640px){.shop-grid{grid-template-columns:1fr 1fr 1fr}}
+.price-tag{font-weight:900;color:#e8c39f}
+.weapon-line{padding:9px 12px;border-radius:12px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.4);line-height:1.6;margin:8px 0;font-size:.92rem}
+/* ================= 下框遮擋根治：安全距真正足夠，關鍵按鈕黏在固定列上方 ================= */
+:root{--dock-h:74px}
+html.has-tabs{--dock-h:126px}
+html{scroll-padding-bottom:calc(var(--safe-b) + var(--dock-h) + 30px)}
+body{padding-bottom:calc(var(--safe-b) + var(--dock-h) + 30px)}
+#phasePropose,#phaseLoot,#phaseRoute,#phaseCombat,#phaseAccuse{
+  bottom:calc(var(--safe-b) + var(--dock-h) + 6px);
+  max-height:min(68dvh,calc(100dvh - var(--safe-b) - var(--dock-h) - 16px));
+  scroll-margin-bottom:calc(var(--safe-b) + var(--dock-h) + 16px);
+  padding-bottom:20px;
+}
+body.has-voicebar #phasePropose,body.has-voicebar #phaseLoot,body.has-voicebar #phaseRoute,
+body.has-voicebar #phaseCombat,body.has-voicebar #phaseAccuse{bottom:calc(var(--safe-b) + var(--dock-h) + 6px)}
+#rollHostBtns,#combatHostBtns,#accuseHostBtns{
+  position:sticky;bottom:calc(var(--safe-b) + var(--dock-h) + 6px);z-index:16;
+  background:var(--card);padding:10px 0 6px;margin-top:10px;
+  box-shadow:0 -12px 18px -10px rgba(0,0,0,.55);
+}
+#btnStoryNext{position:sticky;bottom:calc(var(--safe-b) + var(--dock-h) + 6px);z-index:16}
+#btnLatest{
+  top:calc(var(--safe-t) + 56px);left:50%;right:auto;bottom:auto;transform:translateX(-50%);
+  min-height:40px;padding:8px 14px;font-size:.88rem;opacity:.96;
+}
+.dock-sheet{bottom:calc(var(--safe-b) + var(--dock-h) + 4px)}
+.chat-panel{bottom:calc(var(--safe-b) + var(--dock-h) + 4px)}
+#phasePropose,#phaseLoot,#phaseRoute,#phaseCombat,#phaseAccuse,#phaseRoll,#phaseCombatResult,#phaseAccuseResult,#sceneCard{scroll-margin-top:12px}
+@media (prefers-reduced-motion: reduce){
+  .die-chip.rolling .die-shape,.ccard.q4{animation:none}
+}
 </style>
 </head>
 <body data-screen="scrHome">
@@ -1171,6 +1238,7 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 <h2>⚡ 全員行動：你這回合做什麼？</h2>
 <p class="small">不用投票——每個人各做一件事，全員到齊一起擲骰結算。成功的人越多，局面越好；失敗要付出代價。別人的行動先保密，結算才揭曉。</p>
 <div id="dcInfo"></div>
+<div id="shopBox"></div>
 <div class="chips" id="quickChips"></div>
 <input type="text" id="propInput" maxlength="40" placeholder="例如：把哥布林騙去買保險">
 <button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button>
@@ -1189,7 +1257,7 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 <!-- 戰利品三選一 -->
 <div class="card hidden" id="phaseLoot">
 <h2>🎁 戰利品三選一</h2>
-<p class="small">每個人選一份自己的——選什麼，角色就往那個方向長。全員選完自動前進。</p>
+<p class="small">每個人選一份自己的——選什麼，角色就往那個方向長。全員選完自動前進。裝備分普通（灰）/精良（綠）/稀有（藍）/史詩（紫）/傳說（橙），品質影響傷害骰與數值；傳說只從頭目與隱藏事件掉。偶爾會混進詛咒裝備：很強，但代價寫清楚了，拿不拿自己決定。</p>
 <div id="lootList"></div>
 <div id="lootStatus" class="small" style="margin-top:6px"></div>
 <button class="btn dm hidden" id="btnForceLoot">📣 房主：不等了，直接前進（沒選的放棄）</button>
@@ -1220,6 +1288,7 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 <h2 class="center">🎲 全員行動結算</h2>
 <p class="center" id="rollDesc"></p>
 <div class="dice-stage"><img class="bg" data-img="decor-dice" alt="" decoding="async" loading="lazy"><div class="rays hidden" id="diceRays"></div><div class="dicewrap"><div class="dice" id="diceBox">?</div></div></div>
+<div class="dice-tray" id="diceTray"></div>
 <p class="center" id="rollMath" style="font-weight:800;font-size:1.05rem"></p><div id="rollBanner"></div><div id="rollRewards"></div>
 <div class="dm hidden" id="rollDm"><div class="who">🎙 DM 評論</div><div class="say" id="rollDmSay"></div></div>
 <p id="rollOutcome" style="line-height:1.75"></p>
@@ -1236,6 +1305,9 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 <h2>⚔️ 戰鬥！從手牌選一張</h2>
 <p class="small">手牌每輪抽換，用過的卡要冷卻。先看怪物的意圖，再決定打、擋還是嘴。弱點要自己對照卡牌屬性，DM 不標答案。</p>
 <div id="intentBox"></div>
+<div id="myWeaponBox"></div>
+<div id="combatDiceBox"></div>
+<div class="logbox" id="combatRoundLog" style="margin-top:8px"></div>
 <div class="hand" id="handBox"></div>
 <div id="cdBox" style="margin-top:8px"></div>
 <div id="combatStatus" style="margin-top:10px"></div>
@@ -1245,6 +1317,7 @@ body[data-genre="fairy"]{background:linear-gradient(180deg,#211a20 0%,#1d171c 55
 <!-- 戰鬥結果 -->
 <div class="card hidden" id="phaseCombatResult">
 <h2>⚔️ 戰鬥結算</h2><div id="combatStageBox"></div><div id="combatBanner"></div><div id="combatRewards"></div>
+<div id="combatResultDice"></div>
 <div class="logbox" id="combatLog"></div>
 <div class="dm"><div class="who">🎙 DM 戰報評論</div><div class="say" id="combatDmSay"></div></div>
 <div id="combatHostBtns" class="hidden">
@@ -1473,17 +1546,273 @@ var EQUIP_POOL=[
 ];
 function gearDefault(heroId){var g=GEAR[heroId];if(!g)g=GEAR.warrior;
 /* 開場只有基本武器＋背包兩樣小東西，防具/飾品欄先空著，靠打怪和開寶箱慢慢補 */
-return{equip:{weapon:{name:g.w[0],kind:g.w[1],val:g.w[2],slot:"weapon"},armor:null,trinket:null},bag:g.bag.slice(0,2).map(function(b){return{name:b[0],use:b[1]};})};}
-function dropEquip(){
+var _w=makeEquip([g.w[0],"weapon",g.w[1],g.w[2]],0);if(_w.kind==="dmg"){_w.flat=Math.max(_w.flat,g.w[2]);_w.val=_w.flat;}
+return{equip:{weapon:_w,armor:null,trinket:null},bag:g.bag.slice(0,2).map(function(b){return{name:b[0],use:b[1]};})};}
+function dropEquip(source){
 if(Math.random()>0.4)return;
 var targets=G.players.filter(function(p){return p.connected;});if(!targets.length)return;
 var lucky=pick(targets);var d=pick(EQUIP_POOL);
-lucky.bag.push({name:d[0],slot:d[1],kind:d[2],val:d[3],isEquip:true});
-log("🎁 "+lucky.name+" 撿到裝備【"+d[0]+"】（"+equipDesc({kind:d[2],val:d[3]})+"），放進背包了，去英雄介面換上吧！");
+var qr=rollQuality(source||"normal");var eq=makeEquip(d,qr.q);eq.isEquip=true;
+lucky.bag.push(eq);
+log("🎁 "+lucky.name+" 撿到裝備"+chr(0x3010)+eq.name+chr(0x3011)+"（品質骰 d100="+qr.roll+" → "+equipDesc(eq)+"），放進背包了，去背包換上吧！");
 }function equipBonus(p,kind){if(!p||!p.equip)return 0;var s=0;["weapon","armor","trinket"].forEach(function(k){var e=p.equip[k];if(e&&e.kind===kind)s+=e.val||0;});return s;}
 function recalcMaxHp(p){if(!p||!p.hero)return;p.maxHp=maxHpFor(p.hero,p.level)+equipBonus(p,"hp")+allocOf(p).vit*2;if(p.hp>p.maxHp)p.hp=p.maxHp;}
-var KIND_TXT={dmg:"攻擊+",armor:"減傷+",mod:"判定+",hp:"血量上限+",gold:"成功金幣+",xp:"成功經驗+",healScene:"場景回復+",extraDmg:"每輪額外傷害+",crit:"暴擊擴張",counter:"反擊減傷+"};
-function equipDesc(e){var k=KIND_TXT.hasOwnProperty(e.kind)?KIND_TXT[e.kind]:null;return esc(k?(k+(e.kind==="crit"?"":num(e.val))):(e.kind+"+"+num(e.val)));}
+var EQUIP_KIND_TXT={dmg:"攻擊+",armor:"減傷+",mod:"判定+",hp:"血量上限+",gold:"成功金幣+",xp:"成功經驗+",healScene:"場景回復+",extraDmg:"每輪額外傷害+",crit:"暴擊擴張",counter:"反擊減傷+"};
+function equipDesc(e){return esc(equipDescFull(e));}
+
+/* ================= 多種骰子系統：真的隨機，擲什麼顯示什麼 =================
+判定 d20+屬性修正；武器依種類擲傷害骰；技能有專屬骰（治療 d8、火球 2d6、偷襲 +1d6）；
+幸運/隨機事件 d100；寶箱與獎勵金幣擲金幣骰。每顆骰的面數、結果、總和都寫進結算與紀錄。 */
+var QUALITY=[
+{id:"common",name:"普通",color:"#9aa3ad"},
+{id:"fine",name:"精良",color:"#7fc98a"},
+{id:"rare",name:"稀有",color:"#7ab3e8"},
+{id:"epic",name:"史詩",color:"#c39be8"},
+{id:"legend",name:"傳說",color:"#ff8a5c"}];
+var DIE_COLOR={4:"#7fc98a",6:"#7ab3e8",8:"#b39ddb",10:"#e3a8cc",12:"#f0b27a",20:"#c4b2e6",100:"#ff8a5c"};
+var DIE_SHAPE={4:"20,4 36,34 4,34",6:"6,6 34,6 34,34 6,34",8:"20,3 37,20 20,37 3,20",
+10:"20,3 35,16 28,37 12,37 5,16",12:"20,3 36,15 30,35 10,35 4,15",
+20:"20,3 35,12 35,28 20,37 5,28 5,12",100:""};
+function rollDie(sides){return 1+Math.floor(Math.random()*sides);}
+function rollDice(n,sides,flat){var rolls=[],sum=0;for(var i=0;i<n;i++){var r=rollDie(sides);rolls.push(r);sum+=r;}
+return{n:n,sides:sides,rolls:rolls,flat:flat||0,total:sum+(flat||0)};}
+function diceSpec(n,sides,flat){return n+"d"+sides+(flat?(flat>0?"+"+flat:""+flat):"");}
+function diceText(r){if(!r)return"";return diceSpec(r.n,r.sides,r.flat)+"=["+r.rolls.join(",")+"]"+(r.flat?(r.flat>0?"+"+r.flat:""+r.flat):"")+"="+r.total;}
+function dieIcon(sides){
+var c=DIE_COLOR[sides]||"#c4b2e6";
+if(sides===100)return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="'+c+'" fill-opacity=".28" stroke="'+c+'" stroke-width="2.4"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="'+c+'" stroke-width="1.4" stroke-opacity=".75"/></svg>';
+return '<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="'+(DIE_SHAPE[sides]||DIE_SHAPE[20])+'" fill="'+c+'" fill-opacity=".3" stroke="'+c+'" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+}
+function dieChip(sides,value,rolling){
+var cls="die-chip"+(rolling?" rolling":(value===sides?" max":(value===1?" min":"")));
+return '<span class="'+cls+'" style="color:'+(DIE_COLOR[sides]||"#c4b2e6")+'"><span class="die-shape">'+dieIcon(sides)
++'<span class="die-face" data-die-face="'+sides+'">'+value+'</span></span><span class="die-cap">d'+sides+'</span></span>';
+}
+function diceGroupHtml(item){
+var r=item.roll;if(!r)return"";
+var chips=r.rolls.map(function(v){return dieChip(r.sides,v,false);}).join("");
+var flatTxt=r.flat?('<span class="dice-total">'+(r.flat>0?"+":"")+r.flat+'</span>'):"";
+return '<span class="dice-group"><span class="dice-label">'+esc(item.label||"")+' '+diceSpec(r.n,r.sides,0)+'</span>'
++chips+flatTxt+'<span class="dice-total">= '+r.total+'</span></span>';
+}
+function diceTrayHtml(list,cls){
+if(!list||!list.length)return"";
+return '<div class="dice-tray '+(cls||"")+'">'+list.map(diceGroupHtml).join("")+'</div>';
+}
+/* 金幣/回復/受傷金額換成等值骰（平均值與原本固定值相同，擲多少拿多少） */
+function goldDiceFor(amount){amount=Math.round(amount);
+if(amount>=28)return rollDice(3,10,amount-17);
+if(amount>=18)return rollDice(2,10,amount-11);
+if(amount>=12)return rollDice(2,8,amount-9);
+if(amount>=8)return rollDice(2,6,amount-7);
+if(amount>=5)return rollDice(1,10,amount-6);
+return rollDice(1,6,Math.max(amount-4,-5));}
+function healDiceFor(amount){amount=Math.round(amount);
+if(amount>=12)return rollDice(2,8,amount-9);
+if(amount>=7)return rollDice(1,8,amount-5);
+if(amount>=5)return rollDice(1,6,amount-4);
+return rollDice(1,4,amount-3);}
+function hurtDiceFor(amount){amount=Math.round(amount);
+if(amount>=8)return rollDice(2,6,amount-7);
+if(amount>=5)return rollDice(1,8,amount-5);
+if(amount===4)return rollDice(1,8,-1);
+if(amount===3)return rollDice(1,6,-1);
+if(amount===2)return rollDice(1,4,-1);
+return rollDice(1,4,-2);}
+/* 武器種類決定傷害骰：匕首 d4、短劍 d6、長劍 d8、大劍 d10、巨斧 d12、法杖 1d6+智力 */
+function weaponProfile(name,kind){
+name=String(name||"");
+if(/巨斧|大斧|戰斧/.test(name))return{label:"巨斧",sides:12,attr:"str"};
+if(/斧/.test(name))return{label:"斧",sides:10,attr:"str"};
+if(/大劍|巨劍/.test(name))return{label:"大劍",sides:10,attr:"str"};
+if(/匕首|短匕|雙刃|剪刀|小刀/.test(name))return{label:"匕首",sides:4,attr:"dex"};
+if(/短劍|木劍|桃木劍|氣球劍/.test(name))return{label:"短劍",sides:6,attr:"dex"};
+if(/短弓/.test(name))return{label:"短弓",sides:6,attr:"dex"};
+if(/弓/.test(name))return{label:"長弓",sides:8,attr:"dex"};
+if(/法杖|魔杖|短杖|骨杖|魔法棒|避雷針/.test(name))return{label:"法杖",sides:6,attr:"int"};
+if(/拳/.test(name))return{label:"拳頭",sides:4,attr:"str"};
+if(/長劍|鐵劍|聖劍|魔劍|劍|刀/.test(name))return{label:"長劍",sides:8,attr:"str"};
+return{label:"武器",sides:6,attr:kind==="mod"?"int":"str"};
+}
+/* 品質影響傷害骰：普通 1 顆、精良 +1、稀有 +2、史詩 2 顆小一號+2、傳說 2 顆全尺寸+3 附特效 */
+function qualityDice(sides,q){
+if(q>=4)return{n:2,sides:sides,flat:3};
+if(q===3)return{n:2,sides:Math.max(4,sides-2),flat:2};
+return{n:1,sides:sides,flat:q};
+}
+var LEGEND_FX={
+weapon:[["lifesteal","吸血：命中回復造成傷害的 1/4"],["chain","連鎖閃電：命中額外 +1d6 雷傷"],["pierce","破防：命中額外 +1d6，且無視弱點門檻照樣重擊"]],
+armor:[["thorns","荊棘：被怪物反擊時，怪物受 1d6 反傷"],["regen","再生：戰鬥每回合回復 1d4 血"]],
+trinket:[["fortune","財運：幸運事件門檻 +10"],["echo","回響：技能傷害骰額外 +1d4"]]};
+function fxName(fx){
+for(var slot in LEGEND_FX)for(var i=0;i<LEGEND_FX[slot].length;i++)if(LEGEND_FX[slot][i][0]===fx)return LEGEND_FX[slot][i][1];
+return fx||"";
+}
+function pickLegendFx(slot){var pool=LEGEND_FX[slot]||LEGEND_FX.weapon;return pool[Math.floor(Math.random()*pool.length)][0];}
+/* 品質骰 d100：掉落機率依品質遞減；傳說只從頭目(boss)與隱藏事件(hidden)出，商店只賣精良/稀有 */
+function rollQuality(source){
+var r=rollDie(100),q;
+if(source==="shop")q=r<=65?1:2;
+else if(source==="boss")q=r<=20?0:(r<=55?1:(r<=83?2:(r<=97?3:4)));
+else if(source==="hidden")q=r<=10?0:(r<=40?1:(r<=75?2:(r<=95?3:4)));
+else q=r<=55?0:(r<=83?1:(r<=95?2:3));
+return{q:q,roll:r};
+}
+function qualityName(q){return (QUALITY[Math.max(0,Math.min(4,q||0))]||QUALITY[0]).name;}
+function makeEquip(base,q){
+var e={name:base[0],slot:base[1],kind:base[2],q:q};
+if(e.slot==="weapon"){
+var prof=weaponProfile(e.name,e.kind),qd=qualityDice(prof.sides,q);
+e.wlabel=prof.label;e.wattr=prof.attr;e.diceN=qd.n;e.diceSides=qd.sides;
+e.flat=qd.flat+((base[3]>=4&&e.kind==="dmg")?1:0);
+e.val=e.kind==="dmg"?e.flat:base[3]+(q>=2?1:0)+(q>=4?1:0);
+}else if(e.slot==="armor"){
+e.val=base[3]+(e.kind==="hp"?q*2:Math.floor(q/2));
+e.resAll=q*3;
+if(q>=3)e.attrBonus={con:q>=4?2:1};
+}else{
+e.val=base[3]+((e.kind==="gold"||e.kind==="healScene"||e.kind==="xp")?q:Math.floor((q+1)/2));
+if(q>=2){var ak={dmg:"str",mod:"wis",gold:"cha",healScene:"con",crit:"dex",armor:"con",xp:"int"}[e.kind]||"wis";
+e.attrBonus={};e.attrBonus[ak]=q>=4?2:1;}
+if(q>=3)e.resAll=(q-2)*3;
+}
+if(q>=4)e.fx=pickLegendFx(e.slot);
+return e;
+}
+/* 詛咒/雙面刃裝備：很強，但代價寫清楚，玩家自己抉擇 */
+var CURSED=[
+{id:"vamp",name:"吸血魔劍・渴血",slot:"weapon",kind:"dmg",q:3,diceN:2,diceSides:8,flat:2,wlabel:"長劍",wattr:"str",val:2,curse:"vamp",
+desc:"☠️ 詛咒代價：武器傷害骰翻倍（2d8+2 再×2），但戰鬥每回合開始被魔劍吸走 1d4 血。"},
+{id:"berserk",name:"狂戰巨斧・無防",slot:"weapon",kind:"dmg",q:3,diceN:1,diceSides:12,flat:3,wlabel:"巨斧",wattr:"str",val:3,curse:"berserk",
+desc:"☠️ 詛咒代價：暴擊率 +25%，但防禦歸零、護甲減傷完全失效。"},
+{id:"lucky",name:"幸運匕首・反噬",slot:"weapon",kind:"dmg",q:2,diceN:1,diceSides:4,flat:2,wlabel:"匕首",wattr:"dex",val:2,curse:"lucky",
+desc:"☠️ 詛咒代價：幸運 +10（幸運事件更容易發生），但擲出自然 1 時匕首反噬，自己受 1d6 傷害。"},
+{id:"greedbow",name:"貪婪之弓・吃錢",slot:"weapon",kind:"dmg",q:3,diceN:2,diceSides:6,flat:1,wlabel:"長弓",wattr:"dex",val:1,curse:"greedbow",
+desc:"☠️ 詛咒代價：每次攻擊先花 5 金幣餵弓；沒錢時箭會射向自己（1d8 傷害，攻擊落空）。"},
+{id:"ring",name:"詛咒戒指・低語王冠",slot:"trinket",kind:"mod",q:3,val:1,curse:"ring",
+desc:"☠️ 詛咒代價：全屬性 +3，但裝上就脫不下來；每場景隨機中一個負面狀態（燃燒/恐懼/凍結/魅惑）。"},
+{id:"whisper",name:"低語法杖・耳邊風",slot:"weapon",kind:"mod",q:3,diceN:1,diceSides:6,flat:2,wlabel:"法杖",wattr:"int",val:2,curse:"whisper",
+desc:"☠️ 詛咒代價：法術傷害 +1d6，但每次判定有 20%（d100≤20）被低語干擾，修正 -3。"}];
+function makeCursed(){return JSON.parse(JSON.stringify(pick(CURSED)));}
+function cursedById(id){for(var i=0;i<CURSED.length;i++)if(CURSED[i].id===id)return CURSED[i];return null;}
+function curseOf(p){
+if(!p||!p.equip)return null;
+var slots=["weapon","armor","trinket"];
+for(var i=0;i<slots.length;i++){var e=p.equip[slots[i]];if(e&&e.curse)return e.curse;}
+return null;
+}
+function hasCurse(p,id){return curseOf(p)===id;}
+function equipFx(p){
+if(!p||!p.equip)return null;
+var slots=["weapon","armor","trinket"];
+for(var i=0;i<slots.length;i++){var e=p.equip[slots[i]];if(e&&e.fx)return e.fx;}
+return null;
+}
+/* 舊存檔裝備沒有品質欄位：依原本數值推定品質，補齊傷害骰，不削弱既有進度 */
+function normalizeEquip(e){
+if(!e||typeof e!=="object")return e;
+if(e.q==null)e.q=(e.val>=4?2:(e.val>=3?1:0));
+if(e.slot==="weapon"&&e.diceSides==null){
+var prof=weaponProfile(e.name,e.kind),qd=qualityDice(prof.sides,e.q);
+e.wlabel=prof.label;e.wattr=prof.attr;e.diceN=qd.n;e.diceSides=qd.sides;
+e.flat=e.kind==="dmg"?Math.max(num(e.val,0),qd.flat):qd.flat;
+}
+return e;
+}
+function normalizePlayerGear(p){
+if(!p)return p;
+if(p.equip)["weapon","armor","trinket"].forEach(function(k){if(p.equip[k])normalizeEquip(p.equip[k]);});
+if(p.bag)p.bag.forEach(function(it){if(it&&it.isEquip)normalizeEquip(it);});
+return p;
+}
+function weaponOf(p){
+var w=p&&p.equip?p.equip.weapon:null;
+if(w)return normalizeEquip(w);
+return{name:"徒手",slot:"weapon",kind:"dmg",q:0,diceN:1,diceSides:4,flat:0,wlabel:"拳頭",wattr:"str",val:0};
+}
+function weaponDiceSpec(w){return diceSpec(w.diceN||1,w.diceSides||6,w.flat||0);}
+var ATTR_TXT={str:"力量",dex:"敏捷",int:"智力",cha:"魅力",wis:"感知",con:"體質"};
+function equipDescFull(e){
+if(!e)return"";
+normalizeEquip(e);
+var parts=[];
+if(e.slot==="weapon"){
+parts.push("傷害 "+weaponDiceSpec(e)+"（"+(e.wlabel||"武器")+"・"+(ATTR_TXT[e.wattr]||"力量")+"）");
+if(e.kind==="mod")parts.push("判定+"+num(e.val,0));
+}else{
+var k=EQUIP_KIND_TXT.hasOwnProperty(e.kind)?EQUIP_KIND_TXT[e.kind]:(e.kind+"+");
+parts.push(k+(e.kind==="crit"?"":num(e.val,0)));
+}
+if(e.resAll)parts.push("全抗性+"+e.resAll+"%");
+if(e.attrBonus)for(var a in e.attrBonus)parts.push((ATTR_TXT[a]||a)+"+"+e.attrBonus[a]);
+if(e.fx)parts.push("特效："+fxName(e.fx));
+var txt="\u3010"+qualityName(e.q)+"\u3011"+parts.join("・");
+if(e.curse){var c=cursedById(e.curse);if(c)txt+=" "+c.desc;}
+return txt;
+}
+function equipNameHtml(e){
+if(!e)return"（空）";
+normalizeEquip(e);
+return '<span class="qname q'+(e.q||0)+'">'+(e.curse?"☠️ ":"")+esc(e.name)+'</span>';
+}
+/* ================= 成人幽默：DM 接得住，NPC 有反應，判定照常 ================= */
+var ADULT_WORDS=["18禁","色色","色情","鹹濕","葷段子","開車","老司機","胸","屁股","內褲","裸","床上","上床","做愛","親熱","調情","曖昧","勾引","誘惑","魅惑","色誘","壁咚","公主抱","接吻","親一下","抱抱","摸摸","蹭","撩","心動","臉紅","害羞","約會","告白","喜歡你","愛你","寶貝","親愛的","老婆","老公","女朋友","男朋友","單身","脫單","相親","夜店","酒吧妹","陪酒","按摩","泡溫泉","混浴","泳裝","比基尼","制服誘惑","女僕","兔女郎","小鮮肉","熟女","御姐","蘿莉","正妹","帥哥","美女","辣妹","肌肉男","腹肌","人魚線","馬甲線","鎖骨","喉結","濕身","出浴","睡衣","吊帶","絲襪","高跟鞋","香水","體香","耳邊吹氣","咬耳朵","脖子","草莓印","吻痕"];
+function adultLevel(text){
+text=String(text||"");
+for(var i=0;i<ADULT_WORDS.length;i++)if(text.indexOf(ADULT_WORDS[i])>=0)return 1;
+return 0;
+}
+var ADULT_DM=[
+"喔喔喔，{actor}這句有味道。DM 我先把劇本翻到成人專區——放心，骰子照擲，臉紅的算你輸一半。",
+"{actor}，你這招叫『言語騷擾式外交』，在我們地城合法，但要擲判定，失敗的話對方會反撩回來。",
+"嘖嘖，{actor}開車了。DM 我繫好安全帶，NPC 的臉已經紅到可以當紅綠燈，判定開始！",
+"{actor}這句話一出，空氣都變黏了。DM 我提醒：心動可以，心律不整要自己負責，擲骰！",
+"好傢伙，{actor}直接把冒險玩成戀愛養成。DM 我沒意見，NPC 有沒有意見看骰子。"];
+var ADULT_NPC_WIN=[
+"{npc}臉紅到耳根，嘴上說『討厭啦』，手卻很誠實地把情報（和一點心意）塞給了你。",
+"{npc}被撩到語無倫次，『你、你這個人……』最後還是乖乖配合，還多送了一個媚眼。",
+"{npc}強裝鎮定，但耳尖紅得藏不住：『下次……下次不准這樣了喔。』情報到手。"];
+var ADULT_NPC_LOSE=[
+"{npc}挑眉反將一軍：『就這？姐姐/哥哥我見過的世面比你吃的飯還多。』全場笑翻，你反而被撩到臉紅。",
+"{npc}笑著後退一步：『想撩我，先把你的魅力值練滿再來。』DM 表示這波是 NPC 的勝利。",
+"{npc}臉是紅了，但手更快——一杯水潑過來讓你冷靜一下。物理降溫，有效。"];
+var ADULT_CHAT_DM=[
+"喔？聊天室開始有味道了。DM 我假裝沒看到，但我截圖了，判定照常，繼續你們的表演。",
+"嘖，{name}這句很會。地城的牆壁都聽到臉紅了，DM 我先喝口水壓壓驚。",
+"開車請繫安全帶，{name}。DM 我是老司機的教練，你們這點段位，還嫩。",
+"{name}，你這梗我接了：NPC 在旁邊偷笑，怪物都忘了要打你們，趁現在快想下一步。"];
+function adultDmLine(actorName){
+return pick(ADULT_DM).replace("{actor}",actorName||"你");
+}
+function equipList(p){
+if(!p||!p.equip)return[];
+return ["weapon","armor","trinket"].map(function(k){return p.equip[k];}).filter(function(e){return !!e;});
+}
+function equipResAll(p){
+var t=0;equipList(p).forEach(function(e){t+=num(e.resAll,0);});return t;
+}
+function cardDiceSpec(card){
+if(!card)return"";
+if(card.id==="hit")return "傷害骰：你的武器骰＋對應屬性修正";
+if(card.id==="sneak")return "傷害骰：武器骰＋偷襲 1d6＋敏捷修正";
+if(card.id==="spell")return "傷害骰：火球 2d6＋智力修正";
+if(card.id==="shoe")return "傷害骰：1d4＋敏捷修正（附羞辱）";
+if(card.id==="guard")return "回復骰：1d4+1";
+if(card.id==="potion")return "回復骰：1d8+2";
+if(card.id==="taunt")return "隊友下一擊傷害 +1d6";
+if(card.id==="feign")return "判定成功怪物略過你";
+if(card.id==="terrain")return "傷害骰：2d8+2（用過後 1d4）";
+if(card.heroCard){
+if(card.kind==="healAll")return "治療骰：1d8＋智力修正，全隊回復";
+if(card.kind==="buff")return "全隊下一擊傷害 +2d4";
+if(card.kind==="debuff")return "怪物攻擊力 -1d4";
+if(card.kind==="dmgCrit")return "傷害骰：2d6+1d8＋屬性修正（浮動大）";
+if(card.kind==="steal")return "傷害骰：武器骰＋偷襲 1d6，另偷金幣 2d4+4";
+return "傷害骰：2d6＋屬性修正";
+}
+return "";
+}
+
 
 /* ================= 資料：DM 北爛台詞庫 ================= */
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
@@ -1527,14 +1856,14 @@ var ITEMS=["會發光的襪子（左腳）","哥布林的假牙","過期勇氣�
 
 /* ================= 資料：戰鬥卡 ================= */
 var CARDS=[
-{id:"hit",tags:["physical"],name:"🗡️ 猛力一擊",stat:"str",desc:"力量判定，命中造成 8+擲骰加成傷害。簡單粗暴，大樹的最愛。"},
-{id:"sneak",tags:["physical","shame"],name:"🥷 背後偷襲",stat:"dex",desc:"敏捷判定，命中造成 10 點傷害，但失敗會摔個狗吃屎 -2 血。"},
-{id:"spell",tags:["fire"],name:"🔥 火花術",stat:"int",desc:"智力判定，命中造成 9 點火焰傷害，順便照亮全場的臉。"},
-{id:"taunt",tags:["noise","charm"],name:"🤬 嘴砲嘲諷",stat:"cha",desc:"魅力判定，成功讓怪物氣到降攻，隊友下一擊 +3 傷害；失敗怪物更怒，先打你。"},
-{id:"guard",tags:["defense"],name:"🛡️ 龜縮防禦",stat:"str",desc:"不用判定，本回合怪物對你的傷害減半，並回復 3 點血。俗辣但長命。"},
-{id:"potion",tags:["food","heal"],name:"🧪 偷喝藥水",stat:"dex",desc:"敏捷判定，成功回復 8 點血；失敗發現是辣椒水，-2 血還流眼淚。"},
-{id:"shoe",tags:["shame","noise"],name:"🩴 丟拖鞋",stat:"dex",desc:"敏捷判定，命中造成 6 點傷害＋羞辱，怪物自尊 -100，有機會直接氣跑（小機率秒殺小怪）。"},
-{id:"feign",tags:["fear","charm"],name:"💀 裝死",stat:"cha",desc:"魅力判定，成功本回合怪物不打你；失敗怪物補你一腳確認真假，-3 血。"}
+{id:"hit",tags:["physical"],name:"🗡️ 猛力一擊",stat:"str",desc:"力量判定 d20，命中擲你的武器傷害骰（匕首 d4／短劍 d6／長劍 d8／巨斧 d12…）＋力量修正。簡單粗暴。"},
+{id:"sneak",tags:["physical","shame"],name:"🥷 背後偷襲",stat:"dex",desc:"敏捷判定 d20，命中擲武器骰＋偷襲 1d6＋敏捷修正；失敗摔個狗吃屎，受 1d4 傷害。"},
+{id:"spell",tags:["fire"],name:"🔥 火花術",stat:"int",desc:"智力判定 d20，命中擲火球 2d6＋智力修正的火焰傷害，順便照亮全場的臉。"},
+{id:"taunt",tags:["noise","charm"],name:"🤬 嘴砲嘲諷",stat:"cha",desc:"魅力判定 d20，成功怪物氣到轉頭打你，隊友下一擊傷害 +1d6；失敗怪物更怒，先打你。"},
+{id:"guard",tags:["defense"],name:"🛡️ 龜縮防禦",stat:"str",desc:"不用判定，本回合怪物對你的傷害減半，並擲 1d4+1 回復。俗辣但長命。"},
+{id:"potion",tags:["food","heal"],name:"🧪 偷喝藥水",stat:"dex",desc:"敏捷判定 d20，成功擲治療 1d8+2 回復；失敗發現是辣椒水，受 1d4 傷害還流眼淚。"},
+{id:"shoe",tags:["shame","noise"],name:"🩴 丟拖鞋",stat:"dex",desc:"敏捷判定 d20，命中擲 1d4＋敏捷修正＋羞辱；怪物自尊崩潰時擲 d100，有機會直接氣跑。"},
+{id:"feign",tags:["fear","charm"],name:"💀 裝死",stat:"cha",desc:"魅力判定 d20，成功本回合怪物不打你；失敗怪物補你一腳確認真假，受 1d6 傷害。"}
 ];
 function cardById(id){for(var i=0;i<CARDS.length;i++)if(CARDS[i].id===id)return CARDS[i];return CARDS[0];}
 
@@ -1833,7 +2162,7 @@ return found;}
 function applyResumeToPlayer(p,sv){
 if(!p||!sv)return;
 p.hero=sv.hero||p.hero;p.level=sv.level||1;p.xp=sv.xp||0;p.gold=sv.gold||0;
-p.items=(sv.items||[]).slice();p.bag=(sv.bag||[]).slice();p.equip=sv.equip||null;
+p.items=(sv.items||[]).slice();p.bag=(sv.bag||[]).slice();p.equip=sv.equip||null;normalizePlayerGear(p);
 p.alloc=allocOf(sv);p.wins=sv.wins||0;
 recalcMaxHp(p);p.hp=Math.max(1,Math.min(p.maxHp,sv.hp!=null?sv.hp:p.maxHp));
 }
@@ -2245,6 +2574,7 @@ if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.p
 var rsv=resumeSavedPlayer(name);
 if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer),rsv);log("💾 "+name+" 回來了，接回上次的角色、血量與進度。");}
 if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
+if(G.shopOffers&&!G.shopOffers[c.peer]){var _so=makeShopOffers();G.shopOffers[c.peer]=_so[c.peer];}
 broadcastState();
 try{c.send({type:"state",state:G});}catch(e){} /* 直接再同步一份完整狀態給重進的人 */
 try{c.send({type:"chatHistory",msgs:chatState.msgs.slice(-50)});}catch(e){} /* 最近的聊天訊息給晚進/重進的人 */
@@ -2257,6 +2587,7 @@ if(msg.type==="latency"){var p=playerById(c.peer);if(p){p.latency=msg.ms;p.lastS
 if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress);broadcastState();return;}
 if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text);return;}
 if(msg.type==="loot"&&G){hostPickLoot(c.peer,msg.idx);return;}
+if(msg.type==="shopBuy"&&G){hostShopBuy(c.peer,msg.idx);return;}
 if(msg.type==="card"&&G){var cp=playerById(c.peer);if(cp&&cp.hand&&cp.hand.indexOf(msg.cardId)>=0){G.combatPicks[c.peer]=msg.cardId;broadcastState();checkAutoCombat();}return;}
 if(msg.type==="accuse"&&G){G.accuseVotes=G.accuseVotes||{};G.accuseVotes[c.peer]=msg.idx;broadcastState();checkAutoAccuse();return;}
 if(msg.type==="route"&&G){hostRouteVote(c.peer,msg.idx);return;}
@@ -2272,7 +2603,7 @@ var dup=G.players.some(function(x){return x.id!==pid&&x.connected&&x.hero===hero
 p.hero=heroId;
 var pr=progress||heroProgress(heroId);
 p.level=pr.level||1;p.xp=pr.xp||0;p.gold=(pr.gold!=null?pr.gold:h.gold);p.items=(pr.items||[]).slice();
-p.bag=(pr.bag||[]).slice();p.equip=pr.equip||gearDefault(heroId).equip;p.alloc=allocOf(pr);
+p.bag=(pr.bag||[]).slice();p.equip=pr.equip||gearDefault(heroId).equip;p.alloc=allocOf(pr);normalizePlayerGear(p);
 recalcMaxHp(p);if(G.phase==="lobby")p.hp=p.maxHp;
 if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
 if(dup&&!silent)log("⚠️ "+p.name+" 跟別人選了同一位英雄 "+h.name+"，地城表示：分身術？算了，照玩。");
@@ -2305,7 +2636,7 @@ if(hostSv&&hostSv.hero){myHero=hostSv.hero;applyResumeToPlayer(G.players[0],host
 log("🏰 房間建立！房主 "+myName+" 正在等大家進來嘴砲。");
 if(hostResume)log("💾 本房間將接續上次進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友用同一個名字進房即可接回角色。");
 }
-function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>60)G.log.shift();}
+function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>180)G.log.shift();}
 function broadcastState(){if(!isHost||!G)return;var msg={type:"state",state:G};Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});queueSaves();saveSessionSnapshot();renderAll();}
 function broadcast(msg){Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});}
 
@@ -2492,20 +2823,23 @@ village:storyDef("村長","你們終於來了，我們等你們好久了——�
 
 /* 選擇標籤偵測：自由提案與快速選項都適用 */
 var CHOICE_TAGS=[
+["seduce","魅惑",["魅惑","誘惑","色誘","勾引","調情","壁咚","拋媚眼","送秋波","撒嬌","告白","約會","親一下","接吻","公主抱","撩他","撩她","撩它"]],
 ["mercy","善意",["幫","救","請","送","談","聽","道歉","安慰","餵","放過","原諒","陪","謝","分給","平分","禮貌","脫鞋","鞠躬"]],
 ["greed","貪心",["拿走","搶","偷","金幣","寶藏","賣掉","收下","搬走","全開","摸走","入股","收錢","領獎","金子"]],
 ["force","暴力",["打","砸","掀桌","踹","砍","炸","燒","拆","掀了","衝進去","物理"]],
-["talk","嘴砲",["喊","騙","假裝","唱","罵","唬","演","對質","攤牌","問","商量","殺價","聊"]],
+["talk","嘴砲",["打聽","探聽","偷偷問","詢問","套話","喊","騙","假裝","唱","罵","唬","演","對質","攤牌","問","商量","殺價","聊"]],
 ["careful","謹慎",["檢查","慢慢","輕手","躲","觀察","試探","貼牆","繞開","先看","偵查","放大"]],
 ["funny","搞笑",["拖鞋","跳舞","扮","鬼臉","唱歌","學叫","外送","保險公司","抄表","謝幕","合照"]]
 ];
 function choiceTag(text){
 text=String(text||"");
+var best="talk",bestLen=0;
 for(var i=0;i<CHOICE_TAGS.length;i++){
 var words=CHOICE_TAGS[i][2];
-for(var j=0;j<words.length;j++)if(text.indexOf(words[j])>=0)return CHOICE_TAGS[i][0];
-}
-return "talk";
+for(var j=0;j<words.length;j++){
+if(words[j].length>bestLen&&text.indexOf(words[j])>=0){best=CHOICE_TAGS[i][0];bestLen=words[j].length;}
+}}
+return best;
 }
 function tagName(tag){for(var i=0;i<CHOICE_TAGS.length;i++)if(CHOICE_TAGS[i][0]===tag)return CHOICE_TAGS[i][1];return tag;}
 function storyState(){
@@ -2543,7 +2877,9 @@ lose:["嘴砲翻車，{actor}說得天花亂墜，對方只回了一個『喔』
 careful:{win:["謹慎派勝利，{actor}的每一步都像在拆炸彈——拆成功了。","{actor}這麼小心，DM我準備的陷阱都白費了，賠我。"],
 lose:["小心成這樣還翻車，{actor}，命運表示：我就是要你摔。","{actor}步步為營，結果營地塌了。DM我表示同情，但不多。"]},
 funny:{win:["搞笑路線大成功！{actor}，你這招應該寫進冒險者教科書，笑死敵人的那種。","全場笑翻，{actor}的『{text}』成為本場名場面，DM我笑到忘記擲骰。"],
-lose:["搞笑翻車，{actor}的笑話冷到結霜，敵人被冷醒了。","{actor}想當喜劇演員，結果變成悲劇主角，DM我替你默哀三秒。"]}
+lose:["搞笑翻車，{actor}的笑話冷到結霜，敵人被冷醒了。","{actor}想當喜劇演員，結果變成悲劇主角，DM我替你默哀三秒。"]},
+seduce:{win:["魅惑大成功！{actor}這手『{text}』，NPC 臉紅到可以煎蛋，DM 我先把冷氣開強一點。","{actor}撩人撩到點子上，對方心跳聲大到全隊都聽得到，情報和好感一起到手。"],
+lose:["魅惑翻車！{actor}被反將一軍，臉紅的換成你，DM 我笑到拍桌，這波 NPC 贏麻了。","{actor}的媚眼拋到牆上去了，對方挑眉回敬，你反而心動了，造孽啊。"]}
 };
 function dmRoast(actor,text,tag,success,nat){
 var pool=(ROAST[tag]||ROAST.talk)[success?"win":"lose"];
@@ -2730,7 +3066,7 @@ function makeRhythmScene(kind,genre){
 var pool=RHYTHM[kind];if(!pool)return null;
 var r=pick(pool);
 return scn(kind==="rest"?"rest":(kind==="shop"?"npc":(kind==="chat"?"npc":"explore")),
-genre==="horror"?"altar-candles":(genre==="mystery"?"library":(genre==="park"?"carousel":(genre==="creepy"?"platform":"camp"))),
+kind==="shop"?"decor-treasure":(kind==="rest"||kind==="chat"?"decor-camp":"decor-maptable"),
 r[0],r[1],r[2],r[3],[r[4][0],r[4][1],r[4][2],r[4][3]],[r[5][0],r[5][1],r[5][2],r[5][3]]);
 }
 /* 傳聞與世界觀細節（加厚描述文字量） */
@@ -2859,20 +3195,21 @@ return "在聽到的傳聞："+base;
 }
 /* 自由行動解析：動作 + 對象 + 物品/技能 */
 var VERBS=[
-["steal","偷竊",["偷","摸走","順手牽羊","扒","竊"]],
-["attack","攻擊",["攻擊","打","砍","揍","踹","砸","掀桌","衝上去"]],
-["persuade","說服",["說服","勸","商量","談判","殺價","求情","拜託"]],
-["talk","交談",["問","聊","套話","打聽","交談","說話","喊"]],
-["search","搜查",["搜查","搜索","翻找","檢查","找找","尋找","查看","觀察"]],
-["flee","逃跑",["逃跑","逃走","撤退","跑掉","溜走","躲起來"]],
-["use","使用物品",["使用","用","拿出","丟出","喝下","吃下","點燃","照亮"]],
-["cast","施法",["施法","唸咒","放火","火球","法術","魔法","電擊"]],
-["heal","治療",["治療","包紮","回復","餵藥","救治"]],
-["open","開啟",["打開","開鎖","撬開","推開","敲門","開啟"]],
-["hide","躲藏",["躲","藏起來","埋伏","裝死","隱形"]],
-["eat","吃喝",["吃","喝","品嚐","偷吃"]],
-["dance","表演",["跳舞","唱歌","表演","演戲","扮鬼臉"]],
-["give","給予",["送給","給","分給","請客","招待"]]
+["seduce","魅惑",["魅惑","誘惑","色誘","勾引","調情","壁咚","拋媚眼","送秋波","撒嬌","裝可愛","公主抱","告白","約會","親一下","接吻","耳邊吹氣","摸頭殺","撩他","撩她","撩它","抱住他","抱住她"]],
+["talk","打聽情報",["打聽","探聽","偷偷問","偷問","詢問","問問","套話","偷聽","交談","聊天","說話","問他","問她","問它","聊","問","喊"]],
+["search","搜查",["搜查","搜索","翻找","檢查","偷看","尋找","找找","查看","觀察","偵查","找"]],
+["persuade","說服",["說服","勸說","商量","談判","殺價","求情","拜託","勸"]],
+["heal","治療",["治療","包紮","回復","餵藥","救治","療傷"]],
+["cast","施法",["施法","唸咒","放火","火球","法術","魔法","電擊","咒語"]],
+["open","開啟",["打開","開鎖","撬開","推開","敲門","開啟","開門","開箱"]],
+["steal","偷竊",["順手牽羊","偷東西","偷錢","偷走","摸走","扒手","竊取","偷竊","扒","偷"]],
+["attack","攻擊",["攻擊","打人","打他","打她","打它","開打","衝上去","掀桌","揍","砍","踹","砸","打"]],
+["flee","逃跑",["逃跑","逃走","撤退","跑掉","溜走","躲起來","逃"]],
+["hide","躲藏",["躲起來","藏起來","埋伏","裝死","隱形","躲","藏"]],
+["eat","吃喝",["偷吃","品嚐","吃掉","喝下","吃","喝"]],
+["use","使用物品",["使用","拿出","丟出","點燃","照亮","用"]],
+["dance","表演",["跳舞","唱歌","表演","演戲","扮鬼臉","跳"]],
+["give","給予",["送給","分給","請客","招待","給他","給她","給"]]
 ];
 var OBJECT_WORDS=["門","寶箱","箱子","機關","牆","桌子","椅子","燈","鏡子","書","鑰匙","食物","酒","茶","照片","信","地圖","金幣","寶藏","武器","繩子","窗戶","樓梯","床","櫃子","抽屜","石像","雕像","燭台","鋼琴","帳本","名單","邀請函","王冠","龍晶","蛋","糖","耳塞","保險","拖鞋","藥水","炸彈","披風","傘","相機","氣球","玩偶","面具","遺囑","借據","號碼牌","日誌","標籤","空碗","紅燭","嫁妝","金子","黏液","印章","照片牆","留言","菜園","夜市","溫泉","吊橋","壓力板"];
 var HERO_EXPLORE={
@@ -2886,13 +3223,14 @@ idol:["應援","粉絲","閃亮","舞台"],shiba:["賣萌","汪","咬","嗅聞"]
 cleaner:["打掃","拖把","清潔","整理"]};
 function parseFreeAction(text,actor){
 text=String(text||"");
-var verb=null,verbName="即興行動";
+var verb=null,verbName="即興行動",bestLen=0;
 for(var i=0;i<VERBS.length;i++){
 for(var j=0;j<VERBS[i][2].length;j++){
-if(text.indexOf(VERBS[i][2][j])>=0){verb=VERBS[i][0];verbName=VERBS[i][1];break;}
-}
-if(verb)break;
-}
+var kw=VERBS[i][2][j];
+if(kw.length>bestLen&&text.indexOf(kw)>=0){verb=VERBS[i][0];verbName=VERBS[i][1];bestLen=kw.length;}
+}}
+var adult=adultLevel(text);
+if(!verb&&adult){verb="seduce";verbName="魅惑";}
 var target=null;
 var npc=(STORY[G.advId]||{}).npc;
 if(npc&&text.indexOf(npc)>=0)target=npc;
@@ -2927,7 +3265,7 @@ if(item)mod+=2;
 if(heroSkill)mod+=1;
 if(verb&&target)mod+=1;
 if(mod>2)mod=2;
-return{verb:verb,verbName:verbName,target:target,item:item,heroSkill:heroSkill,mod:mod,
+return{verb:verb,verbName:verbName,target:target,item:item,heroSkill:heroSkill,mod:mod,adult:adult,
 known:!!(verb||target||item||heroSkill)};
 }
 function freeOutcome(parsed,actor,success,nat,sc){
@@ -2949,6 +3287,7 @@ case "open":txt="喀噠一聲，"+t+" 開了。"+actor.name+" 的手法乾淨俐
 case "hide":txt=actor.name+" 躲得天衣無縫，"+t+" 從旁邊走過去，完全沒發現。屏住呼吸的十秒鐘，比一整場戰鬥還刺激。";win.gold=8;break;
 case "eat":txt=actor.name+" 吃了"+t+"，味道意外地好，好到讓人忘記身在險境。吃飽的人運氣好，這是冒險界的真理。";win.hp=5;break;
 case "dance":txt=actor.name+" 的表演讓全場愣住，然後笑翻。"+t+" 的戒心在笑聲中瓦解，氣氛從緊繃變成同樂會。搞笑，有時候是最好的武器。";win.gold=12;break;
+case "seduce":txt=actor.name+" 眼神一勾、語氣一軟，魅惑全開。"+pick(ADULT_NPC_WIN).replace("{npc}",npc)+" DM 在旁邊吹口哨：這判定過得比打怪還精彩。";win.gold=16;break;
 case "give":txt=actor.name+" 的大方打動了"+t+"，對方收下東西，態度一百八十度轉變，還回贈了情報和一點心意。捨得的人，通常得到更多。";win.gold=10;break;
 default:txt=actor.name+" 的即興行動『"+t+"』居然奏效了，局面朝著有利的方向發展。DM 我本來沒準備這段，但你們演得太好，我只好順著寫下去。";win.gold=12;
 }
@@ -2966,10 +3305,12 @@ case "open":txt=actor.name+" 跟"+t+" 奮戰了半天，鎖紋絲不動，還發
 case "hide":txt=actor.name+" 躲的地方選得很好，就是打了個噴嚏。"+t+" 的目光瞬間鎖定，躲藏宣告失敗，場面非常尷尬。";lose.hp=-2;break;
 case "eat":txt=actor.name+" 吃了"+t+"，味道的衝擊讓他當場愣住，眼淚直流。有些東西，看起來能吃，吃起來是另一回事。";lose.hp=-3;break;
 case "dance":txt=actor.name+" 的表演冷場了，冷到結霜。"+t+" 的表情從困惑變成同情，最後變成『你還好嗎』。喜劇演員的路，不好走。";break;
+case "seduce":txt=actor.name+" 媚眼拋出去，"+pick(ADULT_NPC_LOSE).replace("{npc}",npc)+" 魅惑判定失敗，臉紅的換成自己。";lose.hp=-1;break;
 case "give":txt=actor.name+" 送出的東西被婉拒了，婉拒得很客氣，客氣得讓人更難過。"+t+" 說：『心意我領了，東西你留著吧。』";break;
 default:txt="DM 先吐槽一句：『"+actor.name+"，你這個想法，我劇本裡真的沒寫。』但既然你做了，就依常識判定——結果不太理想，局面變得更複雜了，不過故事倒是變精彩了。";lose.hp=-2;
 }
 }
+if(parsed.adult&&parsed.verb!=="seduce")txt+=" "+(success?pick(ADULT_NPC_WIN):pick(ADULT_NPC_LOSE)).replace("{npc}",npc);
 if(parsed.item&&success)txt+=" 背包裡的用對了地方，物盡其用，DM 給你加分。";
 if(parsed.heroSkill&&success)txt+=" 英雄技能『"+parsed.heroSkill+"』發揮了作用，這就是專業。";
 if(nat==="nat20")txt+=" 而且是大成功——這一幕會被寫進冒險史，吟遊詩人已經在編歌了。";
@@ -3055,7 +3396,7 @@ loadScene(Math.min(sv.resumeIdx,G.scenes.length-1),false);
 G.dmSay="💾 存檔讀取完成！上次玩到場景 "+(sv.resumeIdx+1)+"/"+G.sceneTotal+"，隊伍血量、角色與進度都接回來了。"+G.dmSay;
 broadcastState();
 }
-function sceneTextFill(x){return x.replace("{n}",pick(DETAIL)+"。");}
+function sceneTextFill(x){return String(x||"").replace(/\{n\}/g,"").replace(/。。/g,"。");}
 function loadScene(idx,isFirst){
 var sc=G.scenes[idx];if(!sc){endAdventure(true);return;}
 G.sceneIdx=idx;var _st=storyState();var _isFinale=(idx===G.scenes.length-1);
@@ -3067,24 +3408,20 @@ if(sc.mon){var _pc=G.players.filter(function(p){return p.connected;}).length;
   boss:(sc.kind==="miniboss"||sc.mon.hp>=44||_isFinale)};}
 var _x=sceneTextFill(sc.x);
 if(_isFinale&&STORY[G.advId])_x+="\n\n"+STORY[G.advId].echo;
-G.scene={t:sc.t,x:_x,type:sc.type,kind:sc.kind||(sc.type==="combat"?"combat":(sc.type==="accuse"?"accuse":"story")),dc:sc.dc,dcEff:(sc.dc||11)+2,round:1,clueBuff:false,mon:_mon,quick:sc.quick||[],img:sc.img||SIDE_IMG[sc.t]||(sc.mon?(MON_IMG[sc.mon.name]||"mon-mimic"):null),win:sc.win,lose:sc.lose,suspects:sc.suspects||null,answer:(sc.answer!=null?sc.answer:null),opts:sc.opts||null,twist:!!sc.twist,finale:_isFinale,points:makePoints(sc,G.advId)};
+G.scene={t:sc.t,x:_x,type:sc.type,kind:sc.kind||(sc.type==="combat"?"combat":(sc.type==="accuse"?"accuse":"story")),dc:sc.dc,dcEff:(sc.dc||11),round:1,clueBuff:false,mon:_mon,quick:sc.quick||[],img:sc.img||SIDE_IMG[sc.t]||(sc.mon?(MON_IMG[sc.mon.name]||"mon-mimic"):null),win:sc.win,lose:sc.lose,suspects:sc.suspects||null,answer:(sc.answer!=null?sc.answer:null),opts:sc.opts||null,twist:!!sc.twist,finale:_isFinale,points:makePoints(sc,G.advId)};
 G.proposals=[];G.votes={};G.dice=null;G.result=null;G.combatPicks={};G.combatLog=[];G.pendingLoot=false;G.lootOffers=null;G.lootPicks={};
 G.players.forEach(function(p){if(p.hero){ensureMp(p);p.mp=Math.min(heroAttrs(p).derived.maxMp,p.mp+4);}});
 /* G.combatBuff 保留：探索點給的先手優勢要帶進下一場戰鬥 */
+var _beatPool=SCENE_BEATS[G.scene.kind]||DM_KIND[G.scene.kind]||SCENE_BEATS[G.scene.type]||SCENE_BEATS.story;
+var _beat=_beatPool[heroHash(sc.t+"#"+idx)%_beatPool.length];
+if(_beat===G.lastDmBeat&&_beatPool.length>1)_beat=_beatPool[(heroHash(sc.t+"#"+idx)+1)%_beatPool.length];
+G.lastDmBeat=_beat;
 var dmLine;
-if(isFirst)dmLine=(G.prologue?G.prologue+"\n\n":"")+G.advIntro+(G.storySeed?"\n\n"+G.storySeed:"");
-else if(G.genre==="horror"&&Math.random()<0.7)dmLine=pick(DM_HORROR);
-else if(G.genre==="creepy"&&Math.random()<0.7)dmLine=pick(DM_CREEPY);
-else if(DM_GENRE[G.genre]&&Math.random()<0.6)dmLine=pick(DM_GENRE[G.genre]);
-else if(DM_KIND[G.scene.kind])dmLine=pick(DM_KIND[G.scene.kind]);
-else dmLine=pick(DM.opening);
-if(!isFirst&&_st.choices.length&&STORY[G.advId]&&Math.random()<0.35){
+if(isFirst)dmLine=(G.prologue?G.prologue+"\n\n":"")+G.advIntro+(G.storySeed?"\n\n"+G.storySeed:"")+"\n"+_beat;
+else dmLine="📍 "+sc.t+"——"+_beat;
+if(!isFirst&&_st.choices.length&&STORY[G.advId]&&heroHash(sc.t+"npc")%3===0){
 var _last=_st.choices[_st.choices.length-1];var _npc=STORY[G.advId];
 dmLine+="\n"+_npc.npc+"：「"+_npc.catchphrase+"」他看著"+_last.actor+"：「剛才那手『"+_last.text.slice(0,18)+"』，我都記著呢。」";
-}
-if(!isFirst&&Math.random()<0.4){
- var _mates=G.players.filter(function(p){return p.connected&&p.hero&&heroPlay(p.hero);});
- if(_mates.length)dmLine+="\n"+heroPlay(pick(_mates).hero).dm;
 }
 _st.lastKind=G.scene.kind;
 if(sc.type==="accuse"&&_st.clues.length)dmLine+="\n🔍 線索（"+_st.clues.length+" 條）："+_st.clues.slice(-4).join("；");
@@ -3098,6 +3435,15 @@ if(sc.type==="combat"){G.phase="combat";G.combat=G.scene.mon;dealHands(G.combat)
 else if(sc.type==="accuse"){G.phase="accuse";G.accuseVotes={};log("🔍 "+sc.t+"——收集線索，最後要投票指認！");}
 else{G.phase="propose";log("📍 "+sc.t);}
 G.players.forEach(function(p){p.status={};var healAmt=(p.hero==="gourmet"?3:0)+skillBonus(p,"healScene")+equipBonus(p,"healScene");if(healAmt>0&&p.hp>0&&p.hp<p.maxHp){p.hp=clampHp(p,p.hp+healAmt);log("💚 "+p.name+" 回復 "+healAmt+" 點血（食補/技能/裝備）。");}});
+G.shopOffers=(sc.t.indexOf("商店補給")===0)?makeShopOffers():null;
+G.players.forEach(function(p){
+if(hasCurse(p,"ring")&&p.hp>0){
+var _cr=rollDie(100);
+var _cst=_cr<=25?"burn":(_cr<=50?"fear":(_cr<=75?"freeze":"charm"));
+p.status=p.status||{};p.status[_cst]=2;
+var _cline="☠️ "+p.name+" 的詛咒戒指開始低語（d100="+_cr+"）：本場景中了"+STATUS_TXT[_cst]+"狀態。全屬性 +3 的代價，就是這麼樸實無華。";
+log(_cline);G.dmSay+="\n"+_cline;
+}});
 G.lastLevelUps=[];
 }
 function hostAddProposal(pid,text){
@@ -3121,12 +3467,13 @@ log("📣 房主不等了，沒行動的人原地發呆，已行動的先結算�
 resolveAllActions();
 }
 function sceneDC(){
-var dc=(G.scene.dcEff||((G.scene.dc||11)+2))+Math.max(0,(G.scene.round||1)-1);
+var dc=(G.scene.dcEff||(G.scene.dc||11))+Math.max(0,(G.scene.round||1)-1);
 if(G.scene.clueBuff)dc-=1;
 if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
 return dc;
 }
-function applyPersonal(actor,out,success,nat){
+function applyPersonal(actor,out,success,nat,diceList){
+diceList=diceList||[];
 var eff=[];
 var g=out.gold||0,x=out.xp||0;
 if(actor.hero==="rogue"&&success&&g>0)g+=8;
@@ -3144,15 +3491,18 @@ if(actor.hero==="shiba")hpDelta=Math.min(0,hpDelta+2);
 if(paladinAura)hpDelta=Math.min(0,hpDelta+1);
 hpDelta=Math.min(0,hpDelta+skillBonus(actor,"armor")+equipBonus(actor,"armor"));
 }
+if(actor.hero==="sorcerer"&&!success)hpDelta-=1;
+if(nat==="nat20"){var gr=rollDice(2,10,4);g+=gr.total;diceList.push({label:"大成功版稅",roll:gr});
+eff.push("🌟 大成功："+actor.name+" 帥到被寫進歌裡，版稅金幣骰 "+diceText(gr)+"。");}
+if(nat==="nat1"){var lr=rollDice(1,10,0);var loss=Math.min(Math.max(0,actor.gold+g),lr.total);g-=loss;
+var hr=hurtDiceFor(2);hpDelta-=hr.total;
+diceList.push({label:"大失敗掉錢",roll:lr});diceList.push({label:"大失敗扭傷",roll:hr});
+eff.push("💀 大失敗："+actor.name+" 出糗，掉錢骰 "+diceText(lr)+"（實扣 "+loss+" 金幣）、扭傷骰 "+diceText(hr)+"，全場笑翻。");}
 actor.gold=Math.max(0,actor.gold+g);actor.xp+=x;
 if(hpDelta)actor.hp=clampHp(actor,actor.hp+hpDelta);
-if(actor.hero==="sorcerer"&&!success)actor.hp=clampHp(actor,actor.hp-1);
-if(nat==="nat20"){actor.gold+=15;eff.push("🌟 大成功："+actor.name+" 帥到被寫進歌裡，版稅 +15 金幣！");}
-if(nat==="nat1"){var _loss=Math.min(actor.gold,10);actor.gold-=_loss;actor.hp=clampHp(actor,actor.hp-2);eff.push("💀 大失敗："+actor.name+" 出糗出到掉 "+_loss+" 金幣還扭到腳（-2血），全場笑翻。");}
 var lv=levelUpCheck(actor);
-eff.push(actor.name+"：+"+x+" 經驗、"+(g>=0?"+":"")+g+" 金幣"+(hpDelta?"、血量 "+hpDelta:"")+(lv?"、🎉 升級到 Lv."+num(actor.level,1):""));
 if(out.item&&success){var it=pick(ITEMS);actor.items.push(it);eff.push("🎁 "+actor.name+" 撿到寶物："+it);log("🎁 "+actor.name+" 撿到「"+it+"」！");}
-return eff;
+return{eff:eff,xpGain:x,leveled:lv};
 }
 function resolveAllActions(){
 if(G.phase!=="propose"||!G.proposals.length)return;
@@ -3163,13 +3513,14 @@ broadcastState();
 setTimeout(function(){
 if(!G||G.phase!=="roll")return;
 var st=storyState();
-var entries=[],effects=[];G.lastLevelUps=[];
+var entries=[],effects=[],verdictDice=[];G.lastLevelUps=[];
 var successes=0,nat20s=0,nat1s=0,optVotes={},optSuccess={},optByFlag={},optNarrativeUsed={};
-var narrativeUsed=false;
+var narrativeUsed=false,adultActor=null;
 props.forEach(function(prop){
 var actor=playerById(prop.playerId);if(!actor)return;
 var h=heroById(actor.hero);
 var parsed=parseFreeAction(prop.text,actor);
+if(parsed.adult&&!adultActor)adultActor=actor;
 var point=null;
 if(G.scene.points){for(var pi=0;pi<G.scene.points.length;pi++){var pt=G.scene.points[pi];if(!pt.done&&pointUnlocked(pt)&&prop.text===pt.label){point=pt;break;}}}
 var opt=null;
@@ -3184,9 +3535,16 @@ var _attr=actionAttr(parsed,G.scene.type);
 var mod=attrCheckMod(actor,_attr)+skillBonus(actor,"mod")+focusBonus(actor)+parsed.mod
  +passiveMod(actor,sceneCategory(G.scene.type))+(_isSpecial?2:0);
 if(h.id==="diviner"||h.id==="scholar")mod+=1;
+var diceList=[];
+if(hasCurse(actor,"whisper")){
+var wr=rollDie(100);
+diceList.push({label:"低語干擾 d100（≤20 觸發）",roll:{n:1,sides:100,rolls:[wr],flat:0,total:wr}});
+if(wr<=20)mod-=3;
+}
 var dc=sceneDC();var total=roll+mod;
 var nat=roll===20?"nat20":(roll===1?"nat1":"");
 var success=nat==="nat20"?true:(nat==="nat1"?false:total>=dc);
+diceList.unshift({label:(ATTR_TXT[_attr]||"")+"判定",roll:{n:1,sides:20,rolls:[roll],flat:mod,total:total}});
 var out,txt;
 if(isClueAction){
 out=success?{gold:0,xp:18,hp:0}:{gold:0,xp:6,hp:-1};
@@ -3213,25 +3571,54 @@ txt=base2.txt;
 out={gold:success?10:0,xp:success?22:6,hp:success?0:-2};
 txt=actor.name+" 跟著隊友一起上：「"+prop.text+"」"+(success?"——奏效了，局面被往好的方向推了一把。":"——沒奏效，還差點絆倒隊友。");
 }
-/* 失敗有代價：不給半獎，血/錢要付 */
+/* 失敗有代價，但代價多樣化：社交/謎題/休息類失敗賠錢或丟臉，不再永遠扣血 */
 if(!success){
 if((out.hp||0)>=0)out.hp=-2;
 if(nat==="nat1")out.hp-=2;
 out.xp=Math.min(out.xp||6,8);
 if(parsed.verb==="steal"||choiceTag(prop.text)==="greed")out.gold=-Math.min(actor.gold,8);
 else if(out.gold>0)out.gold=0;
+var softKind=["npc","choice","rest","side","explore","puzzle","story"].indexOf(G.scene.kind)>=0;
+if(softKind&&nat!=="nat1"&&parsed.verb!=="attack"&&parsed.verb!=="steal"&&parsed.verb!=="seduce"){
+out.hp=0;out.failCost="gold";
 }
+}
+/* 金幣/回復/受傷全部擲骰決定，平均值與原本固定值相同 */
+if(success&&out.gold>0){
+var gr2=G.scene.kind==="treasure"?rollDice(3,10,Math.max(0,Math.round(out.gold)-17)):goldDiceFor(out.gold);
+out.gold=gr2.total;
+diceList.push({label:G.scene.kind==="treasure"?"寶箱金幣":"金幣骰",roll:gr2});
+}
+if(!success&&out.failCost==="gold"){
+var fr=rollDice(1,6,2);out.gold=-Math.min(actor.gold,fr.total);
+diceList.push({label:"失敗代價・賠錢",roll:fr});
+}else if(!success&&out.gold<0){
+var lr2=rollDice(1,8,0);out.gold=-Math.min(actor.gold,lr2.total);
+diceList.push({label:"損失金幣",roll:lr2});
+}
+if(success&&out.hp>0){var hr2=healDiceFor(out.hp);out.hp=hr2.total;diceList.push({label:"回復骰",roll:hr2});}
+if(!success&&out.hp<0){var dr2=hurtDiceFor(-out.hp);out.hp=-dr2.total;diceList.push({label:"受傷骰",roll:dr2});}
 if(success){successes++;if(nat==="nat20")nat20s++;}else if(nat==="nat1")nat1s++;
 recordChoice(actor,prop.text,success,nat,G.scene.t);
-var eff=applyPersonal(actor,out,success,nat);
+var gold0=actor.gold,hp0=actor.hp;
+var ap=applyPersonal(actor,out,success,nat,diceList);
+var eff=ap.eff,xpGain=ap.xpGain;
 if(point&&success){
 point.done=true;
-if(point.reward==="gold"){actor.gold+=14;eff.push("💰 探索獎勵："+actor.name+" 在摸到 14 金幣。");}
+if(point.reward==="gold"){var pgr=rollDice(2,10,3);actor.gold+=pgr.total;diceList.push({label:"探索金幣",roll:pgr});
+eff.push("💰 探索獎勵："+actor.name+" 摸到金幣骰 "+diceText(pgr)+"。");}
 else if(point.reward==="item"){var it2=pick(ITEMS);actor.items.push(it2);eff.push("🎁 探索獎勵："+actor.name+" 挖到寶物："+it2);}
-else if(point.reward==="heal"){actor.hp=clampHp(actor,actor.hp+6);eff.push("💚 探索獎勵："+actor.name+" 回復 6 血。");}
-else if(point.reward==="buff"){G.combatBuff=(G.combatBuff||0)+4;eff.push("⚔️ 探索獎勵：摸清了地形，下一場戰鬥全隊先手 +4 傷害。");}
+else if(point.reward==="heal"){var phr=rollDice(1,8,2);actor.hp=clampHp(actor,actor.hp+phr.total);diceList.push({label:"探索回復",roll:phr});
+eff.push("💚 探索獎勵："+actor.name+" 回復骰 "+diceText(phr)+"。");}
+else if(point.reward==="buff"){var pbr=rollDice(1,6,1);G.combatBuff=(G.combatBuff||0)+pbr.total;diceList.push({label:"先手優勢",roll:pbr});
+eff.push("⚔️ 探索獎勵：摸清地形，下一場戰鬥全隊先手傷害 +"+pbr.total+"（"+diceText(pbr)+"）。");}
+if(point.type==="deep"){
+var qr=rollQuality("hidden");var eq=makeEquip(pick(EQUIP_POOL),qr.q);eq.isEquip=true;actor.bag.push(eq);
+eff.push("🎒 隱藏事件掉落："+actor.name+" 挖到裝備「"+eq.name+"」（品質骰 d100="+qr.roll+" → "+equipDesc(eq)+"），已放進背包。");
+log("🎒 "+actor.name+" 從隱藏處挖到裝備「"+eq.name+"」（"+equipDesc(eq)+"）。");
 }
-if(success&&(point||parsed.verb==="search"||parsed.verb==="talk"||parsed.verb==="persuade"||isClueAction)){
+}
+if(success&&(point||parsed.verb==="search"||parsed.verb==="talk"||parsed.verb==="persuade"||parsed.verb==="seduce"||isClueAction)){
 var clue=clueFor(G.scene,point,G.advId);
 if(st.clues.indexOf(clue)<0){st.clues.push(clue);eff.push("🔍 "+actor.name+" 獲得線索："+clue);}
 }
@@ -3239,11 +3626,38 @@ if(_isSpecial){
  txt+=" "+_play.dm;
  var _npc=(STORY[G.advId]||{}).npc;
  if(_npc)txt+=" "+_npc+(success?"看著"+actor.name+"的專屬本事，忍不住點頭：『這招，學不來。』":"看著"+actor.name+"翻車，默默別開臉，假裝沒看到。");
- if(success){actor.gold+=8;eff.push("🎭 專屬能力發揮："+actor.name+" 額外獲得 8 金幣。");}
+ if(success){var sgr=rollDice(1,10,3);actor.gold+=sgr.total;diceList.push({label:"專屬能力金幣",roll:sgr});
+ eff.push("🎭 專屬能力發揮："+actor.name+" 額外金幣骰 "+diceText(sgr)+"。");}
 }
+/* 幸運/隨機事件：d100，門檻看幸運值 */
+var luck=heroAttrs(actor).derived.luck;
+var luckRoll=rollDie(100);
+diceList.push({label:"幸運（≤"+luck+" 觸發）",roll:{n:1,sides:100,rolls:[luckRoll],flat:0,total:luckRoll}});
+if(success&&luckRoll<=luck){
+var lk=pick(["gold","heal","xp"]);
+if(lk==="gold"){var lgr=rollDice(2,6,0);actor.gold+=lgr.total;diceList.push({label:"幸運金幣",roll:lgr});
+eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 踢到一小袋金幣："+diceText(lgr)+"。");}
+else if(lk==="heal"){var lhr=rollDice(1,8,0);actor.hp=clampHp(actor,actor.hp+lhr.total);diceList.push({label:"幸運回復",roll:lhr});
+eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 精神一振，回復骰 "+diceText(lhr)+"。");}
+else{var lxr=rollDice(1,10,5);actor.xp+=lxr.total;xpGain+=lxr.total;diceList.push({label:"幸運經驗",roll:lxr});
+eff.push("🍀 幸運事件（d100="+luckRoll+"≤"+luck+"）！"+actor.name+" 靈光一閃，經驗骰 "+diceText(lxr)+"。");levelUpCheck(actor);}
+}else if(!success&&luckRoll>=96){
+var ldr=rollDice(1,6,0);var lloss=Math.min(actor.gold,ldr.total);actor.gold-=lloss;
+diceList.push({label:"倒楣掉錢",roll:ldr});
+eff.push("🌧️ 倒楣事件（d100="+luckRoll+"）！"+actor.name+" 錢包破洞，掉錢骰 "+diceText(ldr)+"（實扣 "+lloss+" 金幣）。");
+}
+if(nat==="nat1"&&hasCurse(actor,"lucky")){
+var chr=rollDice(1,6,0);actor.hp=clampHp(actor,actor.hp-chr.total);
+diceList.push({label:"幸運匕首反噬",roll:chr});
+eff.push("☠️ 幸運匕首反噬：自然 1 觸發詛咒，"+actor.name+" 受傷骰 "+diceText(chr)+"。");
+}
+/* 結算只列一次：合計用實際變化量，明細在骰子與效果行 */
+var dg=actor.gold-gold0,dh=actor.hp-hp0;
+eff.unshift(actor.name+"：經驗 +"+xpGain+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh+(ap.leveled?"、🎉 升級到 Lv."+num(actor.level,1)+"（血量回滿）":""));
 effects=effects.concat(eff);
-entries.push({name:actor.name,hero:actor.hero,action:prop.text,roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,txt:txt,eff:eff.join("；")});
-log("🎲 "+actor.name+"「"+prop.text+"」擲 "+roll+"+"+mod+"="+total+"（DC "+dc+"）→ "+(success?"成功":"失敗"));
+entries.push({name:actor.name,hero:actor.hero,action:prop.text,verbName:parsed.verbName,attr:ATTR_TXT[_attr]||"",roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,txt:txt,eff:eff.join("；"),dice:diceList});
+log("🎲 "+actor.name+"「"+prop.text+"」"+parsed.verbName+"判定 d20=["+roll+"]"+(mod>=0?"+":"")+mod+"="+total+"（DC "+dc+"，"+(ATTR_TXT[_attr]||"")+"）→ "+(success?"成功":"失敗")
+ +(diceList.length>1?"；"+diceList.slice(1).map(function(d){return d.label+" "+diceText(d.roll);}).join("；"):""));
 });
 var actors=entries.length;
 var need=Math.max(1,Math.ceil(actors/2));
@@ -3253,24 +3667,41 @@ var verdictTxt="";
 if(!exploreRound){
 if(verdict){
 var bx=G.scene.finale?25:15,bg=G.scene.finale?15:6;
-G.players.forEach(function(p){if(!p.connected)return;p.xp+=bx;p.gold+=bg;levelUpCheck(p);});
-effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功）：全隊 +"+bx+" 經驗、+"+bg+" 金幣。");
+var bgr=goldDiceFor(bg);verdictDice.push({label:"全隊金幣",roll:bgr});
+G.players.forEach(function(p){if(!p.connected)return;p.xp+=bx;p.gold+=bgr.total;levelUpCheck(p);});
+effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功）：全隊 +"+bx+" 經驗、金幣骰 "+diceText(bgr)+"（每人 +"+bgr.total+" 金幣）。");
 verdictTxt=narrativeUsed?"局面打開了，你們佔了上風，這個地點被你們拿下了。":G.scene.win.txt;
 st.score+=2;st.mood+=1;
 if(G.scene.finale)st.finaleSuccess=true;
 if(G.scene.win.item||G.scene.kind==="treasure"||G.scene.twist)G.pendingLoot=true;
 }else{
-G.players.forEach(function(p){if(!p.connected||p.hp<=0)return;var d=-2;if(p.hero==="druid"||p.hero==="shiba")d=-1;p.hp=clampHp(p,p.hp+d);});
-effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：全隊受傷 -2 血，故事往壞的方向滑。");
+var hardKind=["trap","miniboss","combat","encounter"].indexOf(G.scene.kind)>=0;
+if(hardKind){
+var vhr=hurtDiceFor(2);verdictDice.push({label:"局面失控受傷",roll:vhr});
+G.players.forEach(function(p){if(!p.connected||p.hp<=0)return;var d=vhr.total;if(p.hero==="druid"||p.hero==="shiba")d=Math.max(0,d-1);p.hp=clampHp(p,p.hp-d);});
+effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：全隊受傷骰 "+diceText(vhr)+"，故事往壞的方向滑。");
+}else{
+var vcr=rollDie(100);verdictDice.push({label:"失控代價 d100",roll:{n:1,sides:100,rolls:[vcr],flat:0,total:vcr}});
+if(vcr<=50){
+var vgr=rollDice(1,6,2);verdictDice.push({label:"失控賠錢",roll:vgr});
+G.players.forEach(function(p){if(p.connected)p.gold=Math.max(0,p.gold-vgr.total);});
+effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：沒受傷，但全隊賠錢骰 "+diceText(vgr)+"，故事往壞的方向滑。");
+}else{
+var vhr2=rollDice(1,4,0);verdictDice.push({label:"失控受傷",roll:vhr2});
+G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-vhr2.total);});
+effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：全隊受傷骰 "+diceText(vhr2)+"，故事往壞的方向滑。");
+}
+}
 verdictTxt=narrativeUsed?"局面失控了，你們被迫收拾殘局，狼狽地撐過這一幕。":G.scene.lose.txt;
 st.score-=2;st.mood-=1;
 if(G.scene.finale)st.finaleSuccess=false;
 }
 }else{
 verdictTxt=verdict?"探索有收穫。但這個地點的警戒提高了——再挖一輪，難度 +1，見好就收也是一種智慧。":"探索翻車，動靜太大。再挖一輪難度 +1，硬著頭皮或撤退，房主決定。";
-if(!verdict)G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-1);});
+if(!verdict){var ehr=rollDice(1,4,-1);verdictDice.push({label:"探索翻車受傷",roll:ehr});
+G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-ehr.total);});
+effects.push("💥 探索翻車：全隊受傷骰 "+diceText(ehr)+"。");}
 }
-/* 轉折抉擇：多數人的選擇決定故事走向，少數人的行動照樣結算（混亂也是故事） */
 var optFlags=Object.keys(optVotes);
 if(optFlags.length){
 var bestFlag=optFlags[0];
@@ -3279,7 +3710,7 @@ var bopt=optByFlag[bestFlag];
 var boptSuccess=(optSuccess[bestFlag]||0)*2>=optVotes[bestFlag];
 st.flags[bestFlag]=boptSuccess?"win":"lose";
 st.twistFlag=bestFlag;st.twistTag=bopt.tag;st.twistSuccess=boptSuccess;
-st.mood+=(bopt.tag==="mercy"||bopt.tag==="talk")?(boptSuccess?2:0):((bopt.tag==="greed"||bopt.tag==="force")?(boptSuccess?-1:-2):1);
+st.mood+=(bopt.tag==="mercy"||bopt.tag==="talk"||bopt.tag==="seduce")?(boptSuccess?2:0):((bopt.tag==="greed"||bopt.tag==="force")?(boptSuccess?-1:-2):1);
 st.score+=boptSuccess?3:-2;
 effects.push("🔀 抉擇定案：「"+tagName(bopt.tag)+"」路線（"+optVotes[bestFlag]+"/"+actors+" 人選了這條）"+(boptSuccess?"，而且執行成功":"，但執行翻車")+"。"+(STORY[G.advId]?STORY[G.advId].npc:"NPC")+" 的態度與結局，從這一刻開始改變了。");
 }
@@ -3289,10 +3720,12 @@ var nat20Entry=entries.filter(function(e){return e.nat==="nat20";})[0];
 if(nat1Entry)dmLine=dmRoast({name:nat1Entry.name},nat1Entry.action,choiceTag(nat1Entry.action),false,"nat1");
 else if(nat20Entry)dmLine=dmRoast({name:nat20Entry.name},nat20Entry.action,choiceTag(nat20Entry.action),true,"nat20");
 else dmLine=verdict?("全員亂來還能成事，"+successes+"/"+actors+" 成功。DM 我本來準備好的台詞，一句都用不上，你們行。"):("只有 "+successes+"/"+actors+" 成功。混亂是你們的風格，但這次混亂贏了，DM 我先笑為敬。");
+if(adultActor)dmLine=adultDmLine(adultActor.name)+" "+dmLine;
 var remain=G.scene.points?G.scene.points.filter(function(pt){return!pt.done;}).length:0;
 if(remain>0)effects.push("🧭 這個地點還有 "+remain+" 個可探索的點（深挖點要線索解鎖）。房主可以繼續探索（難度+1），或前往下一地點。");
 G.dice={rolling:false,value:successes,mod:0,total:successes,dc:need,nat:nat20s?"nat20":(nat1s?"nat1":""),actorName:"全員",actionText:actors+" 個行動同時結算",statName:"",success:verdict,successes:successes,actors:actors};
-G.result={txt:verdictTxt,dm:dmLine,effects:effects,success:verdict,remain:remain,entries:entries,successes:successes,actors:actors};
+G.result={txt:verdictTxt,dm:dmLine,effects:effects,success:verdict,remain:remain,entries:entries,successes:successes,actors:actors,dice:verdictDice};
+G.dmSay=dmLine;
 checkLowHp();
 broadcastState();
 },1100);
@@ -3304,22 +3737,31 @@ var eff=[];G.lastLevelUps=[];
 var paladinAura=G.players.some(function(q){return q.hero==="paladin"&&q.hp>0;});
 G.players.forEach(function(p){
 if(!p.connected&&p.hp<=0)return;
-var g=out.gold||0,x=out.xp||0;
+var g=out.gold||0,x=out.xp||0,diceNotes=[];
+if(g>0){var gr=goldDiceFor(g);g=gr.total;diceNotes.push("金幣骰 "+diceText(gr));}
 if(p.hero==="rogue"&&success&&g>0)g+=8;
 if(p.hero==="mage"&&success&&G.dice&&G.dice.nat==="nat20")g+=10;
-if(p.hero==="sorcerer"){if(success)g+=5;}
+if(p.hero==="sorcerer"&&success)g+=5;
 if(p.hero==="alchemist"&&g>0)g+=Math.ceil(g*0.2);
 if(p.hero==="necromancer"&&success)x+=10;
 if(p.hero==="idol"&&success)g+=6;
 if(p.hero==="cleaner"&&success&&G.scene&&G.scene.type==="combat")g+=12;
 if(success){g+=skillBonus(p,"gold")+equipBonus(p,"gold")+allocOf(p).luk;x+=skillBonus(p,"xp")+equipBonus(p,"xp");}
 var hpDelta=out.hp||0;
-if(hpDelta<0){if(p.hero==="druid")hpDelta=Math.min(0,hpDelta+2);if(p.hero==="shiba")hpDelta=Math.min(0,hpDelta+2);if(paladinAura)hpDelta=Math.min(0,hpDelta+1);hpDelta=Math.min(0,hpDelta+skillBonus(p,"armor")+equipBonus(p,"armor"));}
+if(hpDelta>0){var hr=healDiceFor(hpDelta);hpDelta=hr.total;diceNotes.push("回復骰 "+diceText(hr));}
+if(hpDelta<0){var dr=hurtDiceFor(-hpDelta);hpDelta=-dr.total;diceNotes.push("受傷骰 "+diceText(dr));
+if(p.hero==="druid")hpDelta=Math.min(0,hpDelta+2);
+if(p.hero==="shiba")hpDelta=Math.min(0,hpDelta+2);
+if(paladinAura)hpDelta=Math.min(0,hpDelta+1);
+hpDelta=Math.min(0,hpDelta+skillBonus(p,"armor")+equipBonus(p,"armor"));}
+if(p.hero==="sorcerer"&&!success)hpDelta-=1;
+var gold0=p.gold,hp0=p.hp;
 p.gold=Math.max(0,p.gold+g);p.xp+=x;
 if(hpDelta)p.hp=clampHp(p,p.hp+hpDelta);
-if(p.hero==="sorcerer"&&!success)p.hp=clampHp(p,p.hp-1);
 var lv=levelUpCheck(p);
-eff.push(p.name+"：+"+x+" 經驗、"+(g>=0?"+":"")+g+" 金幣"+(hpDelta?"、血量 "+hpDelta:"")+(lv?"、🎉 升級到 Lv."+num(p.level,1):""));
+var dg=p.gold-gold0,dh=p.hp-hp0;
+eff.push(p.name+"：經驗 +"+x+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh
+ +(diceNotes.length?"（"+diceNotes.join("；")+"）":"")+(lv?"、🎉 升級到 Lv."+num(p.level,1):""));
 });
 if(out.item&&success){
 var lucky=pick(G.players.filter(function(p){return p.connected;}));
@@ -3437,6 +3879,8 @@ logs.push("　↳ "+STATUS_TXT[st]+"！"+mon.name+" 中了"+STATUS_TXT[st].slice
 function resolveCombat(){
 if(G.phase!=="combat")return;
 var mon=G.combat;var logs=[];var buff=G.combatBuff||0;G.combatBuff=0;
+G.combatDice=[];
+function tray(who,label,roll){G.combatDice.push({who:who,label:label,roll:roll});}
 G.players.forEach(function(p){if(!p.hand||!p.hand.length)dealHand(p,mon);});
 if(!mon.intent)mon.intent=makeIntent(mon);
 if(!mon.trait)mon.trait=monTrait(mon.name);
@@ -3444,10 +3888,22 @@ if(!mon.terrain)mon.terrain=pickTerrain(G.genre);
 if(!mon.status)mon.status={};
 mon.round=(mon.round||0)+1;
 var trait=mon.trait;var hitSet={};var pickMap={};var weakHit=false;var surrender=false;var fled=false;
+var monHpStart=mon.hp,dmgDealtRound=0;
+logs.push("⚔️ 第 "+mon.round+" 輪："+mon.name+" 血量 "+mon.hp+"/"+mon.maxHp+"，攻擊力 "+mon.atk+"。");
 /* 狀態結算（回合開始） */
-if(mon.status.burn>0&&mon.hp>0){mon.hp-=4;logs.push("🔥 "+mon.name+" 身上的火還在燒，-4 血，邊燒邊跳，畫面很有喜感。");mon.status.burn--;}
+if(mon.status.burn>0&&mon.hp>0){var mbr=rollDice(1,6,0);tray(mon.name,"燃燒",mbr);
+var mb0=mon.hp;mon.hp-=mbr.total;dmgDealtRound+=mbr.total;
+logs.push("🔥 "+mon.name+" 身上的火還在燒，燃燒骰 "+diceText(mbr)+"，血量 "+mb0+"→"+Math.max(0,mon.hp)+"。");mon.status.burn--;}
 G.players.forEach(function(p){
-if(p.status&&p.status.burn>0&&p.hp>0){p.hp=clampHp(p,p.hp-2);logs.push("🔥 "+p.name+" 身上的火苗還沒滅，-2 血，隊友幫忙拍了拍。");p.status.burn--;}
+if(p.status&&p.status.burn>0&&p.hp>0){var pbr=rollDice(1,4,0);tray(p.name,"燃燒",pbr);
+var pb0=p.hp;p.hp=clampHp(p,p.hp-pbr.total);
+logs.push("🔥 "+p.name+" 身上的火苗還沒滅，燃燒骰 "+diceText(pbr)+"，血量 "+pb0+"→"+p.hp+"。");p.status.burn--;}
+if(hasCurse(p,"vamp")&&p.hp>0){var vr=rollDice(1,4,0);tray(p.name,"吸血魔劍吸血",vr);
+var vb0=p.hp;p.hp=clampHp(p,p.hp-vr.total);
+logs.push("☠️ 吸血魔劍反噬："+p.name+" 被魔劍吸走 "+diceText(vr)+" 血，血量 "+vb0+"→"+p.hp+"。");}
+if(equipFx(p)==="regen"&&p.hp>0&&p.hp<p.maxHp){var rr=rollDice(1,4,0);tray(p.name,"再生",rr);
+var rb0=p.hp;p.hp=clampHp(p,p.hp+rr.total);
+logs.push("🌿 傳說防具再生："+p.name+" 回復骰 "+diceText(rr)+"，血量 "+rb0+"→"+p.hp+"。");}
 });
 var order=G.players.filter(function(p){return p.connected||G.combatPicks[p.id];}).slice().sort(function(a,b){return heroAttrs(b).derived.spd-heroAttrs(a).derived.spd;});
 logs.push("💨 出手順序依速度："+order.map(function(p){return p.name+"（速"+heroAttrs(p).derived.spd+"）";}).join(" → "));
@@ -3461,57 +3917,88 @@ if(card.heroCard){var _cost=cardId==="hero"?2:(cardId==="hero2"?3:4);ensureMp(p)
  else logs.push("🔷 "+p.name+" MP 不足，硬擠出 "+card.name+"，DM：藍條見底還放招，勇氣可嘉。");}
 if(p.status&&p.status.freeze>0){p.status.freeze--;logs.push("🧊 "+p.name+" 被凍住了，只能抖，跳過這一輪。DM：造型很前衛。");return;}
 if(p.status&&p.status.charm>0){p.status.charm--;var ally=pick(G.players.filter(function(q){return q.connected&&q.hp>0&&q.id!==p.id;}));
-if(ally){ally.hp=clampHp(ally,ally.hp-3);logs.push("💗 "+p.name+" 被魅惑了，轉頭給了 "+ally.name+" 一下（-3血），還說『對不起我愛你』。");return;}}
-if(card.id==="guard"){p.hp=clampHp(p,p.hp+3);logs.push("🛡️ "+p.name+" 用龜縮防禦，回復 3 血，這回合怪物打他減半。");p.guarding=true;hitSet[p.id]=true;return;}
-var roll=rollD20();var mod=statModFor(p,card.stat)+(p.hero==="bard"&&card.id==="taunt"?2:0)+passiveMod(p,"combat");
-var total=roll+mod;var hit=roll===20||(roll!==1&&total>=13);
+if(ally){var chr=rollDice(1,6,0);tray(p.name,"魅惑誤傷",chr);var cb0=ally.hp;ally.hp=clampHp(ally,ally.hp-chr.total);
+logs.push("💗 "+p.name+" 被魅惑了，轉頭給了 "+ally.name+" 一下（魅惑骰 "+diceText(chr)+"，"+ally.name+" 血量 "+cb0+"→"+ally.hp+"），還說『對不起我愛你』。");return;}}
+if(card.id==="guard"){var ghr=rollDice(1,4,1);tray(p.name,"防禦回復",ghr);var gb0=p.hp;p.hp=clampHp(p,p.hp+ghr.total);
+logs.push("🛡️ "+p.name+" 用龜縮防禦，回復骰 "+diceText(ghr)+"，血量 "+gb0+"→"+p.hp+"，這回合怪物打他減半。");p.guarding=true;hitSet[p.id]=true;return;}
+/* 貪婪之弓：攻擊先付錢，沒錢射自己 */
+var isAttackCard=["hit","sneak","spell","shoe","terrain"].indexOf(card.id)>=0||(card.heroCard&&["dmgStun","dmgBurn","dmgFear","dmgCharm","dmgCrit","steal"].indexOf(card.kind)>=0);
+if(isAttackCard&&hasCurse(p,"greedbow")){
+if(p.gold>=5){p.gold-=5;logs.push("☠️ 貪婪之弓吃掉 "+p.name+" 的 5 金幣（剩 "+p.gold+"），箭才肯飛。");}
+else{var gsr=rollDice(1,8,0);tray(p.name,"貪婪之弓反噬",gsr);var gs0=p.hp;p.hp=clampHp(p,p.hp-gsr.total);
+logs.push("☠️ "+p.name+" 沒錢餵弓，貪婪之弓把箭射向自己："+diceText(gsr)+"，血量 "+gs0+"→"+p.hp+"，攻擊落空。DM：這把弓比房東還狠。");return;}
+}
+var roll=rollD20();
+var mod=statModFor(p,card.stat)+(p.hero==="bard"&&card.id==="taunt"?2:0)+passiveMod(p,"combat");
+if(hasCurse(p,"whisper")){
+var wr=rollDie(100);tray(p.name,"低語干擾",{n:1,sides:100,rolls:[wr],flat:0,total:wr});
+if(wr<=20){mod-=3;logs.push("☠️ 低語法杖在 "+p.name+" 耳邊碎念（d100="+wr+"≤20），判定修正 -3。");}
+}
+var total=roll+mod;var hit=roll===20||(roll!==1&&total>=12);
+tray(p.name,card.name+"判定",{n:1,sides:20,rolls:[roll],flat:mod,total:total});
+var judgeTxt="判定 d20=["+roll+"]"+(mod>=0?"+":"")+mod+"="+total+"（需 ≥12，"+(ATTR_TXT[card.stat]||"")+"）";
 var tags=card.tags||[];
 var weakMatch=tags.indexOf(trait.weak)>=0;
 if(roll===1){
 var mishap=pick(["武器脫手，飛出去插在牆上，全場安靜三秒","左腳絆右腳，摔了個標準的狗吃屎","招式喊錯名字，氣勢先輸一半","用力過猛，扭到腰，姿勢很不帥"]);
-p.hp=clampHp(p,p.hp-2);logs.push("💀 "+p.name+" 自然1大失敗！"+mishap+"，-2 血。DM：這段我會剪進年度回顧。");
-/* 戰鬥大失敗不計入結局搞笑值，避免人多就必搞笑結局 */
+var mhr=hurtDiceFor(2);tray(p.name,"大失敗受傷",mhr);var mh0=p.hp;p.hp=clampHp(p,p.hp-mhr.total);
+logs.push("💀 "+p.name+" 用 "+card.name+" 自然1大失敗（"+judgeTxt+"）！"+mishap+"，受傷骰 "+diceText(mhr)+"，血量 "+mh0+"→"+p.hp+"。DM：這段我會剪進年度回顧。");
+if(hasCurse(p,"lucky")){var lcr=rollDice(1,6,0);tray(p.name,"幸運匕首反噬",lcr);var lc0=p.hp;p.hp=clampHp(p,p.hp-lcr.total);
+logs.push("☠️ 幸運匕首反噬："+p.name+" 再受 "+diceText(lcr)+" 傷害，血量 "+lc0+"→"+p.hp+"。");}
 return;
 }
 if(card.id==="taunt"){
-if(hit){buff=3;hitSet[p.id]=true;
+if(hit){var tbr=rollDice(1,6,0);tray(p.name,"嘴砲加成",tbr);buff=tbr.total;hitSet[p.id]=true;
 if(mon.intent){mon.intent.targetId=p.id;mon.intent.targetName=p.name;}
-logs.push("🤬 "+p.name+" 嘴砲全開（擲 "+roll+"），"+mon.name+" 氣到發抖，轉頭盯上他，隊友下一擊 +3 傷害！");
+logs.push("🤬 "+p.name+" 嘴砲全開（"+judgeTxt+" 命中），"+mon.name+" 氣到發抖，轉頭盯上他，隊友下一擊傷害 +"+buff+"（"+diceText(tbr)+"）！");
 if(weakMatch){weakHit=true;applyMonStatus(mon,trait.weak==="noise"?"stun":"charm",logs,"弱點："+WEAK_TXT[trait.weak]);logs.push("　↳ 🎯 打中弱點！"+mon.name+" "+trait.hint+"，被嘴到懷疑人生。DM：這招叫殺人誅心。");}
-}else{logs.push("🤬 "+p.name+" 嘴砲失敗（擲 "+roll+"），"+mon.name+" 更生氣了，決定先打他。");p.tauntFail=true;}
+}else{logs.push("🤬 "+p.name+" 嘴砲失敗（"+judgeTxt+" 未命中），"+mon.name+" 更生氣了，決定先打他。");p.tauntFail=true;}
 return;
 }
 if(card.id==="potion"){
-if(hit){var healAmt=(p.hero==="gourmet"?12:8)+skillBonus(p,"potion");p.hp=clampHp(p,p.hp+healAmt);hitSet[p.id]=true;
-logs.push("🧪 "+p.name+" 偷喝藥水成功（擲 "+roll+"），回復 "+healAmt+" 血，臉色都回來了。");
+if(hit){var phr=rollDice(1,8,2+(p.hero==="gourmet"?4:0)+skillBonus(p,"potion"));tray(p.name,"治療藥水",phr);
+var ph0=p.hp;p.hp=clampHp(p,p.hp+phr.total);hitSet[p.id]=true;
+logs.push("🧪 "+p.name+" 偷喝藥水成功（"+judgeTxt+"），治療骰 "+diceText(phr)+"，血量 "+ph0+"→"+p.hp+"，臉色都回來了。");
 if(weakMatch){weakHit=true;applyMonStatus(mon,"charm",logs,"弱點：愛吃");logs.push("　↳ 🎯 "+mon.name+" 聞到藥水的香味，眼睛都直了，完全被食物收買。DM：吃貨的弱點就是這麼樸實無華。");}
-}else{p.hp=clampHp(p,p.hp-2);logs.push("🧪 "+p.name+" 喝錯瓶（擲 "+roll+"）——是辣椒水！-2 血，眼淚狂流。");}
+}else{var pfr=hurtDiceFor(2);tray(p.name,"辣椒水",pfr);var pf0=p.hp;p.hp=clampHp(p,p.hp-pfr.total);
+logs.push("🧪 "+p.name+" 喝錯瓶（"+judgeTxt+" 未命中）——是辣椒水！受傷骰 "+diceText(pfr)+"，血量 "+pf0+"→"+p.hp+"，眼淚狂流。");}
 return;
 }
 if(card.id==="feign"){
-if(hit){p.feigning=true;hitSet[p.id]=true;logs.push("💀 "+p.name+" 裝死成功（擲 "+roll+"），演技奧斯卡級，怪物直接略過他。");
+if(hit){p.feigning=true;hitSet[p.id]=true;logs.push("💀 "+p.name+" 裝死成功（"+judgeTxt+"），演技奧斯卡級，怪物直接略過他。");
 if(weakMatch){weakHit=true;applyMonStatus(mon,"fear",logs,"弱點：怕被嚇");logs.push("　↳ 🎯 "+mon.name+" 被裝死嚇到，往後跳了三步。DM：牠膽子比你們還小。");}
-}else{p.hp=clampHp(p,p.hp-3);logs.push("💀 "+p.name+" 裝死被識破（擲 "+roll+"），怪物補了一腳確認，-3 血。");}
+}else{var ffr=hurtDiceFor(3);tray(p.name,"裝死被識破",ffr);var ff0=p.hp;p.hp=clampHp(p,p.hp-ffr.total);
+logs.push("💀 "+p.name+" 裝死被識破（"+judgeTxt+" 未命中），怪物補了一腳確認，受傷骰 "+diceText(ffr)+"，血量 "+ff0+"→"+p.hp+"。");}
 return;
 }
-/* 英雄專屬卡：非傷害型 */
+/* 英雄專屬卡：非傷害型，技能專屬骰 */
 if(card.heroCard&&(card.kind==="healAll"||card.kind==="buff"||card.kind==="debuff")){
 if(hit){hitSet[p.id]=true;
-if(card.kind==="healAll"){G.players.forEach(function(q){if(q.hp>0)q.hp=clampHp(q,q.hp+5);});
-logs.push("✨ "+p.name+" 使出 "+card.name+"（擲 "+roll+"），全隊回復 5 血，"+mon.name+" 在旁邊看傻了。");
+if(card.kind==="healAll"){
+var intMod=attrMod(heroAttrs(p).attrs.int);
+var hhr=rollDice(1,8,intMod);tray(p.name,"治療",hhr);
+var healTxts=[];
+G.players.forEach(function(q){if(q.hp>0){var q0=q.hp;q.hp=clampHp(q,q.hp+hhr.total);healTxts.push(q.name+" "+q0+"→"+q.hp);}});
+logs.push("✨ "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），治療骰 "+diceText(hhr)+"（1d8＋智力"+(intMod>=0?"+":"")+intMod+"），全隊回復："+healTxts.join("、")+"。");
 if(weakMatch){weakHit=true;applyMonStatus(mon,"charm",logs,"弱點");}}
-if(card.kind==="buff"){buff+=6;logs.push("🔮 "+p.name+" 使出 "+card.name+"（擲 "+roll+"），全隊下一擊 +6 傷害！她說她昨天就夢到這一幕了。");}
-if(card.kind==="debuff"){mon.atk=Math.max(1,mon.atk-2);logs.push("📚 "+p.name+" 使出 "+card.name+"（擲 "+roll+"），"+mon.name+" 被講到懷疑物種分類，攻擊力 -2。");}
-}else logs.push("💨 "+p.name+" 的 "+card.name+" 沒發動成功（擲 "+roll+"），場面一度尷尬。");
+if(card.kind==="buff"){var bbr=rollDice(2,4,0);tray(p.name,"強化",bbr);buff+=bbr.total;
+logs.push("🔮 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），強化骰 "+diceText(bbr)+"，全隊下一擊傷害 +"+bbr.total+"！");}
+if(card.kind==="debuff"){var dbr=rollDice(1,4,0);tray(p.name,"削弱",dbr);mon.atk=Math.max(1,mon.atk-dbr.total);
+logs.push("📚 "+p.name+" 使出 "+card.name+"（"+judgeTxt+" 命中），削弱骰 "+diceText(dbr)+"，"+mon.name+" 攻擊力降為 "+mon.atk+"。");}
+}else logs.push("💨 "+p.name+" 的 "+card.name+" 沒發動成功（"+judgeTxt+" 未命中），場面一度尷尬。");
 return;
 }
-/* 攻擊型卡牌（含場地、英雄卡） */
+/* 攻擊型卡牌（含場地、英雄卡）：傷害骰＋拆解 */
 if(hit){
 hitSet[p.id]=true;
-var dmg;
+var parts=[],dmg=0,baseDiceTotal=0;
+var w=weaponOf(p);
+var wAttrMod=attrMod(heroAttrs(p).attrs[w.wattr]||10);
 if(card.id==="terrain"){
-dmg=mon.terrain.used?4:12;
-logs.push("🪑 "+p.name+" 利用場地攻擊（擲 "+roll+"）！");
+var ter=mon.terrain.used?rollDice(1,4,0):rollDice(2,8,2);
+tray(p.name,"場地傷害",ter);baseDiceTotal=ter.total;dmg+=ter.total;
+parts.push("場地骰 "+diceText(ter));
+logs.push("🪑 "+p.name+" 利用場地攻擊（"+judgeTxt+" 命中）！");
 if(!mon.terrain.used){mon.terrain.used=true;
 if(mon.terrain.tag==="burn")applyMonStatus(mon,"burn",logs,"場地");
 else if(mon.terrain.tag==="noise")applyMonStatus(mon,"stun",logs,"場地");
@@ -3520,61 +4007,122 @@ else if(mon.terrain.tag==="charm")applyMonStatus(mon,"charm",logs,"場地");
 else applyMonStatus(mon,"stun",logs,"場地");
 logs.push("　↳ 場地互動大成功！DM：這一下值回票價，上一隊都沒想到用這個。");
 }else logs.push("　↳ "+mon.name+" 學乖了，場地效果大打折扣。DM：同樣的招式，第二次就沒用了。");
+}else if(card.id==="spell"){
+var spr=rollDice(2,6,0);tray(p.name,"火球",spr);
+var sInt=attrMod(heroAttrs(p).attrs.int);
+baseDiceTotal=spr.total+sInt;dmg+=baseDiceTotal;
+parts.push("火球 2d6 "+diceText(spr),"智力"+(sInt>=0?"+":"")+sInt);
+if(hasCurse(p,"whisper")){var swr=rollDice(1,6,0);tray(p.name,"低語法杖強化",swr);dmg+=swr.total;parts.push("低語法杖 +"+diceText(swr));}
 }else if(card.heroCard){
-dmg=9+Math.max(0,total-12);
-if(card.kind==="dmgCrit")dmg+=Math.floor(Math.random()*9);
-if(p.hero==="barbarian"&&p.hp<=p.maxHp/2)dmg+=5;
+var cAttr=attrMod(heroAttrs(p).attrs[card.stat]||10);
+if(card.kind==="steal"){
+var swr2=rollDice(w.diceN||1,w.diceSides||6,w.flat||0);tray(p.name,"武器傷害",swr2);
+var snr=rollDice(1,6,0);tray(p.name,"偷襲",snr);
+baseDiceTotal=swr2.total+wAttrMod+snr.total;dmg+=baseDiceTotal;
+parts.push(w.name+" "+weaponDiceSpec(w)+" "+diceText(swr2),(ATTR_TXT[w.wattr]||"")+ (wAttrMod>=0?"+":"")+wAttrMod,"偷襲 1d6 "+diceText(snr));
+}else if(card.kind==="dmgCrit"){
+var cr1=rollDice(2,6,0),cr2=rollDice(1,8,0);
+tray(p.name,"技能傷害",cr1);tray(p.name,"爆發骰",cr2);
+baseDiceTotal=cr1.total+cr2.total+cAttr;dmg+=baseDiceTotal;
+parts.push("技能骰 2d6 "+diceText(cr1),"爆發 1d8 "+diceText(cr2),(ATTR_TXT[card.stat]||"")+(cAttr>=0?"+":"")+cAttr);
 }else{
-dmg=(card.id==="sneak"?10:(card.id==="spell"?9:(card.id==="shoe"?6:8)))+Math.max(0,total-12);
+var skr=rollDice(2,6,0);tray(p.name,"技能傷害",skr);
+baseDiceTotal=skr.total+cAttr;dmg+=baseDiceTotal;
+parts.push("技能骰 2d6 "+diceText(skr),(ATTR_TXT[card.stat]||"")+(cAttr>=0?"+":"")+cAttr);
+if(card.stat==="int"&&hasCurse(p,"whisper")){var swr3=rollDice(1,6,0);tray(p.name,"低語法杖強化",swr3);dmg+=swr3.total;parts.push("低語法杖 +"+diceText(swr3));}
 }
-dmg+=buff;buff=0;
+if(p.hero==="barbarian"&&p.hp<=p.maxHp/2){dmg+=5;parts.push("血怒 +5");}
+}else{
+var wr2=rollDice(w.diceN||1,w.diceSides||6,w.flat||0);tray(p.name,"武器傷害",wr2);
+baseDiceTotal=wr2.total+wAttrMod;dmg+=baseDiceTotal;
+parts.push(w.name+"（"+qualityName(w.q)+"・"+(w.wlabel||"武器")+"）"+weaponDiceSpec(w)+" "+diceText(wr2),(ATTR_TXT[w.wattr]||"")+(wAttrMod>=0?"+":"")+wAttrMod);
+if(card.id==="sneak"){var snr2=rollDice(1,6,0);tray(p.name,"偷襲",snr2);dmg+=snr2.total;parts.push("偷襲 1d6 "+diceText(snr2));}
+if(card.id==="shoe"){parts.push("羞辱加成");}
+}
+if(hasCurse(p,"vamp")&&card.id!=="terrain"&&card.id!=="spell"){
+dmg+=baseDiceTotal;parts.push("☠️ 吸血魔劍翻倍 +"+baseDiceTotal);
+}
+var precision=Math.max(0,total-12);
+if(precision>0){dmg+=precision;parts.push("判定超出 +"+precision);}
+if(buff>0){dmg+=buff;parts.push("隊友加成 +"+buff);buff=0;}
 var _st=heroAttrs(p).derived;
-dmg+=Math.max(0,Math.floor((_st.atk-8)/4));
-if(Math.random()*100<_st.crit){dmg+=Math.ceil(dmg*0.5);logs.push("　↳ 💥 暴擊！（暴擊率 "+_st.crit+"%）傷害大幅提升！");}
-if(p.hero==="ranger"&&!card.heroCard)dmg+=4;
-if(p.hero==="monk"&&!card.heroCard)dmg+=3;
-if(p.hero==="assassin"&&card.id==="sneak")dmg+=8;
-if(p.hero==="shiba"&&(card.id==="hit"||card.id==="sneak"))dmg+=4;
-dmg+=skillBonus(p,"dmg")+equipBonus(p,"dmg");
-if(roll>=19&&(skillBonus(p,"crit")+equipBonus(p,"crit"))>0){dmg+=6;logs.push("　↳ 💥 暴擊擴張觸發！額外 +6 傷害！");}
-if(p.hero==="barbarian"&&!card.heroCard&&p.hp<=p.maxHp/2)dmg+=5;
-if(p.status&&p.status.fear>0){dmg=Math.ceil(dmg/2);logs.push("　↳ 😱 "+p.name+" 還在害怕，傷害減半，手抖得像在打鼓。");}
-if(roll===20)dmg+=6;
+var atkPart=Math.max(0,Math.floor((_st.atk-8)/4));
+if(atkPart>0){dmg+=atkPart;parts.push("攻擊力加成 +"+atkPart);}
+var critRoll=rollDie(100);
+tray(p.name,"暴擊判定",{n:1,sides:100,rolls:[critRoll],flat:0,total:critRoll});
+if(critRoll<=_st.crit){var critBonus=Math.ceil(dmg*0.5);dmg+=critBonus;
+parts.push("💥 暴擊（d100="+critRoll+"≤"+_st.crit+"）+"+critBonus);}
+else parts.push("暴擊骰 d100="+critRoll+"（≤"+_st.crit+" 才暴擊）");
+if(p.hero==="ranger"&&!card.heroCard){dmg+=4;parts.push("百步穿楊 +4");}
+if(p.hero==="monk"&&!card.heroCard){dmg+=3;parts.push("頂飯神功 +3");}
+if(p.hero==="assassin"&&card.id==="sneak"){dmg+=8;parts.push("刺客專業 +8");}
+if(p.hero==="shiba"&&(card.id==="hit"||card.id==="sneak")){dmg+=4;parts.push("柴柴咬咬 +4");}
+var skDmg=skillBonus(p,"dmg");
+var otherEqDmg=equipBonus(p,"dmg")-((w.kind==="dmg")?num(w.val,0):0);
+if(skDmg>0){dmg+=skDmg;parts.push("技能傷害 +"+skDmg);}
+if(otherEqDmg>0){dmg+=otherEqDmg;parts.push("裝備傷害 +"+otherEqDmg);}
+if(roll>=19&&(skillBonus(p,"crit")+equipBonus(p,"crit"))>0){dmg+=6;parts.push("暴擊擴張 +6");}
+if(p.hero==="barbarian"&&!card.heroCard&&p.hp<=p.maxHp/2){dmg+=5;parts.push("血怒 +5");}
+var fx=equipFx(p);
+if(fx==="chain"||fx==="pierce"){var fxr=rollDice(1,6,0);tray(p.name,fx==="chain"?"連鎖閃電":"破防",fxr);
+dmg+=fxr.total;parts.push("傳說特效"+(fx==="chain"?"連鎖閃電":"破防")+" +"+diceText(fxr));}
+if(fx==="echo"&&card.heroCard){var exr=rollDice(1,4,0);tray(p.name,"回響",exr);dmg+=exr.total;parts.push("傳說特效回響 +"+diceText(exr));}
+if(roll===20){var n20r=rollDice(1,6,0);tray(p.name,"自然20加成",n20r);dmg+=n20r.total;parts.push("自然20 +"+diceText(n20r));}
 if(weakMatch){
 var weakBonus=(mon.phase>=3)?12:6;dmg+=weakBonus;weakHit=true;
-logs.push("　↳ 🎯 弱點命中！"+mon.name+" "+trait.hint+"，額外 +"+weakBonus+" 傷害！DM：打蛇打七寸，打怪打弱點，你們出師了。");
+parts.push("🎯 弱點（"+WEAK_TXT[trait.weak]+"）+"+weakBonus);
+}
+if(p.status&&p.status.fear>0){var fearCut=Math.floor(dmg/2);dmg-=fearCut;parts.push("😱 恐懼減半 -"+fearCut);}
+dmg=Math.max(1,dmg);
+var monBefore=mon.hp;
+mon.hp-=dmg;dmgDealtRound+=dmg;
+logs.push("💥 "+p.name+" 用 "+card.name+"（"+judgeTxt+" 命中）打 "+mon.name+"："+parts.join("、")+"，合計 "+dmg+" 點傷害，"+mon.name+" 血量 "+monBefore+"→"+Math.max(0,mon.hp)+"。"+(roll===20?"自然 20，帥炸！":"")+pick(DM.hit));
+if(fx==="lifesteal"&&p.hp>0){var lsAmt=Math.max(1,Math.floor(dmg/4));var ls0=p.hp;p.hp=clampHp(p,p.hp+lsAmt);
+logs.push("　↳ 🩸 傳說特效吸血："+p.name+" 回復 "+lsAmt+" 血（傷害的 1/4），血量 "+ls0+"→"+p.hp+"。");}
+if(weakMatch){
+logs.push("　↳ 🎯 弱點命中！"+mon.name+" "+trait.hint+"。DM：打蛇打七寸，打怪打弱點，你們出師了。");
 if(trait.weak==="fire")applyMonStatus(mon,"burn",logs,"弱點：怕火");
 else if(trait.weak==="noise")applyMonStatus(mon,"stun",logs,"弱點：怕吵");
 else if(trait.weak==="shame")applyMonStatus(mon,"fear",logs,"弱點：怕羞辱");
 else if(trait.weak==="charm"||trait.weak==="food")applyMonStatus(mon,"charm",logs,"弱點");
-else if(trait.weak==="greed"){var stolen=8+Math.floor(Math.random()*8);p.gold+=stolen;logs.push("　↳ 💰 "+mon.name+" 慌了，掉了一地金幣，"+p.name+" 順手撿了 "+stolen+" 枚。DM：愛錢的怪物，錢就是牠的血條。");}
+else if(trait.weak==="greed"){var stolenR=rollDice(2,6,4);tray(p.name,"弱點掉金幣",stolenR);p.gold+=stolenR.total;
+logs.push("　↳ 💰 "+mon.name+" 慌了，掉了一地金幣，"+p.name+" 順手撿了金幣骰 "+diceText(stolenR)+"。DM：愛錢的怪物，錢就是牠的血條。");}
 else if(trait.weak==="holy")applyMonStatus(mon,"burn",logs,"弱點：怕神聖");
 else if(trait.weak==="fear")applyMonStatus(mon,"fear",logs,"弱點：怕被嚇");
 }
-mon.hp-=dmg;
-logs.push("💥 "+p.name+" 用 "+card.name+"（擲 "+roll+"）命中！對 "+mon.name+" 造成 "+dmg+" 點傷害。"+(roll===20?"自然 20，帥炸！":"")+pick(DM.hit));
 if(card.heroCard){
 if(card.kind==="dmgStun")applyMonStatus(mon,"stun",logs,card.name);
 if(card.kind==="dmgBurn")applyMonStatus(mon,"burn",logs,card.name);
 if(card.kind==="dmgFear")applyMonStatus(mon,"fear",logs,card.name);
 if(card.kind==="dmgCharm")applyMonStatus(mon,"charm",logs,card.name);
-if(card.kind==="steal"){var sg=6+Math.floor(Math.random()*7);p.gold+=sg;logs.push("　↳ 🫳 "+p.name+" 順手牽羊，摸到 "+sg+" 金幣，沒人看到就是自己的。");}
-if(p.hero==="gourmet"){G.players.forEach(function(q){if(q.hp>0)q.hp=clampHp(q,q.hp+2);});logs.push("　↳ 🍖 香味四溢，全隊聞香回復 2 血。");}
+if(card.kind==="steal"){var sgr=rollDice(2,4,4);tray(p.name,"順手牽羊",sgr);p.gold+=sgr.total;
+logs.push("　↳ 🫳 "+p.name+" 順手牽羊，摸到金幣骰 "+diceText(sgr)+"，沒人看到就是自己的。");}
+if(p.hero==="gourmet"){var ghr2=rollDice(1,4,0);tray(p.name,"聞香回復",ghr2);
+G.players.forEach(function(q){if(q.hp>0)q.hp=clampHp(q,q.hp+ghr2.total);});
+logs.push("　↳ 🍖 香味四溢，全隊聞香回復骰 "+diceText(ghr2)+"。");}
 }
-if(card.id==="spell"&&Math.random()<0.5)applyMonStatus(mon,"burn",logs,"火花術");
+if(card.id==="spell"){var burnRoll=rollDie(100);tray(p.name,"燃燒判定",{n:1,sides:100,rolls:[burnRoll],flat:0,total:burnRoll});
+if(burnRoll<=50)applyMonStatus(mon,"burn",logs,"火花術 d100="+burnRoll+"≤50");}
 if(roll===20){
 var st20=storyState();st20.nat20++;st20.score++;
 var ev=pick(["gold","heal","status"]);
-if(ev==="gold"){p.gold+=12;logs.push("🌟 大成功事件："+mon.name+" 被打到掉裝備，"+p.name+" 撿到 12 金幣，DM我都羨慕。");}
-else if(ev==="heal"){p.hp=clampHp(p,p.hp+6);logs.push("🌟 大成功事件："+p.name+" 帥到自己都感動，回復 6 血，腎上腺素大爆發。");}
+if(ev==="gold"){var egr=rollDice(2,6,5);tray(p.name,"大成功金幣",egr);p.gold+=egr.total;
+logs.push("🌟 大成功事件："+mon.name+" 被打到掉裝備，"+p.name+" 撿到金幣骰 "+diceText(egr)+"，DM我都羨慕。");}
+else if(ev==="heal"){var ehr=rollDice(1,8,2);tray(p.name,"大成功回復",ehr);var eh0=p.hp;p.hp=clampHp(p,p.hp+ehr.total);
+logs.push("🌟 大成功事件："+p.name+" 帥到自己都感動，回復骰 "+diceText(ehr)+"，血量 "+eh0+"→"+p.hp+"。");}
 else{applyMonStatus(mon,pick(["stun","fear","charm"]),logs,"大成功");logs.push("🌟 大成功事件：這一擊太有創意，"+mon.name+" 直接被打懵了。");}
 }
-if(card.id==="shoe"&&mon.maxHp<=60&&Math.random()<0.15&&mon.hp>0){mon.hp=0;logs.push("🩴 拖鞋的羞辱太強了，"+mon.name+" 自尊碎裂，直接氣跑！");}
+if(card.id==="shoe"&&mon.maxHp<=60&&mon.hp>0){
+var shoeRoll=rollDie(100);tray(p.name,"羞辱逃跑判定",{n:1,sides:100,rolls:[shoeRoll],flat:0,total:shoeRoll});
+if(shoeRoll<=15){mon.hp=0;logs.push("🩴 拖鞋的羞辱太強了（d100="+shoeRoll+"≤15），"+mon.name+" 自尊碎裂，直接氣跑！");}
+}
 }else{
-logs.push("💨 "+p.name+" 用 "+card.name+"（擲 "+roll+"）落空。"+pick(DM.miss));
-if(card.id==="sneak"){p.hp=clampHp(p,p.hp-2);logs.push("　↳ 偷襲失敗還摔了一跤，-2 血。");}
+logs.push("💨 "+p.name+" 用 "+card.name+"（"+judgeTxt+" 未命中）打 "+mon.name+" 落空，"+mon.name+" 血量不變（"+Math.max(0,mon.hp)+"/"+mon.maxHp+"）。"+pick(DM.miss));
+if(card.id==="sneak"){var sfr=hurtDiceFor(2);tray(p.name,"偷襲摔跤",sfr);var sf0=p.hp;p.hp=clampHp(p,p.hp-sfr.total);
+logs.push("　↳ 偷襲失敗還摔了一跤，受傷骰 "+diceText(sfr)+"，血量 "+sf0+"→"+p.hp+"。");}
 if(card.id==="terrain"&&!mon.terrain.used){mon.terrain.used=true;var selfHit=pick(G.players.filter(function(q){return q.connected&&q.hp>0;}));
-if(selfHit){selfHit.hp=clampHp(selfHit,selfHit.hp-3);logs.push("　↳ 🪑 場地互動翻車，砸到了 "+selfHit.name+"（-3血）。DM：這叫搬石頭砸自己的腳，字面意義。");}}
+if(selfHit){var thr=hurtDiceFor(3);tray(selfHit.name,"場地翻車",thr);var th0=selfHit.hp;selfHit.hp=clampHp(selfHit,selfHit.hp-thr.total);
+logs.push("　↳ 🪑 場地互動翻車，砸到了 "+selfHit.name+"（受傷骰 "+diceText(thr)+"，血量 "+th0+"→"+selfHit.hp+"）。DM：這叫搬石頭砸自己的腳，字面意義。");}}
 }
 });
 /* 隊伍連攜 */
@@ -3583,26 +4131,34 @@ var usedCards=order.map(function(p){return pickMap[p.id];});
 function hasCard(id){return usedCards.indexOf(id)>=0;}
 function anyHit(ids){return order.some(function(p){return ids.indexOf(pickMap[p.id])>=0&&hitSet[p.id];});}
 var combos=[];
-if(hasCard("taunt")&&anyHit(["hit","sneak","hero"]))combos.push(["嘴砲開路",8,null]);
-if(hasCard("guard")&&anyHit(["spell"]))combos.push(["掩護施法",8,"burn"]);
-if(hasCard("potion")&&anyHit(["hit","hero"]))combos.push(["補給線",0,"heal"]);
-if(hasCard("shoe")&&anyHit(["sneak"]))combos.push(["羞辱背刺",10,"fear"]);
-if(hasCard("feign")&&anyHit(["hit","sneak"]))combos.push(["裝死埋伏",8,"stun"]);
-if(hasCard("terrain")&&anyHit(["spell"]))combos.push(["場地引爆",14,"burn"]);
-if(usedCards.filter(function(c){return c==="spell";}).length>=2&&anyHit(["spell"]))combos.push(["雙重火花",8,"burn"]);
-if(hasCard("hero")&&hasCard("taunt")&&anyHit(["hero"]))combos.push(["主角光環連攜",8,"charm"]);
+if(hasCard("taunt")&&anyHit(["hit","sneak","hero"]))combos.push(["嘴砲開路",[2,6,0],null]);
+if(hasCard("guard")&&anyHit(["spell"]))combos.push(["掩護施法",[2,6,0],"burn"]);
+if(hasCard("potion")&&anyHit(["hit","hero"]))combos.push(["補給線",null,"heal"]);
+if(hasCard("shoe")&&anyHit(["sneak"]))combos.push(["羞辱背刺",[2,8,0],"fear"]);
+if(hasCard("feign")&&anyHit(["hit","sneak"]))combos.push(["裝死埋伏",[2,6,0],"stun"]);
+if(hasCard("terrain")&&anyHit(["spell"]))combos.push(["場地引爆",[4,6,0],"burn"]);
+if(usedCards.filter(function(c){return c==="spell";}).length>=2&&anyHit(["spell"]))combos.push(["雙重火花",[2,6,0],"burn"]);
+if(hasCard("hero")&&hasCard("taunt")&&anyHit(["hero"]))combos.push(["主角光環連攜",[2,6,0],"charm"]);
 combos.slice(0,2).forEach(function(cb){
 if(mon.hp<=0)return;
-if(cb[1]>0)mon.hp-=cb[1];
-logs.push("🔗 隊伍連攜觸發！"+(cb[1]>0?"額外造成 "+cb[1]+" 點傷害！":"全隊回復 4 血！")+"DM：這就是默契，上一隊還在互相丟拖鞋。");
-if(cb[2]==="heal")G.players.forEach(function(q){if(q.hp>0)q.hp=clampHp(q,q.hp+4);});
+if(cb[1]){var cbr=rollDice(cb[1][0],cb[1][1],cb[1][2]);tray("隊伍連攜",cb[0],cbr);
+var cb0=mon.hp;mon.hp-=cbr.total;dmgDealtRound+=cbr.total;
+logs.push("🔗 隊伍連攜「"+cb[0]+"」觸發！連攜骰 "+diceText(cbr)+"，"+mon.name+" 血量 "+cb0+"→"+Math.max(0,mon.hp)+"。DM：這就是默契，上一隊還在互相丟拖鞋。");}
+else{var chr2=rollDice(1,8,0);tray("隊伍連攜",cb[0],chr2);
+G.players.forEach(function(q){if(q.hp>0)q.hp=clampHp(q,q.hp+chr2.total);});
+logs.push("🔗 隊伍連攜「"+cb[0]+"」觸發！全隊回復骰 "+diceText(chr2)+"。DM：這就是默契。");}
+if(cb[2]==="heal"){}
 else if(cb[2])applyMonStatus(mon,cb[2],logs,"連攜");
 var stC=storyState();stC.score++;
 });
 }
 var puppeteer=G.players.filter(function(q){return q.hero==="puppeteer"&&q.hp>0;})[0];
-if(puppeteer&&mon.hp>0){mon.hp-=5;logs.push("🎭 "+puppeteer.name+" 的傀儡自己動了起來，補刀造成 5 點傷害（傀儡表示：這是加班費）。");}
-G.players.forEach(function(q){var xd=skillBonus(q,"extraDmg")+equipBonus(q,"extraDmg");if(xd>0&&q.hp>0&&mon.hp>0){mon.hp-=xd;logs.push("✨ "+q.name+" 的技能/裝備發動，額外造成 "+xd+" 點傷害！");}});
+if(puppeteer&&mon.hp>0){var pur=rollDice(1,8,1);tray(puppeteer.name,"傀儡補刀",pur);
+var pu0=mon.hp;mon.hp-=pur.total;dmgDealtRound+=pur.total;
+logs.push("🎭 "+puppeteer.name+" 的傀儡自己動了起來，補刀骰 "+diceText(pur)+"，"+mon.name+" 血量 "+pu0+"→"+Math.max(0,mon.hp)+"（傀儡表示：這是加班費）。");}
+G.players.forEach(function(q){var xd=skillBonus(q,"extraDmg")+equipBonus(q,"extraDmg");
+if(xd>0&&q.hp>0&&mon.hp>0){var xd0=mon.hp;mon.hp-=xd;dmgDealtRound+=xd;
+logs.push("✨ "+q.name+" 的技能/裝備發動，額外造成 "+xd+" 點傷害，"+mon.name+" 血量 "+xd0+"→"+Math.max(0,mon.hp)+"！");}});
 /* 頭目階段 */
 if(mon.boss&&mon.hp>0){
 var pctHp=mon.hp/mon.maxHp;
@@ -3611,7 +4167,7 @@ logs.push("🔥🔥 "+mon.name+" 暴走了！血量見底，攻擊力大增，�
 else if(pctHp<=0.5&&mon.phase<2){mon.phase=2;mon.atk+=2;
 logs.push("⚠️ "+mon.name+" 變招了！進入第二階段，使出的頻率大增，攻擊力 +2！DM：好戲現在才開始。");}
 }
-/* 求饒 / 投降 */
+/* 求饒 / 投降 / 逃跑（逃跑必須是被打怕的，嘲諷失敗不會判勝利） */
 if(mon.hp>0&&trait.coward&&mon.hp<=mon.maxHp*0.25){
 if(!mon.begged){mon.begged=true;
 logs.push("🙏 "+mon.name+" 突然跪下了：「別打了別打了！我上有老下有小，錢包都給你們！」——下一輪用嘴砲/藥水/魅惑類行動，或打中弱點，牠就會投降。DM：打不打，你們決定，我負責看戲。");}
@@ -3621,16 +4177,19 @@ logs.push("🏳️ "+mon.name+" 投降了！把錢包和尊嚴一起交了出來
 }
 }
 var won=mon.hp<=0;
-if(!won&&trait.flee&&mon.hp<=mon.maxHp*0.2&&mon.round>=2&&Math.random()<0.4){
-fled=true;won=true;mon.hp=0;
-logs.push("🏃 "+mon.name+" 見勢不妙，轉身就跑，跑得比你們想像中快。DM：牠的逃跑技術，比戰鬥技術好多了。");
+if(!won&&trait.flee&&mon.hp<=mon.maxHp*0.2&&mon.round>=2&&dmgDealtRound>0){
+var fleeRoll=rollDie(100);tray(mon.name,"逃跑判定",{n:1,sides:100,rolls:[fleeRoll],flat:0,total:fleeRoll});
+if(fleeRoll<=40){fled=true;won=true;mon.hp=0;
+logs.push("🏃 "+mon.name+" 被打怕了（逃跑骰 d100="+fleeRoll+"≤40），轉身就跑，跑得比你們想像中快。DM：牠的逃跑技術，比戰鬥技術好多了。");}
+else logs.push("🏃 "+mon.name+" 想跑但腿軟（逃跑骰 d100="+fleeRoll+">40），被迫留下來繼續挨打。");
 }
 if(!won){
 var skipCounter=false;
 if(mon.status.stun>0){mon.status.stun--;skipCounter=true;logs.push("💫 "+mon.name+" 還在暈眩，站都站不穩，跳過反擊。DM：牠眼前有小鳥在轉圈。");}
 else if(mon.status.freeze>0){mon.status.freeze--;skipCounter=true;logs.push("🧊 "+mon.name+" 被凍住了，動彈不得，跳過反擊。");}
-else if(mon.status.charm>0){mon.status.charm--;skipCounter=true;mon.hp-=6;
-logs.push("💗 "+mon.name+" 被魅惑了，轉頭打了自己一下（-6血），還說『對不起我愛你』。DM：這畫面我可以看一百次。");
+else if(mon.status.charm>0){mon.status.charm--;skipCounter=true;
+var cmr=rollDice(1,6,2);tray(mon.name,"魅惑自傷",cmr);var cm0=mon.hp;mon.hp-=cmr.total;
+logs.push("💗 "+mon.name+" 被魅惑了，轉頭打了自己一下（魅惑骰 "+diceText(cmr)+"，血量 "+cm0+"→"+Math.max(0,mon.hp)+"），還說『對不起我愛你』。DM：這畫面我可以看一百次。");
 if(mon.hp<=0)won=true;}
 if(!skipCounter&&mon.hp>0){
 var targets=G.players.filter(function(p){return p.connected&&p.hp>0&&!p.feigning;});
@@ -3642,63 +4201,96 @@ var taunter=targets.filter(function(p){return p.tauntFail;})[0];
 if(taunter)victim=taunter;
 var fearDebuff=(mon.status.fear>0)?3:0;
 if(mon.status.fear>0)mon.status.fear--;
+function counterHurt(p,amt,why){
+var before=p.hp;p.hp=clampHp(p,p.hp-amt);
+logs.push("👹 "+mon.name+" 反擊 "+p.name+"："+why+"，"+p.name+" 血量 "+before+"→"+p.hp+"。");
+if(equipFx(p)==="thorns"&&mon.hp>0){var thr2=rollDice(1,6,0);tray(p.name,"荊棘反傷",thr2);
+var th20=mon.hp;mon.hp-=thr2.total;
+logs.push("　↳ 🌵 傳說防具荊棘："+mon.name+" 被反傷骰 "+diceText(thr2)+"，血量 "+th20+"→"+Math.max(0,mon.hp)+"。");}
+}
 if(useMove){
 logs.push("👹 "+mon.name+" 使出特色招式！");
 if(trait.moveKind==="aoe"){
-var aoe=Math.max(1,Math.ceil(mon.atk/2)-fearDebuff);
-targets.forEach(function(p){var d=p.guarding?Math.ceil(aoe/2):aoe;p.hp=clampHp(p,p.hp-d);});
-logs.push("　↳ 全體受到 "+aoe+" 點傷害（防禦者減半）！DM：這一招不挑人，雨露均霑。");
+var aoer=rollDice(1,6,Math.ceil(mon.atk/2)-3);tray(mon.name,"全體攻擊",aoer);
+var aoe=Math.max(1,aoer.total-fearDebuff);
+targets.forEach(function(p){var d=p.guarding?Math.ceil(aoe/2):aoe;var b0=p.hp;p.hp=clampHp(p,p.hp-d);
+logs.push("　↳ "+p.name+" 受到 "+d+" 點傷害"+(p.guarding?"（防禦減半）":"")+"，血量 "+b0+"→"+p.hp+"。");});
+logs.push("　↳ 全體攻擊骰 "+diceText(aoer)+(fearDebuff?"，恐懼 -"+fearDebuff:"")+"，雨露均霑。DM：這一招不挑人。");
 }else if(trait.moveKind.indexOf("status-")===0){
 var mst=trait.moveKind.slice(7);
-var sd=Math.max(1,mon.atk-1-fearDebuff);if(victim.guarding)sd=Math.ceil(sd/2);
+var sdr=rollDice(1,4,mon.atk-3);tray(mon.name,"招式傷害",sdr);
+var sd=Math.max(1,sdr.total-fearDebuff);var sdWhy="招式骰 "+diceText(sdr)+(fearDebuff?"，恐懼 -"+fearDebuff:"");
+if(victim.guarding){sd=Math.ceil(sd/2);sdWhy+="，防禦減半";}
 var _resKey=mst==="burn"?"fire":(mst==="freeze"?"ice":(mst==="charm"?"light":"dark"));
 var _res=heroAttrs(victim).resist[_resKey]||0;
-if(_res>0){var _cut=Math.floor(sd*_res/100);if(_cut>0){sd=Math.max(1,sd-_cut);logs.push("　↳ 🛡️ "+victim.name+" 的抗性發揮（+"+_res+"%），傷害減少 "+_cut+"。");}}
-victim.hp=clampHp(victim,victim.hp-sd);
+if(_res>0){var _cut=Math.floor(sd*_res/100);if(_cut>0){sd=Math.max(1,sd-_cut);sdWhy+="，"+victim.name+" 抗性 +"+_res+"% 減傷 "+_cut;}}
 if(!victim.status)victim.status={};victim.status[mst]=2;
-logs.push("　↳ "+victim.name+" 受到 "+sd+" 點傷害，並中了 "+STATUS_TXT[mst]+" 狀態！DM：狀態效果，敵我都會中，很公平。");
+counterHurt(victim,sd,sdWhy+"，並中了 "+STATUS_TXT[mst]+" 狀態");
+logs.push("　↳ 狀態效果，敵我都會中，很公平。DM："+victim.name+" 保重。");
 }else if(trait.moveKind==="heal"){
-mon.hp=Math.min(mon.maxHp,mon.hp+8);
-logs.push("　↳ "+mon.name+" 回復了 8 點血，還打了個飽嗝。DM：牠剛剛偷吃了什麼，我也想知道。");
+var mhr=rollDice(2,6,1);tray(mon.name,"回復",mhr);var mh20=mon.hp;
+mon.hp=Math.min(mon.maxHp,mon.hp+mhr.total);
+logs.push("　↳ "+mon.name+" 回復骰 "+diceText(mhr)+"，血量 "+mh20+"→"+mon.hp+"，還打了個飽嗝。DM：牠剛剛偷吃了什麼，我也想知道。");
 }else if(trait.moveKind==="steal"){
-var stolenG=Math.min(victim.gold,12);if(victim.guarding)stolenG=Math.ceil(stolenG/2);victim.gold-=stolenG;
-logs.push("　↳ "+mon.name+" 順手摸走了 "+victim.name+" 的 "+stolenG+" 金幣，手法比盜賊還熟練！打贏牠應該能拿回來……吧。");
+var stgr=rollDice(2,6,0);tray(mon.name,"偷金幣",stgr);
+var stolenG=Math.min(victim.gold,stgr.total);if(victim.guarding)stolenG=Math.ceil(stolenG/2);victim.gold-=stolenG;
+logs.push("　↳ "+mon.name+" 順手摸走了 "+victim.name+" 的金幣骰 "+diceText(stgr)+"（實拿 "+stolenG+"，"+victim.name+" 剩 "+victim.gold+" 金幣），手法比盜賊還熟練！打贏牠應該能拿回來……吧。");
 }else if(trait.moveKind==="buff"){
-mon.atk+=2;logs.push("　↳ "+mon.name+" 氣勢大增，攻擊力 +2！DM：牠在蓄力，你們最好快點結束。");
+mon.atk+=2;logs.push("　↳ "+mon.name+" 氣勢大增，攻擊力 +2（現在 "+mon.atk+"）！DM：牠在蓄力，你們最好快點結束。");
 }else if(trait.moveKind==="drain"){
-var dd=Math.max(1,mon.atk-fearDebuff);if(victim.guarding)dd=Math.ceil(dd/2);
-victim.hp=clampHp(victim,victim.hp-dd);mon.hp=Math.min(mon.maxHp,mon.hp+Math.ceil(dd/2));
-logs.push("　↳ "+victim.name+" 受到 "+dd+" 點傷害，"+mon.name+" 吸血回復 "+Math.ceil(dd/2)+" 點。DM：這招很不衛生，我先講。");
+var ddr=rollDice(1,4,mon.atk-2);tray(mon.name,"吸血傷害",ddr);
+var dd=Math.max(1,ddr.total-fearDebuff);var ddWhy="吸血骰 "+diceText(ddr)+(fearDebuff?"，恐懼 -"+fearDebuff:"");
+if(victim.guarding){dd=Math.ceil(dd/2);ddWhy+="，防禦減半";}
+var drainHeal=Math.ceil(dd/2);var dm0=mon.hp;mon.hp=Math.min(mon.maxHp,mon.hp+drainHeal);
+counterHurt(victim,dd,ddWhy);
+logs.push("　↳ "+mon.name+" 吸血回復 "+drainHeal+" 點，血量 "+dm0+"→"+mon.hp+"。DM：這招很不衛生，我先講。");
 }
 }else{
-var mdmg=mon.atk+Math.floor(Math.random()*4)-fearDebuff;
-if(G.players.some(function(q){return q.hero==="beastmaster"&&q.hp>0;}))mdmg=Math.max(1,mdmg-2);
-G.players.forEach(function(q){if(q.hp>0)mdmg-=skillBonus(q,"counter");});
-mdmg-=skillBonus(victim,"armor")+equipBonus(victim,"armor");if(mdmg<1)mdmg=1;
+var mdr=rollDice(1,4,mon.atk-1);tray(mon.name,"反擊傷害",mdr);
+var mdmg=mdr.total-fearDebuff;
+var mdWhy="反擊骰 "+diceText(mdr)+"（攻擊力 "+mon.atk+"）";
+if(fearDebuff)mdWhy+="，恐懼 -"+fearDebuff;
+if(G.players.some(function(q){return q.hero==="beastmaster"&&q.hp>0;})){mdmg=Math.max(1,mdmg-2);mdWhy+="，動物之友 -2";}
+var counterSkill=0;G.players.forEach(function(q){if(q.hp>0)counterSkill+=skillBonus(q,"counter");});
+if(counterSkill>0){mdmg-=counterSkill;mdWhy+="，反擊減傷技能 -"+counterSkill;}
+if(hasCurse(victim,"berserk")){mdWhy+="，☠️ 狂戰巨斧防禦歸零，護甲減傷失效";}
+else{
+var armorCut=skillBonus(victim,"armor")+equipBonus(victim,"armor");
+if(armorCut>0){mdmg-=armorCut;mdWhy+="，護甲減傷 -"+armorCut;}
+}
+if(mdmg<1)mdmg=1;
 var _eva=heroAttrs(victim).derived.eva;
-if(Math.random()*100<_eva){logs.push("🌀 "+victim.name+" 閃避成功！（閃避率 "+_eva+"%）"+mon.name+" 的反擊打了個空。DM：這身法，練過。");mdmg=0;}
-if(victim.tauntFail)mdmg+=2;
-if(victim.guarding)mdmg=Math.ceil(mdmg/2);
-victim.hp=clampHp(victim,victim.hp-mdmg);
-logs.push("👹 "+mon.name+" 反擊！"+victim.name+" 受到 "+mdmg+" 點傷害"+(victim.guarding?"（防禦減半，俗辣救了他）":"")+(fearDebuff?"（牠還在害怕，力道小了）":"")+"。");
+var evaRoll=rollDie(100);tray(victim.name,"閃避判定",{n:1,sides:100,rolls:[evaRoll],flat:0,total:evaRoll});
+if(evaRoll<=_eva){logs.push("🌀 "+victim.name+" 閃避成功（閃避骰 d100="+evaRoll+"≤"+_eva+"）！"+mon.name+" 的反擊打了個空，"+victim.name+" 血量不變（"+victim.hp+"/"+victim.maxHp+"）。DM：這身法，練過。");mdmg=0;}
+else mdWhy+="，閃避骰 d100="+evaRoll+"（≤"+_eva+" 才閃掉）";
+if(victim.tauntFail&&mdmg>0){mdmg+=2;mdWhy+="，嘴砲失敗被盯上 +2";}
+if(victim.guarding&&mdmg>0){mdmg=Math.ceil(mdmg/2);mdWhy+="，防禦減半（俗辣救了他）";}
+if(mdmg>0)counterHurt(victim,mdmg,mdWhy+"，合計 "+mdmg+" 點傷害");
 }
 }
 }
 }
 G.players.forEach(function(p){p.guarding=false;p.feigning=false;p.tauntFail=false;});
+logs.push("📊 本輪結算："+mon.name+" 血量 "+monHpStart+"→"+Math.max(0,mon.hp)+"/"+mon.maxHp+"（本輪共受 "+dmgDealtRound+" 點傷害）；隊伍血量："+G.players.filter(function(p){return p.connected;}).map(function(p){return p.name+" "+p.hp+"/"+p.maxHp;}).join("、")+"。");
+/* 戰鬥每一行都寫入冒險紀錄 */
+logs.forEach(function(l){if(l.indexOf("👹 意圖")!==0)log(l);});
 var scene=G.scene;
 if(won){
 logs.push(fled?"🏆 "+mon.name+" 逃跑了，戰鬥結束！":(surrender?"🏆 "+mon.name+" 投降，戰鬥結束！":"🏆 "+mon.name+" 被擊敗了！"));
 var eff=applyOutcome(scene.win,G.players[0],true);
-if(surrender){G.players.forEach(function(p){p.gold+=20;});eff.push("🏳️ 投降獎勵：全隊每人 +20 金幣（牠的錢包真的很厚）。");}
-if(fled){G.players.forEach(function(p){p.gold=Math.max(0,p.gold-5);});eff.push("🏃 牠跑了還順手摸走每人 5 金幣，戰利品打了折扣。");}
+if(surrender){G.players.forEach(function(p){var sgr2=rollDice(2,10,9);p.gold+=sgr2.total;
+eff.push("🏳️ 投降獎勵："+p.name+" 金幣骰 "+diceText(sgr2)+"（牠的錢包真的很厚）。");});}
+if(fled){G.players.forEach(function(p){var fgr=rollDice(1,6,0);var fl=Math.min(p.gold,fgr.total);p.gold-=fl;
+eff.push("🏃 牠跑了還順手摸走 "+p.name+" 的金幣骰 "+diceText(fgr)+"（實扣 "+fl+"），戰利品打了折扣。");});}
 var stW=storyState();stW.score+=2;if(scene.finale)stW.finaleSuccess=true;
 G.combatResult={won:true,dm:pick(DM.combatWin)+(surrender?" 投降的怪物最識相，你們的談判技巧值得一面錦旗。":""),eff:eff};
+G.dmSay=G.combatResult.dm;
 G.pendingLoot=true;eff.push("🎁 戰利品三選一：前往下一地點前，每個人選一份自己的。");log("🏆 戰鬥勝利！"+scene.win.txt);
 }else if(G.players.every(function(p){return!p.connected||p.hp<=0;})){
 var eff2=applyOutcome(scene.lose,G.players[0],false);
 var stL=storyState();stL.score-=2;if(scene.finale)stL.finaleSuccess=false;
 G.combatResult={won:false,dm:pick(DM.combatLose),eff:eff2};
+G.dmSay=G.combatResult.dm;
 log("💀 全隊倒下…"+scene.lose.txt);
 }else{
 G.combat.hp=mon.hp;
@@ -3711,9 +4303,24 @@ G.dmSay="怪物還站著（剩 "+mon.hp+" 血，第 "+(mon.round+1)+" 輪）。"
 checkLowHp();broadcastState();return;
 }
 var hasCleric=G.players.some(function(p){return p.hero==="cleric"&&p.hp>0;});
-if(hasCleric){G.players.forEach(function(p){if(p.hp>0)p.hp=clampHp(p,p.hp+3);});logs.push("✨ 牧師・阿彌開始碎碎念治療，全隊回復 3 血（念到大家都想睡）。");}
+if(hasCleric){var chr3=rollDice(1,6,0);tray("牧師・阿彌","碎碎念治療",chr3);
+G.players.forEach(function(p){if(p.hp>0)p.hp=clampHp(p,p.hp+chr3.total);});
+logs.push("✨ 牧師・阿彌開始碎碎念治療，全隊回復骰 "+diceText(chr3)+"（念到大家都想睡）。");}
 G.combatLog=logs;G.phase="combatResult";
 checkLowHp();broadcastState();
+}
+function routePreview(sc){
+if(!sc)return"";
+var txt=String(sc.x||"").replace(/\{n\}/g,"").replace(/\s+/g," ");
+var first=txt.split("。")[0]+"。";
+if(first.length>46)first=first.slice(0,46)+"…";
+var bits=[first];
+if(sc.mon)bits.push("⚔️ 有怪物："+sc.mon.name+"（血量 "+sc.mon.hp+"、攻擊 "+sc.mon.atk+"）");
+else bits.push("🎲 判定難度 DC "+(sc.dc||11));
+if(sc.kind==="treasure")bits.push("💎 有寶箱，金幣擲骰決定");
+if(sc.kind==="rest")bits.push("🔥 可以喘口氣回復");
+if(sc.kind==="trap")bits.push("🪤 地面痕跡不自然，小心陷阱");
+return bits.join(" ");
 }
 var ROUTE_HINT={combat:"前方傳來金屬碰撞聲，空氣裡有火藥味",miniboss:"一股強大的氣息盤踞在那個方向",npc:"那邊有人說話的聲音，聽起來很熱鬧",puzzle:"牆上有奇怪的刻痕，像是某種謎題",trap:"地面有不自然的痕跡，最好小心",treasure:"隱約有金光閃爍，眼睛都亮了",rest:"那邊有營火的光和食物的香味",explore:"一條沒走過的路，霧氣裡藏著什麼",choice:"命運的岔路口，選了就不能回頭",story:"故事的氣息往那個方向延伸",side:"支線的味道，繞路但通常有好東西",encounter:"草叢在動，不像風吹的",accuse:"真相的氣息在那個方向，線索都指向那裡"};
 function routeEffectTxt(kind){
@@ -3740,9 +4347,9 @@ else if(nextSc&&!nextSc.twist&&G.sceneIdx+1<G.scenes.length-1&&G.branchPool&&G.b
 var b1=G.branchPool[0],b2=G.branchPool[1];
 G.phase="route";G.routeVotes={};
 G.routeOptions=[
-{idx:0,main:true,kind:nextSc.kind||nextSc.type,hint:ROUTE_HINT[nextSc.kind||nextSc.type]||"未知的氣息",effect:routeEffectTxt(nextSc.kind||nextSc.type)},
-{idx:1,main:false,kind:b1.kind||b1.type,hint:ROUTE_HINT[b1.kind||b1.type]||"未知的氣息",effect:routeEffectTxt(b1.kind||b1.type)},
-{idx:2,main:false,kind:b2.kind||b2.type,hint:ROUTE_HINT[b2.kind||b2.type]||"未知的氣息",effect:routeEffectTxt(b2.kind||b2.type)}];
+{idx:0,main:true,kind:nextSc.kind||nextSc.type,name:nextSc.t,preview:routePreview(nextSc),hint:ROUTE_HINT[nextSc.kind||nextSc.type]||"未知的氣息",effect:routeEffectTxt(nextSc.kind||nextSc.type)},
+{idx:1,main:false,kind:b1.kind||b1.type,name:b1.t,preview:routePreview(b1),hint:ROUTE_HINT[b1.kind||b1.type]||"未知的氣息",effect:routeEffectTxt(b1.kind||b1.type)},
+{idx:2,main:false,kind:b2.kind||b2.type,name:b2.t,preview:routePreview(b2),hint:ROUTE_HINT[b2.kind||b2.type]||"未知的氣息",effect:routeEffectTxt(b2.kind||b2.type)}];
 G.dmSay="🧭 岔路到了。三條路只能選一條，沒選的這場就錯過了——包括主線那條，選支線的話主線還在後面等。投票吧，命運在旁邊看戲。";
 broadcastState();return;
 }
@@ -3839,7 +4446,20 @@ if(type==="good")G.players.forEach(function(p){p.gold+=25;});
 if(type==="funny")G.players.forEach(function(p){p.gold+=10;});
 log("🎭 結局判定："+ending.title+"（劇情分 "+st3.score+"、NPC好感 "+st3.mood+"、搞笑值 "+st3.comedy+"）");
 }
-G.endData={completed:completed,dm:pick(DM.end),ending:ending,players:G.players.map(function(p){return{name:p.name,hero:p.hero,level:p.level,gold:p.gold,xp:p.xp,items:p.items.slice()};})};
+var _stE=storyState();
+var _tagCount={};(_stE.choices||[]).forEach(function(c){_tagCount[c.tag]=(_tagCount[c.tag]||0)+1;});
+var _tagTxt=Object.keys(_tagCount).sort(function(a,b){return _tagCount[b]-_tagCount[a];}).slice(0,3)
+ .map(function(t){return tagName(t)+" "+_tagCount[t]+" 次";}).join("、");
+var _lastChoice=(_stE.choices||[]).slice(-1)[0];
+var attribution="結局歸因："
+ +(_stE.finaleSuccess===true?"最後一幕你們成功了":(_stE.finaleSuccess===false?"最後一幕你們失手了":"冒險在結局前收尾"))
+ +(_stE.twistTag?"；轉折抉擇選了「"+tagName(_stE.twistTag)+"」路線"+(_stE.twistSuccess?"而且執行成功":"但執行翻車"):"")
+ +(_tagTxt?"；一路上選擇傾向："+_tagTxt:"")
+ +"；收集線索 "+(_stE.clues||[]).length+" 條"
+ +(_stE.routes&&_stE.routes.length?"；走過的岔路："+_stE.routes.map(function(r){return KIND_TXT[r]||r;}).join("、"):"")
+ +(_lastChoice?"；最後的行動是 "+_lastChoice.actor+" 的「"+_lastChoice.text+"」（"+(_lastChoice.success?"成功":"失敗")+"）":"")
+ +"。劇情分 "+_stE.score+"、NPC 好感 "+_stE.mood+"、搞笑值 "+_stE.comedy+"，這些都是你們自己擲出來、選出來的。";
+G.endData={completed:completed,dm:pick(DM.end),ending:ending,endingType:ending?ending.type:(completed?"good":"camp"),attribution:attribution,players:G.players.map(function(p){return{name:p.name,hero:p.hero,level:p.level,gold:p.gold,xp:p.xp,items:p.items.slice()};})};
 log(completed?"🏁 冒險完成！所有進度已存檔。這本劇本隨時可以重玩，每次抽取和遭遇都重新隨機。":"🏁 房主提早結束冒險，劇本進度已存檔，下次從連線頁「繼續上次進度」接著玩。");
 broadcastState();
 }
@@ -3867,51 +4487,117 @@ checkLowHp();broadcastState();
 /* 背包道具使用 / 換裝（房主處理） */
 function hostUseItem(pid,idx){
 var p=playerById(pid);if(!p||!p.bag||!p.bag[idx])return;var it=p.bag[idx];if(it.isEquip)return;
-if(it.use==="heal"){p.hp=clampHp(p,p.hp+8);p.bag.splice(idx,1);log("🧪 "+p.name+" 使用了【"+it.name+"】，回復 8 點血。");}
+if(it.use==="heal"){var hr=rollDice(1,8,3);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);p.bag.splice(idx,1);
+log("🧪 "+p.name+" 使用了「"+it.name+"」，治療骰 "+diceText(hr)+"，血量 "+h0+"→"+p.hp+"。🎒 背包 -1："+it.name);}
 else if(it.use==="bomb"){
-if(G.phase==="combat"&&G.combat&&G.combat.hp>0){G.combat.hp-=6;p.bag.splice(idx,1);log("💣 "+p.name+" 丟出【"+it.name+"】，對 "+G.combat.name+" 造成 6 點傷害！");if(G.combat.hp<=0){resolveCombatLootOnly();}}
+if(G.phase==="combat"&&G.combat&&G.combat.hp>0){var br=rollDice(2,6,0);var m0=G.combat.hp;G.combat.hp-=br.total;p.bag.splice(idx,1);
+G.combatDice=G.combatDice||[];G.combatDice.push({who:p.name,label:"道具傷害",roll:br});
+log("💣 "+p.name+" 丟出「"+it.name+"」，傷害骰 "+diceText(br)+"，"+G.combat.name+" 血量 "+m0+"→"+Math.max(0,G.combat.hp)+"。🎒 背包 -1："+it.name);
+if(G.combat.hp<=0){resolveCombatLootOnly();}}
 else{toast("炸彈要在戰鬥中用才有效");return;}
 }
-else if(it.use==="sell"){p.gold+=18;p.bag.splice(idx,1);log("💰 "+p.name+" 把【"+it.name+"】賣給路過的商人，+18 金幣。");}
+else if(it.use==="sell"){var sr=rollDice(2,10,7);p.gold+=sr.total;p.bag.splice(idx,1);
+log("💰 "+p.name+" 把「"+it.name+"」賣給路過的商人，金幣骰 "+diceText(sr)+"（現有 "+p.gold+" 金幣）。🎒 背包 -1："+it.name);}
 broadcastState();
 }
 function resolveCombatLootOnly(){
 var mon=G.combat;var logs=["💥 "+mon.name+" 被道具解決了！"];
 var eff=applyOutcome(G.scene.win,G.players[0],true);
-G.combatLog=(G.combatLog||[]).concat(logs);G.combatResult={won:true,dm:pick(DM.combatWin),eff:eff};
+G.combatLog=(G.combatLog||[]).concat(logs);G.combatResult={won:true,dm:pick(DM.combatWin),eff:eff};G.dmSay=G.combatResult.dm;
 G.pendingLoot=true;log("🏆 戰鬥勝利（道具流）！"+G.scene.win.txt);
 var hasCleric=G.players.some(function(p){return p.hero==="cleric"&&p.hp>0;});
 if(hasCleric)G.players.forEach(function(p){if(p.hp>0)p.hp=clampHp(p,p.hp+3);});
 G.phase="combatResult";
 }
 function hostEquipItem(pid,idx){
-var p=playerById(pid);if(!p||!p.bag||!p.bag[idx]||!p.bag[idx].isEquip)return;var it=p.bag[idx];
+var p=playerById(pid);if(!p||!p.bag||!p.bag[idx]||!p.bag[idx].isEquip)return;var it=normalizeEquip(p.bag[idx]);
 if(!p.equip)p.equip=gearDefault(p.hero).equip;
 var old=p.equip[it.slot];
+if(old&&old.curse==="ring"){
+log("☠️ "+p.name+" 想換下「"+old.name+"」，戒指低語：『裝上就脫不下來喔。』換裝失敗。");
+broadcastState();return;
+}
 p.bag.splice(idx,1);
-if(old)p.bag.push({name:old.name,slot:old.slot,kind:old.kind,val:old.val,isEquip:true});
-p.equip[it.slot]={name:it.name,kind:it.kind,val:it.val,slot:it.slot};
+if(old)p.bag.push(Object.assign({},old,{isEquip:true}));
+p.equip[it.slot]=Object.assign({},it);delete p.equip[it.slot].isEquip;
 recalcMaxHp(p);
-log("🛡️ "+p.name+" 換上了裝備【"+it.name+"】（"+equipDesc(it)+"）"+(old?"，換下的【"+old.name+"】放回背包。":"。"));
+log("🛡️ "+p.name+" 換上了裝備「"+it.name+"」（"+equipDesc(it)+"）"+(old?"，換下的「"+old.name+"」放回背包。":"。")+"🎒 背包變化：-"+it.name+(old?"、+"+old.name:""));
+broadcastState();
+}
+
+/* ================= 商店：只賣精良/稀有，價格寫清楚 ================= */
+function makeShopOffers(){
+var offers={};
+G.players.forEach(function(p){
+if(!p.connected)return;
+var items=[];var _usedNames={};
+for(var i=0;i<2;i++){
+var d=pick(EQUIP_POOL);var _guard=0;
+while(_usedNames[d[0]]&&_guard++<12)d=pick(EQUIP_POOL);
+_usedNames[d[0]]=1;
+var qr=rollQuality("shop");
+var eq=makeEquip(d,qr.q);eq.isEquip=true;
+items.push({kind:"equip",name:eq.name,q:eq.q,cursed:!!eq.curse,
+desc:equipDesc(eq)+"（品質骰 d100="+qr.roll+"）",
+price:eq.q>=2?115:55,data:eq,sold:false});
+}
+items.push({kind:"bag",name:"治療藥水",q:1,desc:"背包道具：使用擲治療 1d8+3 回復",price:25,data:["治療藥水","heal"],sold:false});
+offers[p.id]=items;
+});
+return offers;
+}
+function hostShopBuy(pid,idx){
+var p=playerById(pid);if(!p||!G.shopOffers)return;
+var offer=G.shopOffers[pid];if(!offer||!offer[idx])return;
+var opt=offer[idx];
+if(opt.sold){log("🛒 "+p.name+" 想買「"+opt.name+"」，但已經賣掉了。");broadcastState();return;}
+if(p.gold<opt.price){log("🛒 "+p.name+" 想買「"+opt.name+"」（"+opt.price+" 金幣），但只有 "+p.gold+" 金幣，商人笑而不語。");broadcastState();return;}
+p.gold-=opt.price;opt.sold=true;
+if(opt.kind==="equip"){p.bag.push(Object.assign({},opt.data));
+log("🛒 "+p.name+" 花 "+opt.price+" 金幣買下裝備「"+opt.name+"」（"+equipDesc(opt.data)+"），放進背包（剩 "+p.gold+" 金幣）。🎒 背包 +1："+opt.name);}
+else{p.bag.push({name:opt.data[0],use:opt.data[1]});
+log("🛒 "+p.name+" 花 "+opt.price+" 金幣買下「"+opt.name+"」，放進背包（剩 "+p.gold+" 金幣）。🎒 背包 +1："+opt.name);}
 broadcastState();
 }
 
 /* ================= 戰利品三選一 ================= */
+function lootSource(){
+if(G.combat&&G.combat.boss)return"boss";
+if(G.scene&&(G.scene.kind==="treasure"||G.scene.twist||G.scene.finale))return"hidden";
+if(G.phase==="accuseResult")return"hidden";
+return"normal";
+}
 function makeLootOffers(){
 var offers={};
+var source=lootSource();
 G.players.forEach(function(p){
 if(!p.connected)return;
 var d=pick(EQUIP_POOL);
-var bagItem=pick([["治療藥水","heal"],["煙霧彈","bomb"],["烤肉乾","heal"],["閃光粉","bomb"],["祖傳防狼噴霧","bomb"]]);
+var qr=rollQuality(source);
+var eq=makeEquip(d,qr.q);eq.isEquip=true;
+var w=weaponOf(p);
+var upPrice=40;
 var opts=[
-{kind:"equip",name:"🗡️ 裝備【"+d[0]+"】",desc:equipDesc({kind:d[2],val:d[3]})+"，放進背包，角色頁換上",data:d},
-{kind:"goldxp",name:"💰 金幣與經驗",desc:"+20 金幣、+15 經驗，穩穩變強"},
-{kind:"heal",name:"💚 大回復",desc:"回復 14 血，活著才有輸出"},
-{kind:"bag",name:"🎒 補給【"+bagItem[0]+"】",desc:bagItem[1]==="heal"?"背包道具：使用回復 8 血":"背包道具：戰鬥中炸怪 6 傷",data:bagItem},
-{kind:"upgrade",name:"🔨 強化武器（-40 金）",desc:"目前武器攻擊永久 +1。金幣就是要這樣花",disabled:p.gold<40},
+{kind:"equip",name:"🗡️ 裝備「"+eq.name+"」",q:eq.q,desc:equipDesc(eq)+"（品質骰 d100="+qr.roll+(source==="boss"?"，頭目掉落":(source==="hidden"?"，隱藏事件":""))+"），放進背包，背包頁換上",data:eq},
+{kind:"goldxp",name:"💰 金幣與經驗",desc:"金幣骰 2d10+9（擲多少拿多少）、+15 經驗，穩穩變強"},
+{kind:"heal",name:"💚 大回復",desc:"回復骰 2d8+5，活著才有輸出"},
+{kind:"bag",name:"🎒 補給「治療藥水」",desc:"背包道具：使用擲治療 1d8+3 回復",data:["治療藥水","heal"]},
+{kind:"upgrade",name:"🔨 強化武器（-"+upPrice+" 金）",q:Math.min(4,(w.q||0)+1),
+desc:(w.curse?"詛咒武器「"+w.name+"」強化：傷害骰 +1，詛咒代價照舊，不會消失":(w.q>=4?"目前武器已是傳說，強化改為傷害 +1":"目前武器「"+w.name+"」品質 "+qualityName(w.q)+" → "+qualityName(Math.min(4,(w.q||0)+1))+"，傷害骰升級"))+"。金幣就是要這樣花",
+disabled:p.gold<upPrice},
 {kind:"collect",name:"🏆 收藏品",desc:"隨機一件傳說級收藏，吹牛專用"}];
+/* 偶爾混進詛咒裝備：很強，代價寫清楚，自己抉擇 */
+var curseRoll=rollDie(100);
+if(curseRoll<=18){
+var ce=makeCursed();ce.isEquip=true;
+var cursedOpt={kind:"equip",name:"☠️ 詛咒裝備「"+ce.name+"」",q:ce.q,cursed:true,
+desc:equipDesc(ce)+"（詛咒出現骰 d100="+curseRoll+"≤18）放進背包，換上前想清楚。",data:ce};
+var rest=shuffleArr(opts).slice(0,2);
+opts=shuffleArr(rest.concat([cursedOpt]));
+}else{
 opts=shuffleArr(opts).slice(0,3);
-if(opts.every(function(o){return o.disabled;}))opts[2]={kind:"goldxp",name:"💰 金幣與經驗",desc:"+20 金幣、+15 經驗，穩穩變強"};
+}
+if(opts.every(function(o){return o.disabled;}))opts[2]={kind:"goldxp",name:"💰 金幣與經驗",desc:"金幣骰 2d10+9（擲多少拿多少）、+15 經驗，穩穩變強"};
 offers[p.id]=opts;
 });
 return offers;
@@ -3933,12 +4619,28 @@ if(G.lootPicks[pid]!=null)return;
 var offer=G.lootOffers[pid];if(!offer||!offer[idx])return;
 var opt=offer[idx];
 if(opt.disabled||(opt.kind==="upgrade"&&p.gold<40)){log("🔨 "+p.name+" 金幣不夠強化，DM 表示：先賺錢。");broadcastState();return;}
-if(opt.kind==="equip"){var d=opt.data;p.bag.push({name:d[0],slot:d[1],kind:d[2],val:d[3],isEquip:true});log("🎁 "+p.name+" 選了裝備【"+d[0]+"】。");}
-else if(opt.kind==="goldxp"){p.gold+=20;p.xp+=15;levelUpCheck(p);log("🎁 "+p.name+" 選了金幣與經驗（+20金、+15經驗）。");}
-else if(opt.kind==="heal"){p.hp=clampHp(p,p.hp+14);log("🎁 "+p.name+" 選了大回復（+14血）。");}
-else if(opt.kind==="bag"){p.bag.push({name:opt.data[0],use:opt.data[1]});log("🎁 "+p.name+" 選了補給【"+opt.data[0]+"】。");}
-else if(opt.kind==="upgrade"){p.gold-=40;if(!p.equip)p.equip=gearDefault(p.hero).equip;if(!p.equip.weapon)p.equip.weapon={name:"強化過的武器",kind:"dmg",val:1,slot:"weapon"};else p.equip.weapon.val=(p.equip.weapon.val||0)+1;log("🔨 "+p.name+" 花 40 金強化了【"+p.equip.weapon.name+"】，攻擊永久 +1。");}
-else if(opt.kind==="collect"){var it=pick(ITEMS);p.items.push(it);log("🎁 "+p.name+" 選了收藏品："+it);}
+if(opt.kind==="equip"){var eq=normalizeEquip(Object.assign({},opt.data));p.bag.push(eq);
+log("🎁 "+p.name+" 選了"+(eq.curse?"☠️ 詛咒":"")+"裝備「"+eq.name+"」（"+equipDesc(eq)+"）。🎒 背包 +1："+eq.name);}
+else if(opt.kind==="goldxp"){var gr=rollDice(2,10,9);p.gold+=gr.total;p.xp+=15;levelUpCheck(p);
+log("🎁 "+p.name+" 選了金幣與經驗：金幣骰 "+diceText(gr)+"、+15 經驗（現有 "+p.gold+" 金幣）。");}
+else if(opt.kind==="heal"){var hr=rollDice(2,8,5);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);
+log("🎁 "+p.name+" 選了大回復：回復骰 "+diceText(hr)+"，血量 "+h0+"→"+p.hp+"。");}
+else if(opt.kind==="bag"){p.bag.push({name:opt.data[0],use:opt.data[1]});
+log("🎁 "+p.name+" 選了補給「"+opt.data[0]+"」。🎒 背包 +1："+opt.data[0]);}
+else if(opt.kind==="upgrade"){p.gold-=40;if(!p.equip)p.equip=gearDefault(p.hero).equip;
+if(!p.equip.weapon)p.equip.weapon=makeEquip(["強化過的武器","weapon","dmg",1],1);
+var w=normalizeEquip(p.equip.weapon);
+if(w.q>=4){w.flat=(w.flat||0)+1;if(w.kind==="dmg")w.val=w.flat;
+log("🔨 "+p.name+" 花 40 金強化傳說武器「"+w.name+"」，傷害骰變成 "+weaponDiceSpec(w)+"。");}
+else{
+var prof=weaponProfile(w.name,w.kind);
+var upgraded=makeEquip([w.name,"weapon",w.kind,w.kind==="mod"?Math.max(1,num(w.val,1)-(w.q>=2?1:0)):3],(w.q||0)+1);
+if(w.curse){upgraded.curse=w.curse;upgraded.diceN=w.diceN;upgraded.diceSides=w.diceSides;upgraded.flat=(w.flat||0)+1;if(upgraded.kind==="dmg")upgraded.val=upgraded.flat;}
+p.equip.weapon=upgraded;
+log("🔨 "+p.name+" 花 40 金強化武器「"+upgraded.name+"」：品質 "+qualityName(w.q)+" → "+qualityName(upgraded.q)+"（"+equipDesc(upgraded)+"）。");
+}}
+else if(opt.kind==="collect"){var it=pick(ITEMS);p.items.push(it);
+log("🎁 "+p.name+" 選了收藏品："+it+"。🎒 收藏 +1："+it);}
 G.lootPicks[pid]=idx;
 var alive=G.players.filter(function(x){return x.connected;}).length;
 if(Object.keys(G.lootPicks).length>=alive){advanceAfterLoot();return;}
@@ -3981,6 +4683,12 @@ $("btnBackHome").onclick=function(){leaveRoom();};
 
 /* ================= 訪客動作 ================= */
 function sendToHost(msg){if(isHost)return false;if(hostConn&&hostConn.open){hostConn.send(msg);return true;}toast("連線中斷，請按重新連線");return false;}
+function submitProposal(text){
+text=String(text||"").trim().slice(0,40);if(!text)return;
+ensureAudio();sfx("click");
+if(isHost){hostAddProposal(myId,text);}
+else sendToHost({type:"propose",text:text});
+}
 $("btnPropose").onclick=function(){
 var text=$("propInput").value.trim();if(!text){toast("先寫一個行動啦，哪怕是『衝啊』也行");return;}
 if(isHost){hostAddProposal(myId,text);}
@@ -4116,7 +4824,7 @@ var box=$("myInvBox");if(!box)return;
 if(!myHero){setHtml("myInvBox","");return;}
 var p=G?me():null;var pr=p?{level:p.level,gold:p.gold,xp:p.xp,items:p.items,bag:p.bag,equip:p.equip}:heroProgress(myHero);
 var h=heroById(myHero);var eq2=pr.equip||gearDefault(myHero).equip;var ttl2=heroTitleAt(myHero,pr.level);
-setHtml("myInvBox",'<div class="kv"><span>'+h.ava+" "+h.name+(ttl2?' <span style="color:var(--gold);font-weight:800">'+ttl2+"</span>":"")+'</span><b>Lv.'+num(pr.level,1)+'</b></div><div class="kv"><span>經驗值</span><b>'+num(pr.xp)+" / "+xpNeed(num(pr.level,1))+'</b></div><div class="kv"><span>💰 金幣</span><b>'+num(pr.gold)+'</b></div><div class="kv"><span>🗡️ 武器</span><b>'+(eq2.weapon?esc(eq2.weapon.name)+"（"+equipDesc(eq2.weapon)+"）":"無")+'</b></div><div class="kv"><span>🛡️ 防具 / 飾品</span><b>'+(eq2.armor?esc(eq2.armor.name):"（空）")+" / "+(eq2.trinket?esc(eq2.trinket.name):"（空）")+'</b></div><div class="kv"><span>🎒 背包</span><b>'+((pr.bag||[]).map(function(b){return esc(b.name);}).join("、")||"空")+'</b></div><div style="margin-top:6px"><b style="font-size:.9rem">🏆 收藏品</b><div class="inv">'+(pr.items.length?pr.items.map(function(i){return "<span>"+esc(i)+"</span>";}).join(""):'<span style="border:none;background:none;color:var(--ink2)">空空如也，快去冒險撿寶</span>')+"</div></div>");
+setHtml("myInvBox",'<div class="kv"><span>'+h.ava+" "+h.name+(ttl2?' <span style="color:var(--gold);font-weight:800">'+ttl2+"</span>":"")+'</span><b>Lv.'+num(pr.level,1)+'</b></div><div class="kv"><span>經驗值</span><b>'+num(pr.xp)+" / "+xpNeed(num(pr.level,1))+'</b></div><div class="kv"><span>💰 金幣</span><b>'+num(pr.gold)+'</b></div><div class="kv"><span>🗡️ 武器</span><b style="text-align:right;max-width:68%">'+(eq2.weapon?equipNameHtml(eq2.weapon)+'<br><span class="equip-desc">'+esc(equipDesc(eq2.weapon))+'</span>':"無")+'</b></div><div class="kv"><span>🛡️ 防具 / 飾品</span><b>'+(eq2.armor?equipNameHtml(eq2.armor):"（空）")+" / "+(eq2.trinket?equipNameHtml(eq2.trinket):"（空）")+'</b></div><div class="kv"><span>🎒 背包</span><b>'+((pr.bag||[]).map(function(b){return b.isEquip?equipNameHtml(b):esc(b.name);}).join("、")||"空")+'</b></div><div style="margin-top:6px"><b style="font-size:.9rem">🏆 收藏品</b><div class="inv">'+(pr.items.length?pr.items.map(function(i){return "<span>"+esc(i)+"</span>";}).join(""):'<span style="border:none;background:none;color:var(--ink2)">空空如也，快去冒險撿寶</span>')+"</div></div>");
 }
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function num(v,d){var n=Number(v);return isFinite(n)?n:(d||0);} /* peer/save numeric fields are coerced before rendering */
@@ -4166,7 +4874,7 @@ function storyReveal(){
  if(typeof sfx==="function")sfx("click");
  setTimeout(function(){
   var t=document.querySelector("#phasePropose:not(.hidden),#phaseRoute:not(.hidden),#phaseLoot:not(.hidden),#phaseCombat:not(.hidden),#phaseAccuse:not(.hidden)");
-  if(t)t.scrollIntoView({behavior:"auto",block:"end"});
+  if(t)t.scrollIntoView({behavior:SET.anim?"smooth":"auto",block:"start"});
  },60);
 }
 function storyLock(){
@@ -4214,14 +4922,24 @@ function storyLock(){
 }
 function syncStoryGate(){
  if(!G||!G.scene)return;
- if(curScreen!=="scrGame"||!STORY_OPTION_PHASES[G.phase]){
+ var lockPhases={propose:1,combat:1,accuse:1};
+ var sceneKey=G.sceneIdx+"|"+G.scene.t+"|"+(G.scene.round||1);
+ if(curScreen!=="scrGame"||!lockPhases[G.phase]){
   if(_story.locked)storyUnlock();
-  if(G.scene){_story.key=(G.scene.x||"")+""+(G.dmSay||"");_story.sceneFull=G.scene.x||"";_story.dmFull=G.dmSay||"";_story.prevSceneFull=_story.sceneFull;_story.prevDmFull=_story.dmFull;}
+  _story.sceneFull=G.scene.x||"";_story.dmFull=G.dmSay||"";
+  _story.prevSceneFull=_story.sceneFull;_story.prevDmFull=_story.dmFull;
+  var dmEl=$("dmSay");if(dmEl&&dmEl.textContent!==_story.dmFull)dmEl.textContent=_story.dmFull;
   return;
  }
- var key=(G.scene.x||"")+""+(G.dmSay||"");
- if(key===_story.key)return;
- _story.key=key;
+ if(sceneKey===_story.key){
+  /* 同場景內 DM 台詞更新（戰鬥輪次等）直接顯示，不重新鎖劇情、不重播開場白 */
+  if(!_story.locked){
+   _story.dmFull=G.dmSay||"";_story.prevDmFull=_story.dmFull;
+   var dmEl2=$("dmSay");if(dmEl2&&dmEl2.textContent!==_story.dmFull)dmEl2.textContent=_story.dmFull;
+  }
+  return;
+ }
+ _story.key=sceneKey;
  _story.sceneFull=G.scene.x||"";
  _story.dmFull=G.dmSay||"";
  storyLock();
@@ -4249,8 +4967,9 @@ var pts=(G&&G.scene&&G.phase==="propose")?(G.scene.points||[]).filter(function(p
  }).join("");
  box.querySelectorAll(".hotspot").forEach(function(b){b.onclick=function(){
   ensureAudio();sfx("pop");
-  var inp=$("propInput");if(inp){inp.value=b.dataset.label;inp.scrollIntoView({behavior:SET.anim?"smooth":"auto",block:"center"});}
-  toast("🧭 已選探索點，送出行動後全員一起結算");
+  var inp=$("propInput");if(inp)inp.value=b.dataset.label;
+  submitProposal(b.dataset.label);
+  toast("🧭 已送出探索行動，全員到齊一起結算");
  };});
 }
 function fxFlash(dark){
@@ -4266,7 +4985,7 @@ function scrollToLatest(force){
  var beh=SET.anim?"smooth":"auto";
  var target=document.querySelector("#phaseRoute:not(.hidden),#phasePropose:not(.hidden),#phaseLoot:not(.hidden),#phaseCombat:not(.hidden),#phaseAccuse:not(.hidden),#phaseRoll:not(.hidden),#phaseCombatResult:not(.hidden),#phaseAccuseResult:not(.hidden)");
  if(force||(typeof _story!=="undefined"&&_story.locked)){var frame=$("sceneFrame");if(frame){frame.scrollIntoView({behavior:beh,block:"start"});return;}}
- if(target)target.scrollIntoView({behavior:beh,block:"center"});
+ if(target)target.scrollIntoView({behavior:beh,block:"start"});
  else window.scrollTo({top:document.body.scrollHeight,behavior:beh});
 }
 window.addEventListener("scroll",function(){
@@ -4307,7 +5026,10 @@ refreshVoiceBadges();
 }
 if(G.scene){
 setText("sceneTitle",G.scene.t);
+if(!_story.locked){
 setText("sceneText",G.scene.x);
+setText("dmSay",G.dmSay||"");
+}
 typeDm(G.dmSay||"");
 renderHotspots();
 if(G.scene.type==="combat"&&G.combat){
@@ -4326,7 +5048,7 @@ if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(G.players.filter(function(x){return x.connected;}).length/2));
-setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗的人受傷付代價。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢，陷阱/戰鬥類才受傷）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
 var chips="";
 var _mePlay=me()?heroPlay(me().hero):null;
 if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
@@ -4341,8 +5063,25 @@ if(setHtml("quickChips",chips)){
 $("quickChips").querySelectorAll(".chip").forEach(function(c){c.onclick=function(){
 if(c.dataset.locked){toast("🔒 深挖點還沒解鎖：先在本場景成功搜查/套話拿到線索");return;}
 $("propInput").value=c.dataset.act;ensureAudio();sfx("click");
+submitProposal(c.dataset.act);
+toast("⚡ 已送出行動：「"+c.dataset.act+"」（點別的選項可覆蓋）");
 };});
 }
+var _myShop=(G.shopOffers&&G.shopOffers[myId])||null;
+if(_myShop){
+var _meGold=me()?me().gold:0;
+var shopHtml='<div class="weapon-line">🛒 <b>商店</b>（你的金幣 '+_meGold+'）——只賣精良（綠）/稀有（藍），傳說買不到。買東西不消耗行動，買完記得選行動。</div><div class="shop-grid">'
++_myShop.map(function(o,i){
+var dis=o.sold||_meGold<o.price;
+return '<button class="ccard q'+(o.q||0)+'" data-shop="'+i+'"'+(dis?" disabled":"")+'><div class="cn">'+esc(o.name)+'</div><div class="cd">'+esc(o.desc)+'<br><span class="price-tag">💰 '+o.price+' 金幣</span>'+(o.sold?"<br><b>已售出</b>":(_meGold<o.price?"<br><b>金幣不足</b>":""))+'</div></button>';
+}).join("")+"</div>";
+if(setHtml("shopBox",shopHtml)){
+$("shopBox").querySelectorAll("[data-shop]").forEach(function(btn){btn.onclick=function(){
+var idx=parseInt(btn.dataset.shop,10);ensureAudio();sfx("gold");
+if(isHost)hostShopBuy(myId,idx);else sendToHost({type:"shopBuy",idx:idx});
+};});
+}
+}else setHtml("shopBox","");
 var mine=G.proposals.filter(function(x){return x.playerId===myId;});
 var actedNames=G.proposals.map(function(x){return x.name;});
 var aliveP=G.players.filter(function(x){return x.connected;}).length;
@@ -4355,7 +5094,7 @@ $("phaseRoute").classList.remove("hidden");
 var _rc={};Object.keys(G.routeVotes||{}).forEach(function(k){_rc[G.routeVotes[k]]=(_rc[G.routeVotes[k]]||0)+1;});
 var _routeHtml=(G.routeOptions||[]).map(function(o){
  var sel=(G.routeVotes&&G.routeVotes[myId]===o.idx)?" sel":"";
- return '<button class="route-opt'+sel+'" data-idx="'+o.idx+'"><b>'+(o.main?"🛤️ 主線 · ":"🌿 岔路 · ")+(KIND_TXT[o.kind]||"🧭 未知路線")+'</b> <span class="small">'+(_rc[o.idx]||0)+' 票</span><br><span class="small">'+esc(o.hint)+'</span><br><span class="small"><b>'+esc(o.effect||"")+'</b>'+(o.main?" · 選這條，兩條岔路都錯過":" · 選這條，另一條岔路錯過，主線還在後面")+'</span></button>';
+ return '<button class="route-opt'+sel+'" data-idx="'+o.idx+'"><b>'+(o.main?"🛤️ 主線 · ":"🌿 岔路 · ")+esc(o.name||KIND_TXT[o.kind]||"未知路線")+'</b> <span class="small">'+(KIND_TXT[o.kind]||"")+' · '+(_rc[o.idx]||0)+' 票</span><br><span class="small">'+esc(o.preview||o.hint)+'</span><br><span class="small">'+esc(o.hint)+'</span><br><span class="small"><b>'+esc(o.effect||"")+'</b>'+(o.main?" · 選這條，兩條岔路都錯過":" · 選這條，另一條岔路錯過，主線還在後面")+'</span></button>';
 }).join("");
 if(setHtml("routeList",_routeHtml)){
 $("routeList").querySelectorAll(".route-opt").forEach(function(b){b.onclick=function(){
@@ -4373,7 +5112,7 @@ var myOffer=(G.lootOffers&&G.lootOffers[myId])||[];
 var myLootPick=G.lootPicks?G.lootPicks[myId]:null;
 var lootHtml=myOffer.length?'<div class="loot-grid">'+myOffer.map(function(o,i){
 var dis=o.disabled||myLootPick!=null;
-return '<button class="ccard'+(myLootPick===i?" sel":"")+'" data-loot="'+i+'"'+(dis?" disabled":"")+' style="animation-delay:'+(i*60)+'ms"><div class="cn">'+esc(o.name)+'</div><div class="cd">'+esc(o.desc)+(o.disabled?"<br><b>金幣不足</b>":"")+(myLootPick===i?"<br><b>✅ 已選</b>":"")+"</div></button>";
+return '<button class="ccard'+(o.q!=null?" q"+o.q:"")+(o.cursed?" cursed":"")+(myLootPick===i?" sel":"")+'" data-loot="'+i+'"'+(dis?" disabled":"")+' style="animation-delay:'+(i*60)+'ms"><div class="cn">'+esc(o.name)+'</div><div class="cd">'+esc(o.desc)+(o.disabled?"<br><b>金幣不足</b>":"")+(myLootPick===i?"<br><b>✅ 已選</b>":"")+"</div></button>";
 }).join("")+"</div>":'<p class="small">你的戰利品已經選好了，或這輪沒有你的份。等大家選完。</p>';
 if(setHtml("lootList",lootHtml)){
 $("lootList").querySelectorAll("[data-loot]").forEach(function(btn){btn.onclick=function(){
@@ -4395,13 +5134,19 @@ if(rollSig!==_rollSig){
 _rollSig=rollSig;
 var box=$("diceBox");
 if(d.rolling){
-setHtml("rollDesc","<b>全員行動同時結算</b><br><span class='small'>每個人各擲一顆 d20，混亂即將揭曉</span>");
+setHtml("rollDesc","<b>全員行動同時結算</b><br><span class='small'>每個人各擲一顆 d20 判定，混亂即將揭曉</span>");
 box.textContent="🎲";box.className="dice rolling";setText("rollMath","骰子滾動中…全場屏住呼吸");
+setHtml("diceTray",'<div class="dice-tray">'+(G.proposals||[]).map(function(pr){
+return '<span class="dice-group"><span class="dice-label">'+esc(pr.name)+'</span>'+dieChip(20,"?",true)+'</span>';
+}).join("")+"</div>");
 $("rollDm").classList.add("hidden");setHtml("rollOutcome","");setHtml("rollBanner","");setHtml("rollRewards","");
 $("diceRays").classList.add("hidden");$("rollHostBtns").classList.add("hidden");$("rollWait").classList.add("hidden");
 }else{
 setHtml("rollDesc","<b>全員結算完成</b> · "+num(d.successes)+" / "+num(d.actors)+" 成功");
-box.textContent=num(d.successes)+"✓";box.className="dice"+(d.nat==="nat20"?" nat20":(d.nat==="nat1"?" nat1":""));
+box.textContent=num(d.successes)+"/"+num(d.actors);box.className="dice"+(d.nat==="nat20"?" nat20":(d.nat==="nat1"?" nat1":""));
+setHtml("diceTray",G.result?diceTrayHtml((G.result.entries||[]).map(function(e){
+return{label:e.name+" 判定",roll:{n:1,sides:20,rolls:[e.roll],flat:e.mod,total:e.total}};
+}).concat(G.result.dice||[])):"");
 setHtml("rollMath","成功 <b>"+num(d.successes)+"</b> / "+num(d.actors)+" 人（需要 ≥ "+num(d.dc)+" 人）→ "+(d.success?'<span style="color:var(--good)">局面打開！</span>':'<span style="color:var(--bad)">局面失控…</span>'));
 $("diceRays").classList.toggle("hidden",d.nat!=="nat20");
 setHtml("rollBanner",d.success?'<div class="result-banner win">🏆 局面打開！</div>':'<div class="result-banner lose">💥 局面失控…</div>');
@@ -4409,7 +5154,7 @@ if(G.result){
 $("rollDm").classList.remove("hidden");setText("rollDmSay",G.result.dm);
 var entriesHtml=(G.result.entries||[]).map(function(e){
 var _txt=e.txt&&e.txt.length>120?e.txt.slice(0,120)+"…":e.txt;
-return '<div class="action-row '+(e.success?"ok":"bad")+'"><span class="rolln">'+(e.nat==="nat20"?"🌟20":(e.nat==="nat1"?"💀1":num(e.roll)))+'</span><span><b>'+esc(e.name)+'</b>「'+esc(e.action)+'」<span class="small"> '+num(e.roll)+"+"+num(e.mod)+"="+num(e.total)+"（DC "+num(e.dc)+"）"+(e.success?" ✅":" ❌")+"</span><br>"+esc(_txt)+'<br><span class="small">'+esc(e.eff)+"</span></span></div>";
+return '<div class="action-row '+(e.success?"ok":"bad")+'"><span class="rolln">'+(e.nat==="nat20"?"🌟20":(e.nat==="nat1"?"💀1":num(e.roll)))+'</span><span><b>'+esc(e.name)+'</b>「'+esc(e.action)+'」<span class="small"> '+(e.verbName?esc(e.verbName)+"・":"")+(e.attr?esc(e.attr)+"判定 ":"")+"d20=["+num(e.roll)+"]"+(num(e.mod)>=0?"+":"")+num(e.mod)+"="+num(e.total)+"（DC "+num(e.dc)+"）"+(e.success?" ✅ 成功":" ❌ 失敗")+"</span><br>"+esc(_txt)+diceTrayHtml(e.dice||[],"entry-dice")+'<span class="small">'+esc(e.eff)+"</span></span></div>";
 }).join("");
 setHtml("rollOutcome",entriesHtml+"<p style='line-height:1.75'><b>局面：</b>"+esc(G.result.txt)+"</p><span class='small'>"+G.result.effects.map(esc).join("<br>")+"</span>");
 setHtml("rollRewards",rewardChips(G.result.effects));
@@ -4425,16 +5170,23 @@ $("phaseCombat").classList.remove("hidden");
 var myPick=G.combatPicks[myId];
 var _me=me();var _mon=G.combat;
 setHtml("intentBox",_mon&&_mon.intent?'<div class="intent-box">'+esc(_mon.intent.txt)+'</div>':"");
+if(_me){
+var _w=weaponOf(_me);
+setHtml("myWeaponBox",'<div class="weapon-line">🗡️ 我的武器：'+equipNameHtml(_w)+'（'+esc(equipDesc(_w))+'）'
++(_mon?' · '+esc(_mon.name)+' 血量 <b>'+Math.max(0,num(_mon.hp))+'/'+num(_mon.maxHp)+'</b>':'')+'</div>');
+}else setHtml("myWeaponBox","");
+setHtml("combatDiceBox",(G.combatDice&&G.combatDice.length)?'<div class="small" style="font-weight:900">🎲 上一輪擲骰</div>'+diceTrayHtml(G.combatDice.map(function(d){return{label:d.who+"・"+d.label,roll:d.roll};})):"");
+setHtml("combatRoundLog",(G.combatLog&&G.combatLog.length)?(G.combatLog||[]).slice(-16).map(function(l){return "<div>"+esc(l)+"</div>";}).join(""):"");
 var _hand=(_me&&_me.hand)?_me.hand:[];
 var _cd=(_me&&_me.cooldowns)?_me.cooldowns:{};
-var _handSig=(_me?_me.hero:"")+"|"+_hand.join(",")+"|"+Object.keys(_cd).map(function(k){return k+_cd[k];}).join(",")+"|"+(_mon&&_mon.terrain?_mon.terrain.name+(_mon.terrain.used?"1":"0"):"")+"|"+(_mon?_mon.round:0);
+var _handSig=(_me?_me.hero+"|"+(_me.equip&&_me.equip.weapon?_me.equip.weapon.name+_me.equip.weapon.q:""):"")+"|"+_hand.join(",")+"|"+Object.keys(_cd).map(function(k){return k+_cd[k];}).join(",")+"|"+(_mon&&_mon.terrain?_mon.terrain.name+(_mon.terrain.used?"1":"0"):"")+"|"+(_mon?_mon.round:0);
 if(_handSig!==_handBuilt){
 _handBuilt=_handSig;
 var html="";
 _hand.forEach(function(cid,i){
 var c=getCard(_me||{hero:"warrior"},cid,_mon);
 var tags=(c.tags||[]).map(function(t){return TAG_TXT[t]||t;}).join(" · ");
-html+='<button class="ccard" data-card="'+c.id+'" style="animation-delay:'+(i*45)+'ms"><div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'</div><div class="tagline">屬性：'+esc(tags)+"</div></button>";
+html+='<button class="ccard" data-card="'+c.id+'" style="animation-delay:'+(i*45)+'ms"><div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'<br><b>🎲 '+esc(cardDiceSpec(c))+'</b></div><div class="tagline">判定 d20＋'+esc(ATTR_TXT[c.stat]||"")+' · 屬性：'+esc(tags)+"</div></button>";
 });
 if(!_hand.length)html='<p class="small">手牌發放中…</p>';
 $("handBox").innerHTML=html;
@@ -4492,12 +5244,13 @@ if(G.combatResult){
 setHtml("combatBanner",G.combatResult.won?'<div class="result-banner win">🏆 戰鬥勝利！</div>':'<div class="result-banner lose">💀 全隊倒下…</div>');
 setHtml("combatRewards",rewardChips(G.combatResult.eff));
 }
-setHtml("combatLog",(G.combatLog||[]).slice(-18).map(function(l){return "<div>"+esc(l)+"</div>";}).join(""));
+setHtml("combatResultDice",(G.combatDice&&G.combatDice.length)?'<div class="small" style="font-weight:900">🎲 本輪擲骰（每顆骰的面數與結果）</div>'+diceTrayHtml(G.combatDice.map(function(d){return{label:d.who+"・"+d.label,roll:d.roll};})):"");
+setHtml("combatLog",(G.combatLog||[]).slice(-40).map(function(l){return "<div>"+esc(l)+"</div>";}).join(""));
 if(G.combatResult)setText("combatDmSay",G.combatResult.dm+(G.combatResult.eff&&G.combatResult.eff.length?"（"+G.combatResult.eff[0]+" 等）":""));
 $("combatHostBtns").classList.toggle("hidden",!isHost);
 $("combatWait").classList.toggle("hidden",isHost);
 }
-setHtml("gameLog",(G.log||[]).slice(-30).reverse().map(function(l){return "<div"+(l.indexOf("🎙")===0?' class="dmline"':"")+">"+esc(l)+"</div>";}).join(""));
+setHtml("gameLog",(G.log||[]).slice(-40).reverse().map(function(l){return "<div"+(l.indexOf("🎙")===0?' class="dmline"':"")+">"+esc(l)+"</div>";}).join(""));
 renderMySheet();
 }
 /* 底部資訊分頁：屬性技能｜背包｜線索，冒險中隨時點開，不擋劇情與選項 */
@@ -4528,8 +5281,23 @@ function closeDockSheet(){if(_dockTab)setDockTab(_dockTab);}
  if(bx)bx.onclick=function(){closeDockSheet();};
  document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDockSheet();});
 })();
+var _prevBagSig=null;
 function renderMySheet(){
 var p=me();
+if(p&&p.hero&&curScreen==="scrGame"){
+var bagSig=(p.bag||[]).map(function(it){return it.name;}).join("|")+"#"+equipList(p).map(function(e){return e.name;}).join("|");
+if(_prevBagSig!==null&&bagSig!==_prevBagSig){
+var prevNames=_prevBagSig.split("#")[0].split("|").filter(Boolean);
+var curNames=(p.bag||[]).map(function(it){return it.name;});
+var added=curNames.filter(function(n){var i=prevNames.indexOf(n);if(i>=0){prevNames.splice(i,1);return false;}return true;});
+var removed=prevNames;
+var msgs=[];
+if(added.length)msgs.push("🎒 背包 +"+added.join("、"));
+if(removed.length)msgs.push("🎒 背包 -"+removed.join("、"));
+if(msgs.length)toast(msgs.join("；"));
+}
+_prevBagSig=bagSig;
+}
 var showDock=!!(p&&p.hero&&curScreen==="scrGame");
 document.documentElement.classList.toggle("has-tabs",showDock);
 if(!showDock){closeDockSheet();return;}
@@ -4538,10 +5306,10 @@ var ttl=heroTitleAt(p.hero,p.level);
 var unlocked=heroSkills(p.hero).filter(function(sk){return sk[0]<=p.level;});
 var nu=nextUnlock(p.hero,p.level);
 var eq=p.equip||gearDefault(p.hero).equip;
-function eqLine(label,e){return '<div class="kv"><span>'+label+'</span><b>'+(e?esc(e.name)+"（"+equipDesc(e)+"）":'（空）打怪/開寶箱取得')+"</b></div>";}
+function eqLine(label,e){return '<div class="kv"><span>'+label+'</span><b style="text-align:right;max-width:68%">'+(e?equipNameHtml(e)+'<br><span class="equip-desc">'+esc(equipDesc(e))+'</span>':'（空）打怪/開寶箱取得')+"</b></div>";}
 var bagHtml=(p.bag&&p.bag.length)?p.bag.map(function(it,i){
-if(it.isEquip)return '<div class="kv"><span>🎒 '+esc(it.name)+'</span><button class="copybtn" data-equip="'+i+'">換上（'+equipDesc(it)+'）</button></div>';
-var useTxt=it.use==="heal"?"使用：回復 8 血":(it.use==="bomb"?"使用：戰鬥中炸怪 6 傷":"使用：賣掉 +18 金");
+if(it.isEquip)return '<div class="kv"><span>🎒 '+equipNameHtml(it)+'<br><span class="equip-desc">'+esc(equipDesc(it))+'</span></span><button class="copybtn" data-equip="'+i+'">換上</button></div>';
+var useTxt=it.use==="heal"?"使用：治療 1d8+3":(it.use==="bomb"?"使用：戰鬥炸怪 2d6":"使用：賣掉金幣骰 2d10+7");
 return '<div class="kv"><span>🎒 '+esc(it.name)+'</span><button class="copybtn" data-use="'+i+'">'+useTxt+'</button></div>';
 }).join(""):'<p class="small">背包空了，打怪和開寶箱會再補貨。</p>';
 var statsHtml='<img class="sheetava" src="'+heroThumb(p.hero)+'" alt="'+h.name+'的肖像" decoding="async" loading="lazy"><h3>'+h.name+'</h3><p class="small" style="margin-top:0">'+h.title+(ttl?' · 稱號：<b style="color:var(--gold)">'+ttl+"</b>":"")+'</p><div style="clear:both"></div>'
@@ -4585,13 +5353,16 @@ if(statsChanged){
 }
 function renderEnd(){
 if(!G||!G.endData)return;
-var _endKey=G.endData.completed?"decor-victory":"decor-camp";
+var _type=G.endData.endingType||(G.endData.completed?"good":"camp");
+var _endKey=_type==="good"?"decor-victory":(_type==="bad"?"bg-clown":"decor-camp");
+var _endCap=_type==="good"?"🏆 凱旋而歸":(_type==="bad"?"🌑 結局不太妙":(_type==="funny"?"🎭 搞笑結局":"🔥 營火邊休息，進度已存檔"));
 if($("endImg").dataset.k!==_endKey){$("endImg").dataset.k=_endKey;$("endImg").decoding="async";$("endImg").src=IMG[_endKey];}
-setText("endCap",G.endData.completed?"🏆 凱旋而歸":"🔥 營火邊休息，進度已存檔");
-setText("endTitle",G.endData.completed?"冒險完成！全隊凱旋 🎉":"冒險提早結束（進度已存檔）");
+setText("endCap",_endCap);
 var _ending=G.endData.ending;
 setText("endTitle",_ending?("🎭 "+_ending.title):(G.endData.completed?"冒險完成！全隊凱旋 🎉":"冒險提早結束（進度已存檔）"));
-setText("endText",_ending?(_ending.txt+"\n\n（劇情分 "+num(_ending.score)+" · NPC好感 "+num(_ending.mood)+"，你們的選擇決定了這個結局）"):(G.endData.completed?"你們活著回來了，還帶著滿口袋的金幣和一堆可以吹一輩子的故事。":"房主喊了收工。沒打完沒關係，劇本進度、隊伍血量、等級金幣物品都存好了，下次從連線頁按「繼續上次進度」接著打同一本。"));
+var _nl=String.fromCharCode(10);
+setText("endText",(_ending?_ending.txt:(G.endData.completed?"你們活著回來了，還帶著滿口袋的金幣和一堆可以吹一輩子的故事。":"房主喊了收工。沒打完沒關係，劇本進度、隊伍血量、等級金幣物品都存好了，下次從連線頁按「繼續上次進度」接著玩。"))
+ +(G.endData.attribution?_nl+_nl+"🧭 "+G.endData.attribution:""));
 setText("endDm",G.endData.dm);
 setHtml("endList",G.endData.players.map(function(p){var h=heroById(p.hero);return '<div class="kv"><span>'+h.ava+" "+esc(p.name)+'</span><b>Lv.'+num(p.level,1)+" · "+num(p.gold)+" 金幣 · 物品 "+(p.items?p.items.length:0)+" 件</b></div>";}).join(""));
 }
@@ -5245,9 +6016,19 @@ if(!text||!chatInRoom())return false;
 if(!isHost&&!(hostConn&&hostConn.open)){toast("還沒連上房主，訊息送不出去");return false;}
 var msg={id:(myId||"me")+"-"+Date.now()+"-"+Math.floor(Math.random()*1e9),name:myName||"我",text:text,ts:Date.now(),from:myId};
 appendChatMsg(msg);
-if(isHost)broadcast({type:"chat",msg:msg});
+if(isHost){broadcast({type:"chat",msg:msg});maybeDmChat(myName,text);}
 else hostConn.send({type:"chat",id:msg.id,text:text});
 return true;
+}
+var _lastDmChat=0;
+function maybeDmChat(name,text){
+if(!isHost||!adultLevel(text))return;
+var now=Date.now();if(now-_lastDmChat<15000)return;
+_lastDmChat=now;
+setTimeout(function(){
+var m={id:"dm-"+Date.now(),name:"🎙 DM",text:pick(ADULT_CHAT_DM).replace("{name}",name||"你"),ts:Date.now(),from:"dm"};
+appendChatMsg(m);broadcast({type:"chat",msg:m});
+},700);
 }
 function hostOnChat(c,msg){
 var sender=playerById(c.peer);if(!sender)return;
@@ -5255,6 +6036,7 @@ var text=String(msg.text||"").trim().slice(0,300);if(!text)return;
 var m={id:(typeof msg.id==="string"&&msg.id.length<=80)?msg.id:("h-"+Date.now()+"-"+Math.floor(Math.random()*1e9)),name:sender.name,text:text,ts:Date.now(),from:c.peer};
 appendChatMsg(m);
 broadcast({type:"chat",msg:m});
+maybeDmChat(sender.name,text);
 }
 function bindChat(){
 $("chatFab").onclick=function(){if(chatState.open)closeChatPanel();else openChatPanel();};
@@ -5928,25 +6710,30 @@ function heroAttrs(p){
  a[h.stat]+=Math.floor((level-1)/2);
  ATTR_DEFS.forEach(function(d){a[d[0]]+=Math.floor((level-1)/4);});
  a.con+=Math.floor((level-1)/3)+alloc.vit;
+ equipList(p).forEach(function(e){
+  if(e.attrBonus)for(var _ak in e.attrBonus)a[_ak]=(a[_ak]||10)+e.attrBonus[_ak];
+ });
+ if(hasCurse(p,"ring"))ATTR_DEFS.forEach(function(d){a[d[0]]+=3;});
  a.wis+=Math.ceil(alloc.foc/2);
  var eqDmg=equipBonus(p,"dmg"),eqArmor=equipBonus(p,"armor"),eqMod=equipBonus(p,"mod");
  var skDmg=skillBonus(p||{hero:heroId,level:level},"dmg");
  var skArmor=skillBonus(p||{hero:heroId,level:level},"armor");
  var maxHp=(p&&p.maxHp)?p.maxHp:(maxHpFor(heroId,level)+equipBonus(p,"hp")+alloc.vit*2);
  var maxMp=12+attrMod(a.int)*2+level*2+Math.floor(alloc.foc/2);
- var luck=10+alloc.luk*2+(heroHash(heroId+"luck")%6)+Math.floor(level/3);
+ var luck=10+alloc.luk*2+(heroHash(heroId+"luck")%6)+Math.floor(level/3)
+  +(hasCurse(p,"lucky")?10:0)+(equipFx(p)==="fortune"?10:0);
  var derived={
   maxHp:maxHp,maxMp:maxMp,
   atk:6+attrMod(a.str)+attrMod(a[h.stat])+eqDmg+skDmg+Math.floor(level/2),
-  def:Math.max(0,2+attrMod(a.con)+eqArmor+skArmor),
+  def:hasCurse(p,"berserk")?0:Math.max(0,2+attrMod(a.con)+eqArmor+skArmor),
   spd:10+attrMod(a.dex)*2+level,
-  crit:Math.min(40,5+attrMod(a.dex)+Math.floor(luck/3)+(skillBonus(p||{hero:heroId,level:level},"crit")?5:0)),
+  crit:Math.min(hasCurse(p,"berserk")?65:40,5+attrMod(a.dex)+Math.floor(luck/3)+(skillBonus(p||{hero:heroId,level:level},"crit")?5:0)+(hasCurse(p,"berserk")?25:0)),
   eva:Math.min(35,5+attrMod(a.dex)+attrMod(a.wis)),
   luck:luck};
  var genreRes=GENRE_RESIST[heroGenre(heroId)]||{};
  var resist={};
  RESIST_DEFS.forEach(function(d){
-  var v=(genreRes[d[0]]||0)+((heroHash(heroId+"res"+d[0])%4)*5)+eqArmor*3+Math.floor(level/2);
+  var v=(genreRes[d[0]]||0)+((heroHash(heroId+"res"+d[0])%4)*5)+eqArmor*3+Math.floor(level/2)+equipResAll(p);
   resist[d[0]]=Math.max(-20,Math.min(60,v));
  });
  return{attrs:a,base:base,derived:derived,resist:resist,eqMod:eqMod,level:level};
@@ -5956,7 +6743,7 @@ function attrCheckMod(p,attr){
  return attrMod(st.attrs[attr]||10)+Math.floor((num(p&&p.level,1)-1)/3)+st.eqMod;
 }
 var VERB_ATTR={persuade:"cha",talk:"cha",give:"cha",dance:"cha",search:"wis",heal:"wis",
-open:"dex",hide:"dex",steal:"dex",flee:"dex",attack:"str",cast:"int",use:"int",eat:"con"};
+open:"dex",hide:"dex",steal:"dex",flee:"dex",attack:"str",cast:"int",use:"int",eat:"con",seduce:"cha",dance:"cha",give:"cha"};
 function actionAttr(parsed,sceneKind){
  if(parsed&&parsed.verb&&VERB_ATTR[parsed.verb])return VERB_ATTR[parsed.verb];
  var cat=sceneCategory(sceneKind);
@@ -5994,7 +6781,12 @@ function statPanelHtml(p){
   var v=st.resist[d[0]];
   html+='<span class="resist-chip">'+d[1]+' <b class="'+(v>0?"stat-up":(v<0?"stat-down":""))+'">'+(v>0?"+":"")+v+'%</b></span>';
  });
- html+='</div><p class="small" style="margin:6px 0 0">判定依對應屬性：說服看魅力、搜查看感知、開鎖看敏捷、蠻力看力量、法術看智力。括號內是升級/裝備/技能點帶來的變化。</p></div>';
+ html+='</div>';
+ equipList(p).forEach(function(e){
+  if(e.curse){var c=cursedById(e.curse);if(c)html+='<p class="small curse-txt" style="margin:6px 0 0">'+esc(e.name)+'：'+esc(c.desc)+'</p>';}
+  if(e.fx)html+='<p class="small fx-txt" style="margin:6px 0 0">'+esc(e.name)+' 特效：'+esc(fxName(e.fx))+'</p>';
+ });
+ html+='<p class="small" style="margin:6px 0 0">判定擲 d20＋對應屬性修正：說服/魅惑看魅力、搜查看感知、開鎖看敏捷、蠻力看力量、法術看智力。武器傷害依種類擲骰（匕首 d4、短劍 d6、長劍 d8、巨斧 d12、法杖 1d6+智力），品質越高骰越強；幸運事件擲 d100，門檻看幸運值。括號內是升級/裝備/技能點帶來的變化。</p></div>';
  return html;
 }
 function ensureMp(p){
@@ -6012,7 +6804,7 @@ function playInfoHtml(heroId,level){
   var need=[1,3,6][i];
   var locked=lv<need;
   return '<div class="kv"><span>'+(locked?"🔒 ":"🃏 ")+esc(c.name)+'</span><b style="text-align:right;max-width:55%">'
-   +(locked?("Lv."+need+" 解鎖"):esc(c.desc))+'</b></div>';
+   +(locked?("Lv."+need+" 解鎖"):esc(c.desc)+'<br>🎲 '+esc(cardDiceSpec(Object.assign({},c,{heroCard:true}))))+'</b></div>';
  }).join("");
  return '<div style="margin-top:10px"><b style="font-size:.95rem">🎭 專屬玩法</b>'
   +'<div class="kv"><span>被動擅長 / 短板</span><b>'+CAT_TXT[play.strong]+' +1 · '+CAT_TXT[play.weak]+' -1</b></div>'
@@ -6299,9 +7091,10 @@ html+='<div class="card"><h2>📊 屬性</h2><div class="attr-grid">'
  +'<div class="kv"><span>⚡ 特殊能力</span><b style="text-align:right;max-width:62%">'+esc(h.ability)+'</b></div>'
  +statPanelHtml({hero:heroId,level:level,alloc:draft,equip:eq,hp:maxHp,maxHp:maxHp})
  +playInfoHtml(heroId,level)
- +'<div class="kv"><span>🗡️ 武器</span><b>'+(eq.weapon?esc(eq.weapon.name)+"（"+equipDesc(eq.weapon)+"）":"無")+'</b></div>'
- +'<div class="kv"><span>🛡️ 防具 / 飾品</span><b>'+(eq.armor?esc(eq.armor.name):"（空）")+" / "+(eq.trinket?esc(eq.trinket.name):"（空）")+'</b></div>'
- +'<div class="kv"><span>🎒 背包</span><b>'+((pr.bag||[]).map(function(b){return esc(b.name);}).join("、")||"空")+'</b></div>'
++'<div class="kv"><span>🗡️ 武器</span><b style="text-align:right;max-width:68%">'+(eq.weapon?equipNameHtml(eq.weapon)+'<br><span class="equip-desc">'+esc(equipDesc(eq.weapon))+'</span>':"無")+'</b></div>'
++'<div class="kv"><span>🛡️ 防具</span><b style="text-align:right;max-width:68%">'+(eq.armor?equipNameHtml(eq.armor)+'<br><span class="equip-desc">'+esc(equipDesc(eq.armor))+'</span>':"（空）")+'</b></div>'
++'<div class="kv"><span>💍 飾品</span><b style="text-align:right;max-width:68%">'+(eq.trinket?equipNameHtml(eq.trinket)+'<br><span class="equip-desc">'+esc(equipDesc(eq.trinket))+'</span>':"（空）")+'</b></div>'
++'<div class="kv"><span>🎒 背包</span><b style="text-align:right;max-width:68%">'+((pr.bag||[]).map(function(b){return b.isEquip?equipNameHtml(b):esc(b.name);}).join("、")||"空")+'</b></div>'
  +'<div class="kv"><span>🏆 收藏品</span><b>'+(pr.items&&pr.items.length?pr.items.map(esc).join("、"):"還沒撿到寶")+'</b></div></div>';
 html+='<div class="card"><h2>✨ 技能（升級解鎖）</h2>'
  +(skills.length?skills.map(function(sk){
@@ -6518,7 +7311,8 @@ var diceTimer=null;
 function startDiceTumble(){
 stopDiceTumble();
 if(!SET.anim)return;
-diceTimer=setInterval(function(){if(document.hidden)return;var b=$("diceBox");if(b)b.textContent=1+Math.floor(Math.random()*20);},110);
+diceTimer=setInterval(function(){if(document.hidden)return;var b=$("diceBox");if(b)b.textContent=1+Math.floor(Math.random()*20);
+document.querySelectorAll("#diceTray [data-die-face]").forEach(function(f){f.textContent=1+Math.floor(Math.random()*20);});},110);
 }
 function stopDiceTumble(){if(diceTimer){clearInterval(diceTimer);diceTimer=null;}}
 function animateCombatRound(){
