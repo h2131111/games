@@ -451,7 +451,8 @@ function newGame(durationMin){
   var digits=[0,0,0,0].map(function(){return Math.floor(Math.random()*10);});
   return {
     phase:"lobby",durationMin:durationMin,durationSec:durationMin*60,
-    endsAt:0,startedAt:0,result:null,escapedIn:0,
+    endsAt:0,startedAt:0,result:null,escapedIn:0,remainAtEnd:0,
+    gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),
     digits:digits,
     bookOrder:shuffle(BOOK_SYMBOLS),
     wireOrder:shuffle(WIRES.map(function(w){return w.id;})),
@@ -568,7 +569,7 @@ function snapshotFor(pid){
     yourRole:meP?meP.role:me.role,
     abilityLeft:meP?meP.abilityLeft:0,
     log:G.log.slice(-60),chat:G.chat.slice(-60),
-    result:G.result,escapedIn:G.escapedIn,penalties:G.penalties,gameId:G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
+    result:G.result,escapedIn:G.escapedIn,penalties:G.penalties,gameId:G.gameId||G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
     sfxSeq:G.sfxSeq,sfxKind:G.sfxKind,
     solo:G.players.length===1
   };
@@ -711,6 +712,7 @@ function applyAction(pid,act){
     }
     emitSfx("click");
     if(G.bookSeq.length===4){
+      logMsg("<b>"+esc(p.name)+"</b> 按下書架符號「"+act.sym+"」（4/4）。");
       f.bookSolved=true;giveItem(p,"lens");
       logMsg("<b>"+esc(p.name)+"</b> 依序按下「"+G.bookOrder.join("→")+"」，書架滑開暗格，裡面是紫水晶鏡片！","good");
       emitSfx("good");
@@ -824,7 +826,7 @@ function nextStepHint(p){
   if(!f.libraryOpen)return "黃銅鑰匙在玄關衣帽架的外套口袋；鎖匠也能撬書房門，但警鈴會扣 20 秒。";
   if(!f.bookSolved)return "書架順序：日記給頭尾、玄關的畫給中間相鄰、紙條給中間先後。"+holderHint("book","書架中間先後");
   if(!f.basementOpen)return "齒輪在溫室藤蔓後（園藝剪或燃燒的蠟燭）或石像下（運動員，噪音 −20 秒）；齒輪＋潤滑油組合後裝進玄關的地下室機關。";
-  if(!f.power)return "電箱維修單寫了第一、第三條線，紙條寫最後一條，剩下那條就是第二條；玄關暗角燭光刻字也寫了第二條。"+holderHint("wire","電箱最後一條");
+  if(!f.power)return "電箱維修單寫了第一、第三條線，紙條寫最後一條，剩下那條就是第二條；"+(f.cornerRead?"玄關暗角刻字已讀，紀錄裡有第二條。":"玄關暗角燭光刻字也寫了第二條。")+holderHint("wire","電箱最後一條");
   if(!f.safeOpen)return "密碼四位：紙條（第 1 位）、紫光照書房牆（第 2 位）、地下室木箱（第 3 位）、溫室噴泉（第 4 位）。"+holderHint("digit","密碼第 1 位");
   if(!f.keyInserted)return "帶大門鑰匙回玄關插入鎖孔。";
   return "兩位不同隊友在 8 秒內各拉一側拉桿（運動員拉的那側能等 15 秒）。";
@@ -934,15 +936,39 @@ function dispatch(act){
   else toast("連線中斷了，重新整理頁面再加入一次");
 }
 function getCoins(){try{return parseInt(localStorage.getItem("leyou-coins")||"0",10)||0;}catch(e){return 0;}}
+var COIN_AWARD_KEY="leyou-coins-awards-hezuo";
+function coinAwardRecord(gameId){
+  try{var m=JSON.parse(localStorage.getItem(COIN_AWARD_KEY)||"{}");
+    return m&&m[gameId]?m[gameId]:null;}catch(e){return null;}
+}
+function saveCoinAwardRecord(gameId,rec){
+  try{var m=JSON.parse(localStorage.getItem(COIN_AWARD_KEY)||"{}")||{};
+    m[gameId]=rec;
+    var keys=Object.keys(m);
+    while(keys.length>20)delete m[keys.shift()];
+    localStorage.setItem(COIN_AWARD_KEY,JSON.stringify(m));}catch(e){}
+}
+/* 結算唯一入帳點：明細（通關+時間獎勵）加總就是入帳金額，不多不少；
+   入帳紀錄依 gameId 存著，重新整理或重播 snapshot 都不會重複入帳，
+   顯示的明細也直接用當初入帳的那筆紀錄。 */
 function awardCoins(){
-  if(!S||S.phase!=="ended"||S.result!=="win")return;
+  if(!S)return;
+  if(S.phase!=="ended"||S.result!=="win"){
+    if(ui.coinGameId!==S.gameId){ui.coinGameId=null;ui.coinAward=null;}
+    return;
+  }
   if(ui.coinGameId===S.gameId&&ui.coinAward)return;
+  var prior=coinAwardRecord(S.gameId);
+  if(prior){ui.coinGameId=S.gameId;ui.coinAward=prior;return;}
   var remain=Math.max(0,Math.round(S.remainAtEnd||0));
-  var amount=50+Math.min(70,Math.floor(remain/30));
+  var base=50,bonus=Math.min(70,Math.floor(remain/30));
+  var amount=base+bonus;
   var total=getCoins()+amount;
   try{localStorage.setItem("leyou-coins",String(total));}catch(e){}
+  var rec={amount:amount,base:base,bonus:bonus,total:total,remain:remain};
+  saveCoinAwardRecord(S.gameId,rec);
   ui.coinGameId=S.gameId;
-  ui.coinAward={amount:amount,total:total,remain:remain};
+  ui.coinAward=rec;
 }
 function onSnapshot(){
   if(!S)return;
@@ -1171,7 +1197,7 @@ function roomActions(room){
     out.push(actBtn({a:"search",spot:"sconce"},"牆上燭台","取下蠟燭", "", !!S.searched.sconce));
     out.push(actBtn({a:"search",spot:"painting"},"查看褪色的畫","擦掉灰塵看看", "", f.paintingRead));
     out.push(actBtn({a:"search",spot:"corner"},"查看樓梯下暗角",
-      has("litCandle")?"用燃燒的蠟燭照亮刻字":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）","",f.cornerRead));
+      f.cornerRead?"刻字已看過，內容在紀錄裡":has("litCandle")?"用燃燒的蠟燭照亮刻字":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）","",f.cornerRead));
     if(!f.libraryOpen)out.push(actBtn({a:"unlockLibrary"},"書房門（上鎖）",
       has("brassKey")?"用黃銅鑰匙開門":(S.yourRole==="locksmith"?"用髮夾撬開（警鈴 −20 秒）":"需要鑰匙，或請鎖匠撬鎖"),"key"));
     if(!f.basementOpen)out.push(actBtn({a:"installGear"},"地下室機關",
@@ -1220,7 +1246,7 @@ function puzzlePanel(room){
       '<button class="btn primary big" id="codeBtn">開啟</button></div>')+'</div>';
   }
   if(room==="basement"&&!f.power){
-    out+='<div class="puzzle"><h4>電箱線路</h4><p>依序點選四條線，選滿四條才判定一次：整組接錯只扣 −30 秒，不會連鎖扣。維修單給第一、第三條，關鍵紙條給最後一條，剩下那條就是第二條；玄關暗角燭光刻字也寫了第二條。</p>'+
+    out+='<div class="puzzle"><h4>電箱線路</h4><p>依序點選四條線，選滿四條才判定一次：整組接錯只扣 −30 秒，不會連鎖扣。維修單給第一、第三條，關鍵紙條給最後一條，剩下那條就是第二條；'+(f.cornerRead?'玄關暗角刻字已讀，紀錄裡有第二條。':'玄關暗角燭光刻字也寫了第二條。')+'</p>'+
       '<div class="symrow">'+WIRES.map(function(w){
         var picked=S.wireSeq.indexOf(w.id)>=0;
         return '<button class="sym wire" data-wire="'+w.id+'"'+(picked?" disabled":"")+'>'+w.name+(picked?" ✓":"")+'</button>';}).join("")+'</div>'+
@@ -1502,8 +1528,10 @@ function bindSide(){
 function renderResult(){
   var win=S.result==="win";
   var myRole=roleById(S.yourRole);
+  var coinBase=ui.coinAward&&ui.coinAward.base!=null?ui.coinAward.base:50;
+  var coinBonus=ui.coinAward?(ui.coinAward.bonus!=null?ui.coinAward.bonus:ui.coinAward.amount-coinBase):0;
   var coinStat=win&&ui.coinAward?
-    '<div class="stat"><div class="v">🪙 +'+ui.coinAward.amount+'</div><div class="k">平台金幣（剩 '+fmt(ui.coinAward.remain)+'，總計 '+ui.coinAward.total+'）</div></div>':
+    '<div class="stat"><div class="v">🪙 +'+ui.coinAward.amount+'</div><div class="k">平台金幣明細：通關 +'+coinBase+'・時間獎勵 +'+coinBonus+'（剩 '+fmt(ui.coinAward.remain)+'）・入帳後總計 '+ui.coinAward.total+'</div></div>':
     (win?'<div class="stat"><div class="v">🪙</div><div class="k">平台金幣結算中</div></div>':
          '<div class="stat"><div class="v">🪙 +0</div><div class="k">未通關，無金幣</div></div>');
   app.innerHTML='<div class="wrap"><div class="result">'+
