@@ -894,7 +894,7 @@ body.no-anim .bg-sparkles,body.no-anim .scene-frame .fx{display:none} /* 動畫�
 body.no-anim.hotspot{animation:none}
 #clueBox{margin-top:8px}
 .clue-chip{display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:999px;background:rgba(167,139,250,.16);border:1px solid rgba(167,139,250,.45);font-size:.8rem}
-#phasePropose,#phaseVote,#phaseRoute,#phaseCombat,#phaseAccuse{position:sticky;bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));z-index:20;max-height:62vh;overflow-y:auto}
+#phasePropose,#phaseLoot,#phaseRoute,#phaseCombat,#phaseAccuse{position:sticky;bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));z-index:20;max-height:62vh;overflow-y:auto}
 #btnLatest{position:fixed;right:14px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 76px);z-index:60;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
 #fxFlash{position:fixed;inset:0;pointer-events:none;z-index:90;opacity:0;background:radial-gradient(circle,rgba(255,240,180,.0) 30%,rgba(255,214,90,.55) 100%)}
 #fxFlash.go{animation:fxGo.9s ease-out}
@@ -913,6 +913,17 @@ body.no-anim.hotspot{animation:none}
 .route-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .route-opt.sel{border-color:var(--accent,#a78bfa);background:rgba(167,139,250,.14)}
 .dm.say{white-space:pre-line}
+.action-row{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;margin:7px 0;border-radius:12px;background:var(--card2);line-height:1.55}
+.action-row .rolln{flex:0 0 auto;font-weight:900;font-size:1.05rem;min-width:2.2em;text-align:center}
+.action-row.ok{outline:1.5px solid rgba(120,200,150,.55)}
+.action-row.bad{outline:1.5px solid rgba(220,120,110,.5)}
+.intent-box{padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);line-height:1.6;margin:8px 0}
+.cd-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;background:rgba(140,140,160,.18);font-size:.8rem;opacity:.75}
+.loot-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+@media(min-width:640px){.loot-grid{grid-template-columns:1fr 1fr 1fr}}
+.ccard:disabled{opacity:.45;cursor:not-allowed}
+.chip.locked{opacity:.55}
+.tagline{font-size:.78rem;font-weight:800;opacity:.85;margin-top:4px}
 #endText{white-space:pre-line}
 </style>
 </head>
@@ -953,7 +964,7 @@ body.no-anim.hotspot{animation:none}
 <div class="banner tall"><img data-img="decor-maptable" alt="" decoding="async" loading="lazy"><span class="cap">📚 選這次要玩的劇本</span></div>
 <div class="deco-div" aria-hidden="true"><span>✦ ✧ ✦</span></div>
 <div class="card">
-<p class="small" style="margin-top:0">劇本名字只負責定調，內容一概不透露——玩進去才知道會遇到什麼。每本劇本的場景池很大（探索、謎題、NPC、陷阱、寶藏、休息、商店、小頭目、抉擇、轉折都有），每個地點還能多點探索、收集線索、投票選路線，中段順序隨機抽排，每場玩起來都不一樣，結局也依你們的選擇而不同。完成過的劇本永遠可以重玩（會顯示完成次數，不會鎖定），重玩時場景抽取、順序與遭遇都重新隨機，過程和結局都會不一樣。選好後建立房間，朋友進房就看得到這次的劇本。</p>
+<p class="small" style="margin-top:0">名字只負責定調，內容不透露。每個地點全員同時行動、路線選了就錯過另一條、結局看你們怎麼選。完成過的劇本可重玩，每次抽取都不同。</p>
 <div class="gchips" id="pickChips"></div>
 <div id="pickList"></div>
 <label class="flabel">冒險長度</label>
@@ -1030,30 +1041,31 @@ body.no-anim.hotspot{animation:none}
 
 <!-- 提案 -->
 <div class="card hidden" id="phasePropose">
-<h2>💡 提一個行動方案</h2>
-<p class="small">想做什麼都可以，越北爛 DM 越愛（但骰子不一定愛你）。打字或點下面的建議。</p>
+<h2>⚡ 全員行動：你這回合做什麼？</h2>
+<p class="small">不用投票——每個人各做一件事，全員到齊一起擲骰結算。成功的人越多，局面越好；失敗要付出代價。別人的行動先保密，結算才揭曉。</p>
+<div id="dcInfo"></div>
 <div class="chips" id="quickChips"></div>
 <input type="text" id="propInput" maxlength="40" placeholder="例如：把哥布林騙去買保險">
-<button class="btn" id="btnPropose" style="margin-top:10px">送出提案</button>
+<button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button>
 <div id="propStatus" style="margin-top:10px"></div>
 </div>
 
 <!-- 路線選擇 -->
 <div class="card hidden" id="phaseRoute">
-<h2>🧭 前方有三條路，投票選路線</h2>
-<p class="small">不同路線遇到不同事件。可以改票，全員投完自動出發，房主也可直接決定。</p>
+<h2>🧭 岔路：選一條，另一條就錯過了</h2>
+<p class="small">這是真分支——沒選的路線這場不會再出現，選的路線也會留下印記影響結局。可以改票，全員投完自動出發。</p>
 <div id="routeList"></div>
 <div id="routeStatus" class="small" style="margin-top:6px"></div>
 <button class="btn dm hidden" id="btnTallyRoute">📊 房主：直接開票出發</button>
 </div>
 
-<!-- 投票 -->
-<div class="card hidden" id="phaseVote">
-<h2>🗳 投票：要執行哪個行動？</h2>
-<p class="small">點一個提案投票，可以改票。房主可以等大家投完，或直接開票。</p>
-<div id="voteList"></div>
-<div id="voteStatus" class="small" style="margin-top:6px"></div>
-<button class="btn dm hidden" id="btnTally">📊 房主：直接開票執行</button>
+<!-- 戰利品三選一 -->
+<div class="card hidden" id="phaseLoot">
+<h2>🎁 戰利品三選一</h2>
+<p class="small">每個人選一份自己的——選什麼，角色就往那個方向長。全員選完自動前進。</p>
+<div id="lootList"></div>
+<div id="lootStatus" class="small" style="margin-top:6px"></div>
+<button class="btn dm hidden" id="btnForceLoot">📣 房主：不等了，直接前進（沒選的放棄）</button>
 </div>
 
 <!-- 指認投票 -->
@@ -1082,7 +1094,7 @@ body.no-anim.hotspot{animation:none}
 
 <!-- 擲骰 / 結果 -->
 <div class="card hidden" id="phaseRoll">
-<h2 class="center">🎲 d20 判定</h2>
+<h2 class="center">🎲 全員行動結算</h2>
 <p class="center" id="rollDesc"></p>
 <div class="dice-stage"><img class="bg" data-img="decor-dice" alt="" decoding="async" loading="lazy"><div class="rays hidden" id="diceRays"></div><div class="dicewrap"><div class="dice" id="diceBox">?</div></div></div>
 <p class="center" id="rollMath" style="font-weight:800;font-size:1.05rem"></p><div id="rollBanner"></div><div id="rollRewards"></div>
@@ -1102,9 +1114,11 @@ body.no-anim.hotspot{animation:none}
 
 <!-- 戰鬥選卡 -->
 <div class="card hidden" id="phaseCombat">
-<h2>⚔️ 戰鬥！選一張行動卡</h2>
-<p class="small">每人選一張，大家選完（或房主強制結算）就同時亮牌，一張一張用 d20 結算。怪物也會反擊喔。</p>
+<h2>⚔️ 戰鬥！從手牌選一張</h2>
+<p class="small">手牌每輪抽換，用過的卡要冷卻。先看怪物的意圖，再決定打、擋還是嘴。弱點要自己對照卡牌屬性，DM 不標答案。</p>
+<div id="intentBox"></div>
 <div class="hand" id="handBox"></div>
+<div id="cdBox" style="margin-top:8px"></div>
 <div id="combatStatus" style="margin-top:10px"></div>
 <button class="btn dm hidden" id="btnResolveCombat">💥 房主：直接結算戰鬥</button>
 </div>
@@ -1643,7 +1657,7 @@ function saveCampaignSnapshot(resumeIdx){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
 var snap={v:1,savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
-genre:G.genre,pick:G.pick,scenes:G.scenes,sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
+genre:G.genre,pick:G.pick,scenes:G.scenes,branchPool:G.branchPool||[],sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
 log:(G.log||[]).slice(-20),
 players:G.players.map(function(p){return{name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
 gold:p.gold,items:p.items,bag:p.bag,equip:p.equip,alloc:allocOf(p),wins:p.wins||0};})};
@@ -1654,7 +1668,7 @@ function autosaveCampaign(){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(G.phase==="end"){if(G.endData&&G.endData.completed){clearCampaignSave();markClearedOnce();}return;}
 if(G.phase==="lobby")return;
-var done=(G.phase==="combatResult"||G.phase==="accuseResult"||(G.phase==="roll"&&G.result));
+var done=(G.phase==="combatResult"||G.phase==="accuseResult"||G.phase==="loot"||(G.phase==="roll"&&G.result));
 saveCampaignSnapshot(done?G.sceneIdx+1:G.sceneIdx);
 }
 function loadCleared(){try{return JSON.parse(localStorage.getItem(CLEARED_KEY))||{};}catch(e){return{};}}
@@ -1829,7 +1843,7 @@ function restoreHostState(sv){
 G=sv.G;
 var oldHostId=G.hostId;
 G.hostId=myId;
-G.proposals=G.proposals||[];G.votes=G.votes||{};G.combatPicks=G.combatPicks||{};G.accuseVotes=G.accuseVotes||{};G.log=G.log||[];
+G.proposals=G.proposals||[];G.votes=G.votes||{};G.combatPicks=G.combatPicks||{};G.accuseVotes=G.accuseVotes||{};G.log=G.log||[];G.lootPicks=G.lootPicks||{};if(G.phase==="vote")G.phase="propose";if(G.phase==="loot"&&!G.lootOffers)G.phase="propose";
 remapPlayerId(oldHostId,myId);
 var now=Date.now(),hostFound=false;
 G.players.forEach(function(pl){
@@ -1948,7 +1962,7 @@ var hostPingTimer=null,lastRejoinReq={};
 function normName(n){return String(n||"").trim();}
 function remapPlayerId(oldId,newId){
 if(!G||!oldId||oldId===newId)return;
-["votes","combatPicks","accuseVotes"].forEach(function(k){
+["votes","combatPicks","accuseVotes","lootPicks","lootOffers"].forEach(function(k){
  if(G[k]&&G[k][oldId]!==undefined){if(G[k][newId]===undefined)G[k][newId]=G[k][oldId];delete G[k][oldId];}
 });
 (G.proposals||[]).forEach(function(pr){if(pr.playerId===oldId){pr.playerId=newId;pr.id="pr"+newId;}});
@@ -2007,7 +2021,7 @@ log("🚪 "+name+" 已被房主移出房間。");
 if(typeof closeVoiceCall==="function"&&voice.calls[pid])closeVoiceCall(pid);
 setTimeout(function(){if(conns[pid]===c){try{if(c)c.close();}catch(e){}delete conns[pid];}},350);
 broadcastState();
-checkAutoTally();checkAutoCombat();checkAutoAccuse();
+checkAutoResolve();checkAutoCombat();checkAutoAccuse();if(G.phase==="loot"&&G.lootPicks){var _aliveK=G.players.filter(function(x){return x.connected;}).length;if(Object.keys(G.lootPicks).length>=_aliveK)advanceAfterLoot();}
 toast("已把 "+name+" 移出房間");
 return true;
 }
@@ -2085,6 +2099,7 @@ var midGame=G.phase!=="lobby";
 if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.progress,true);
 var rsv=resumeSavedPlayer(name);
 if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer),rsv);log("💾 "+name+" 回來了，接回上次的角色、血量與進度。");}
+if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
 broadcastState();
 try{c.send({type:"state",state:G});}catch(e){} /* 直接再同步一份完整狀態給重進的人 */
 try{c.send({type:"chatHistory",msgs:chatState.msgs.slice(-50)});}catch(e){} /* 最近的聊天訊息給晚進/重進的人 */
@@ -2096,8 +2111,8 @@ if(sender){sender.lastSeen=Date.now();if(!sender.connected){sender.connected=tru
 if(msg.type==="latency"){var p=playerById(c.peer);if(p){p.latency=msg.ms;p.lastSeen=Date.now();if(G.phase==="lobby")updateLatencyPill(c.peer,msg.ms);}return;}
 if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress);broadcastState();return;}
 if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text);return;}
-if(msg.type==="vote"&&G){G.votes[c.peer]=msg.proposalId;broadcastState();checkAutoTally();return;}
-if(msg.type==="card"&&G){G.combatPicks[c.peer]=msg.cardId;broadcastState();checkAutoCombat();return;}
+if(msg.type==="loot"&&G){hostPickLoot(c.peer,msg.idx);return;}
+if(msg.type==="card"&&G){var cp=playerById(c.peer);if(cp&&cp.hand&&cp.hand.indexOf(msg.cardId)>=0){G.combatPicks[c.peer]=msg.cardId;broadcastState();checkAutoCombat();}return;}
 if(msg.type==="accuse"&&G){G.accuseVotes=G.accuseVotes||{};G.accuseVotes[c.peer]=msg.idx;broadcastState();checkAutoAccuse();return;}
 if(msg.type==="route"&&G){hostRouteVote(c.peer,msg.idx);return;}
 if(msg.type==="voice"){var vp=playerById(c.peer);if(vp){vp.voice=msg.voice||"off";vp.muted=!!msg.muted;broadcastState();}return;}
@@ -2349,20 +2364,25 @@ return "talk";
 }
 function tagName(tag){for(var i=0;i<CHOICE_TAGS.length;i++)if(CHOICE_TAGS[i][0]===tag)return CHOICE_TAGS[i][1];return tag;}
 function storyState(){
-if(!G.story)G.story={flags:{},score:0,comedy:0,mood:0,choices:[],finaleSuccess:null,twistFlag:"",nat20:0,nat1:0,clues:[]};
+if(!G.story)G.story={flags:{},score:0,comedy:0,mood:0,choices:[],finaleSuccess:null,twistFlag:"",twistTag:"",twistSuccess:null,nat20:0,nat1:0,clues:[],routes:[]};
  if(!G.story.clues)G.story.clues=[];
+ if(!G.story.routes)G.story.routes=[];
 return G.story;
 }
 function recordChoice(actor,text,success,nat,sceneTitle){
 var st=storyState();var tag=choiceTag(text);
 st.choices.push({actor:actor.name,hero:actor.hero,text:String(text).slice(0,60),tag:tag,success:!!success,nat:nat||"",scene:sceneTitle||""});
 if(st.choices.length>30)st.choices.shift();
-st.score+=success?2:-1;
-if(nat==="nat20"){st.score+=3;st.nat20++;}
-if(nat==="nat1"){st.score-=2;st.nat1++;st.comedy++;}
-if(tag==="funny")st.comedy++;
-if(tag==="mercy"||tag==="talk")st.mood+=success?1:0;
-if(tag==="force"||tag==="greed")st.mood-=success?0:1;
+/* 全員行動後每場景有 6-8 筆紀錄：計分每場景最多算 2 筆，避免分數膨脹 */
+var _sk=(sceneTitle||"")+"#"+((G.scene&&G.scene.round)||1);
+if(st._statKey!==_sk){st._statKey=_sk;st._statN=0;}
+var _count=st._statN<2;if(_count)st._statN++;
+if(_count)st.score+=success?1:-1;
+if(nat==="nat20"){if(_count)st.score+=2;st.nat20++;}
+if(nat==="nat1"){if(_count){st.score-=2;st.comedy++;}st.nat1++;}
+if(tag==="funny"&&_count)st.comedy++;
+if((tag==="mercy"||tag==="talk")&&_count)st.mood+=success?1:0;
+if((tag==="force"||tag==="greed")&&_count)st.mood-=success?0:1;
 return tag;
 }
 /* DM 針對具體選擇的吐槽（引用玩家原話+英雄職業+標籤） */
@@ -2586,31 +2606,107 @@ mystery:["雨聲是這裡的背景音樂，敲在窗上，敲在屋頂上，敲�
 park:["彩燈在霧裡暈成一團團光，音樂從不知名的喇叭裡流出來，旋律熟悉得讓人心慌——是小時候聽過的歌，但小時候的記憶裡，沒有這個地方。","這裡的快樂是罐裝的，開封了十年，味道還在，只是多了一點鐵鏽味。每個設施都在等客人，等得太久，等出了自己的脾氣。","氣球在半空中飄著，繩子垂下來，末端什麼都沒有，像剛剛才有人鬆手。那個人，應該還在附近。"],
 creepy:["這裡的一切都太正常了，正常得像一張照片——照片裡的人都在笑，笑得整整齊齊，整齊得讓人想數人數，數完又不敢確認。","風吹過的時候，有聲音像在叫名字，仔細聽又只是風。老話說，聽到名字不要回頭，你們都記得這句話，所以每個人都在假裝沒聽到。","時間在這裡好像打了個結，日子重複著，話語重複著，連笑聲都像錄好的。你們是這裡唯一還在往前走的人——希望是。"]};
 /* 互動點生成：每個地點 3-4 個可探索的點 */
-var POINT_TEMPLATES=[
-{type:"search",icon:"🔍",label:"搜查{place}的角落",desc:"仔細翻找，說不定有藏起來的東西或線索。",reward:"clue"},
-{type:"talk",icon:"💬",label:"跟{npc}交談套話",desc:"聊聊看，NPC通常知道的比說出來的多。",reward:"clue"},
-{type:"mechanism",icon:"⚙️",label:"研究{place}的機關/隱藏處",desc:"敲敲打打，看看有沒有暗格或機關。",reward:"item"},
-{type:"observe",icon:"👀",label:"仔細觀察{place}的細節",desc:"看痕跡、聽聲音、聞味道，細節不會說謊。",reward:"gold"}
+/* 探索點跟場景綁定：從場景文字裡實際出現的東西長出來，每個點有自己的線索/獎勵 */
+var POINT_OBJECTS=[
+["告示牌","🔍","檢查告示牌背面","clue","告示牌背面有新刻的字，筆跡跟正面完全不同——有人最近來過，還不想被發現。"],
+["王冠","👑","盯著那頂王冠看","gold","王冠內側刻著一行小字，是抵押品的編號。誰抵押的、抵押給誰，故事就藏在這裡。"],
+["借據","🧾","研究那張借據","clue","借據的簽名筆跡，跟洞口告示牌一模一樣。寫告示牌的人，早就來過了。"],
+["吧台","🍺","檢查吧台底下","gold","吧台底下黏著一排舊帳單，最舊的那張，日期是一百年前，名字還沒還清。"],
+["帳本","📒","翻那本帳本","clue","帳本最後一頁，欠債最多的名字被圈了起來，旁邊寫著：『他還在店裡。』"],
+["廚房","🍳","搜查廚房角落","heal","廚房角落有一鍋還溫著的湯，味道好得不像話。吃的人，傷口好像都不痛了。"],
+["藏寶圖","🗺️","對照藏寶圖看地形","clue","地圖上的標記跟現場對不起來——不是地圖錯了，是有人把路標轉過方向。"],
+["路標","🪧","檢查路標的底座","clue","路標底座有新鮮的轉動痕跡，箭頭被轉過不止一次。上一位尋寶者，被人誤導了。"],
+["登記簿","📖","翻訪客登記簿","clue","登記簿裡有一頁被撕掉了，撕口很新。被撕掉的那一頁，寫的是誰的名字？"],
+["金幣山","💰","在金幣山邊緣摸一把","gold","金幣山邊緣的金幣是溫的——剛剛有人（或有龍）在上面睡過，睡得很熟。"],
+["龍晶","💎","隔著玻璃看龍晶","buff","龍晶的光有節奏地閃，像心跳。盯著看久了，手心發熱，下一場戰鬥好像更有力了。"],
+["布條","📣","讀抗議布條的背面","clue","布條背面是住戶們的簽名，簽名的人數，比這棟樓的住戶還多。"],
+["電梯","🛗","檢查壞掉的電梯","item","電梯井的牆上有抓痕和一排小字：『管理費，用抓蟲抵，勿擾。』字寫得很認真。"],
+["報修單","🧾","翻那疊報修單","clue","報修單最底下壓著都更通知，日期是三年前。房東不修東西的原因，找到了。"],
+["船艙","🚪","聽船艙門後的聲音","clue","門後有打牌的聲音和笑聲，節奏整齊得不像活人。他們在等一個缺咖。"],
+["日誌","📓","偷看航海日誌","clue","日誌的墨還沒乾，最新一頁寫的是今天的日期——和你們的名字。"],
+["壁畫","🖼️","看壁畫的最後一格","clue","壁畫最後一格是空的，只寫了『待續』。畫的人，還沒決定結局。"],
+["陪葬品","🏺","看陪葬品的標籤","gold","每件陪葬品都有標籤，字跡工整。最新的一張標籤，寫的是『客人，待處理』。"],
+["空碗","🥣","看空碗底的名字","clue","碗底壓著名字，沒有你們的——暫時沒有。碗的數量，比村子的人口還多。"],
+["名單","📋","研究那份名單","clue","名單最後一個名字還沒寫完，筆還在動。寫名單的人，不在現場。"],
+["紅燭","🕯️","盯著紅燭的火光","buff","燭光裡浮出牆上的字，又慢慢消失。看懂的人，下一場戰鬥會佔上風。"],
+["遺囑","✉️","拼遺囑的碎片","clue","遺囑關鍵句拼出來了：『財產給真正照顧我的人。』在場的人，表情都變了。"],
+["鋼琴","🎹","檢查鋼琴的琴鍵","clue","琴鍵上有一層薄灰，只有幾個鍵是乾淨的——那幾個音，昨晚被彈過很多次。"],
+["藥櫃","💊","檢查藥櫃少了什麼","clue","藥櫃少了一瓶安神藥，瓶身的標籤被撕掉一半。劑量，根本不致命。"],
+["旋轉木馬","🎠","看木馬上的小小人影","gold","人影抱著的氣球上寫著『出口』，箭頭指向園區深處。他好像在等你們跟上。"],
+["氣球","🎈","跟人影商量買氣球","gold","氣球的繩子末端綁著一枚紀念幣，是十年前的款式，現在很值錢。"],
+["玩偶","🧸","禮貌地戳一下玩偶","clue","玩偶是空心的，但裡面有掌聲的回音。牠們挑觀眾，也挑演員。"],
+["木偶","🎭","看木偶的關節","buff","木偶的關節靈活得過分，線卻一根都沒有。接住它的人，它會記一輩子。"],
+["照片","📷","放大看那張照片","clue","照片裡多出來的人站在老位置，穿著舊社服。他的臉，被樹影擋著——是故意的。"],
+["合照","📸","數合照裡的人頭","clue","人數比現場多一個，位置留得剛剛好。好像本來就該留一個位置給誰。"],
+["流水席","🍲","跟隔壁桌大嬸聊天","heal","大嬸夾菜的手很穩，說的話卻漏了餡：『你們去年就是吃太少。』去年？"],
+["祭典","🏮","看祭典合照牆","clue","歷年照片裡，村民同樣的臉、同樣的站位。最新一張，已經有你們了。"],
+["井","🕳️","對著井喊話","clue","井的回音慢了半拍，像有人在底下先想了一下，才學你們說話。"],
+["商人","🎒","檢查商人的攤位","gold","攤位底下藏著真貨，標價牌寫得很小，小得像在躲什麼。"],
+["界碑","🪨","檢查路邊的界碑","gold","界碑下面壓著一枚舊錢幣，是前人留下的路費。拿的人，要留下一句話。"],
+["營火","🔥","圍著營火整理裝備","heal","火光把每個人的臉照得很柔和。傷口不痛了，心情也好了。"],
+["推車","🛒","翻推車商人的貨","item","推車最底層有一件『冒險者必備』的東西，商人自己都忘了它在那裡。"],
+["吊橋","🌉","檢查吊橋的繩索","clue","繩索有被割過又綁回去的痕跡，手法很熟練。有人不想讓後面的人過橋。"],
+["溫泉","♨️","泡一下溫泉邊的腳","heal","溫泉的水溫剛好，泡完腳，整個人都活過來了。"],
+["書架","📚","翻書架上的書","clue","書籤夾的頁數不對——有人最近翻過這本書，還做了記號。"],
+["鏡子","🪞","看鏡子裡的倒影","clue","鏡子裡的你們，動作慢了半拍。其中一個倒影，好像在笑。"],
+["鑰匙","🗝️","研究那把鑰匙","item","鑰匙的齒紋很特別，不像開門的，像開某個箱子的。"],
+["寶箱","🧰","檢查寶箱的鎖","gold","鎖孔周圍有新鮮的刮痕，有人試過開它，沒成功。你們的機會來了。"],
+["石像","🗿","看石像的眼睛","buff","石像的眼睛盯著同一個方向，那個方向，有東西。記住它，戰鬥時有用。"],
+["燭台","🕯️","檢查燭台的蠟油","clue","蠟油滴落的方向不對——這裡剛剛有人走過，帶著風。"],
+["門","🚪","貼著門聽聲音","clue","門後有呼吸聲，節奏跟你們的心跳慢慢同步。這是最讓人不舒服的地方。"],
+["窗戶","🪟","檢查窗台的痕跡","clue","窗台有泥腳印，但雨是一個小時前才開始下的。有人提前佈置了現場。"]
 ];
 function makePoints(sc,advId){
 if(sc.type==="combat"||sc.type==="accuse")return[];
 var npc=(STORY[advId]||{}).npc||"在場的人";
 var place=sc.t.replace(/^(轉折|支線|遭遇戰|旅途|休息營地|商店補給|隊友閒聊)：/,"");
-var count=sc.twist?4:3;
+var text=(sc.t||"")+" "+(sc.x||"")+" "+(sc.quick||[]).join(" ");
 var pos=[{x:20,y:36},{x:54,y:28},{x:79,y:52},{x:38,y:66}];
 var pts=[];
-for(var i=0;i<count;i++){
-var tp=POINT_TEMPLATES[i%POINT_TEMPLATES.length];
-pts.push({id:"pt"+i,type:tp.type,icon:tp.icon,
-label:tp.label.replace("{place}",place).replace("{npc}",npc),
-desc:tp.desc,reward:tp.reward,x:pos[i].x,y:pos[i].y,done:false});
+POINT_OBJECTS.forEach(function(o){
+if(pts.length>=3)return;
+if(text.indexOf(o[0])>=0&&!pts.some(function(p){return p.label===o[2];})){
+pts.push({id:"pt"+pts.length,type:"object",icon:o[1],label:o[2],
+desc:"就在眼前，查了才知道藏了什麼。",reward:o[3],clue:o[4],
+x:pos[pts.length].x,y:pos[pts.length].y,done:false,locked:false});
 }
+});
+if(pts.length<2){
+pts.push({id:"pt"+pts.length,type:"search",icon:"🔍",label:"搜查"+place+"的角落",
+desc:"仔細翻找，說不定有藏起來的東西。",reward:"clue",
+clue:"在"+place+"的角落，發現了不屬於這裡的東西——有人比你們先到，還留下了痕跡。",
+x:pos[pts.length].x,y:pos[pts.length].y,done:false,locked:false});
+}
+if(pts.length<2){
+pts.push({id:"pt"+pts.length,type:"observe",icon:"👀",label:"仔細觀察"+place+"的痕跡",
+desc:"看痕跡、聽聲音、聞味道，細節不會說謊。",reward:"gold",
+clue:"在"+place+"的痕跡裡，發現有人刻意掩蓋過什麼——掩蓋的手法，反而暴露了方向。",
+x:pos[pts.length%4].x,y:pos[pts.length%4].y,done:false,locked:false});
+}
+if(sc.kind==="npc"||sc.kind==="choice"||sc.twist){
+pts.push({id:"pt"+pts.length,type:"talk",icon:"💬",label:"跟"+npc+"交談套話",
+desc:"聊聊看，他知道的比說出來的多。",reward:"clue",
+clue:npc+"說漏了嘴：有些事，他本來打算帶進墳墓，現在改主意了。",
+x:pos[pts.length%4].x,y:pos[pts.length%4].y,done:false,locked:false});
+}
+/* 深挖點：要先在本場景拿到線索才解鎖，獎勵最好 */
+var clueBase=(typeof G!=="undefined"&&G&&G.story&&G.story.clues)?G.story.clues.length:0;
+pts.push({id:"ptDeep",type:"deep",icon:"🔒",label:"深挖"+place+"的隱藏處",
+desc:"先在本場景拿到一條線索，才知道要挖哪裡。",reward:sc.kind==="treasure"?"item":"buff",
+clue:"照著線索挖下去，隱藏處真的有東西——前人藏的，現在是你們的了。",
+x:38,y:66,done:false,locked:true,unlockAt:clueBase+1});
 return pts;
 }
+function pointUnlocked(pt){
+if(!pt||!pt.locked)return true;
+var n=(G&&G.story&&G.story.clues)?G.story.clues.length:0;
+return n>=(pt.unlockAt||1);
+}
 function clueFor(sc,point,advId){
+if(point&&point.clue)return point.clue;
 var rumors=RUMORS[advId]||[];
 var base=pick(rumors.length?rumors:["這裡藏著不為人知的秘密。"]);
-return ""+base;
+return "在聽到的傳聞："+base;
 }
 /* 自由行動解析：動作 + 對象 + 物品/技能 */
 var VERBS=[
@@ -2678,9 +2774,10 @@ var heroSkill=null;
 var hk=HERO_EXPLORE[actor?actor.hero:""]||[];
 for(var h=0;h<hk.length;h++){if(text.indexOf(hk[h])>=0){heroSkill=hk[h];break;}}
 var mod=0;
-if(item)mod+=3;
-if(heroSkill)mod+=2;
+if(item)mod+=2;
+if(heroSkill)mod+=1;
 if(verb&&target)mod+=1;
+if(mod>2)mod=2;
 return{verb:verb,verbName:verbName,target:target,item:item,heroSkill:heroSkill,mod:mod,
 known:!!(verb||target||item||heroSkill)};
 }
@@ -2732,13 +2829,13 @@ var out=success?win:lose;out.txt=txt;
 return out;
 }
 
-function buildAdventure(pick){
-pick=pick||currentPick();
+function buildAdventure(sel){
+sel=sel||currentPick();
 var adv=null;
-if(pick.advId==="random"||!pick.advId){
- var pool=ADVENTURES.filter(function(a){return pick.genre==="all"||a.genre===pick.genre;});
+if(sel.advId==="random"||!sel.advId){
+ var pool=ADVENTURES.filter(function(a){return sel.genre==="all"||a.genre===sel.genre;});
  adv=pickRandom(pool.length?pool:ADVENTURES);
-}else ADVENTURES.forEach(function(a){if(a.id===pick.advId)adv=a;});
+}else ADVENTURES.forEach(function(a){if(a.id===sel.advId)adv=a;});
 if(!adv)adv=ADVENTURES[0];
 var base=adv.scenes.map(function(sc,i){
  var copy=cloneScene(sc);
@@ -2752,7 +2849,7 @@ var mid=shuffleArr(base.slice(1,base.length-1).concat(extra));
 var ordered;
 var genre0=adv.genre||"adventure";
 function insertAt(sc,pos){if(sc)ordered.splice(Math.max(1,Math.min(pos,ordered.length-1)),0,sc);}
-if(pick.len==="short"){
+if(sel.len==="short"){
  var chosen=[];var kindsSeen={};
  var nonCombat=mid.filter(function(s){return s.type!=="combat";});
  if(nonCombat.length){chosen.push(nonCombat[0]);kindsSeen[nonCombat[0].kind]=1;}
@@ -2773,7 +2870,13 @@ if(pick.len==="short"){
  insertAt(pickEncounter(ordered),12);
 }
 var tw=makeTwistScene(adv.id);if(tw)ordered.splice(ordered.length-1,0,tw);
-return{id:adv.id,name:adv.name,intro:adv.intro,prologue:adv.prologue||"",genre:adv.genre||"adventure",scenes:ordered,seed:(STORY[adv.id]||{}).seed||""};
+/* 真分支池：沒排進主線的場景 + 支線/遭遇，岔路時三選一，沒選的就錯過 */
+var _usedT={};ordered.forEach(function(sc){_usedT[sc.t]=1;});
+var _pool=mid.filter(function(sc){return!_usedT[sc.t];});
+SIDE_SCENES.forEach(function(sc){if(!_usedT[sc.t]){var c=cloneScene(sc);c.kind="side";if(!c.img)c.img=SIDE_IMG[c.t]||null;_pool.push(c);}});
+ENCOUNTERS.forEach(function(sc){if(!_usedT[sc.t])_pool.push(cloneScene(sc));});
+_pool=shuffleArr(_pool).slice(0,6);
+return{id:adv.id,name:adv.name,intro:adv.intro,prologue:adv.prologue||"",genre:adv.genre||"adventure",scenes:ordered,branchPool:_pool,seed:(STORY[adv.id]||{}).seed||""};
 }
 function pickRandom(a){return a[Math.floor(Math.random()*a.length)];}
 $("btnStart").onclick=function(){
@@ -2785,7 +2888,7 @@ G.players=G.players.filter(function(p){return p.connected;}); /* 斷線舊條目
 if(hostResume){startResume();return;}
 var adv=buildAdventure(G.pick);
 G.advId=adv.id;G.runId=Date.now()+"-"+Math.floor(Math.random()*1e9);
-G.advName=adv.name;G.advIntro=adv.intro;G.prologue=adv.prologue;G.genre=adv.genre;G.scenes=adv.scenes;G.sceneTotal=adv.scenes.length;G.sceneIdx=0;G.resumeInfo=null;G.story=null;storyState();G.storySeed=adv.seed||"";
+G.advName=adv.name;G.advIntro=adv.intro;G.prologue=adv.prologue;G.genre=adv.genre;G.scenes=adv.scenes;G.branchPool=adv.branchPool||[];G.routeCooldown=1;G.pendingLoot=false;G.lootOffers=null;G.lootPicks={};G.sceneTotal=adv.scenes.length;G.sceneIdx=0;G.resumeInfo=null;G.story=null;storyState();G.storySeed=adv.seed||"";
 G.players.forEach(function(p){recalcMaxHp(p);p.hp=p.maxHp;});
 log("📖 冒險開始："+adv.name+"。前方有什麼，誰也不知道。");
 loadScene(0,true);
@@ -2795,7 +2898,7 @@ function startResume(){
 var sv=hostResume;if(!sv)return;
 G.advId=sv.advId||null;G.runId=Date.now()+"-"+Math.floor(Math.random()*1e9);
 G.advName=sv.advName;G.advIntro=sv.advIntro;G.prologue=sv.prologue;G.genre=sv.genre;
-G.scenes=JSON.parse(JSON.stringify(sv.scenes));G.sceneTotal=G.scenes.length;G.pick=sv.pick||G.pick;G.story=sv.story||null;storyState();G.storySeed=sv.storySeed||"";
+G.scenes=JSON.parse(JSON.stringify(sv.scenes));G.branchPool=sv.branchPool?JSON.parse(JSON.stringify(sv.branchPool)):[];G.routeCooldown=0;G.pendingLoot=false;G.lootOffers=null;G.lootPicks={};G.sceneTotal=G.scenes.length;G.pick=sv.pick||G.pick;G.story=sv.story||null;storyState();G.storySeed=sv.storySeed||"";
 G.log=(sv.log||[]).concat(["💾 接續上次進度："+sv.advName+"，從場景 "+(sv.resumeIdx+1)+"/"+G.sceneTotal+" 繼續！"]);
 G.players.forEach(function(p){recalcMaxHp(p);if(p.hp>p.maxHp)p.hp=p.maxHp;if(p.hp<=0)p.hp=1;});
 hostResume=null;G.resumeInfo=null;
@@ -2809,35 +2912,34 @@ var sc=G.scenes[idx];if(!sc){endAdventure(true);return;}
 G.sceneIdx=idx;var _st=storyState();var _isFinale=(idx===G.scenes.length-1);
 var _mon=null;
 if(sc.mon){var _pc=G.players.filter(function(p){return p.connected;}).length;
- var _hp=Math.round(sc.mon.hp*(1+Math.max(0,_pc-2)*0.3));
+ var _hp=Math.round(sc.mon.hp*(1+Math.max(0,_pc-2)*0.45));
  _mon={name:sc.mon.name,hp:_hp,maxHp:_hp,atk:sc.mon.atk,trait:monTrait(sc.mon.name),
   terrain:pickTerrain(G.genre),status:{},round:0,phase:1,begged:false,
   boss:(sc.kind==="miniboss"||sc.mon.hp>=44||_isFinale)};}
 var _x=sceneTextFill(sc.x);
-var _lore=LORE[G.genre]||LORE.adventure;
-_x+="\n\n"+_lore[Math.abs(idx*7+(G.advId?G.advId.length:0))%_lore.length];
-var _rumors=RUMORS[G.advId]||[];
-if(_rumors.length&&idx>0)_x+="\n\n"+_rumors[idx%_rumors.length];
 if(_isFinale&&STORY[G.advId])_x+="\n\n"+STORY[G.advId].echo;
-G.scene={t:sc.t,x:_x,type:sc.type,kind:sc.kind||(sc.type==="combat"?"combat":(sc.type==="accuse"?"accuse":"story")),dc:sc.dc,mon:_mon,quick:sc.quick||[],img:sc.img||SIDE_IMG[sc.t]||(sc.mon?(MON_IMG[sc.mon.name]||"mon-mimic"):null),win:sc.win,lose:sc.lose,suspects:sc.suspects||null,answer:(sc.answer!=null?sc.answer:null),opts:sc.opts||null,twist:!!sc.twist,finale:_isFinale,points:makePoints(sc,G.advId)};
-G.proposals=[];G.votes={};G.dice=null;G.result=null;G.combatPicks={};G.combatLog=[];G.combatBuff=0;
-var openLine=pick(DM.opening);
-if(G.genre==="horror"&&Math.random()<0.7)openLine=pick(DM_HORROR);
-if(G.genre==="creepy"&&Math.random()<0.7)openLine=pick(DM_CREEPY);
-var dmLine=isFirst?((G.prologue?G.prologue+"\n\n":"")+G.advIntro+(G.storySeed?"\n\n"+G.storySeed:"")+" "+openLine):openLine;
-if(DM_KIND[G.scene.kind])dmLine+=" "+pick(DM_KIND[G.scene.kind]);
-var _beat=SCENE_BEATS[G.scene.kind];if(_beat)dmLine+=" "+pick(_beat);
-if((_st.lastKind==="combat"||_st.lastKind==="miniboss"||_st.lastKind==="trap")&&(G.scene.kind==="rest"||G.scene.kind==="npc"||G.scene.kind==="story"))
- dmLine+=" 剛剛那場夠刺激了，這一幕先喘口氣，DM我把心跳聲關小一點。";
-if(!isFirst&&_st.choices.length&&STORY[G.advId]&&Math.random()<0.65){
- var _last=_st.choices[_st.choices.length-1];var _npc=STORY[G.advId];
- dmLine+="\n"+_npc.npc+"：「"+_npc.catchphrase+"」——他看著"+_last.actor+"，補了一句：「剛才那手『"+_last.text.slice(0,18)+"』，我可都記著呢，"+(_last.success?"幹得漂亮。":"下次小心點。")+"」";
+G.scene={t:sc.t,x:_x,type:sc.type,kind:sc.kind||(sc.type==="combat"?"combat":(sc.type==="accuse"?"accuse":"story")),dc:sc.dc,dcEff:(sc.dc||11)+2,round:1,clueBuff:false,mon:_mon,quick:sc.quick||[],img:sc.img||SIDE_IMG[sc.t]||(sc.mon?(MON_IMG[sc.mon.name]||"mon-mimic"):null),win:sc.win,lose:sc.lose,suspects:sc.suspects||null,answer:(sc.answer!=null?sc.answer:null),opts:sc.opts||null,twist:!!sc.twist,finale:_isFinale,points:makePoints(sc,G.advId)};
+G.proposals=[];G.votes={};G.dice=null;G.result=null;G.combatPicks={};G.combatLog=[];G.pendingLoot=false;G.lootOffers=null;G.lootPicks={};
+/* G.combatBuff 保留：探索點給的先手優勢要帶進下一場戰鬥 */
+var dmLine;
+if(isFirst)dmLine=(G.prologue?G.prologue+"\n\n":"")+G.advIntro+(G.storySeed?"\n\n"+G.storySeed:"");
+else if(G.genre==="horror"&&Math.random()<0.7)dmLine=pick(DM_HORROR);
+else if(G.genre==="creepy"&&Math.random()<0.7)dmLine=pick(DM_CREEPY);
+else if(DM_KIND[G.scene.kind])dmLine=pick(DM_KIND[G.scene.kind]);
+else dmLine=pick(DM.opening);
+if(!isFirst&&_st.choices.length&&STORY[G.advId]&&Math.random()<0.35){
+var _last=_st.choices[_st.choices.length-1];var _npc=STORY[G.advId];
+dmLine+="\n"+_npc.npc+"：「"+_npc.catchphrase+"」他看著"+_last.actor+"：「剛才那手『"+_last.text.slice(0,18)+"』，我都記著呢。」";
 }
 _st.lastKind=G.scene.kind;
-if(sc.type==="accuse"&&_st.clues.length)dmLine+="\n🔍 你們收集到的線索（"+_st.clues.length+" 條）："+_st.clues.slice(-4).join("；")+"——推理的時候，用上它們。";
-if(G.scene.points&&G.scene.points.length)dmLine+="\n🧭 這個地點可以探索："+G.scene.points.map(function(pt){return pt.icon+pt.label;}).join("、")+"。點插圖上的發光點，或自己提自由行動都可以，做完一個還能繼續探索。";
+if(sc.type==="accuse"&&_st.clues.length)dmLine+="\n🔍 線索（"+_st.clues.length+" 條）："+_st.clues.slice(-4).join("；");
+if(G.scene.points&&G.scene.points.length){
+var _open=G.scene.points.filter(function(pt){return pointUnlocked(pt);});
+var _locked=G.scene.points.length-_open.length;
+dmLine+="\n🧭 可探索："+_open.map(function(pt){return pt.icon+pt.label;}).join("、")+(_locked?"（還有 🔒 深挖點，先拿到線索才解鎖）":"")+"。";
+}
 G.dmSay=dmLine;
-if(sc.type==="combat"){G.phase="combat";G.combat=G.scene.mon;log("⚔️ "+sc.t+"——戰鬥開始！對手："+sc.mon.name);}
+if(sc.type==="combat"){G.phase="combat";G.combat=G.scene.mon;dealHands(G.combat);G.combat.intent=makeIntent(G.combat);log("⚔️ "+sc.t+"——戰鬥開始！對手："+sc.mon.name+"。"+G.combat.intent.txt);}
 else if(sc.type==="accuse"){G.phase="accuse";G.accuseVotes={};log("🔍 "+sc.t+"——收集線索，最後要投票指認！");}
 else{G.phase="propose";log("📍 "+sc.t);}
 G.players.forEach(function(p){p.status={};var healAmt=(p.hero==="gourmet"?3:0)+skillBonus(p,"healScene")+equipBonus(p,"healScene");if(healAmt>0&&p.hp>0&&p.hp<p.maxHp){p.hp=clampHp(p,p.hp+healAmt);log("💚 "+p.name+" 回復 "+healAmt+" 點血（食補/技能/裝備）。");}});
@@ -2845,83 +2947,193 @@ G.lastLevelUps=[];
 }
 function hostAddProposal(pid,text){
 if(G.phase!=="propose")return;
-text=(text||"").trim();if(!text)return;
+text=(text||"").trim().slice(0,40);if(!text)return;
 var p=playerById(pid);if(!p)return;
 G.proposals=G.proposals.filter(function(x){return x.playerId!==pid;});
 G.proposals.push({id:"pr"+pid,playerId:pid,name:p.name,hero:p.hero,text:text});
-log("💡 "+p.name+" 提議："+text);
+log("⚡ "+p.name+" 已行動（內容保密，結算揭曉）。");
 broadcastState();
+checkAutoResolve();
+}
+function checkAutoResolve(){
 var alive=G.players.filter(function(x){return x.connected;}).length;
-if(G.proposals.length>=alive)startVoting();
+if(G.phase==="propose"&&alive>0&&G.proposals.length>=alive)resolveAllActions();
 }
-function startVoting(){if(G.phase!=="propose")return;G.phase="vote";G.votes={};G.dmSay="好，提案都到齊了。投票吧，投給你最想看他出糗……呃，最英明的方案。";broadcastState();}
-function checkAutoTally(){
-var alive=G.players.filter(function(x){return x.connected;}).length;
-if(G.phase==="vote"&&Object.keys(G.votes).length>=alive)tallyVotes();
+function forceResolve(){
+if(G.phase!=="propose")return;
+if(!G.proposals.length){log("📣 還沒有人行動，DM 乾瞪眼。");broadcastState();return;}
+log("📣 房主不等了，沒行動的人原地發呆，已行動的先結算！");
+resolveAllActions();
 }
-function tallyVotes(){
-if(G.phase!=="vote")return;
-if(!G.proposals.length){G.phase="propose";broadcastState();return;}
-var counts={};Object.keys(G.votes).forEach(function(k){counts[G.votes[k]]=(counts[G.votes[k]]||0)+1;});
-var best=null,bestN=-1;
-G.proposals.forEach(function(pr){var n=counts[pr.id]||0;if(n>bestN){bestN=n;best=pr;}});
-G.winning=best;
-executeAction(best);
+function sceneDC(){
+var dc=(G.scene.dcEff||((G.scene.dc||11)+2))+Math.max(0,(G.scene.round||1)-1);
+if(G.scene.clueBuff)dc-=1;
+if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
+return dc;
 }
-function rollD20(){return Math.floor(Math.random()*20)+1;}
-function statModFor(p,stat){var h=heroById(p.hero);var base=(h.stat===stat)?growthMod(p,h):1;return base+focusBonus(p);}
-function executeAction(prop){
-var actor=playerById(prop.playerId)||G.players[0];
-var h=heroById(actor.hero);
-var stat=h.stat;
-var parsed=parseFreeAction(prop.text,actor);
-var point=null;
-if(G.scene.points){for(var pi=0;pi<G.scene.points.length;pi++){if(!G.scene.points[pi].done&&prop.text===G.scene.points[pi].label){point=G.scene.points[pi];break;}}}
-var roll=rollD20();var mod=growthMod(actor,h)+skillBonus(actor,"mod")+equipBonus(actor,"mod")+focusBonus(actor)+parsed.mod;if(h.id==="diviner")mod+=1;if(h.id==="scholar")mod+=2;var total=roll+mod;var dc=G.scene.dc;
-var nat=roll===20?"nat20":(roll===1?"nat1":"");
-var success=nat==="nat20"?true:(nat==="nat1"?false:total>=dc);
-G.phase="roll";G.dice={rolling:true,actorName:actor.name,actionText:prop.text,statName:h.statName};
+function applyPersonal(actor,out,success,nat){
+var eff=[];
+var g=out.gold||0,x=out.xp||0;
+if(actor.hero==="rogue"&&success&&g>0)g+=8;
+if(actor.hero==="mage"&&success&&nat==="nat20")g+=10;
+if(actor.hero==="sorcerer"&&success)g+=5;
+if(actor.hero==="alchemist"&&g>0)g+=Math.ceil(g*0.2);
+if(actor.hero==="necromancer"&&success)x+=10;
+if(actor.hero==="idol"&&success)g+=6;
+if(success){g+=skillBonus(actor,"gold")+equipBonus(actor,"gold")+allocOf(actor).luk;x+=skillBonus(actor,"xp")+equipBonus(actor,"xp");}
+var hpDelta=out.hp||0;
+if(hpDelta<0){
+var paladinAura=G.players.some(function(q){return q.hero==="paladin"&&q.hp>0;});
+if(actor.hero==="druid")hpDelta=Math.min(0,hpDelta+2);
+if(actor.hero==="shiba")hpDelta=Math.min(0,hpDelta+2);
+if(paladinAura)hpDelta=Math.min(0,hpDelta+1);
+hpDelta=Math.min(0,hpDelta+skillBonus(actor,"armor")+equipBonus(actor,"armor"));
+}
+actor.gold=Math.max(0,actor.gold+g);actor.xp+=x;
+if(hpDelta)actor.hp=clampHp(actor,actor.hp+hpDelta);
+if(actor.hero==="sorcerer"&&!success)actor.hp=clampHp(actor,actor.hp-1);
+if(nat==="nat20"){actor.gold+=15;eff.push("🌟 大成功："+actor.name+" 帥到被寫進歌裡，版稅 +15 金幣！");}
+if(nat==="nat1"){var _loss=Math.min(actor.gold,10);actor.gold-=_loss;actor.hp=clampHp(actor,actor.hp-2);eff.push("💀 大失敗："+actor.name+" 出糗出到掉 "+_loss+" 金幣還扭到腳（-2血），全場笑翻。");}
+var lv=levelUpCheck(actor);
+eff.push(actor.name+"：+"+x+" 經驗、"+(g>=0?"+":"")+g+" 金幣"+(hpDelta?"、血量 "+hpDelta:"")+(lv?"、🎉 升級到 Lv."+num(actor.level,1):""));
+if(out.item&&success){var it=pick(ITEMS);actor.items.push(it);eff.push("🎁 "+actor.name+" 撿到寶物："+it);log("🎁 "+actor.name+" 撿到「"+it+"」！");}
+return eff;
+}
+function resolveAllActions(){
+if(G.phase!=="propose"||!G.proposals.length)return;
+var props=G.proposals.slice();
+G.phase="roll";
+G.dice={rolling:true,actorName:"全員",actionText:props.length+" 個行動同時結算",statName:"",value:"🎲",successes:0,actors:props.length};
 broadcastState();
 setTimeout(function(){
+if(!G||G.phase!=="roll")return;
+var st=storyState();
+var entries=[],effects=[];G.lastLevelUps=[];
+var successes=0,nat20s=0,nat1s=0,optVotes={},optSuccess={},optByFlag={},optNarrativeUsed={};
+var narrativeUsed=false;
+props.forEach(function(prop){
+var actor=playerById(prop.playerId);if(!actor)return;
+var h=heroById(actor.hero);
+var parsed=parseFreeAction(prop.text,actor);
+var point=null;
+if(G.scene.points){for(var pi=0;pi<G.scene.points.length;pi++){var pt=G.scene.points[pi];if(!pt.done&&pointUnlocked(pt)&&prop.text===pt.label){point=pt;break;}}}
 var opt=null;
 if(G.scene.opts){for(var oi=0;oi<G.scene.opts.length;oi++){if(G.scene.opts[oi].text===prop.text){opt=G.scene.opts[oi];break;}}
- if(!opt){var _tag0=choiceTag(prop.text);for(var oj=0;oj<G.scene.opts.length;oj++){if(G.scene.opts[oj].tag===_tag0){opt=G.scene.opts[oj];break;}}}}
+if(!opt){var _tag0=choiceTag(prop.text);for(var oj=0;oj<G.scene.opts.length;oj++){if(G.scene.opts[oj].tag===_tag0){opt=G.scene.opts[oj];break;}}}}
 var isQuick=(G.scene.quick||[]).indexOf(prop.text)>=0;
-var out;
-if(opt)out=success?opt.win:opt.lose;
-else if(point||(!isQuick&&parsed.known))out=freeOutcome(parsed,actor,success,nat,G.scene);
-else out=success?G.scene.win:G.scene.lose;
-if(point){point.done=true;
-if(success&&point.reward==="item")out.item=true;
-if(success&&point.reward==="gold")out.gold=(out.gold||0)+14;
+var isClueAction=prop.text.indexOf("用線索推演")>=0;
+var roll=rollD20();
+var mod=growthMod(actor,h)+skillBonus(actor,"mod")+equipBonus(actor,"mod")+focusBonus(actor)+parsed.mod;
+if(h.id==="diviner"||h.id==="scholar")mod+=1;
+var dc=sceneDC();var total=roll+mod;
+var nat=roll===20?"nat20":(roll===1?"nat1":"");
+var success=nat==="nat20"?true:(nat==="nat1"?false:total>=dc);
+var out,txt;
+if(isClueAction){
+out=success?{gold:0,xp:18,hp:0}:{gold:0,xp:6,hp:-1};
+txt=success?actor.name+" 把線索一條條串起來，全隊突然看懂局面——後面行動的人，難度降低了（DC-1）！":actor.name+" 推演到一半線索打結，越想越亂，頭都大了。";
+if(success)G.scene.clueBuff=true;
+}else if(opt){
+var base=success?opt.win:opt.lose;
+out={gold:Math.round((base.gold||0)*0.6),xp:success?30:8,hp:base.hp||0,item:base.item};
+if(!optNarrativeUsed[opt.flag]){optNarrativeUsed[opt.flag]=1;txt=base.txt;}
+else txt=actor.name+" 也選了這條路：「"+prop.text+"」"+(success?"——跟隊友一起把這條路走通了。":"——但執行時翻了車。");
+optVotes[opt.flag]=(optVotes[opt.flag]||0)+1;
+if(success)optSuccess[opt.flag]=(optSuccess[opt.flag]||0)+1;
+optByFlag[opt.flag]=opt;
+}else if(point||(!isQuick&&parsed.known)){
+out=freeOutcome(parsed,actor,success,nat,G.scene);
+out.xp=success?24:6;
+txt=out.txt;
+}else if(!narrativeUsed){
+narrativeUsed=true;
+var base2=success?G.scene.win:G.scene.lose;
+out={gold:Math.round((base2.gold||0)*0.6),xp:success?28:8,hp:base2.hp||0,item:base2.item};
+txt=base2.txt;
+}else{
+out={gold:success?10:0,xp:success?22:6,hp:success?0:-2};
+txt=actor.name+" 跟著隊友一起上：「"+prop.text+"」"+(success?"——奏效了，局面被往好的方向推了一把。":"——沒奏效，還差點絆倒隊友。");
 }
-var tag=recordChoice(actor,prop.text,success,nat,G.scene.t);
-var st2=storyState();
-if(opt){st2.flags[opt.flag]=success?"win":"lose";st2.twistFlag=opt.flag;
- st2.mood+=(opt.tag==="mercy"||opt.tag==="talk")?(success?2:0):(opt.tag==="greed"||opt.tag==="force"?(success?-1:-2):1);
- st2.score+=success?3:-2;}
-if(G.scene.finale)st2.finaleSuccess=success;
-var dmLine=dmRoast(actor,prop.text,tag,success,nat);
-G.dice={rolling:false,value:roll,mod:mod,total:total,dc:dc,nat:nat,actorName:actor.name,actionText:prop.text,statName:h.statName,success:success};
-var effects=applyOutcome(out,actor,success);
-if(nat==="nat20"){actor.gold+=15;st2.mood+=1;effects.push("🌟 大成功事件："+actor.name+" 的帥氣被路過的吟遊詩人寫成歌，版稅 +15 金幣，NPC好感上升！");log("🌟 大成功事件！"+actor.name+" 成為傳說的一部分（至少今晚是）。");}
-if(nat==="nat1"){var _loss=Math.min(actor.gold,10);actor.gold-=_loss;actor.hp=clampHp(actor,actor.hp-2);st2.mood-=1;effects.push("💀 大失敗事件："+actor.name+" 用最有創意的方式出糗，掉了 "+_loss+" 金幣還扭到腳（-2血），全場笑到肚子痛，NPC默默記下這一幕。");log("💀 大失敗事件！"+actor.name+" 的出糗畫面被刻進了冒險史。");}
-if(parsed.item)effects.push("🎒 物品加成：用對了地方，判定 +3。");
-if(parsed.heroSkill)effects.push("⭐ 英雄技能：『"+parsed.heroSkill+"』發揮作用，判定 +2。");
-if(success&&(point||parsed.verb==="search"||parsed.verb==="talk"||parsed.verb==="persuade")){
+/* 失敗有代價：不給半獎，血/錢要付 */
+if(!success){
+if((out.hp||0)>=0)out.hp=-2;
+if(nat==="nat1")out.hp-=2;
+out.xp=Math.min(out.xp||6,8);
+if(parsed.verb==="steal"||choiceTag(prop.text)==="greed")out.gold=-Math.min(actor.gold,8);
+else if(out.gold>0)out.gold=0;
+}
+if(success){successes++;if(nat==="nat20")nat20s++;}else if(nat==="nat1")nat1s++;
+recordChoice(actor,prop.text,success,nat,G.scene.t);
+var eff=applyPersonal(actor,out,success,nat);
+if(point&&success){
+point.done=true;
+if(point.reward==="gold"){actor.gold+=14;eff.push("💰 探索獎勵："+actor.name+" 在摸到 14 金幣。");}
+else if(point.reward==="item"){var it2=pick(ITEMS);actor.items.push(it2);eff.push("🎁 探索獎勵："+actor.name+" 挖到寶物："+it2);}
+else if(point.reward==="heal"){actor.hp=clampHp(actor,actor.hp+6);eff.push("💚 探索獎勵："+actor.name+" 回復 6 血。");}
+else if(point.reward==="buff"){G.combatBuff=(G.combatBuff||0)+4;eff.push("⚔️ 探索獎勵：摸清了地形，下一場戰鬥全隊先手 +4 傷害。");}
+}
+if(success&&(point||parsed.verb==="search"||parsed.verb==="talk"||parsed.verb==="persuade"||isClueAction)){
 var clue=clueFor(G.scene,point,G.advId);
-if(st2.clues.indexOf(clue)<0){st2.clues.push(clue);effects.push("🔍 獲得線索："+clue);}
+if(st.clues.indexOf(clue)<0){st.clues.push(clue);eff.push("🔍 "+actor.name+" 獲得線索："+clue);}
 }
-var _remain=G.scene.points?G.scene.points.filter(function(pt){return!pt.done;}).length:0;
-if(_remain>0)effects.push("🧭 這個地點還有 "+_remain+" 個可探索的點，房主可以按「繼續探索」留下來，或前往下一地點。");
-if(opt)effects.push("🔀 抉擇後果：你們選了「"+tagName(opt.tag)+"」路線，"+(STORY[G.advId]?STORY[G.advId].npc:"NPC")+" 的態度與故事走向，從這一刻開始改變了。");
-G.result={txt:out.txt,dm:dmLine,effects:effects,success:success,remain:_remain};
-log("🎲 "+actor.name+" 擲出 "+roll+"（+"+mod+"="+total+"，DC "+dc+"）→ "+(success?"成功！":"失敗…"));
-log((success?"✅ ":"💥 ")+out.txt);
+effects=effects.concat(eff);
+entries.push({name:actor.name,hero:actor.hero,action:prop.text,roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,txt:txt,eff:eff.join("；")});
+log("🎲 "+actor.name+"「"+prop.text+"」擲 "+roll+"+"+mod+"="+total+"（DC "+dc+"）→ "+(success?"成功":"失敗"));
+});
+var actors=entries.length;
+var need=Math.max(1,Math.ceil(actors/2));
+var verdict=successes>=need;
+var exploreRound=(G.scene.round||1)>1;
+var verdictTxt="";
+if(!exploreRound){
+if(verdict){
+var bx=G.scene.finale?25:15,bg=G.scene.finale?15:6;
+G.players.forEach(function(p){if(!p.connected)return;p.xp+=bx;p.gold+=bg;levelUpCheck(p);});
+effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功）：全隊 +"+bx+" 經驗、+"+bg+" 金幣。");
+verdictTxt=narrativeUsed?"局面打開了，你們佔了上風，這個地點被你們拿下了。":G.scene.win.txt;
+st.score+=2;st.mood+=1;
+if(G.scene.finale)st.finaleSuccess=true;
+if(G.scene.win.item||G.scene.kind==="treasure"||G.scene.twist)G.pendingLoot=true;
+}else{
+G.players.forEach(function(p){if(!p.connected||p.hp<=0)return;var d=-2;if(p.hero==="druid"||p.hero==="shiba")d=-1;p.hp=clampHp(p,p.hp+d);});
+effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：全隊受傷 -2 血，故事往壞的方向滑。");
+verdictTxt=narrativeUsed?"局面失控了，你們被迫收拾殘局，狼狽地撐過這一幕。":G.scene.lose.txt;
+st.score-=2;st.mood-=1;
+if(G.scene.finale)st.finaleSuccess=false;
+}
+}else{
+verdictTxt=verdict?"探索有收穫。但這個地點的警戒提高了——再挖一輪，難度 +1，見好就收也是一種智慧。":"探索翻車，動靜太大。再挖一輪難度 +1，硬著頭皮或撤退，房主決定。";
+if(!verdict)G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-1);});
+}
+/* 轉折抉擇：多數人的選擇決定故事走向，少數人的行動照樣結算（混亂也是故事） */
+var optFlags=Object.keys(optVotes);
+if(optFlags.length){
+var bestFlag=optFlags[0];
+optFlags.forEach(function(f){if(optVotes[f]>optVotes[bestFlag])bestFlag=f;});
+var bopt=optByFlag[bestFlag];
+var boptSuccess=(optSuccess[bestFlag]||0)*2>=optVotes[bestFlag];
+st.flags[bestFlag]=boptSuccess?"win":"lose";
+st.twistFlag=bestFlag;st.twistTag=bopt.tag;st.twistSuccess=boptSuccess;
+st.mood+=(bopt.tag==="mercy"||bopt.tag==="talk")?(boptSuccess?2:0):((bopt.tag==="greed"||bopt.tag==="force")?(boptSuccess?-1:-2):1);
+st.score+=boptSuccess?3:-2;
+effects.push("🔀 抉擇定案：「"+tagName(bopt.tag)+"」路線（"+optVotes[bestFlag]+"/"+actors+" 人選了這條）"+(boptSuccess?"，而且執行成功":"，但執行翻車")+"。"+(STORY[G.advId]?STORY[G.advId].npc:"NPC")+" 的態度與結局，從這一刻開始改變了。");
+}
+var dmLine;
+var nat1Entry=entries.filter(function(e){return e.nat==="nat1";})[0];
+var nat20Entry=entries.filter(function(e){return e.nat==="nat20";})[0];
+if(nat1Entry)dmLine=dmRoast({name:nat1Entry.name},nat1Entry.action,choiceTag(nat1Entry.action),false,"nat1");
+else if(nat20Entry)dmLine=dmRoast({name:nat20Entry.name},nat20Entry.action,choiceTag(nat20Entry.action),true,"nat20");
+else dmLine=verdict?("全員亂來還能成事，"+successes+"/"+actors+" 成功。DM 我本來準備好的台詞，一句都用不上，你們行。"):("只有 "+successes+"/"+actors+" 成功。混亂是你們的風格，但這次混亂贏了，DM 我先笑為敬。");
+var remain=G.scene.points?G.scene.points.filter(function(pt){return!pt.done;}).length:0;
+if(remain>0)effects.push("🧭 這個地點還有 "+remain+" 個可探索的點（深挖點要線索解鎖）。房主可以繼續探索（難度+1），或前往下一地點。");
+G.dice={rolling:false,value:successes,mod:0,total:successes,dc:need,nat:nat20s?"nat20":(nat1s?"nat1":""),actorName:"全員",actionText:actors+" 個行動同時結算",statName:"",success:verdict,successes:successes,actors:actors};
+G.result={txt:verdictTxt,dm:dmLine,effects:effects,success:verdict,remain:remain,entries:entries,successes:successes,actors:actors};
 checkLowHp();
 broadcastState();
 },1100);
 }
+function rollD20(){return Math.floor(Math.random()*20)+1;}
+function statModFor(p,stat){var h=heroById(p.hero);var base=(h.stat===stat)?growthMod(p,h):1;return base+focusBonus(p);}
 function applyOutcome(out,actor,success){
 var eff=[];G.lastLevelUps=[];
 var paladinAura=G.players.some(function(q){return q.hero==="paladin"&&q.hp>0;});
@@ -2947,7 +3159,6 @@ eff.push(p.name+"：+"+x+" 經驗、"+(g>=0?"+":"")+g+" 金幣"+(hpDelta?"、血
 if(out.item&&success){
 var lucky=pick(G.players.filter(function(p){return p.connected;}));
 if(lucky){var it=pick(ITEMS);lucky.items.push(it);eff.push("🎁 "+lucky.name+" 撿到寶物："+it);log("🎁 "+lucky.name+" 撿到「"+it+"」！"+pick(DM.loot));}
-dropEquip();
 }
 return eff;
 }
@@ -2966,6 +3177,74 @@ return leveled;
 function checkLowHp(){G.players.forEach(function(p){if(p.hp>0&&p.hp<=Math.floor(p.maxHp/3))log("⚠️ "+p.name+" 血量告急！"+pick(DM.lowhp));});}
 
 /* 戰鬥 */
+var TAG_TXT={physical:"物理",fire:"火",noise:"吵",shame:"羞辱",charm:"魅惑",greed:"愛錢",food:"食物",holy:"神聖",fear:"嚇人",defense:"防禦",heal:"回復",terrain:"場地"};
+function cardPool(p,mon){
+var pool=CARDS.map(function(c){return c.id;});
+pool.push("hero");
+if(mon&&mon.terrain&&!mon.terrain.used)pool.push("terrain");
+return pool;
+}
+function dealHand(p,mon){
+p.cooldowns=p.cooldowns||{};
+p.hand=shuffleArr(cardPool(p,mon)).slice(0,4);
+var atk=["hit","sneak","spell","shoe","hero","terrain"];
+if(!p.hand.some(function(id){return atk.indexOf(id)>=0;}))p.hand[3]=pick(["hit","spell","sneak"]);
+}
+function dealHands(mon){
+G.players.forEach(function(p){p.cooldowns={};dealHand(p,mon);});
+}
+function drawReplacement(p,mon){
+var pool=cardPool(p,mon).filter(function(id){
+return p.hand.indexOf(id)<0&&!(p.cooldowns&&p.cooldowns[id]>0);
+});
+if(!pool.length){p.cooldowns={};pool=cardPool(p,mon).filter(function(id){return p.hand.indexOf(id)<0;});}
+if(pool.length)p.hand.push(pick(pool));
+}
+function afterCombatRound(mon,pickMap){
+G.players.forEach(function(p){
+if(!p.hand)p.hand=[];
+if(!p.cooldowns)p.cooldowns={};
+var used=pickMap[p.id];
+Object.keys(p.cooldowns).forEach(function(k){
+if(k===used)return;
+p.cooldowns[k]--;
+if(p.cooldowns[k]<=0)delete p.cooldowns[k];
+});
+if(used&&p.hand.indexOf(used)>=0){
+p.hand=p.hand.filter(function(id){return id!==used;});
+p.cooldowns[used]=(used==="hero"||used==="terrain")?3:((used==="guard"||used==="potion")?1:2);
+drawReplacement(p,mon);
+}
+if(mon.terrain&&mon.terrain.used&&p.hand.indexOf("terrain")>=0){
+p.hand=p.hand.filter(function(id){return id!=="terrain";});
+drawReplacement(p,mon);
+}
+while(p.hand.length<4)drawReplacement(p,mon);
+});
+}
+function makeIntent(mon){
+var trait=mon.trait||monTrait(mon.name);
+var targets=G.players.filter(function(p){return p.connected&&p.hp>0;});
+if(!targets.length)return{kind:"normal",txt:"👹 意圖："+mon.name+" 還在觀望。"};
+var victim=targets.slice().sort(function(a,b){return a.hp-b.hp;})[0];
+if(Math.random()<0.5)victim=pick(targets);
+var nextRound=(mon.round||0)+1;
+var useMove=(mon.phase>=2||nextRound%2===0);
+if(mon.begged)return{kind:"beg",targetId:victim.id,targetName:victim.name,txt:"🙏 意圖："+mon.name+" 在求饒。嘴砲/藥水/打中弱點，牠就會投降；繼續打也行，牠可能會拚命。"};
+if(useMove){
+var mk=trait.moveKind,desc="";
+if(mk==="aoe")desc="全體攻擊，防禦者傷害減半";
+else if(mk.indexOf("status-")===0)desc="打 "+victim.name+" 並上"+STATUS_TXT[mk.slice(7)]+"狀態";
+else if(mk==="heal")desc="回復自己的血量";
+else if(mk==="steal")desc="摸走 "+victim.name+" 的金幣";
+else if(mk==="buff")desc="蓄力強化，攻擊力上升";
+else if(mk==="drain")desc="吸 "+victim.name+" 的血回復自己";
+return{kind:"move",moveKind:mk,targetId:victim.id,targetName:victim.name,
+txt:"👹 意圖："+mon.name+" 準備使出特色招式——"+desc+"。想擋的擋、想打斷的打弱點/暈眩。"};
+}
+return{kind:"normal",targetId:victim.id,targetName:victim.name,
+txt:"👹 意圖："+mon.name+" 盯上了 "+victim.name+"，準備普通攻擊（約 "+mon.atk+" 點）。"+victim.name+" 防禦/裝死能減傷，隊友嘴砲成功能把牠引向自己。"};
+}
 function checkAutoCombat(){
 var alive=G.players.filter(function(x){return x.connected;}).length;
 if(G.phase==="combat"&&Object.keys(G.combatPicks).length>=alive)resolveCombat();
@@ -2984,6 +3263,8 @@ logs.push("　↳ "+STATUS_TXT[st]+"！"+mon.name+" 中了"+STATUS_TXT[st].slice
 function resolveCombat(){
 if(G.phase!=="combat")return;
 var mon=G.combat;var logs=[];var buff=G.combatBuff||0;G.combatBuff=0;
+G.players.forEach(function(p){if(!p.hand||!p.hand.length)dealHand(p,mon);});
+if(!mon.intent)mon.intent=makeIntent(mon);
 if(!mon.trait)mon.trait=monTrait(mon.name);
 if(!mon.terrain)mon.terrain=pickTerrain(G.genre);
 if(!mon.status)mon.status={};
@@ -3005,18 +3286,19 @@ if(p.status&&p.status.charm>0){p.status.charm--;var ally=pick(G.players.filter(f
 if(ally){ally.hp=clampHp(ally,ally.hp-3);logs.push("💗 "+p.name+" 被魅惑了，轉頭給了 "+ally.name+" 一下（-3血），還說『對不起我愛你』。");return;}}
 if(card.id==="guard"){p.hp=clampHp(p,p.hp+3);logs.push("🛡️ "+p.name+" 用龜縮防禦，回復 3 血，這回合怪物打他減半。");p.guarding=true;hitSet[p.id]=true;return;}
 var roll=rollD20();var mod=statModFor(p,card.stat)+(p.hero==="bard"&&card.id==="taunt"?2:0);
-var total=roll+mod;var hit=roll===20||(roll!==1&&total>=12);
+var total=roll+mod;var hit=roll===20||(roll!==1&&total>=13);
 var tags=card.tags||[];
 var weakMatch=tags.indexOf(trait.weak)>=0;
 if(roll===1){
 var mishap=pick(["武器脫手，飛出去插在牆上，全場安靜三秒","左腳絆右腳，摔了個標準的狗吃屎","招式喊錯名字，氣勢先輸一半","用力過猛，扭到腰，姿勢很不帥"]);
 p.hp=clampHp(p,p.hp-2);logs.push("💀 "+p.name+" 自然1大失敗！"+mishap+"，-2 血。DM：這段我會剪進年度回顧。");
-var st1=storyState();st1.comedy++;st1.nat1++;
+/* 戰鬥大失敗不計入結局搞笑值，避免人多就必搞笑結局 */
 return;
 }
 if(card.id==="taunt"){
 if(hit){buff=3;hitSet[p.id]=true;
-logs.push("🤬 "+p.name+" 嘴砲全開（擲 "+roll+"），"+mon.name+" 氣到發抖，隊友下一擊 +3 傷害！");
+if(mon.intent){mon.intent.targetId=p.id;mon.intent.targetName=p.name;}
+logs.push("🤬 "+p.name+" 嘴砲全開（擲 "+roll+"），"+mon.name+" 氣到發抖，轉頭盯上他，隊友下一擊 +3 傷害！");
 if(weakMatch){weakHit=true;applyMonStatus(mon,trait.weak==="noise"?"stun":"charm",logs,"弱點："+WEAK_TXT[trait.weak]);logs.push("　↳ 🎯 打中弱點！"+mon.name+" "+trait.hint+"，被嘴到懷疑人生。DM：這招叫殺人誅心。");}
 }else{logs.push("🤬 "+p.name+" 嘴砲失敗（擲 "+roll+"），"+mon.name+" 更生氣了，決定先打他。");p.tauntFail=true;}
 return;
@@ -3172,8 +3454,11 @@ if(mon.hp<=0)won=true;}
 if(!skipCounter&&mon.hp>0){
 var targets=G.players.filter(function(p){return p.connected&&p.hp>0&&!p.feigning;});
 if(targets.length){
-var useMove=(mon.phase>=2||mon.round%2===0);
-var victim=pick(targets);
+var intent=mon.intent||makeIntent(mon);
+var useMove=intent.kind==="move";
+var victim=targets.filter(function(p){return p.id===intent.targetId;})[0]||pick(targets);
+var taunter=targets.filter(function(p){return p.tauntFail;})[0];
+if(taunter)victim=taunter;
 var fearDebuff=(mon.status.fear>0)?3:0;
 if(mon.status.fear>0)mon.status.fear--;
 if(useMove){
@@ -3192,7 +3477,7 @@ logs.push("　↳ "+victim.name+" 受到 "+sd+" 點傷害，並中了 "+STATUS_T
 mon.hp=Math.min(mon.maxHp,mon.hp+8);
 logs.push("　↳ "+mon.name+" 回復了 8 點血，還打了個飽嗝。DM：牠剛剛偷吃了什麼，我也想知道。");
 }else if(trait.moveKind==="steal"){
-var stolenG=Math.min(victim.gold,12);victim.gold-=stolenG;
+var stolenG=Math.min(victim.gold,12);if(victim.guarding)stolenG=Math.ceil(stolenG/2);victim.gold-=stolenG;
 logs.push("　↳ "+mon.name+" 順手摸走了 "+victim.name+" 的 "+stolenG+" 金幣，手法比盜賊還熟練！打贏牠應該能拿回來……吧。");
 }else if(trait.moveKind==="buff"){
 mon.atk+=2;logs.push("　↳ "+mon.name+" 氣勢大增，攻擊力 +2！DM：牠在蓄力，你們最好快點結束。");
@@ -3223,7 +3508,7 @@ if(surrender){G.players.forEach(function(p){p.gold+=20;});eff.push("🏳️ 投�
 if(fled){G.players.forEach(function(p){p.gold=Math.max(0,p.gold-5);});eff.push("🏃 牠跑了還順手摸走每人 5 金幣，戰利品打了折扣。");}
 var stW=storyState();stW.score+=2;if(scene.finale)stW.finaleSuccess=true;
 G.combatResult={won:true,dm:pick(DM.combatWin)+(surrender?" 投降的怪物最識相，你們的談判技巧值得一面錦旗。":""),eff:eff};
-log("🏆 戰鬥勝利！"+scene.win.txt);dropEquip();
+G.pendingLoot=true;eff.push("🎁 戰利品三選一：前往下一地點前，每個人選一份自己的。");log("🏆 戰鬥勝利！"+scene.win.txt);
 }else if(G.players.every(function(p){return!p.connected||p.hp<=0;})){
 var eff2=applyOutcome(scene.lose,G.players[0],false);
 var stL=storyState();stL.score-=2;if(scene.finale)stL.finaleSuccess=false;
@@ -3231,9 +3516,12 @@ G.combatResult={won:false,dm:pick(DM.combatLose),eff:eff2};
 log("💀 全隊倒下…"+scene.lose.txt);
 }else{
 G.combat.hp=mon.hp;
+afterCombatRound(mon,pickMap);
+mon.intent=makeIntent(mon);
 G.phase="combat";G.combatPicks={};
+logs.push(mon.intent.txt);
 G.combatLog=logs;
-G.dmSay="怪物還站著（剩 "+mon.hp+" 血，第 "+(mon.round+1)+" 輪）"+(mon.begged?"，牠還在求饒，嘴砲/藥水/弱點能讓牠投降！":"")+(mon.phase>=3?"，牠暴走了，弱點傷害翻倍，快打弱點！":(mon.phase>=2?"，牠變招了，小心特色招式！":"，再來一輪！別讓它喘氣！"));
+G.dmSay="怪物還站著（剩 "+mon.hp+" 血，第 "+(mon.round+1)+" 輪）。"+mon.intent.txt;
 checkLowHp();broadcastState();return;
 }
 var hasCleric=G.players.some(function(p){return p.hero==="cleric"&&p.hp>0;});
@@ -3241,19 +3529,35 @@ if(hasCleric){G.players.forEach(function(p){if(p.hp>0)p.hp=clampHp(p,p.hp+3);});
 G.combatLog=logs;G.phase="combatResult";
 checkLowHp();broadcastState();
 }
+var ROUTE_HINT={combat:"前方傳來金屬碰撞聲，空氣裡有火藥味",miniboss:"一股強大的氣息盤踞在那個方向",npc:"那邊有人說話的聲音，聽起來很熱鬧",puzzle:"牆上有奇怪的刻痕，像是某種謎題",trap:"地面有不自然的痕跡，最好小心",treasure:"隱約有金光閃爍，眼睛都亮了",rest:"那邊有營火的光和食物的香味",explore:"一條沒走過的路，霧氣裡藏著什麼",choice:"命運的岔路口，選了就不能回頭",story:"故事的氣息往那個方向延伸",side:"支線的味道，繞路但通常有好東西",encounter:"草叢在動，不像風吹的",accuse:"真相的氣息在那個方向，線索都指向那裡"};
+function routeEffectTxt(kind){
+return {combat:"印記：先下手為強，下一場戰鬥先手 +4",miniboss:"印記：先下手為強，下一場戰鬥先手 +4",encounter:"印記：先下手為強，下一場戰鬥先手 +4",
+treasure:"印記：全隊先摸到 8 金幣",rest:"印記：全隊回復 4 血",npc:"印記：NPC 好感上升",
+puzzle:"印記：先拿到一條線索",trap:"印記：先拿到一條線索",explore:"印記：先拿到一條線索",
+side:"印記：全隊 +10 經驗",story:"印記：劇情分 +1",choice:"印記：劇情分 +1",accuse:"印記：劇情分 +1"}[kind]||"印記：未知";
+}
+function applyRouteEffect(kind){
+var st=storyState();
+if(kind==="combat"||kind==="miniboss"||kind==="encounter"){G.combatBuff=(G.combatBuff||0)+4;st.score+=1;log("🧭 路線印記：先下手為強，下一場戰鬥全隊先手 +4 傷害。");}
+else if(kind==="treasure"){G.players.forEach(function(p){if(p.connected)p.gold+=8;});log("🧭 路線印記：路邊先摸到一小袋金幣，全隊每人 +8。");}
+else if(kind==="rest"){G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp+4);});log("🧭 路線印記：路上喘了口氣，全隊回復 4 血。");}
+else if(kind==="npc"){st.mood+=1;log("🧭 路線印記：路上遇到好心人，NPC 好感上升。");}
+else if(kind==="puzzle"||kind==="trap"||kind==="explore"){var clue="路線線索：往方向走之前，你們先注意到了不尋常的痕跡。";if(st.clues.indexOf(clue)<0)st.clues.push(clue);log("🔍 "+clue);}
+else if(kind==="side"){G.players.forEach(function(p){if(p.connected){p.xp+=10;levelUpCheck(p);}});log("🧭 路線印記：繞路也有收穫，全隊 +10 經驗。");}
+else{st.score+=1;log("🧭 路線印記：故事往這個方向延伸，劇情分 +1。");}
+}
 function nextScene(){
 if(G.sceneIdx+1>=G.scenes.length){endAdventure(true);broadcastState();return;}
-var remain=G.scenes.length-(G.sceneIdx+1);
 var nextSc=G.scenes[G.sceneIdx+1];
-if(remain>=3&&!nextSc.twist&&G.sceneIdx+3<G.scenes.length-1){
+if(G.routeCooldown>0){G.routeCooldown--;}
+else if(nextSc&&!nextSc.twist&&G.sceneIdx+1<G.scenes.length-1&&G.branchPool&&G.branchPool.length>=2){
+var b1=G.branchPool[0],b2=G.branchPool[1];
 G.phase="route";G.routeVotes={};
-G.routeOptions=[G.sceneIdx+1,G.sceneIdx+2,G.sceneIdx+3].filter(function(i){return !G.scenes[i].twist;}).map(function(i){
-var sc=G.scenes[i];
-return{idx:i,kind:sc.kind||sc.type,
-hint:{combat:"前方傳來金屬碰撞聲，空氣裡有火藥味",miniboss:"一股強大的氣息盤踞在那個方向",npc:"那邊有人說話的聲音，聽起來很熱鬧",puzzle:"牆上有奇怪的刻痕，像是某種謎題",trap:"地面有不自然的痕跡，最好小心",treasure:"隱約有金光閃爍，眼睛都亮了",rest:"那邊有營火的光和食物的香味",explore:"一條沒走過的路，霧氣裡藏著什麼",choice:"命運的岔路口，選了就不能回頭",story:"故事的氣息往那個方向延伸",side:"支線的味道，繞路但通常有好東西",encounter:"草叢在動，不像風吹的"}[sc.kind||sc.type]||"未知的氣息從那個方向傳來"};
-});
-if(G.routeOptions.length<2){G.routeOptions=null;loadScene(G.sceneIdx+1,false);broadcastState();return;}
-G.dmSay="🧭 前方有三條路，隊伍投票決定先走哪條。不同路線，遇到的事不一樣——選吧，命運在旁邊看戲。";
+G.routeOptions=[
+{idx:0,main:true,kind:nextSc.kind||nextSc.type,hint:ROUTE_HINT[nextSc.kind||nextSc.type]||"未知的氣息",effect:routeEffectTxt(nextSc.kind||nextSc.type)},
+{idx:1,main:false,kind:b1.kind||b1.type,hint:ROUTE_HINT[b1.kind||b1.type]||"未知的氣息",effect:routeEffectTxt(b1.kind||b1.type)},
+{idx:2,main:false,kind:b2.kind||b2.type,hint:ROUTE_HINT[b2.kind||b2.type]||"未知的氣息",effect:routeEffectTxt(b2.kind||b2.type)}];
+G.dmSay="🧭 岔路到了。三條路只能選一條，沒選的這場就錯過了——包括主線那條，選支線的話主線還在後面等。投票吧，命運在旁邊看戲。";
 broadcastState();return;
 }
 loadScene(G.sceneIdx+1,false);
@@ -3270,20 +3574,37 @@ else broadcastState();
 function tallyRoute(){
 if(G.phase!=="route"||!G.routeOptions||!G.routeOptions.length)return;
 var counts={};Object.keys(G.routeVotes||{}).forEach(function(k){counts[G.routeVotes[k]]=(counts[G.routeVotes[k]]||0)+1;});
-var best=G.routeOptions[0].idx,bestN=-1;
-G.routeOptions.forEach(function(o){var n=counts[o.idx]||0;if(n>bestN){bestN=n;best=o.idx;}});
-var tmp=G.scenes[G.sceneIdx+1];
-var pos=G.scenes.indexOf(G.scenes[best]);
-G.scenes[G.sceneIdx+1]=G.scenes[best];G.scenes[best]=tmp;
-G.routeOptions=null;G.routeVotes={};
-log("🧭 隊伍投票選擇了路線，往未知的方向前進。");
+var best=G.routeOptions[0],bestN=-1;
+G.routeOptions.forEach(function(o){var n=counts[o.idx]||0;if(n>bestN){bestN=n;best=o;}});
+var b1=G.branchPool[0],b2=G.branchPool[1];
+G.branchPool=(G.branchPool||[]).slice(2);
+var missed=[];
+if(!best.main){
+var sc=best.idx===1?b1:b2;
+var other=best.idx===1?b2:b1;
+missed.push(KIND_TXT[other.kind||other.type]||"未知路線");
+G.scenes.splice(G.sceneIdx+1,0,sc);
+G.sceneTotal=G.scenes.length;
+log("🧭 隊伍選了岔路（"+(KIND_TXT[best.kind]||best.kind)+"），另一條岔路（"+missed[0]+"）這場錯過了。主線還在後面。");
+}else{
+missed=[KIND_TXT[b1.kind||b1.type]||"岔路",KIND_TXT[b2.kind||b2.type]||"岔路"];
+log("🧭 隊伍走主線，兩條岔路（"+missed.join("、")+"）這場錯過了。選了就不能回頭，這就是冒險。");
+}
+storyState().routes.push(best.kind);
+applyRouteEffect(best.kind);
+G.routeOptions=null;G.routeVotes={};G.routeCooldown=2;
 loadScene(G.sceneIdx+1,false);
 broadcastState();
 }
 function exploreMore(){
 if(!G.scene||!G.scene.points||!G.scene.points.some(function(pt){return!pt.done;}))return;
+if((G.scene.round||1)>=3){log("🧭 這個地點被你們翻遍了，DM 宣布：再挖下去要收場地費。前往下一地點吧。");broadcastState();return;}
+G.scene.round=(G.scene.round||1)+1;
+G.scene.clueBuff=false;
 G.phase="propose";G.proposals=[];G.votes={};G.dice=null;G.result=null;
-G.dmSay="🧭 繼續探索這個地點。還沒查的點："+G.scene.points.filter(function(pt){return!pt.done;}).map(function(pt){return pt.icon+pt.label;}).join("、")+"。也可以提自由行動，DM 我依內容給結果，不認固定選項。";
+var open=G.scene.points.filter(function(pt){return!pt.done&&pointUnlocked(pt);});
+var locked=G.scene.points.filter(function(pt){return!pt.done&&!pointUnlocked(pt);});
+G.dmSay="🧭 繼續探索（第 "+G.scene.round+" 輪，難度 DC "+sceneDC()+"）。還沒查的點："+open.map(function(pt){return pt.icon+pt.label;}).join("、")+(locked.length?"；🔒 深挖點還沒解鎖（先拿到線索）":"")+"。全員各做一件事，一起結算。";
 broadcastState();
 }
 function addSideScene(){
@@ -3308,18 +3629,29 @@ G.phase="end";
 G.players.forEach(function(p){p.wins=(p.wins||0)+(completed?1:0);});
 var ending=null;
 if(completed&&STORY[G.advId]){
- var st3=storyState();st3.score+=Math.min(4,(st3.clues||[]).length);var ends=STORY[G.advId].endings;var type;
- var avgHp=G.players.length?G.players.reduce(function(a,p){return a+(p.maxHp?p.hp/p.maxHp:0);},0)/G.players.length:1;
- if(st3.comedy>=3||st3.nat1>=2)type="funny";
- else if(st3.finaleSuccess&&st3.score>=4)type="good";
- else if(!st3.finaleSuccess&&st3.score<2)type="bad";
- else if(st3.score>=8&&avgHp>0.35)type="good";
- else if(st3.score<0||avgHp<=0.2)type="bad";
- else type=st3.mood>=2?"good":(st3.comedy>=2?"funny":"bad");
- ending={type:type,title:ends[type].title,txt:ends[type].txt,score:st3.score,mood:st3.mood};
- if(type==="good")G.players.forEach(function(p){p.gold+=25;});
- if(type==="funny")G.players.forEach(function(p){p.gold+=10;});
- log("🎭 結局判定："+ending.title+"（劇情分 "+st3.score+"、NPC好感 "+st3.mood+"、搞笑值 "+st3.comedy+"）");
+var st3=storyState();st3.score+=Math.min(3,(st3.clues||[]).length);var ends=STORY[G.advId].endings;var type;
+if((st3.twistTag==="mercy"||st3.twistTag==="talk")&&st3.twistSuccess){st3.score+=2;st3.mood+=2;}
+if((st3.twistTag==="greed"||st3.twistTag==="force")&&st3.twistSuccess){st3.comedy+=1;st3.mood-=1;}
+if(st3.twistSuccess===false)st3.score-=1;
+var routeKinds=st3.routes||[];
+st3.score+=Math.min(2,routeKinds.filter(function(k){return k==="combat"||k==="miniboss"||k==="encounter";}).length);
+st3.mood+=routeKinds.filter(function(k){return k==="rest"||k==="npc";}).length;
+var avgHp=G.players.length?G.players.reduce(function(a,p){return a+(p.maxHp?p.hp/p.maxHp:0);},0)/G.players.length:1;
+if(st3.finaleSuccess&&st3.score>=35&&st3.mood>=0&&st3.comedy<7)type="good";
+else if(st3.comedy>=7||st3.nat1>=5)type="funny";
+else if(!st3.finaleSuccess&&st3.score<25)type="bad";
+else if(st3.score>=48&&avgHp>0.35)type="good";
+else if(st3.score<0||avgHp<=0.2)type="bad";
+else type=st3.mood>=2?"good":(st3.comedy>=5?"funny":"bad");
+var epi=[];
+if(st3.twistTag)epi.push("🔀 你們在轉折點選了「"+tagName(st3.twistTag)+"」路線"+(st3.twistSuccess?"，而且執行成功":"，但執行翻車")+"——這個選擇，直接決定了結局的走向。");
+if(routeKinds.length)epi.push("🧭 這趟路你們走過："+routeKinds.map(function(k){return KIND_TXT[k]||k;}).join(" → ")+"。沒選的岔路，永遠是個謎。");
+if((st3.clues||[]).length>=3)epi.push("🔍 你們收集了 "+st3.clues.length+" 條線索，真相拼圖幾乎完整。");
+else if(!(st3.clues||[]).length)epi.push("🔍 你們一條線索都沒收集，靠的是運氣和臉皮。DM 佩服。");
+ending={type:type,title:ends[type].title,txt:ends[type].txt+(epi.length?"\n\n"+epi.join("\n"):""),score:st3.score,mood:st3.mood};
+if(type==="good")G.players.forEach(function(p){p.gold+=25;});
+if(type==="funny")G.players.forEach(function(p){p.gold+=10;});
+log("🎭 結局判定："+ending.title+"（劇情分 "+st3.score+"、NPC好感 "+st3.mood+"、搞笑值 "+st3.comedy+"）");
 }
 G.endData={completed:completed,dm:pick(DM.end),ending:ending,players:G.players.map(function(p){return{name:p.name,hero:p.hero,level:p.level,gold:p.gold,xp:p.xp,items:p.items.slice()};})};
 log(completed?"🏁 冒險完成！所有進度已存檔。這本劇本隨時可以重玩，每次抽取和遭遇都重新隨機。":"🏁 房主提早結束冒險，劇本進度已存檔，下次從連線頁「繼續上次進度」接著玩。");
@@ -3343,7 +3675,7 @@ var eff=applyOutcome(out,G.players[0],success);
 G.accuseResult={txt:out.txt,success:success,picked:sc.suspects[best].n,answer:sc.suspects[sc.answer].n,dm:success?"指對了！你們這桌的推理能力，值得一包科學麵的獎勵。真相大白，DM 我都想幫你們放鞭炮。":"指錯啦——兇手/真相在旁邊笑到不行。沒關係，推理嘛，十次有九次是蒙的，這次只是那九次之一。",eff:eff};
 log("🔍 指認結果：大家指了「"+sc.suspects[best].n+"」→ "+(success?"正確！":"錯了，真相是「"+sc.suspects[sc.answer].n+"」"));
 log((success?"✅ ":"💥 ")+out.txt);
-if(success)dropEquip();
+if(success){G.pendingLoot=true;eff.push("🎁 戰利品三選一：前往下一地點前，每個人選一份自己的。");}
 checkLowHp();broadcastState();
 }
 /* 背包道具使用 / 換裝（房主處理） */
@@ -3361,7 +3693,7 @@ function resolveCombatLootOnly(){
 var mon=G.combat;var logs=["💥 "+mon.name+" 被道具解決了！"];
 var eff=applyOutcome(G.scene.win,G.players[0],true);
 G.combatLog=(G.combatLog||[]).concat(logs);G.combatResult={won:true,dm:pick(DM.combatWin),eff:eff};
-log("🏆 戰鬥勝利（道具流）！"+G.scene.win.txt);dropEquip();
+G.pendingLoot=true;log("🏆 戰鬥勝利（道具流）！"+G.scene.win.txt);
 var hasCleric=G.players.some(function(p){return p.hero==="cleric"&&p.hp>0;});
 if(hasCleric)G.players.forEach(function(p){if(p.hp>0)p.hp=clampHp(p,p.hp+3);});
 G.phase="combatResult";
@@ -3378,24 +3710,89 @@ log("🛡️ "+p.name+" 換上了裝備【"+it.name+"】（"+equipDesc(it)+"）"
 broadcastState();
 }
 
+/* ================= 戰利品三選一 ================= */
+function makeLootOffers(){
+var offers={};
+G.players.forEach(function(p){
+if(!p.connected)return;
+var d=pick(EQUIP_POOL);
+var bagItem=pick([["治療藥水","heal"],["煙霧彈","bomb"],["烤肉乾","heal"],["閃光粉","bomb"],["祖傳防狼噴霧","bomb"]]);
+var opts=[
+{kind:"equip",name:"🗡️ 裝備【"+d[0]+"】",desc:equipDesc({kind:d[2],val:d[3]})+"，放進背包，角色頁換上",data:d},
+{kind:"goldxp",name:"💰 金幣與經驗",desc:"+20 金幣、+15 經驗，穩穩變強"},
+{kind:"heal",name:"💚 大回復",desc:"回復 14 血，活著才有輸出"},
+{kind:"bag",name:"🎒 補給【"+bagItem[0]+"】",desc:bagItem[1]==="heal"?"背包道具：使用回復 8 血":"背包道具：戰鬥中炸怪 6 傷",data:bagItem},
+{kind:"upgrade",name:"🔨 強化武器（-40 金）",desc:"目前武器攻擊永久 +1。金幣就是要這樣花",disabled:p.gold<40},
+{kind:"collect",name:"🏆 收藏品",desc:"隨機一件傳說級收藏，吹牛專用"}];
+opts=shuffleArr(opts).slice(0,3);
+if(opts.every(function(o){return o.disabled;}))opts[2]={kind:"goldxp",name:"💰 金幣與經驗",desc:"+20 金幣、+15 經驗，穩穩變強"};
+offers[p.id]=opts;
+});
+return offers;
+}
+function startLoot(nextAction){
+G.pendingLoot=false;
+G.lootNext=nextAction||"next";
+G.lootOffers=makeLootOffers();
+G.lootPicks={};
+G.phase="loot";
+G.dmSay="🎁 戰利品時間。每個人三選一，選什麼角色就往哪長——選裝備的、選錢的、選命的，自己負責。";
+log("🎁 戰利品三選一開始，全員選完自動前進。");
+broadcastState();
+}
+function hostPickLoot(pid,idx){
+if(G.phase!=="loot"||!G.lootOffers)return;
+var p=playerById(pid);if(!p)return;
+if(G.lootPicks[pid]!=null)return;
+var offer=G.lootOffers[pid];if(!offer||!offer[idx])return;
+var opt=offer[idx];
+if(opt.disabled||(opt.kind==="upgrade"&&p.gold<40)){log("🔨 "+p.name+" 金幣不夠強化，DM 表示：先賺錢。");broadcastState();return;}
+if(opt.kind==="equip"){var d=opt.data;p.bag.push({name:d[0],slot:d[1],kind:d[2],val:d[3],isEquip:true});log("🎁 "+p.name+" 選了裝備【"+d[0]+"】。");}
+else if(opt.kind==="goldxp"){p.gold+=20;p.xp+=15;levelUpCheck(p);log("🎁 "+p.name+" 選了金幣與經驗（+20金、+15經驗）。");}
+else if(opt.kind==="heal"){p.hp=clampHp(p,p.hp+14);log("🎁 "+p.name+" 選了大回復（+14血）。");}
+else if(opt.kind==="bag"){p.bag.push({name:opt.data[0],use:opt.data[1]});log("🎁 "+p.name+" 選了補給【"+opt.data[0]+"】。");}
+else if(opt.kind==="upgrade"){p.gold-=40;if(!p.equip)p.equip=gearDefault(p.hero).equip;if(!p.equip.weapon)p.equip.weapon={name:"強化過的武器",kind:"dmg",val:1,slot:"weapon"};else p.equip.weapon.val=(p.equip.weapon.val||0)+1;log("🔨 "+p.name+" 花 40 金強化了【"+p.equip.weapon.name+"】，攻擊永久 +1。");}
+else if(opt.kind==="collect"){var it=pick(ITEMS);p.items.push(it);log("🎁 "+p.name+" 選了收藏品："+it);}
+G.lootPicks[pid]=idx;
+var alive=G.players.filter(function(x){return x.connected;}).length;
+if(Object.keys(G.lootPicks).length>=alive){advanceAfterLoot();return;}
+broadcastState();
+}
+function advanceAfterLoot(){
+var next=G.lootNext||"next";
+G.lootOffers=null;G.lootPicks={};G.lootNext=null;
+if(next==="side")addSideScene();
+else if(next==="extra")addExtraCombat();
+else if(next==="explore")exploreMore();
+else if(next==="end")endAdventure(false);
+else nextScene();
+}
+function requestAdvance(action){
+if(G.pendingLoot){startLoot(action);return;}
+if(action==="side")addSideScene();
+else if(action==="extra")addExtraCombat();
+else if(action==="explore")exploreMore();
+else if(action==="end")endAdventure(false);
+else nextScene();
+}
 /* 房主按鈕 */
-$("btnTally").onclick=function(){if(isHost)tallyVotes();};
+$("btnForceLoot").onclick=function(){if(isHost&&G.phase==="loot")advanceAfterLoot();};
 $("btnTallyRoute").onclick=function(){if(isHost)tallyRoute();};
-$("btnExploreMore").onclick=function(){if(isHost){ensureAudio();sfx("door");exploreMore();}};
+$("btnExploreMore").onclick=function(){if(isHost){ensureAudio();sfx("door");requestAdvance("explore");}};
 $("btnTallyAccuse").onclick=function(){if(isHost)tallyAccuse();};
-$("btnNextScene3").onclick=function(){if(isHost)nextScene();};
-$("btnSideScene3").onclick=function(){if(isHost)addSideScene();};
-$("btnExtraCombat3").onclick=function(){if(isHost)addExtraCombat();};
-$("btnEndAdv3").onclick=function(){if(isHost)endAdventure(false);};
+$("btnNextScene3").onclick=function(){if(isHost)requestAdvance("next");};
+$("btnSideScene3").onclick=function(){if(isHost)requestAdvance("side");};
+$("btnExtraCombat3").onclick=function(){if(isHost)requestAdvance("extra");};
+$("btnEndAdv3").onclick=function(){if(isHost)requestAdvance("end");};
 $("btnResolveCombat").onclick=function(){if(isHost)resolveCombat();};
-$("btnNextScene").onclick=function(){if(isHost)nextScene();};
-$("btnNextScene2").onclick=function(){if(isHost)nextScene();};
-$("btnSideScene").onclick=function(){if(isHost)addSideScene();};
-$("btnSideScene2").onclick=function(){if(isHost)addSideScene();};
-$("btnExtraCombat").onclick=function(){if(isHost)addExtraCombat();};
-$("btnExtraCombat2").onclick=function(){if(isHost)addExtraCombat();};
-$("btnEndAdv").onclick=function(){if(isHost)endAdventure(false);};
-$("btnEndAdv2").onclick=function(){if(isHost)endAdventure(false);};
+$("btnNextScene").onclick=function(){if(isHost)requestAdvance("next");};
+$("btnNextScene2").onclick=function(){if(isHost)requestAdvance("next");};
+$("btnSideScene").onclick=function(){if(isHost)requestAdvance("side");};
+$("btnSideScene2").onclick=function(){if(isHost)requestAdvance("side");};
+$("btnExtraCombat").onclick=function(){if(isHost)requestAdvance("extra");};
+$("btnExtraCombat2").onclick=function(){if(isHost)requestAdvance("extra");};
+$("btnEndAdv").onclick=function(){if(isHost)requestAdvance("end");};
+$("btnEndAdv2").onclick=function(){if(isHost)requestAdvance("end");};
 $("btnBackLobby").onclick=function(){
 if(isHost){G.phase="lobby";G.log.push("↩ 回到大廳，準備下一場。");broadcastState();}
 showScreen("scrLobby");
@@ -3405,9 +3802,9 @@ $("btnBackHome").onclick=function(){leaveRoom();};
 /* ================= 訪客動作 ================= */
 function sendToHost(msg){if(isHost)return false;if(hostConn&&hostConn.open){hostConn.send(msg);return true;}toast("連線中斷，請按重新連線");return false;}
 $("btnPropose").onclick=function(){
-var text=$("propInput").value.trim();if(!text){toast("先寫一個提案啦，哪怕是『衝啊』也行");return;}
+var text=$("propInput").value.trim();if(!text){toast("先寫一個行動啦，哪怕是『衝啊』也行");return;}
 if(isHost){hostAddProposal(myId,text);}
-else if(sendToHost({type:"propose",text:text})){$("propInput").value="";toast("提案送出了！");}
+else if(sendToHost({type:"propose",text:text})){$("propInput").value="";toast("行動送出了！全員到齊一起結算");}
 if(isHost)$("propInput").value="";
 };
 $("btnCopy").onclick=function(){
@@ -3542,7 +3939,7 @@ var _partySig="",_stageSig={},_voteSig="",_handBuilt="",_accuseSig="",_rollSig="
 function renderStage(boxId,mon,boss){
 var box=$(boxId);if(!box)return;
 if(!mon){if(_stageSig[boxId]){_stageSig[boxId]="";box.innerHTML="";}return;}
-var sig=mon.name+"|"+mon.maxHp+"|"+(boss?1:0)+"|"+(G?G.players.map(function(p){return p.hero||"";}).join(","):"")
+var sig=mon.name+"|"+mon.maxHp+"|"+(mon.intent?mon.intent.txt:"")+"|"+(boss?1:0)+"|"+(G?G.players.map(function(p){return p.hero||"";}).join(","):"")
  +"|"+(mon.phase||1)+"|"+(mon.begged?1:0)+"|"+(mon.terrain?mon.terrain.name+(mon.terrain.used?"1":"0"):"")
  +"|"+(mon.status?Object.keys(mon.status).filter(function(k){return mon.status[k]>0;}).join(","):"");
 if(sig!==_stageSig[boxId]){_stageSig[boxId]=sig;box.innerHTML=stageHTML(mon,boss);return;}
@@ -3569,7 +3966,7 @@ function typeDm(text){
 }
 function renderHotspots(){
  var box=$("hotspots");if(!box)return;
- var pts=(G&&G.scene&&G.phase==="propose")?(G.scene.points||[]).filter(function(pt){return !pt.done;}):[];
+var pts=(G&&G.scene&&G.phase==="propose")?(G.scene.points||[]).filter(function(pt){return!pt.done&&pointUnlocked(pt);}):[];
  var sig=pts.map(function(pt){return pt.id+pt.label;}).join(";");
  if(box.dataset.sig===sig)return;
  box.dataset.sig=sig;
@@ -3579,7 +3976,7 @@ function renderHotspots(){
  box.querySelectorAll(".hotspot").forEach(function(b){b.onclick=function(){
   ensureAudio();sfx("pop");
   var inp=$("propInput");if(inp){inp.value=b.dataset.label;inp.scrollIntoView({behavior:SET.anim?"smooth":"auto",block:"center"});}
-  toast("🧭 已選探索點，送出提案後投票執行");
+  toast("🧭 已選探索點，送出行動後全員一起結算");
  };});
 }
 function fxFlash(dark){
@@ -3593,7 +3990,7 @@ function fxFlash(dark){
 var _userAway=false,_lastSceneKey="",_lastPhaseKey="";
 function scrollToLatest(force){
  var beh=SET.anim?"smooth":"auto";
- var target=document.querySelector("#phaseRoute:not(.hidden),#phasePropose:not(.hidden),#phaseVote:not(.hidden),#phaseCombat:not(.hidden),#phaseAccuse:not(.hidden),#phaseRoll:not(.hidden),#phaseCombatResult:not(.hidden),#phaseAccuseResult:not(.hidden)");
+ var target=document.querySelector("#phaseRoute:not(.hidden),#phasePropose:not(.hidden),#phaseLoot:not(.hidden),#phaseCombat:not(.hidden),#phaseAccuse:not(.hidden),#phaseRoll:not(.hidden),#phaseCombatResult:not(.hidden),#phaseAccuseResult:not(.hidden)");
  if(force){var frame=$("sceneFrame");if(frame){frame.scrollIntoView({behavior:beh,block:"start"});return;}}
  if(target)target.scrollIntoView({behavior:beh,block:"center"});
  else window.scrollTo({top:document.body.scrollHeight,behavior:beh});
@@ -3645,7 +4042,7 @@ if(G.scene.type==="combat"&&G.combat){
 renderStage("monsterBox",G.combat,G.combat.maxHp>=44||G.sceneIdx>=G.sceneTotal-1);
 }else renderStage("monsterBox",null,false);
 }
-["phasePropose","phaseVote","phaseRoll","phaseCombat","phaseCombatResult","phaseAccuse","phaseAccuseResult","phaseRoute"].forEach(function(id){$(id).classList.add("hidden");});
+["phasePropose","phaseLoot","phaseRoll","phaseCombat","phaseCombatResult","phaseAccuse","phaseAccuseResult","phaseRoute"].forEach(function(id){$(id).classList.add("hidden");});
 setSceneImage();
 /* 升級通知 */
 if(G.lastLevelUps&&G.lastLevelUps.length){
@@ -3655,16 +4052,28 @@ return '<div style="margin:8px 0"><b>'+esc(u.name)+"（"+hh.name+"）升到 Lv."
 }else $("levelUpCard").classList.add("hidden");
 if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
+var _dc=sceneDC();
+var _need=Math.max(1,Math.ceil(G.players.filter(function(x){return x.connected;}).length/2));
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗的人受傷付代價。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
 var chips="";
-(G.scene.points||[]).filter(function(pt){return !pt.done;}).forEach(function(pt){chips+='<button class="chip" title="'+esc(pt.desc)+'">'+pt.icon+" "+esc(pt.label)+"</button>";});
-(G.scene.quick||[]).forEach(function(q){chips+='<button class="chip">'+esc(q)+"</button>";});
+(G.scene.points||[]).filter(function(pt){return!pt.done;}).forEach(function(pt){
+if(pointUnlocked(pt))chips+='<button class="chip" data-act="'+esc(pt.label)+'" title="'+esc(pt.desc)+'">'+pt.icon+" "+esc(pt.label)+"</button>";
+else chips+='<button class="chip locked" data-locked="1" title="'+esc(pt.desc)+'">🔒 '+esc(pt.label.replace(/^深挖/,"深挖"))+"（先拿線索）</button>";
+});
+(G.scene.quick||[]).forEach(function(q){chips+='<button class="chip" data-act="'+esc(q)+'">'+esc(q)+"</button>";});
+var _clueN=(G.story&&G.story.clues)?G.story.clues.length:0;
+if(_clueN>=2&&!G.scene.clueBuff)chips+='<button class="chip" data-act="用線索推演局面">🔍 用線索推演（成功全隊 DC-1）</button>';
 if(setHtml("quickChips",chips)){
-$("quickChips").querySelectorAll(".chip").forEach(function(c){c.onclick=function(){$("propInput").value=c.textContent.replace(/^\S+\s(?=搜查|跟|研究|仔細)/,"");ensureAudio();sfx("click");};});
+$("quickChips").querySelectorAll(".chip").forEach(function(c){c.onclick=function(){
+if(c.dataset.locked){toast("🔒 深挖點還沒解鎖：先在本場景成功搜查/套話拿到線索");return;}
+$("propInput").value=c.dataset.act;ensureAudio();sfx("click");
+};});
 }
 var mine=G.proposals.filter(function(x){return x.playerId===myId;});
-var others=G.proposals.length-mine.length;
-if(setHtml("propStatus",'<p class="small">'+(mine.length?"✅ 你已提案：「"+esc(mine[0].text)+"」（再送一次可覆蓋）":"你還沒提案")+"<br>目前共 "+G.proposals.length+" 個提案，等全員提案後自動進入投票（房主也可直接推進）。</p>"+(isHost?'<button class="btn dm" id="btnForceVote" style="margin-top:6px">📣 房主：直接進入投票</button>':""))){
-var fv=$("btnForceVote");if(fv)fv.onclick=function(){if(isHost)startVoting();};
+var actedNames=G.proposals.map(function(x){return x.name;});
+var aliveP=G.players.filter(function(x){return x.connected;}).length;
+if(setHtml("propStatus",'<p class="small">'+(mine.length?"✅ 你已行動：「"+esc(mine[0].text)+"」（再送一次可覆蓋）":"你還沒行動，選一個或自己打。")+"<br>已行動 "+G.proposals.length+" / "+aliveP+" 人："+(actedNames.map(esc).join("、")||"還沒人")+"（內容保密，全員到齊一起揭曉結算）</p>"+(isHost?'<button class="btn dm" id="btnForceResolve" style="margin-top:6px">📣 房主：不等了，直接結算</button>':""))){
+var fv=$("btnForceResolve");if(fv)fv.onclick=function(){if(isHost)forceResolve();};
 }
 }
 if(G.phase==="route"){
@@ -3672,7 +4081,7 @@ $("phaseRoute").classList.remove("hidden");
 var _rc={};Object.keys(G.routeVotes||{}).forEach(function(k){_rc[G.routeVotes[k]]=(_rc[G.routeVotes[k]]||0)+1;});
 var _routeHtml=(G.routeOptions||[]).map(function(o){
  var sel=(G.routeVotes&&G.routeVotes[myId]===o.idx)?" sel":"";
- return '<button class="route-opt'+sel+'" data-idx="'+o.idx+'"><b>'+(KIND_TXT[o.kind]||"🧭 未知路線")+'</b> <span class="small">'+(_rc[o.idx]||0)+' 票</span><br><span class="small">'+esc(o.hint)+'</span></button>';
+ return '<button class="route-opt'+sel+'" data-idx="'+o.idx+'"><b>'+(o.main?"🛤️ 主線 · ":"🌿 岔路 · ")+(KIND_TXT[o.kind]||"🧭 未知路線")+'</b> <span class="small">'+(_rc[o.idx]||0)+' 票</span><br><span class="small">'+esc(o.hint)+'</span><br><span class="small"><b>'+esc(o.effect||"")+'</b>'+(o.main?" · 選這條，兩條岔路都錯過":" · 選這條，另一條岔路錯過，主線還在後面")+'</span></button>';
 }).join("");
 if(setHtml("routeList",_routeHtml)){
 $("routeList").querySelectorAll(".route-opt").forEach(function(b){b.onclick=function(){
@@ -3684,49 +4093,55 @@ var _aliveR=G.players.filter(function(x){return x.connected;}).length;
 setText("routeStatus","已投票 "+Object.keys(G.routeVotes||{}).length+" / "+_aliveR+" 人");
 $("btnTallyRoute").classList.toggle("hidden",!isHost);
 }
-if(G.phase==="vote"){
-$("phaseVote").classList.remove("hidden");
-var counts={};Object.keys(G.votes).forEach(function(k){counts[G.votes[k]]=(counts[G.votes[k]]||0)+1;});
-var voteSig=G.proposals.map(function(pr){return pr.id+"|"+pr.name+"|"+pr.text;}).join(";");
-if(voteSig!==_voteSig){
-_voteSig=voteSig;
-var html="";
-G.proposals.forEach(function(pr){html+='<button class="prop'+(G.votes[myId]===pr.id?" sel":"")+'" data-pid="'+esc(pr.id)+'"><span class="votes">'+(counts[pr.id]||0)+' 票</span><span class="by">'+esc(pr.name)+" 提議</span><br>"+esc(pr.text)+"</button>";});
-$("voteList").innerHTML=html||'<p class="small">沒有任何提案…房主會帶大家回提案階段。</p>';
-$("voteList").querySelectorAll(".prop").forEach(function(b){b.onclick=function(){
-if(isHost){G.votes[myId]=b.dataset.pid;broadcastState();checkAutoTally();}
-else sendToHost({type:"vote",proposalId:b.dataset.pid});
+if(G.phase==="loot"){
+$("phaseLoot").classList.remove("hidden");
+var myOffer=(G.lootOffers&&G.lootOffers[myId])||[];
+var myLootPick=G.lootPicks?G.lootPicks[myId]:null;
+var lootHtml=myOffer.length?'<div class="loot-grid">'+myOffer.map(function(o,i){
+var dis=o.disabled||myLootPick!=null;
+return '<button class="ccard'+(myLootPick===i?" sel":"")+'" data-loot="'+i+'"'+(dis?" disabled":"")+' style="animation-delay:'+(i*60)+'ms"><div class="cn">'+esc(o.name)+'</div><div class="cd">'+esc(o.desc)+(o.disabled?"<br><b>金幣不足</b>":"")+(myLootPick===i?"<br><b>✅ 已選</b>":"")+"</div></button>";
+}).join("")+"</div>":'<p class="small">你的戰利品已經選好了，或這輪沒有你的份。等大家選完。</p>';
+if(setHtml("lootList",lootHtml)){
+$("lootList").querySelectorAll("[data-loot]").forEach(function(btn){btn.onclick=function(){
+var idx=parseInt(btn.dataset.loot,10);ensureAudio();sfx("gold");
+if(isHost)hostPickLoot(myId,idx);else sendToHost({type:"loot",idx:idx});
 };});
-}else{
-/* 投票中：只更新票數與選取狀態，不重建按鈕 */
-$("voteList").querySelectorAll(".prop").forEach(function(b){
-var v=b.querySelector(".votes");var txt=(counts[b.dataset.pid]||0)+" 票";
-if(v&&v.textContent!==txt)v.textContent=txt;
-b.classList.toggle("sel",G.votes[myId]===b.dataset.pid);
-});
 }
-var alive=G.players.filter(function(p){return p.connected;}).length;
-setText("voteStatus","已投票 "+Object.keys(G.votes).length+" / "+alive+" 人，全員投完自動開票。");
-$("btnTally").classList.toggle("hidden",!isHost);
+var aliveL=G.players.filter(function(x){return x.connected;}).length;
+var pickedL=G.players.filter(function(x){return G.lootPicks&&G.lootPicks[x.id]!=null;}).map(function(x){return x.name;});
+setText("lootStatus","已選 "+pickedL.length+" / "+aliveL+" 人："+(pickedL.join("、")||"還沒人")+"。全員選完自動前進。");
+$("btnForceLoot").classList.toggle("hidden",!isHost);
 }
 if(G.phase==="roll"&&G.dice){
 $("phaseRoll").classList.remove("hidden");
 var d=G.dice;
-var rollSig=[d.rolling?1:0,d.value,d.actorName,d.actionText,d.statName,d.mod,d.total,d.dc,d.nat,
+var rollSig=[d.rolling?1:0,d.successes,d.actors,d.nat,G.sceneIdx,G.scene?G.scene.round:1,
 G.result?G.result.dm+G.result.txt+G.result.effects.join("|"):""].join("#");
 if(rollSig!==_rollSig){
 _rollSig=rollSig;
-setHtml("rollDesc","<b>"+esc(d.actorName)+"</b> 執行：「"+esc(d.actionText)+"」<br><span class='small'>用"+esc(d.statName)+"判定</span>");
 var box=$("diceBox");
-if(d.rolling){box.textContent="🎲";box.className="dice rolling";setText("rollMath","骰子滾動中…全場屏住呼吸");$("rollDm").classList.add("hidden");setHtml("rollOutcome","");setHtml("rollBanner","");setHtml("rollRewards","");$("diceRays").classList.add("hidden");$("rollHostBtns").classList.add("hidden");$("rollWait").classList.add("hidden");}
-else{
-box.textContent=d.value;box.className="dice"+(d.nat==="nat20"?" nat20":(d.nat==="nat1"?" nat1":""));
-setHtml("rollMath","擲出 "+num(d.value)+" ＋ "+esc(d.statName)+"修正 "+num(d.mod)+" ＝ <b>"+num(d.total)+"</b>（需要 ≥ "+num(d.dc)+"）→ "+(d.success?'<span style="color:var(--good)">成功！</span>':'<span style="color:var(--bad)">失敗…</span>')+(d.nat==="nat20"?" 🌟自然 20 大成功！":(d.nat==="nat1"?" 💀自然 1 大失敗！":"")));
+if(d.rolling){
+setHtml("rollDesc","<b>全員行動同時結算</b><br><span class='small'>每個人各擲一顆 d20，混亂即將揭曉</span>");
+box.textContent="🎲";box.className="dice rolling";setText("rollMath","骰子滾動中…全場屏住呼吸");
+$("rollDm").classList.add("hidden");setHtml("rollOutcome","");setHtml("rollBanner","");setHtml("rollRewards","");
+$("diceRays").classList.add("hidden");$("rollHostBtns").classList.add("hidden");$("rollWait").classList.add("hidden");
+}else{
+setHtml("rollDesc","<b>全員結算完成</b> · "+num(d.successes)+" / "+num(d.actors)+" 成功");
+box.textContent=num(d.successes)+"✓";box.className="dice"+(d.nat==="nat20"?" nat20":(d.nat==="nat1"?" nat1":""));
+setHtml("rollMath","成功 <b>"+num(d.successes)+"</b> / "+num(d.actors)+" 人（需要 ≥ "+num(d.dc)+" 人）→ "+(d.success?'<span style="color:var(--good)">局面打開！</span>':'<span style="color:var(--bad)">局面失控…</span>'));
 $("diceRays").classList.toggle("hidden",d.nat!=="nat20");
-setHtml("rollBanner",d.nat==="nat20"?'<div class="result-banner gold">🌟 自然 20 · 大成功！</div>':(d.nat==="nat1"?'<div class="result-banner lose">💀 自然 1 · 大失敗…</div>':(d.success?'<div class="result-banner win">✅ 判定成功！</div>':'<div class="result-banner lose">💥 判定失敗…</div>')));
-if(G.result){$("rollDm").classList.remove("hidden");setText("rollDmSay",G.result.dm);setHtml("rollOutcome","<b>結果：</b>"+esc(G.result.txt)+"<br><span class='small'>"+G.result.effects.map(esc).join("<br>")+"</span>");setHtml("rollRewards",rewardChips(G.result.effects));}
+setHtml("rollBanner",d.success?'<div class="result-banner win">🏆 局面打開！</div>':'<div class="result-banner lose">💥 局面失控…</div>');
+if(G.result){
+$("rollDm").classList.remove("hidden");setText("rollDmSay",G.result.dm);
+var entriesHtml=(G.result.entries||[]).map(function(e){
+var _txt=e.txt&&e.txt.length>120?e.txt.slice(0,120)+"…":e.txt;
+return '<div class="action-row '+(e.success?"ok":"bad")+'"><span class="rolln">'+(e.nat==="nat20"?"🌟20":(e.nat==="nat1"?"💀1":num(e.roll)))+'</span><span><b>'+esc(e.name)+'</b>「'+esc(e.action)+'」<span class="small"> '+num(e.roll)+"+"+num(e.mod)+"="+num(e.total)+"（DC "+num(e.dc)+"）"+(e.success?" ✅":" ❌")+"</span><br>"+esc(_txt)+'<br><span class="small">'+esc(e.eff)+"</span></span></div>";
+}).join("");
+setHtml("rollOutcome",entriesHtml+"<p style='line-height:1.75'><b>局面：</b>"+esc(G.result.txt)+"</p><span class='small'>"+G.result.effects.map(esc).join("<br>")+"</span>");
+setHtml("rollRewards",rewardChips(G.result.effects));
+}
 $("rollHostBtns").classList.toggle("hidden",!isHost);
-$("btnExploreMore").classList.toggle("hidden",!(isHost&&G.result&&G.result.remain>0));
+$("btnExploreMore").classList.toggle("hidden",!(isHost&&G.result&&G.result.remain>0&&(G.scene.round||1)<3));
 $("rollWait").classList.toggle("hidden",isHost);
 }
 }
@@ -3735,26 +4150,35 @@ if(G.phase==="combat"){
 $("phaseCombat").classList.remove("hidden");
 var myPick=G.combatPicks[myId];
 var _me=me();var _mon=G.combat;
-var _handSig=(_me?_me.hero:"")+"|"+(_mon&&_mon.terrain?_mon.terrain.name+(_mon.terrain.used?"1":"0"):"")+"|"+(_mon&&_mon.trait?_mon.trait.weak:"");
+setHtml("intentBox",_mon&&_mon.intent?'<div class="intent-box">'+esc(_mon.intent.txt)+'</div>':"");
+var _hand=(_me&&_me.hand)?_me.hand:[];
+var _cd=(_me&&_me.cooldowns)?_me.cooldowns:{};
+var _handSig=(_me?_me.hero:"")+"|"+_hand.join(",")+"|"+Object.keys(_cd).map(function(k){return k+_cd[k];}).join(",")+"|"+(_mon&&_mon.terrain?_mon.terrain.name+(_mon.terrain.used?"1":"0"):"")+"|"+(_mon?_mon.round:0);
 if(_handSig!==_handBuilt){
 _handBuilt=_handSig;
-var _cards=CARDS.slice();
-if(_me&&_me.hero)_cards.push(heroCard(_me.hero));
-if(_mon&&_mon.terrain)_cards.push(getCard(_me||{hero:"warrior"},"terrain",_mon));
 var html="";
-_cards.forEach(function(c){
- var weakMark=(_mon&&_mon.trait&&(c.tags||[]).indexOf(_mon.trait.weak)>=0)?' <span style="color:var(--good);font-weight:800">🎯剋弱點</span>':"";
- html+='<button class="ccard" data-card="'+c.id+'" style="animation-delay:'+(_cards.indexOf(c)*45)+'ms"><div class="cn">'+c.name+weakMark+'</div><div class="cd">'+c.desc+"</div></button>";});
+_hand.forEach(function(cid,i){
+var c=getCard(_me||{hero:"warrior"},cid,_mon);
+var tags=(c.tags||[]).map(function(t){return TAG_TXT[t]||t;}).join(" · ");
+html+='<button class="ccard" data-card="'+c.id+'" style="animation-delay:'+(i*45)+'ms"><div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'</div><div class="tagline">屬性：'+esc(tags)+"</div></button>";
+});
+if(!_hand.length)html='<p class="small">手牌發放中…</p>';
 $("handBox").innerHTML=html;
-$("handBox").querySelectorAll(".ccard").forEach(function(b){b.onclick=function(){
-if(isHost){G.combatPicks[myId]=b.dataset.card;broadcastState();checkAutoCombat();}
-else sendToHost({type:"card",cardId:b.dataset.card});
+$("handBox").querySelectorAll(".ccard").forEach(function(btn){btn.onclick=function(){
+ensureAudio();sfx("card");
+if(isHost){var mp=me();if(mp&&mp.hand&&mp.hand.indexOf(btn.dataset.card)>=0){G.combatPicks[myId]=btn.dataset.card;broadcastState();checkAutoCombat();}}
+else sendToHost({type:"card",cardId:btn.dataset.card});
 };});
+var cdKeys=Object.keys(_cd).filter(function(k){return _cd[k]>0;});
+setHtml("cdBox",cdKeys.length?'<span class="small">⏳ 冷卻中（用過的卡要等）：</span>'+cdKeys.map(function(k){
+var cc=getCard(_me||{hero:"warrior"},k,_mon);
+return '<span class="cd-chip">'+esc(cc.name)+" · "+_cd[k]+" 輪</span>";
+}).join(""):'<span class="small">手牌 4 張，用過的卡進冷卻，每輪抽一張新的。</span>');
 }
-$("handBox").querySelectorAll(".ccard").forEach(function(b){b.classList.toggle("sel",myPick===b.dataset.card);});
+$("handBox").querySelectorAll(".ccard").forEach(function(btn){btn.classList.toggle("sel",myPick===btn.dataset.card);});
 var alive2=G.players.filter(function(p){return p.connected;}).length;
 var pickedNames=G.players.filter(function(p){return G.combatPicks[p.id];}).map(function(p){return p.name;});
-setHtml("combatStatus",'<p class="small">'+(myPick?"✅ 你已出牌（可以改牌）":"你還沒出牌，選一張！")+"<br>已出牌 "+Object.keys(G.combatPicks).length+" / "+alive2+" 人："+(pickedNames.map(esc).join("、")||"還沒人")+"</p>");
+setHtml("combatStatus",'<p class="small">'+(myPick?"✅ 你已出牌（可以改牌）":"你還沒出牌，從手牌選一張！")+"<br>已出牌 "+Object.keys(G.combatPicks).length+" / "+alive2+" 人："+(pickedNames.map(esc).join("、")||"還沒人")+"</p>");
 $("btnResolveCombat").classList.toggle("hidden",!isHost);
 }
 if(G.phase==="accuse"){
@@ -3794,12 +4218,12 @@ if(G.combatResult){
 setHtml("combatBanner",G.combatResult.won?'<div class="result-banner win">🏆 戰鬥勝利！</div>':'<div class="result-banner lose">💀 全隊倒下…</div>');
 setHtml("combatRewards",rewardChips(G.combatResult.eff));
 }
-setHtml("combatLog",(G.combatLog||[]).map(function(l){return "<div>"+esc(l)+"</div>";}).join(""));
+setHtml("combatLog",(G.combatLog||[]).slice(-18).map(function(l){return "<div>"+esc(l)+"</div>";}).join(""));
 if(G.combatResult)setText("combatDmSay",G.combatResult.dm+(G.combatResult.eff&&G.combatResult.eff.length?"（"+G.combatResult.eff[0]+" 等）":""));
 $("combatHostBtns").classList.toggle("hidden",!isHost);
 $("combatWait").classList.toggle("hidden",isHost);
 }
-setHtml("gameLog",(G.log||[]).slice().reverse().map(function(l){return "<div"+(l.indexOf("🎙")===0?' class="dmline"':"")+">"+esc(l)+"</div>";}).join(""));
+setHtml("gameLog",(G.log||[]).slice(-30).reverse().map(function(l){return "<div"+(l.indexOf("🎙")===0?' class="dmline"':"")+">"+esc(l)+"</div>";}).join(""));
 renderMySheet();
 }
 function renderMySheet(){
@@ -5102,7 +5526,8 @@ var party=G?G.players.filter(function(p){return p.hero;}).map(function(p){
  return '<img src="'+heroThumb(p.hero)+'" alt="" title="'+esc(p.name)+'" decoding="async" loading="lazy">';
 }).join(""):"";
 var info="";
-if(mon.trait)info+='<div style="font-size:.85rem;margin-top:4px">🎯 弱點提示：'+esc(mon.trait.hint)+' · 特色招式【'+esc(mon.trait.move)+'】</div>';
+if(mon.trait)info+='<div style="font-size:.85rem;margin-top:4px">👀 觀察：'+esc(mon.trait.hint)+' · 特色招式（對照手牌屬性，自己判斷哪張剋牠）</div>';
+if(mon.intent)info+='<div style="font-size:.85rem;font-weight:700">'+esc(mon.intent.txt)+'</div>';
 if(mon.terrain)info+='<div style="font-size:.85rem">🪑 可利用場地：'+esc(mon.terrain.name)+(mon.terrain.used?"（已用過，效果打折）":"（第一次效果最大）")+'</div>';
 var sts=mon.status?Object.keys(mon.status).filter(function(k){return mon.status[k]>0;}).map(function(k){return STATUS_TXT[k];}).join(" "):"";
 if(sts)info+='<div style="font-size:.85rem">狀態：'+sts+'</div>';
@@ -5132,16 +5557,17 @@ if(_sceneKey!==_lastSceneKey){
  if(curScreen==="scrGame"&&!_firstScene){_userAway=false;setTimeout(function(){scrollToLatest(true);},80);}
 }
 if(phase!==prevSig.phase){
- var phaseEl={propose:"phasePropose",vote:"phaseVote",roll:"phaseRoll",combat:"phaseCombat",combatResult:"phaseCombatResult",accuse:"phaseAccuse",accuseResult:"phaseAccuseResult"}[phase];
+ var phaseEl={propose:"phasePropose",loot:"phaseLoot",roll:"phaseRoll",combat:"phaseCombat",combatResult:"phaseCombatResult",accuse:"phaseAccuse",accuseResult:"phaseAccuseResult",route:"phaseRoute"}[phase];
  if(phaseEl&&SET.anim){var el=$(phaseEl);el.classList.remove("phase-enter");void el.offsetWidth;el.classList.add("phase-enter");}
  if(phase==="combat")sfx("card");
  if(phase==="route"||phase==="propose")sfx("door");
+ if(phase==="loot")sfx("gold");
  prevSig.phase=phase;
  if(curScreen==="scrGame"&&!_userAway)setTimeout(function(){scrollToLatest(false);},60);
 }
 /* 骰子 */
 if(phase==="roll"&&G.dice){
- var dk=G.dice.rolling?"rolling":("v"+G.dice.value+"-"+G.dice.actorName+"-"+G.sceneIdx);
+ var dk=G.dice.rolling?"rolling":("v"+G.dice.successes+"-"+G.dice.actors+"-"+G.sceneIdx+"-"+(G.scene?G.scene.round:1));
  if(dk!==prevSig.diceKey){
   prevSig.diceKey=dk;
   if(G.dice.rolling){sfx("dice");startDiceTumble();}
@@ -5186,7 +5612,7 @@ G.players.forEach(function(p){
 /* 投票/提案時頭像列亮起 */
 var _activeIds={};
 (G.proposals||[]).forEach(function(pr){_activeIds[pr.playerId]=1;});
-Object.keys(G.votes||{}).forEach(function(k){_activeIds[k]=1;});
+Object.keys(G.lootPicks||{}).forEach(function(k){_activeIds[k]=1;});
 Object.keys(G.combatPicks||{}).forEach(function(k){_activeIds[k]=1;});
 Object.keys(G.routeVotes||{}).forEach(function(k){_activeIds[k]=1;});
 G.players.forEach(function(p){
