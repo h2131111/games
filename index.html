@@ -308,7 +308,8 @@
   #shopFrames{gap:40px 20px!important;padding:36px 22px 24px!important}
   #shopFrames .ava-wrap{width:44px!important;height:44px!important}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 </head>
 <body>
 <div class="stars" id="stars"></div>
@@ -436,7 +437,7 @@ var GAMES=[
 var track=document.getElementById('track'),dots=document.getElementById('dots');
 GAMES.forEach(function(g,i){
   var s=document.createElement('div');s.className='slide';
-  s.innerHTML='<div class="cover"><img alt="" src="'+g.cover+'"><div class="shade"></div>'+
+  s.innerHTML='<div class="cover"><img alt="" decoding="async" src="'+g.cover+'"><div class="shade"></div>'+
     (g.url?'':'<span class="soon">即將推出</span>')+
     '<h2>'+g.name+'</h2><p class="meta">'+g.meta+'</p></div>';
   track.appendChild(s);
@@ -452,7 +453,7 @@ function show(i){
   b.disabled=!GAMES[idx].url;b.textContent=GAMES[idx].url?'進入遊戲':'即將推出';
   Array.prototype.forEach.call(dots.children,function(d,j){d.className=j===idx?'on':''});
 }
-function auto(){clearInterval(timer);timer=setInterval(function(){show(idx+1)},5200)}
+function auto(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden)show(idx+1)},5200)}
 document.getElementById('prev').onclick=function(){show(idx-1);auto()};
 document.getElementById('next').onclick=function(){show(idx+1);auto()};
 document.getElementById('enterBtn').onclick=function(){if(GAMES[idx].url)location.href=GAMES[idx].url};
@@ -469,14 +470,52 @@ document.getElementById('search').addEventListener('input',function(e){
 show(0);auto();
 /* falling stars */
 var st=document.getElementById('stars');
-for(var i=0;i<26;i++){var el=document.createElement('i');el.textContent=i%3?'✦':'✧';
+for(var i=0;i<14;i++){var el=document.createElement('i');el.textContent=i%3?'✦':'✧';
   el.style.left=(Math.random()*100)+'%';el.style.fontSize=(8+Math.random()*10)+'px';
   el.style.animationDuration=(7+Math.random()*9)+'s';el.style.animationDelay=(-Math.random()*12)+'s';
   st.appendChild(el)}
+document.addEventListener('visibilitychange',function(){st.style.display=document.hidden?'none':''});
 /* cross-device account (Supabase) */
 var SB_URL='https://ymrephnutyrljqnpuutr.supabase.co';
 var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
-var sb=window.supabase.createClient(SB_URL,SB_KEY);
+var sb=null,sbState='idle',sbWaiters=[];
+function sbFlush(){var w=sbWaiters;sbWaiters=[];w.forEach(function(cb){try{cb(sb)}catch(e){}})}
+function loadSupabase(){
+  if(sb||sbState==='loading')return;
+  if(window.supabase&&window.supabase.createClient){
+    try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbState='ready'}catch(e){sb=null;sbState='failed'}
+    sbFlush();return;
+  }
+  sbState='loading';
+  var sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  sc.async=true;
+  var settled=false;
+  var to=setTimeout(function(){
+    if(settled)return;settled=true;
+    if(!sb){sbState='failed';sbFlush()}
+  },10000);
+  sc.onload=function(){
+    clearTimeout(to);
+    if(!sb){
+      try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbState='ready'}
+      catch(e){sb=null;sbState='failed'}
+    }
+    settled=true;sbFlush();
+  };
+  sc.onerror=function(){
+    clearTimeout(to);
+    if(settled)return;settled=true;
+    if(!sb){sbState='failed';sbFlush()}
+  };
+  document.head.appendChild(sc);
+}
+function ensureSb(){
+  return new Promise(function(res){
+    if(sb){res(sb);return}
+    sbWaiters.push(res);loadSupabase();
+  });
+}
 var AVAS=['🎲','🐶','🦉','🐱','🦊','🐼','🤡','👑'];
 var selAva=AVAS[0],avas=document.getElementById('avas');
 AVAS.forEach(function(a){var b=document.createElement('button');b.textContent=a;
@@ -506,6 +545,7 @@ function showLoggedOut(){
   localStorage.removeItem('leyou-profile');
 }
 async function loadProfile(user){
+  if(!sb)return;
   curUser=user;
   var r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(r.data){showProfile(r.data.display_name,r.data.avatar)}
@@ -515,10 +555,27 @@ async function loadProfile(user){
     showProfile(nm,'🎲');
   }
 }
-sb.auth.getSession().then(function(r){
-  if(r.data.session)loadProfile(r.data.session.user);else showLoggedOut();
-});
-document.getElementById('loginBtn').onclick=function(){setMode('login');modal.className='modal open'};
+function initAuth(){
+  if(!sb)return;
+  sb.auth.getSession().then(function(r){
+    if(r.data.session)loadProfile(r.data.session.user);else showLoggedOut();
+  }).catch(function(){});
+}
+sbWaiters.push(function(c){if(c)initAuth()});
+setTimeout(loadSupabase,350);
+document.getElementById('loginBtn').onclick=function(){
+  setMode('login');modal.className='modal open';loadSupabase();
+  if(!sb){
+    var m=document.getElementById('authMsg');
+    m.style.color='#c4b5fd';m.textContent='登入服務載入中…';
+    ensureSb().then(function(c){
+      if(c&&!curUser)initAuth();
+      if(m.textContent==='登入服務載入中…')
+        m.textContent=c?'':'登入服務暫時連不上，稍後再試；遊戲可先玩';
+      if(!c)m.style.color='#fca5a5';
+    });
+  }
+};
 document.getElementById('profileChip').onclick=function(){modal.className='modal open'};
 document.getElementById('cancelLogin').onclick=function(){modal.className='modal'};
 modal.addEventListener('click',function(e){if(e.target===modal)modal.className='modal'});
@@ -527,7 +584,10 @@ document.getElementById('doLogin').onclick=async function(){
   var pass=document.getElementById('authPass').value;
   var msg=document.getElementById('authMsg');
   if(!email||!pass){msg.textContent='Email 和密碼都要填';return}
-  msg.style.color='#c4b5fd';msg.textContent='處理中…';
+  msg.style.color='#c4b5fd';msg.textContent='載入登入服務中…';
+  var client=await ensureSb();
+  if(!client){msg.style.color='#fca5a5';msg.textContent='登入服務暫時連不上，稍後再試；遊戲可先玩';return}
+  msg.textContent='處理中…';
   try{
     if(mode==='register'){
       var name=document.getElementById('loginName').value.trim()||email.split('@')[0];
@@ -550,7 +610,8 @@ document.getElementById('doLogin').onclick=async function(){
   }
 };
 document.getElementById('doLogout').onclick=async function(){
-  await sb.auth.signOut();curUser=null;showLoggedOut();modal.className='modal';
+  if(sb){try{await sb.auth.signOut()}catch(e){}}
+  curUser=null;showLoggedOut();modal.className='modal';
 };
 
 /* avatar + frame editor (MOBA style) */
@@ -600,7 +661,7 @@ pModal.addEventListener('click',function(e){if(e.target===pModal)pModal.classNam
 document.getElementById('saveProfile').onclick=async function(){
   var name=document.getElementById('editName').value.trim()||'玩家';
   var ava=editAva+'|'+editFrame;
-  if(curUser)await sb.from('profiles').upsert({id:curUser.id,display_name:name,avatar:ava});
+  if(curUser&&sb){try{await sb.from('profiles').upsert({id:curUser.id,display_name:name,avatar:ava})}catch(e){}}
   showProfile(name,ava);pModal.className='modal';
 };
 
@@ -726,10 +787,12 @@ document.getElementById('fbCancel').onclick=function(){document.getElementById('
 document.getElementById('fbSend').onclick=async function(){
   var ta=document.getElementById('fbText'),text=ta.value.trim();if(!text)return;
   var item={text:text,time:new Date().toLocaleString('zh-TW',{hour12:false}),sent:false};
-  try{
-    var r=await sb.from('feedback').insert({name:document.getElementById('chipName').textContent,message:text});
-    if(!r.error)item.sent=true;
-  }catch(e){}
+  if(sb){
+    try{
+      var r=await sb.from('feedback').insert({name:document.getElementById('chipName').textContent,message:text});
+      if(!r.error)item.sent=true;
+    }catch(e){}
+  }
   var items=[];try{items=JSON.parse(localStorage.getItem('leyou-feedback')||'[]')}catch(e){}
   items.push(item);localStorage.setItem('leyou-feedback',JSON.stringify(items.slice(-50)));
   ta.value='';fbRender();
@@ -942,8 +1005,16 @@ function svgFor(key){
 function decorate(el){
  var m=/(?:^|\s)fr-([a-z]+)/.exec(el.className||'');if(!m)return;
  var key=m[1],old=el.querySelector(':scope > .fr-img');
- if(key==='none'){if(old)old.remove();el.classList.remove('tier-1','tier-2','tier-3','tier-4');el.dataset.frSvg='';return;}
- if(el.dataset.frSvg===key&&old)return;
+ if(key==='none'){
+  if(!old&&el.dataset.frSvg===''&&!/tier-[1-4]/.test(el.className||''))return;
+  if(old)old.remove();
+  el.classList.remove('tier-1','tier-2','tier-3','tier-4');el.dataset.frSvg='';return;
+ }
+ if(el.dataset.frSvg===key&&old){
+  var tc='tier-'+(TIER[key]||1);
+  if(!el.classList.contains(tc))el.classList.add(tc);
+  return;
+ }
  if(old)old.remove();
  el.classList.remove('tier-1','tier-2','tier-3','tier-4');el.classList.add('tier-'+(TIER[key]||1));
  el.insertAdjacentHTML('beforeend',svgFor(key));
@@ -965,13 +1036,25 @@ function scan(){document.querySelectorAll('.ava-wrap').forEach(decorate);
   var m=/(?:^|\s)fr-([a-z]+)/.exec(b.className||'');if(m)tagTier(b,m[1]);});
 }
 scan();
+var scanQueued=false;
+function queueScan(){
+ if(scanQueued)return;scanQueued=true;
+ requestAnimationFrame(function(){scanQueued=false;scan()});
+}
 new MutationObserver(function(muts){
  var need=false;
  muts.forEach(function(mu){
-  if(mu.type==='attributes'&&mu.target.classList&&mu.target.classList.contains('ava-wrap'))decorate(mu.target);
-  else need=true;
+  if(mu.type==='attributes'){
+   if(mu.target.classList&&mu.target.classList.contains('ava-wrap'))decorate(mu.target);
+   return;
+  }
+  var onlyDecor=mu.addedNodes.length>0&&mu.removedNodes.length===0&&
+   Array.prototype.every.call(mu.addedNodes,function(n){
+    return n.nodeType===1&&n.classList&&(n.classList.contains('fr-img')||n.classList.contains('tier-tag'));
+   });
+  if(!onlyDecor)need=true;
  });
- if(need)scan();
+ if(need)queueScan();
 }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 })();
 </script>
