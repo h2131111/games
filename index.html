@@ -71,6 +71,7 @@
   #doLogout{display:none;width:100%;margin-top:10px;padding:11px;border-radius:999px;border:1px solid rgba(248,113,113,.5);
     background:transparent;color:#fca5a5;font-weight:700;cursor:pointer}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div class="stars" id="stars"></div>
@@ -100,11 +101,17 @@
 
 <div class="modal" id="loginModal">
   <div class="sheet">
-    <h3>登入樂遊戲平台</h3>
-    <p>填名字、選頭像就好，資料存在這台裝置上。</p>
-    <input id="loginName" maxlength="12" placeholder="你的名字">
-    <div class="avas" id="avas"></div>
+    <h3 id="authTitle">登入樂遊戲平台</h3>
+    <p id="authHint">用 Email 和密碼登入，換手機也同步。</p>
+    <input id="authEmail" type="email" placeholder="Email" autocomplete="email">
+    <input id="authPass" type="password" placeholder="密碼（至少 6 碼）" autocomplete="current-password">
+    <div id="regFields" style="display:none">
+      <input id="loginName" maxlength="12" placeholder="你的名字">
+      <div class="avas" id="avas"></div>
+    </div>
+    <p id="authMsg" style="color:#fca5a5;min-height:1.2em;margin:0 0 10px"></p>
     <div class="row"><button id="cancelLogin">取消</button><button id="doLogin">登入</button></div>
+    <p style="text-align:center;margin:14px 0 0"><a href="#" id="authToggle" style="color:#c4b5fd">還沒有帳號？註冊</a></p>
     <button id="doLogout">登出</button>
   </div>
 </div>
@@ -155,34 +162,85 @@ for(var i=0;i<26;i++){var el=document.createElement('i');el.textContent=i%3?'✦
   el.style.left=(Math.random()*100)+'%';el.style.fontSize=(8+Math.random()*10)+'px';
   el.style.animationDuration=(7+Math.random()*9)+'s';el.style.animationDelay=(-Math.random()*12)+'s';
   st.appendChild(el)}
-/* local account */
+/* cross-device account (Supabase) */
+var SB_URL='https://ymrephnutyrljqnpuutr.supabase.co';
+var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
+var sb=window.supabase.createClient(SB_URL,SB_KEY);
 var AVAS=['🎲','🐶','🦉','🐱','🦊','🐼','🤡','👑'];
 var selAva=AVAS[0],avas=document.getElementById('avas');
 AVAS.forEach(function(a){var b=document.createElement('button');b.textContent=a;
   if(a===selAva)b.className='on';
   b.onclick=function(){selAva=a;Array.prototype.forEach.call(avas.children,function(x){x.className=''});b.className='on'};
   avas.appendChild(b)});
-var modal=document.getElementById('loginModal');
-function refreshProfile(){
-  var p=null;try{p=JSON.parse(localStorage.getItem('leyou-profile'))}catch(e){}
-  document.getElementById('loginBtn').style.display=p?'none':'';
-  var chip=document.getElementById('profileChip');
-  chip.style.display=p?'flex':'none';
-  if(p){document.getElementById('chipAva').textContent=p.ava;document.getElementById('chipName').textContent=p.name}
-  document.getElementById('doLogout').style.display=p?'block':'none';
+var modal=document.getElementById('loginModal'),mode='login',curUser=null;
+function setMode(m){mode=m;
+  document.getElementById('authTitle').textContent=m==='login'?'登入樂遊戲平台':'註冊帳號';
+  document.getElementById('doLogin').textContent=m==='login'?'登入':'註冊';
+  document.getElementById('regFields').style.display=m==='login'?'none':'block';
+  document.getElementById('authToggle').textContent=m==='login'?'還沒有帳號？註冊':'已經有帳號？登入';
+  document.getElementById('authMsg').textContent='';}
+document.getElementById('authToggle').onclick=function(e){e.preventDefault();setMode(mode==='login'?'register':'login')};
+function showProfile(name,ava){
+  document.getElementById('loginBtn').style.display='none';
+  var chip=document.getElementById('profileChip');chip.style.display='flex';
+  document.getElementById('chipAva').textContent=ava||'🎲';
+  document.getElementById('chipName').textContent=name||'玩家';
+  document.getElementById('doLogout').style.display='block';
+  localStorage.setItem('leyou-profile',JSON.stringify({name:name,ava:ava}));
 }
-document.getElementById('loginBtn').onclick=function(){modal.className='modal open'};
-document.getElementById('profileChip').onclick=function(){
-  var p=null;try{p=JSON.parse(localStorage.getItem('leyou-profile'))}catch(e){}
-  if(p)document.getElementById('loginName').value=p.name;
-  modal.className='modal open'};
+function showLoggedOut(){
+  document.getElementById('loginBtn').style.display='';
+  document.getElementById('profileChip').style.display='none';
+  document.getElementById('doLogout').style.display='none';
+  localStorage.removeItem('leyou-profile');
+}
+async function loadProfile(user){
+  curUser=user;
+  var r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(r.data){showProfile(r.data.display_name,r.data.avatar)}
+  else{
+    var nm=(user.email||'玩家').split('@')[0];
+    await sb.from('profiles').upsert({id:user.id,display_name:nm,avatar:'🎲'});
+    showProfile(nm,'🎲');
+  }
+}
+sb.auth.getSession().then(function(r){
+  if(r.data.session)loadProfile(r.data.session.user);else showLoggedOut();
+});
+document.getElementById('loginBtn').onclick=function(){setMode('login');modal.className='modal open'};
+document.getElementById('profileChip').onclick=function(){modal.className='modal open'};
 document.getElementById('cancelLogin').onclick=function(){modal.className='modal'};
 modal.addEventListener('click',function(e){if(e.target===modal)modal.className='modal'});
-document.getElementById('doLogin').onclick=function(){
-  var n=document.getElementById('loginName').value.trim();
-  if(!n){document.getElementById('loginName').focus();return}
-  localStorage.setItem('leyou-profile',JSON.stringify({name:n,ava:selAva}));
-  modal.className='modal';refreshProfile();
+document.getElementById('doLogin').onclick=async function(){
+  var email=document.getElementById('authEmail').value.trim();
+  var pass=document.getElementById('authPass').value;
+  var msg=document.getElementById('authMsg');
+  if(!email||!pass){msg.textContent='Email 和密碼都要填';return}
+  msg.style.color='#c4b5fd';msg.textContent='處理中…';
+  try{
+    if(mode==='register'){
+      var name=document.getElementById('loginName').value.trim()||email.split('@')[0];
+      var r=await sb.auth.signUp({email:email,password:pass});
+      if(r.error)throw r.error;
+      if(!r.data.session){msg.style.color='#fca5a5';msg.textContent='註冊成功，請去信箱點驗證連結後再登入';return}
+      await sb.from('profiles').upsert({id:r.data.user.id,display_name:name,avatar:selAva});
+      showProfile(name,selAva);modal.className='modal';
+    }else{
+      var r2=await sb.auth.signInWithPassword({email:email,password:pass});
+      if(r2.error)throw r2.error;
+      await loadProfile(r2.data.user);modal.className='modal';
+    }
+  }catch(err){
+    msg.style.color='#fca5a5';
+    var m=(err&&err.message)||'';
+    msg.textContent=/invalid login/i.test(m)?'Email 或密碼不對':
+      /already registered/i.test(m)?'這個 Email 已經註冊過了，請直接登入':
+      /at least 6/i.test(m)?'密碼至少要 6 碼':'失敗了：'+m;
+  }
+};
+document.getElementById('doLogout').onclick=async function(){
+  await sb.auth.signOut();curUser=null;showLoggedOut();modal.className='modal';
+};
 };
 document.getElementById('doLogout').onclick=function(){
   localStorage.removeItem('leyou-profile');modal.className='modal';refreshProfile();
