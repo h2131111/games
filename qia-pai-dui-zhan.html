@@ -744,7 +744,7 @@ var PROFS = {
 /* 《刃與契》專屬牌手：名字、長相、設定皆為本遊戲獨有，不與其他遊戲共用 */
 var CHARS = {
   cat:{name:"暗影妮亞", race:"貓人", prof:"shadow", img:CHAR_ART["cat"], hp:30, acc:"#5b7fff", emblem:"♠",
-    quote:"喵？你剛才有看到我出牌嗎？", winQuote:"哼哼，牌桌上的魚，都是我的！",
+    quote:"你看到我出牌了嗎？", winQuote:"哼哼，勝利是我的！",
     trait:"異色瞳黑貓，夜視與軟墊步伐，開心時尾巴會捲成黑桃形狀。",
     accessory:"招牌配件：黑桃兜帽與雙彎刀，兜帽邊緣縫滿撲克牌。"},
   ghost:{name:"霧裡小啞", race:"幽靈", prof:"shadow", img:CHAR_ART["ghost"], hp:28, acc:"#9fd8e0", emblem:"♠",
@@ -772,8 +772,8 @@ var CHARS = {
     trait:"綠皮獠牙的獸人薩滿，與契印靈狼心靈相通，笑聲能震落牌桌的灰。",
     accessory:"招牌配件：骨頭圖騰杖、骷髏羽毛飾品與紅心吊墜。"},
   slime:{name:"波波黏黏", race:"史萊姆", prof:"summoner", img:CHAR_ART["slime"], hp:32, acc:"#f08ac0", emblem:"♥",
-    quote:"黏住你了，就不准跑喔！", winQuote:"波波贏了！要抱抱慶祝！",
-    trait:"紫色果凍史萊姆，身體能任意變形，最怕鹽巴和被戳臉頰。",
+    quote:"噗啾！黏住你了，就不准跑喔！", winQuote:"噗啾噗啾！要抱抱慶祝！",
+    trait:"紫色果凍史萊姆，不會說話，只會發出黏黏的噗啾聲；身體能任意變形，最怕鹽巴和被戳臉頰。",
     accessory:"招牌配件：尖尖的小帽與手裡的符紙。"},
   element:{name:"四象洛緹", race:"星靈族", prof:"element", img:CHAR_ART["element"], hp:31, acc:"#4ab8e0", pos:"50% 30%", emblem:"✦",
     quote:"火、冰、雷、風——今天聽誰的？", winQuote:"元素們都說，這局打得漂亮！",
@@ -805,7 +805,7 @@ var CHAR_META = {
 /* 造型：名字、專屬台詞、價格（300/600/1000 樂幣）。 */
 var SKIN_BONUS_KIND={cat:"hp",ghost:"hp",dwarf:"shield",robot:"shield",elf:"hp",dragon:"hp",orc:"hp",slime:"shield",element:"hp",beast:"hp",commander:"shield"};
 var SKIN_QUOTES={
-  cat:["今晚的緋紅，是獵物的顏色喵。","水面下沒有腳步聲，只有爪子。","九條命，夠我輸八次——但我一次都不打算輸。"],
+  cat:["今晚的緋紅，是獵物的顏色。","水面下沒有腳步聲，只有爪子。","九條命，夠我輸八次——但我一次都不打算輸。"],
   ghost:["紅燈亮起時，別回頭。","這封信，收件人是你；郵資是你的影子。","星星也會死，我替它們守夜。"],
   dwarf:["先乾一杯！盾牌等一下再舉——好啦，現在舉！","這面盾是我親手打的，敲敲看，保證你手痛。","山在，我就在；山王的盾，不退半步！"],
   robot:["晚安，先生。您的攻擊已被禮貌地拒絕。","巡邏路線更新：你的牌桌，已列入管制區。","全艦注意——牌桌即戰場，護盾全開。"],
@@ -1110,7 +1110,9 @@ else if(kind==="field"){noiseSweep(.7,.16,300,2400);tone(98,.8,"sawtooth",.12,19
 else if(kind==="win"){var n=[523,659,784,1046,1318];for(var i=0;i<n.length;i++)tone(n[i],.45,"triangle",.12,null,i*.14)}
 else if(kind==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)tone(m[j],.5,"triangle",.11,null,j*.2)}
 }
-/* 角色配音：每位牌手選角/登場/出招/受擊/勝利各一句專屬台詞，音色依角色（assets/voice/<char>-<event>.mp3） */
+/* 角色配音：每位牌手選角/登場/出招/受擊/勝利各一句專屬台詞（assets/voice/<char>-<event>.mp3）。
+   音色方向：妮亞=女聲語速正常有抑揚頓挫（不喵）；小啞=小孩可憐聲；巴頓=50歲大叔煙酒嗓粗獷低沉有歲月感；
+   鐵衛九號=機器人生硬斷句；波波=不講話只有黏黏噗啾聲；烏魯克=低沉獸人；其餘角色各有專屬音色符合形象。 */
 var voiceOn=true, voiceAudio=null, voiceBusyUntil=0, voiceLastAt={}, voiceEnterDone=false;
 function speakVoice(charId,event,force){
 if(!voiceOn||!CHARS[charId])return;
@@ -1125,7 +1127,7 @@ try{
   voiceAudio=new Audio("assets/voice/"+charId+"-"+event+".mp3");
   voiceAudio.volume=.95;
   var pr=voiceAudio.play(); if(pr&&pr.catch)pr.catch(function(){});
-  voiceBusyUntil=now+1700;
+  voiceBusyUntil=now+2600;
 }catch(e){}
 }
 function stopVoice(){try{if(voiceAudio){voiceAudio.pause();voiceAudio=null}}catch(e){} voiceBusyUntil=0}
