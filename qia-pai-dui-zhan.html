@@ -645,6 +645,111 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 }
 @media (prefers-reduced-motion:reduce){#battle-bg .bb-layer{animation:none;transition:none}.bf-next.soon{animation:none}}
 @media (prefers-reduced-motion:reduce){.bf-bg,.bf-slot::after{animation:none}}
+
+/* ===== 四角互動裝飾（爐石式：點了有動畫/音效/小彩蛋，不影響戰局） ===== */
+.bf-corner{position:absolute;z-index:4;width:46px;height:46px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--fc,#9a6bff) 65%,transparent);
+  background:radial-gradient(circle at 38% 32%,color-mix(in srgb,var(--fc,#9a6bff) 42%,transparent),rgba(8,6,16,.38) 68%,transparent);
+  color:#fff;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;min-height:0;
+  text-shadow:0 0 10px var(--fc,#9a6bff),0 2px 6px #000;opacity:.92;transition:transform .15s,opacity .15s,box-shadow .15s}
+.bf-corner:hover,.bf-corner:focus-visible{opacity:1;transform:scale(1.14);box-shadow:0 0 18px color-mix(in srgb,var(--fc,#9a6bff) 75%,transparent);outline:none}
+.bf-corner:active{transform:scale(.92)}
+.bf-corner.c-tl{top:6px;left:6px}.bf-corner.c-tr{top:6px;right:6px}
+.bf-corner.c-bl{bottom:6px;left:6px}.bf-corner.c-br{bottom:6px;right:6px}
+.bf-corner.pop{animation:cornerPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cornerPop{0%{transform:scale(.8) rotate(-14deg);filter:brightness(2.4)}55%{transform:scale(1.32) rotate(9deg)}100%{transform:scale(1) rotate(0);filter:brightness(1)}}
+/* ===== 橫屏一屏玩完：英雄/召喚/場地/能量/手牌全部同屏、不裁切、不捲動 ===== */
+@media (orientation:landscape) and (max-height:560px){
+  #screen-game{max-width:none;width:100%}
+  .zoom-stage{padding:4px 8px 0}
+  .topbar{margin-bottom:3px;gap:4px;flex-wrap:nowrap}
+  .topbar .chipbtn{padding:3px 8px;font-size:11px;min-height:26px}
+  .turn-banner{font-size:12.5px;white-space:nowrap;min-width:0}
+  .rotate-hint{display:none}
+  .battle{display:grid;grid-template-columns:172px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"arena opps" "arena field" "arena me";gap:5px;overflow:hidden;padding-bottom:0;align-content:stretch}
+  .g-opps{grid-area:opps}.g-field{grid-area:field;margin:0;min-height:0}.g-me{grid-area:me}
+  .g-arena{grid-area:arena;margin:0;height:100%;min-height:0;flex-direction:column;gap:5px}
+  .g-arena .logbox{flex:1;min-height:0;height:auto;font-size:11px;line-height:16px;padding:7px 9px}
+  .g-arena .chainbox{flex:0 0 auto;padding:4px 4px 5px}
+  .chainbox .c-num{font-size:19px;display:inline;margin-right:6px}
+  .chainbox .c-lab{display:inline}
+  .chainbox .c-dots{margin:2px 0 1px}.chainbox .c-dots i{width:8px;height:8px}
+  .chainbox .c-hint{font-size:9.5px;line-height:1.35;margin-top:1px}
+  .opps{gap:5px}
+  .ppanel{padding:4px 8px;border-radius:12px}
+  .pp-ava{width:28px;height:28px;border-radius:8px}
+  .pp-name{font-size:12.5px}.pp-hpnum{font-size:13.5px}
+  .pp-prof,.pp-quote,.pp-meta{display:none}
+  .hpbar{height:4px;margin:3px 0 1px}
+  .battlefield{height:100%}
+  .bf-inner{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:5px 34px 6px}
+  .bf-owner{display:none}
+  .bf-units{min-height:0;margin-top:1px;gap:9px;flex-wrap:nowrap}
+  .summon{width:54px}.summon .u-fig{height:40px;border-radius:11px 11px 7px 7px}
+  .summon .s-name{font-size:9.5px;margin-top:-14px}
+  .summon .orb-atk,.summon .orb-hp{width:20px;height:20px;font-size:11px}
+  .summon .u-shadow{height:9px;margin-top:1px}
+  .summon .taunt-tag{font-size:8.5px;padding:1px 6px;top:-6px}
+  .summon .u-status{font-size:8.5px;bottom:26px}
+  .bf-slot{width:54px;height:56px;padding-bottom:3px}
+  .bf-slot::after{bottom:14px;height:13px}
+  .bf-banner{margin:2px auto;padding:3px 12px 4px;max-width:96%}
+  .bf-banner .bf-name{font-size:13px;display:inline}
+  .bf-banner .bf-rule{font-size:10.5px;display:inline;margin-left:8px;line-height:1.35}
+  .bf-banner .bf-by{display:none}
+  .bf-next{margin-top:3px;padding:3px 8px}
+  .bf-next-img{width:36px;height:23px}
+  .bf-next-main b{font-size:11.5px}
+  .bf-next-main span{font-size:10px}
+  .bf-corner{width:38px;height:38px;font-size:16px}
+  .battlefield.crowd .bf-units{min-height:0;gap:7px}
+  .battlefield.crowd .summon{width:42px}
+  .battlefield.crowd .summon .u-fig{height:30px}
+  .battlefield.crowd .bf-slot{width:42px;height:42px}
+  .battlefield.crowd .bf-banner .bf-rule,.battlefield.crowd .bf-next-main span{display:none}
+  .energy-strip{padding:3px 2px 0}
+  .energy .orb{width:14px;height:14px}
+  .energy-strip .endbtn{padding:6px 18px;font-size:13.5px;min-height:30px}
+  .hand-dock{height:calc(clamp(98px,26dvh,128px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:4px 2px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .hand{gap:5px}
+  .hand .card img.c-art,.hand .card svg.c-art{height:28px}
+  .hand .card .c-shade{top:14px;height:16px}
+  .hand .card .c-name{font-size:11.5px}
+  .hand .card .c-type{font-size:9px}
+  .hand .card .c-desc{font-size:9.5px;line-height:1.32;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .float-panel{bottom:calc(clamp(98px,26dvh,128px) + 42px);max-height:calc(100dvh - clamp(98px,26dvh,128px) - 52px)}
+}
+@media (prefers-reduced-motion:reduce){.bf-corner.pop{animation:none}}
+
+/* 橫屏高度預算微調（360–430px 高：一屏不裁切） */
+@media (orientation:landscape) and (max-height:560px){
+  .pp-ava{width:24px;height:24px}
+  .hpbar{display:none}
+  .ppanel{padding:3px 8px}
+  .bf-inner{padding:4px 34px 5px}
+  .summon{width:clamp(44px,13dvh,58px)}
+  .summon .u-fig{height:clamp(26px,8.5dvh,40px)}
+  .summon .u-shadow{height:6px}
+  .summon .orb-atk,.summon .orb-hp{width:18px;height:18px;font-size:10.5px}
+  .bf-slot{width:clamp(44px,13dvh,58px);height:calc(clamp(26px,8.5dvh,40px) + 22px)}
+  .bf-banner{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;padding:2px 12px;margin:1px auto}
+  .bf-banner .bf-rule{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bf-next{margin-top:0;padding:0;background:transparent;border:0;gap:6px}
+  .bf-next-lab{writing-mode:horizontal-tb;letter-spacing:.08em}
+  .bf-next-img{width:30px;height:19px}
+  .bf-next-main b{display:inline;font-size:11px;white-space:nowrap}
+  .bf-next-main span{display:none}
+  .bf-next-count{font-size:10px;white-space:nowrap}
+  .bf-next-dots{display:none}
+  .battlefield.crowd .summon{width:clamp(36px,10dvh,46px)}
+  .battlefield.crowd .summon .u-fig{height:clamp(19px,5dvh,26px)}
+  .battlefield.crowd .bf-slot{width:clamp(36px,10dvh,46px);height:calc(clamp(19px,5dvh,26px) + 20px)}
+  .battlefield.crowd .bf-banner .bf-rule{display:none}
+  .hand-dock{height:calc(clamp(80px,22dvh,118px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .hand .card img.c-art,.hand .card svg.c-art{height:22px}
+  .hand .card .c-shade{top:10px;height:13px}
+  .float-panel{bottom:calc(clamp(80px,22dvh,118px) + 40px);max-height:calc(100dvh - clamp(80px,22dvh,118px) - 50px)}
+}
 </style>
 <script src="card-img-1.js"></script><script src="card-img-2.js"></script><script src="card-img-3.js"></script><script src="card-img-4.js"></script><script src="card-img-5.js"></script><script src="card-img-6.js"></script><script src="card-img-7.js"></script><script>window.__fixImgs=function(){document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return window.__IMGS[n]||m;}));});window.__fixImgs();},800);</script></head>
 <body>
@@ -705,7 +810,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
       <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：非先手牌手開局護盾 5（先手 2），且第一回合能量 +1。</li>
       <li><b>五種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加，<b>護盾上限 20</b>）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從站上中央場地（下回合起可攻擊，每人場上最多 3 隻）；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）。場地由系統自動輪替（見下），不在牌組裡。</li>
       <li><b>中央場地</b>：戰場中央是場地區，雙方召喚物實體站在場上對峙（上方敵方、下方我方），有攻擊／生命、可以攻擊與被攻擊，嘲諷隨從會擋在前面逼對手先打它。點自己可攻擊的隨從（發光）再點目標，它會衝過去打；隨從互打會互相反擊。</li>
-      <li><b>場地輪替</b>：場地不是玩家牌組裡的牌。開局系統自動抽 1 個場地全場生效，之後<b>每 3 輪自動抽新場地</b>取代（第 4、7、10…輪開始隨機換場，不會抽到與目前相同的），效果、整個戰鬥背景與音樂氛圍跟著換。戰場橫幅會<b>提前預告下一場地</b>的名稱、效果與換場倒數，先想好怎麼應對。四種場地：<b>霧場・霧林</b>：單體傷害打到牌手本體 −2，穿透無視濃霧，隨從互打不受影響。<b>熔岩場・熔岩裂谷</b>：隨從攻擊 +1，但每位牌手回合開始其隨從各受 1 點熔岩傷害。<b>月光場・月光湖</b>：每位牌手回合開始回復 2 生命、隨從回復 1 生命。<b>雷嵐場・雷嵐天</b>：所有卡牌造成的傷害 +1（隨從攻擊不變）。場地對全場一視同仁。</li>
+      <li><b>場地輪替</b>：場地不是玩家牌組裡的牌。開局系統自動抽 1 個場地全場生效，之後<b>每 3 輪自動抽新場地</b>取代（第 4、7、10…輪開始隨機換場，不會抽到與目前相同的），效果、整個戰鬥背景與音樂氛圍跟著換。戰場四角的裝飾（蘑菇、熔岩池、睡蓮、避雷塔……）可以點點看，有小彩蛋。戰場橫幅會<b>提前預告下一場地</b>的名稱、效果與換場倒數，先想好怎麼應對。四種場地：<b>霧場・霧林</b>：單體傷害打到牌手本體 −2，穿透無視濃霧，隨從互打不受影響。<b>熔岩場・熔岩裂谷</b>：隨從攻擊 +1，但每位牌手回合開始其隨從各受 1 點熔岩傷害。<b>月光場・月光湖</b>：每位牌手回合開始回復 2 生命、隨從回復 1 生命。<b>雷嵐場・雷嵐天</b>：所有卡牌造成的傷害 +1（隨從攻擊不變）。場地對全場一視同仁。</li>
       <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：非先手牌手開局 5 點護盾、第一回合能量 +1，第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
       <li><b>稀有度</b>：普通（灰）＜ 稀有（藍）＜ 史詩（紫）＜ 傳說（粉），每套牌組都有一張傳說王牌。</li>
       <li><b>狀態</b>：中毒在回合開始扣血（無視護盾）；弱化使下一次攻擊傷害 −3；嘲諷隨從在場時，對手必須先攻擊它（穿透與全體傷害除外）。</li>
@@ -941,6 +1046,27 @@ var FIELDS = {
     rule:"所有卡牌造成的傷害 +1（隨從攻擊不變）"}
 };
 var FIELD_KINDS = Object.keys(FIELDS);
+/* 四角互動裝飾：對應場地美術圖四角的物件，點了有動畫、音效與小彩蛋（純趣味，不影響戰局） */
+var FIELD_CORNERS = {
+  fog:[["發光蘑菇","✦","蘑菇傘下冒出一圈青色孢子光，霧都亮了一點。"],
+       ["古樹樹洞","◉","樹洞深處傳來紫霧的低語……聽不懂，但很酷。"],
+       ["霧氣小池","≈","池面霧氣被攪起一圈漣漪，涼涼的。"],
+       ["石燈籠","☾","石燈籠的青光輕輕閃了一下，像在眨眼。"]],
+  lava:[["熔岩瀑布","♨","熔岩瀑布濺起火星，熱浪撲面。"],
+        ["火山岩柱","▲","岩柱縫裡的熔光一明一滅，像在呼吸。"],
+        ["熔岩池","◎","熔岩池咕嘟咕嘟冒泡，差點想丟顆石頭進去。"],
+        ["鐵砧","⚒","鐵砧被敲出清脆一聲，火星四散。"]],
+  moon:[["垂柳","❧","垂柳枝條輕晃，抖落一串星光。"],
+        ["湖畔小碼頭","⚓","碼頭木板吱呀作響，月影在水面碎成銀箔。"],
+        ["睡蓮池","❀","睡蓮緩緩綻開，香氣混著月光。"],
+        ["水晶簇","◆","水晶簇折射月光，紫藍光暈一圈圈盪開。"]],
+  storm:[["避雷尖塔","⚡","尖塔引下一道細電弧，滋滋作響。"],
+         ["雷雲漩渦","☁","漩渦加速旋轉，雷聲在雲裡滾了一圈。"],
+         ["電弧水晶","✧","水晶電弧跳躍，指尖都麻了。"],
+         ["風車殘骸","✣","殘破風車被狂風推著，吱呀轉了半圈。"]],
+  neutral:[["契印","✦","契印亮起一瞬。"],["契印","◉","契印亮起一瞬。"],
+           ["契印","≈","契印亮起一瞬。"],["契印","☾","契印亮起一瞬。"]]
+};
 function drawFieldKind(exclude){
   var pool = FIELD_KINDS.filter(function(k){return k!==exclude});
   return pool[Math.floor(Math.random()*pool.length)];
@@ -2217,7 +2343,13 @@ h+='<div class="bf-banner'+(pop?" pop":"")+'"><span class="bf-name">'+(fd?fd.nam
 +'</div>';
 if(me)h+='<div class="bf-row">'+bfUnitsHTML(me,true,myTurn)
 +'<span class="bf-owner" style="--acc:'+charOf(me).acc+'">你的召喚物'+(myTurn?"（點發光的隨從攻擊）":"")+'</span></div>';
-h+='</div></div>';
+h+='</div>';
+var cornerDefs=FIELD_CORNERS[kind]||FIELD_CORNERS.neutral;
+var cornerPos=["c-tl","c-tr","c-bl","c-br"];
+cornerDefs.forEach(function(cd,ci){
+h+='<button class="bf-corner '+cornerPos[ci]+'" data-corner="'+ci+'" aria-label="互動裝飾：'+esc(cd[0])+'" title="'+esc(cd[0])+'（點點看）">'+cd[1]+'</button>';
+});
+h+='</div>';
 return h;
 }
 function metaTags(p,isMe){
@@ -2646,6 +2778,20 @@ selCard=-1;endConfirm=false;renderGame();
 }
 else toast(s&&s.attacked?"這隻隨從本回合已攻擊":"這隻隨從剛召喚，下回合才能攻擊");
 }
+};
+});
+document.querySelectorAll("[data-corner]").forEach(function(el){
+el.onclick=function(ev){
+ev.stopPropagation();
+audio();
+var ci=parseInt(el.getAttribute("data-corner"),10)||0;
+var kind=viewFieldKind()||"neutral";
+var cd=(FIELD_CORNERS[kind]||FIELD_CORNERS.neutral)[ci];
+var fxKind={fog:"spell",lava:"hit",moon:"heal",storm:"trap",neutral:"summon"}[kind]||"spell";
+sfx(fxKind);
+spawnFxVisual(fxKind,el);
+el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+if(cd)toast(cd[0]+"："+cd[2]);
 };
 });
 }
