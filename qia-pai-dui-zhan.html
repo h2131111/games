@@ -458,8 +458,120 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
   .battlefield.crowd .bf-units{min-height:84px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+/* 立繪待機動畫：呼吸浮動＋光效流動＋髮絲衣擺擺動感；造型切換登場 */
+@keyframes charIdle{0%,100%{transform:translateY(0) rotate(0deg) scale(1.015);filter:saturate(1.04) brightness(1)}30%{transform:translateY(-5px) rotate(.55deg) scale(1.03);filter:saturate(1.12) brightness(1.07)}55%{transform:translateY(-7px) rotate(-.4deg) scale(1.035);filter:saturate(1.16) brightness(1.1)}78%{transform:translateY(-3px) rotate(.3deg) scale(1.025);filter:saturate(1.08) brightness(1.04)}}
+@keyframes charGlow{0%,100%{box-shadow:0 0 0 1.5px var(--acc,var(--line)),0 0 6px -2px var(--acc,#9a6bff)}50%{box-shadow:0 0 0 1.5px var(--acc,var(--line)),0 0 16px 1px var(--acc,#9a6bff)}}
+@keyframes skinEnter{0%{opacity:0;transform:translateY(34px) scale(.92) rotate(-2deg);filter:brightness(2) saturate(1.5)}55%{opacity:1;transform:translateY(-6px) scale(1.03) rotate(.8deg);filter:brightness(1.25) saturate(1.2)}100%{opacity:1;transform:translateY(0) scale(1.015) rotate(0);filter:brightness(1) saturate(1.04)}}
+.prof img{transform-origin:50% 88%;animation:charIdle 5.2s ease-in-out infinite}
+.prof:nth-child(2n) img{animation-duration:4.6s;animation-delay:-1.3s}
+.prof:nth-child(3n) img{animation-duration:5.8s;animation-delay:-2.6s}
+.prof:nth-child(4n) img{animation-duration:4.9s;animation-delay:-.7s}
+.prof.sel img{animation:skinEnter .6s cubic-bezier(.2,.9,.3,1.2),charIdle 4.8s ease-in-out .6s infinite}
+.pp-ava{transform-origin:50% 90%;animation:charIdle 4.4s ease-in-out infinite,charGlow 3.6s ease-in-out infinite}
+.lp img{transform-origin:50% 90%;animation:charIdle 4.8s ease-in-out infinite}
+.skin-preview-img{transform-origin:50% 90%;animation:skinEnter .65s cubic-bezier(.2,.9,.3,1.2),charIdle 5s ease-in-out .65s infinite}
+@media (prefers-reduced-motion:reduce){.prof img,.prof.sel img,.pp-ava,.lp img,.skin-preview-img{animation:none}}
+
+/* ===== 場地豐富化：新場景圖（熔岩裂谷/霧林/月光湖/雷嵐天）、地面站位圈、明顯動態 ===== */
+.bf-bg{animation:bfDrift 26s ease-in-out infinite alternate;will-change:transform}
+@keyframes bfDrift{from{transform:scale(1.07) translateY(0)}to{transform:scale(1.13) translateY(-1.6%)}}
+.bf-fog .bf-bg{background-position:50% 64%;filter:brightness(.86) saturate(1.08)}
+.bf-lava .bf-bg{background-position:50% 60%;filter:saturate(1.1) brightness(.96)}
+.bf-moon .bf-bg{background-position:50% 46%;filter:brightness(.84) saturate(1.05)}
+.bf-storm .bf-bg{background-position:50% 58%;filter:brightness(.94) saturate(1.08)}
+.bf-shade{background:linear-gradient(180deg,rgba(8,6,14,.34),transparent 30%,transparent 58%,rgba(8,6,14,.5))}
+.battlefield.pop .bf-flash{background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--fc,#9a6bff) 72%,#fff),transparent 68%);animation:fieldFlash .95s ease-out}
+@keyframes fieldFlash{0%{opacity:0}16%{opacity:.8}100%{opacity:0}}
+.battlefield.pop{animation:fieldPop .8s cubic-bezier(.2,1.4,.4,1)}
+@keyframes fieldPop{0%{box-shadow:0 0 0 3px var(--fc,#9a6bff),0 0 64px var(--fc,#9a6bff)}100%{box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(0,0,0,.45)}}
+.bf-banner{background:rgba(11,8,20,.66)}
+/* 動態粒子更明顯 */
+.bf-neutral .bf-anim i{width:6px;height:6px}
+.bf-fog .bf-anim i{width:56%;height:44px;background:radial-gradient(ellipse at center,rgba(235,245,255,.5),transparent 70%)}
+.bf-lava .bf-anim i{width:8px;height:8px}
+.bf-moon .bf-anim i{width:5px;height:5px}
+.bf-storm .bf-anim i{width:2px;height:36px;background:linear-gradient(180deg,transparent,rgba(205,232,255,.95))}
+.bf-storm .bf-flash{animation-duration:4.2s}
+@keyframes stormFlash{0%,86%,91%,100%{opacity:0}87.5%,89.5%{opacity:.68}}
+/* 召喚物站場：地面橢圓影 + 接地影，不平面 */
+.bf-units{position:relative}
+.bf-units::before{content:"";position:absolute;left:4%;right:4%;bottom:14px;height:40px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),rgba(0,0,0,.28) 55%,transparent 74%);filter:blur(2px);pointer-events:none}
+.summon{z-index:2}
+.summon .u-shadow{width:86%;height:15px;margin-top:2px;background:radial-gradient(ellipse at center,rgba(0,0,0,.82),rgba(0,0,0,.4) 55%,transparent 74%);filter:blur(1px)}
+.summon.sleep{opacity:.94}
+.summon.sleep .u-fig{filter:saturate(.92) brightness(.94)}
+.summon.blocked{cursor:not-allowed}
+.summon.blocked .u-fig{filter:brightness(.72) saturate(.75)}
+/* 空格：淡淡站位圈（無字、無框） */
+.bf-slot{position:relative;border:0;background:transparent;color:transparent;font-size:0}
+.bf-slot::after{content:"";position:absolute;left:50%;bottom:30px;width:82%;height:21px;transform:translateX(-50%);border:1.5px solid rgba(232,228,242,.4);border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.09),transparent 70%);box-shadow:0 0 12px rgba(196,168,255,.22),inset 0 0 10px rgba(196,168,255,.14);animation:slotPulse 3.2s ease-in-out infinite}
+@keyframes slotPulse{0%,100%{opacity:.55}50%{opacity:1}}
+/* 浮字/特效永遠在橫幅之上 */
+.fx-layer{z-index:90}
+.float-num{z-index:95;text-shadow:0 2px 0 rgba(0,0,0,.85),0 4px 16px rgba(0,0,0,.95),0 0 22px rgba(0,0,0,.8)}
+@media (max-width:760px){.bf-slot::after{bottom:24px;height:17px}}
+@media (orientation:landscape) and (max-height:560px){.bf-slot::after{bottom:20px;height:15px}}
+@media (min-width:901px) and (min-height:561px){.bf-slot::after{bottom:24px}}
+/* ===== 直式壓縮：敵方/場地/我方隨從/手牌同屏 ===== */
+@media (orientation:portrait) and (max-width:760px){
+  .zoom-stage{padding:5px 7px 0}
+  .topbar{margin-bottom:4px;gap:4px;flex-wrap:nowrap}
+  .topbar .chipbtn{padding:5px 7px;font-size:11px;white-space:nowrap}
+  .turn-banner{white-space:nowrap;min-width:0}
+  .turn-banner{font-size:13px}
+  .turn-banner br{display:none}
+  .turn-banner .round{margin-right:6px}
+  .rotate-hint{display:none}
+  .battle{display:flex;flex-direction:column;gap:6px}
+  .battle>*{flex:0 0 auto}
+  .g-opps{order:1}.g-field{order:2}.g-me{order:3}.g-arena{order:4;margin:0}
+  .ppanel{padding:6px 9px;border-radius:13px}
+  .pp-ava{width:34px;height:34px}
+  .pp-name{font-size:13.5px}
+  .pp-prof{font-size:10.5px}
+  .pp-quote{display:none}
+  .pp-hpnum{font-size:15px}
+  .hpbar{height:7px;margin:4px 0 4px}
+  .pp-meta{font-size:10px;gap:4px;flex-wrap:nowrap;overflow:hidden}
+  .mtag.skin{display:none}
+  .mtag{padding:1.5px 6px}
+  .battlefield{margin-top:0}
+  .bf-inner{padding:5px 7px 6px}
+  .bf-owner{font-size:9.5px;padding:1.5px 8px}
+  .bf-units{min-height:70px;gap:7px;margin-top:4px}
+  .bf-units::before{bottom:10px;height:30px}
+  .summon{width:56px}
+  .summon .u-fig{height:46px;border-radius:13px 13px 9px 9px}
+  .bf-slot{width:56px;height:70px}
+  .bf-slot::after{bottom:20px;height:15px}
+  .summon .s-name{font-size:9.5px;margin-top:-15px}
+  .summon .orb-atk,.summon .orb-hp{width:21px;height:21px;font-size:11px}
+  .summon .u-shadow{height:11px}
+  .bf-banner{margin:4px auto;padding:4px 10px 5px}
+  .bf-banner .bf-name{font-size:14px;display:inline}
+  .bf-banner .bf-rule{font-size:10.5px;display:inline;margin-left:7px;line-height:1.4}
+  .bf-banner .bf-by{display:none}
+  .arena{gap:7px}
+  .logbox{height:52px;font-size:11px;line-height:16px;padding:6px 10px 8px}
+  .chainbox{flex-basis:92px;padding:5px 4px}
+  .chainbox .c-num{font-size:21px}
+  .chainbox .c-dots{margin:3px 0 1px}
+  .chainbox .c-hint{font-size:9.5px;margin-top:2px;line-height:1.4}
+  .energy-strip{padding-top:4px}
+  .endbtn{padding:9px 16px;font-size:14.5px}
+  .hand-dock{height:calc(min(29dvh,240px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding-top:6px}
+  .hand{gap:6px}
+  .hand .card{min-height:94px}
+  .hand .card img.c-art,.hand .card svg.c-art{height:30px}
+  .hand .card .c-shade{top:16px;height:20px}
+  .hand .card .c-name{font-size:12.5px}
+  .hand .card .c-desc{font-size:10px;line-height:1.42}
+  .float-panel{bottom:calc(min(29dvh,240px) + 52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - min(29dvh,240px) - 104px)}
+}
+@media (prefers-reduced-motion:reduce){.bf-bg,.bf-slot::after{animation:none}}
 </style>
-<script src="card-img-1.js"></script><script src="card-img-2.js"></script><script src="card-img-3.js"></script><script src="card-img-4.js"></script><script>window.__fixImgs=function(){document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return window.__IMGS[n]||m;}));});window.__fixImgs();},800);</script></head>
+<script src="card-img-1.js"></script><script src="card-img-2.js"></script><script src="card-img-3.js"></script><script src="card-img-4.js"></script><script src="card-img-5.js"></script><script>window.__fixImgs=function(){document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return window.__IMGS[n]||m;}));});window.__fixImgs();},800);</script></head>
 <body>
 <div class="wrap" id="screen-home">
   <div class="hero">
@@ -475,6 +587,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
     <span class="coin-chip">樂幣餘額 <b id="home-coins-num">—</b></span>
     <button class="chipbtn on" id="btn-music">音樂：開</button>
     <button class="chipbtn on" id="btn-sfx">音效：開</button>
+    <button class="chipbtn on" id="btn-voice">語音：開</button>
   </div>
 
   <div class="name-row">
@@ -482,7 +595,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
     <input class="textin" id="inp-name" maxlength="10" value="旅人" autocomplete="off">
   </div>
 
-  <div class="sec-title"><h2>選擇你的牌手</h2><span>11 位牌手各自獨立：每位有自己的 26 張專屬牌組（含 6 張招牌牌＋2 張場地卡）、風格與定位，每位有 4 套造型（原造型＋3 套），可用樂幣分級解鎖（120／200／300），階級越高戰場小加成越好（+1／+2／+3 生命或開局護盾）＋專屬台詞，點造型可放大預覽</span></div>
+  <div class="sec-title"><h2>選擇你的牌手</h2><span>11 位牌手各自獨立：每位有自己的 26 張專屬牌組（含 6 張招牌牌＋2 張場地卡）、風格與定位，每位有 4 套造型（原造型＋3 套），可用樂幣分級解鎖（300／600／1000），每套造型有專屬台詞，點造型可放大預覽</span></div>
   <div id="prof-grid"></div>
   <button class="deck-link" id="btn-gallery">查看所選牌手的全部卡牌圖鑑 →</button>
 
@@ -514,20 +627,20 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
     <summary>規則總覽（點開）</summary>
     <ul>
       <li><b>目標</b>：把其他玩家的生命打到 0，最後存活者獲勝。2–4 人混戰，可自由選擇攻擊對象。</li>
-      <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。</li>
+      <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：非先手牌手開局護盾 5（先手 2），且第一回合能量 +1。</li>
       <li><b>六種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加，<b>護盾上限 20</b>）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從站上中央場地（下回合起可攻擊，每人場上最多 3 隻）；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）；場地卡改變全場規則（見下）。</li>
       <li><b>中央場地</b>：戰場中央是場地區，雙方召喚物實體站在場上對峙（上方敵方、下方我方），有攻擊／生命、可以攻擊與被攻擊，嘲諷隨從會擋在前面逼對手先打它。點自己可攻擊的隨從（發光）再點目標，它會衝過去打；隨從互打會互相反擊。</li>
       <li><b>場地效果卡</b>：每副牌組有 2 張場地卡，<b>開局手牌保證有 1 張</b>。打出後全場生效、戰場背景與音樂氛圍跟著變，直到被另一張場地卡取代（同場地再打改為抽 1 張＋2 護盾）。<b>霧場</b>（3 費）：單體傷害打到牌手本體 −2，穿透無視濃霧，隨從互打不受影響。<b>熔岩場</b>（4 費）：隨從攻擊 +1，但每位牌手回合開始其隨從各受 1 點熔岩傷害。<b>月光場</b>（3 費）：每位牌手回合開始回復 2 生命、隨從回復 1 生命。<b>雷嵐場</b>（4 費）：所有卡牌造成的傷害 +1（隨從攻擊不變）。場地對全場一視同仁，時機與反制（蓋掉對方的場地）是關鍵。</li>
-      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且每位牌手開局有 2 點戒備護盾，第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
+      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：非先手牌手開局 5 點護盾、第一回合能量 +1，第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
       <li><b>稀有度</b>：普通（灰）＜ 稀有（藍）＜ 史詩（紫）＜ 傳說（粉），每套牌組都有一張傳說王牌。</li>
       <li><b>狀態</b>：中毒在回合開始扣血（無視護盾）；弱化使下一次攻擊傷害 −3；嘲諷隨從在場時，對手必須先攻擊它（穿透與全體傷害除外）。</li>
       <li><b>全體傷害</b>：寫「所有敵方牌手與其隨從」的牌，本體與隨從都會命中；本體可被護盾／陷阱減免（穿透牌的護盾減免無效，陷阱仍可觸發），隨從直接扣血。實際傷害與減免都會寫在戰鬥紀錄裡。</li>
       <li><b>強牌有代價</b>：高輸出角色血少防低；又硬又痛的強牌要付代價——自傷、隨機棄牌、獻祭隨從、費用貴，或被特定手段剋制（穿透剋護盾、全體清場剋鋪場、嘲諷擋單體爆發）。出強牌前先想清楚值不值得。</li>
-      <li><b>操作</b>：無目標牌（全體法術／陷阱／召喚／防禦等）點了直接打出；需要選目標的牌會跳出浮層預覽實際傷害再點目標。手機建議橫放；直放時手牌改為兩欄排列、文字完整顯示，手牌區可上下捲動。戰場可雙指捏合縮放、拖動平移、雙擊空白處重置視角。戰鬥有動畫特效與特效音：斬擊軌跡、爆裂粒子與衝擊波、受擊位移閃紅、護盾光圈、治療綠光、暴擊放大字，依牌型不同；音樂與音效可在首頁或戰場上方開關。</li>
+      <li><b>操作</b>：無目標牌（全體法術／陷阱／召喚／防禦等）點了直接打出；需要選目標的牌會跳出浮層預覽實際傷害再點目標。手機建議橫放；直放時手牌改為兩欄排列、文字完整顯示，手牌區可上下捲動。戰場可雙指捏合縮放、拖動平移、雙擊空白處重置視角。戰鬥有動畫特效與特效音：斬擊軌跡、爆裂粒子與衝擊波、受擊位移閃紅、護盾光圈、治療綠光、暴擊放大字，依牌型不同；音樂、音效與角色語音（選角／登場／出招／受擊／勝利專屬台詞）可在首頁或戰場上方開關。</li>
       <li><b>樂幣</b>：勝利獎勵 60 起（1 位對手 60、2 位 90、3 位 120），連勝另有小額加碼（最高 +20）；平手 20、落敗 10。樂幣存入平台錢包，首頁可看餘額，可在平台商店使用。</li>
       <li><b>牌庫抽完</b>：之後每次抽牌改受遞增的疲勞傷害，拖太久會被自己耗死。</li>
       <li><b>11 位牌手</b>：沒有分類，每位牌手各自獨立，有自己的定位、風格標籤、生命值與 26 張專屬牌組；每套牌組含 6 張只有該牌手才有的招牌牌（圖鑑與牌面標示「招牌」），打法互不相同。生命值全不相同，依定位拉開：星紋瑟蘭 27、霧裡小啞 28、燼鱗赫拉 29、夜爪妮亞 30、四象洛緹 31、波波黏黏 32、霧原阿拓 33、獸契烏魯克 34、鐵旗賽恩 35、鐵鬍巴頓 37、鐵衛九號 38。</li>
-      <li><b>造型</b>：每位牌手共 4 套造型（原造型＋3 套新造型，各有名字與主題），點造型按鈕會跳出小視窗放大預覽，可在視窗裡解鎖或換上；3 套新造型分別用 120／200／300 樂幣分級解鎖，解鎖與選擇會存在這台裝置，戰場與大廳都顯示所選造型。造型帶戰場小加成，階級越高越好：第 1 套 +1、第 2 套 +2、第 3 套 +3，依牌手為生命上限（開局生命也增加）或開局護盾（連同戒備護盾一起算），選角按鈕與放大預覽都有標示；每套造型還有專屬台詞，選角、預覽、戰場面板與開局紀錄都會顯示。AI 與連線對手穿造型同樣生效。</li>
+      <li><b>造型</b>：每位牌手共 4 套造型（原造型＋3 套新造型，各有名字與主題），點造型按鈕會跳出小視窗放大預覽，可在視窗裡解鎖或換上；3 套新造型分別用 300／600／1000 樂幣分級解鎖，解鎖與選擇會存在這台裝置，戰場與大廳都顯示所選造型。每套造型有專屬台詞，選角、預覽、戰場面板與開局紀錄都會顯示。AI 與連線對手也會穿造型。</li>
     </ul>
     <h3 style="margin:16px 0 8px;font-size:16px">11 位牌手定位與強弱項</h3>
     <ul>
@@ -666,7 +779,7 @@ var CHARS = {
     trait:"眾牌手之中唯一的純人類，黑髮挑染一縷銀白，前邊境軍將領，輸牌從不推卸責任。",
     accessory:"招牌配件：破損的紫色軍旗與指向敵陣的指揮手勢。"}
 };
-/* 每位牌手各自的定位、風格標籤、難度、打法與 3 套新造型（120/200/300 樂幣） */
+/* 每位牌手各自的定位、風格標籤、難度、打法與 3 套新造型（300/600/1000 樂幣） */
 var CHAR_META = {
   cat:{role:"快攻連鎖・貼身爆發",play:"疾爪連鎖",diff:"★★☆",skin:"緋紅夜行",skin2:"深海潛行",skin3:"九命女王",desc:"低費連打疊連鎖搶節奏，招牌牌偏多段與貼身爆發；血少怕嘲諷牆。"},
   ghost:{role:"霧影消耗・陷阱反制",play:"霧影消耗",diff:"★★★",skin:"紅霧燈",skin2:"雨夜郵差",skin3:"星塵守墓人",desc:"靠毒、弱化、陷阱與穿透小傷慢慢磨，不正面硬拚；爆發低。"},
@@ -680,7 +793,7 @@ var CHAR_META = {
   beast:{role:"獸群衝鋒・以攻代守",play:"獸群衝鋒",diff:"★☆☆",skin:"雪原獵手",skin2:"沙漠旅人",skin3:"月夜獸王",desc:"猛獸高攻壓境，奔騰穿透衝鋒但失控自傷；怕清場。"},
   commander:{role:"軍陣推進・親自督戰",play:"軍陣督戰",diff:"★★☆",skin:"凱旋禮裝",skin2:"海軍提督",skin3:"黑曜元帥",desc:"盾兵嘲諷加騎兵輸出，又硬又痛；強牌要自傷督戰。"}
 };
-/* 造型小加成：階級越高越好（第 1/2/3 套 = +1/+2/+3）；防禦型牌手加開局護盾，其餘加生命上限。每套造型有專屬台詞。 */
+/* 造型：名字、專屬台詞、價格（300/600/1000 樂幣）。 */
 var SKIN_BONUS_KIND={cat:"hp",ghost:"hp",dwarf:"shield",robot:"shield",elf:"hp",dragon:"hp",orc:"hp",slime:"shield",element:"hp",beast:"hp",commander:"shield"};
 var SKIN_QUOTES={
   cat:["今晚的緋紅，是獵物的顏色喵。","水面下沒有腳步聲，只有爪子。","九條命，夠我輸八次——但我一次都不打算輸。"],
@@ -699,9 +812,9 @@ Object.keys(CHAR_META).forEach(function(k){var ch=CHARS[k],m=CHAR_META[k];
 ch.role=m.role;ch.play=m.play;ch.diff=m.diff;ch.desc=m.desc;ch.skinName=m.skin;ch.skinImg=CHAR_ART[k+"-skin"];
 var kind=SKIN_BONUS_KIND[k]||"hp",qs=SKIN_QUOTES[k]||[];
 ch.skins=[{name:"原造型",price:0,img:CHAR_ART[k],bonus:0,kind:kind,quote:ch.quote},
-{name:m.skin,price:120,img:CHAR_ART[k+"-skin"],bonus:1,kind:kind,quote:qs[0]||ch.quote},
-{name:m.skin2,price:200,img:CHAR_ART[k+"-skin2"],bonus:2,kind:kind,quote:qs[1]||ch.quote},
-{name:m.skin3,price:300,img:CHAR_ART[k+"-skin3"],bonus:3,kind:kind,quote:qs[2]||ch.quote}]});
+{name:m.skin,price:300,img:CHAR_ART[k+"-skin"],bonus:0,kind:kind,quote:qs[0]||ch.quote},
+{name:m.skin2,price:600,img:CHAR_ART[k+"-skin2"],bonus:0,kind:kind,quote:qs[1]||ch.quote},
+{name:m.skin3,price:1000,img:CHAR_ART[k+"-skin3"],bonus:0,kind:kind,quote:qs[2]||ch.quote}]});
 function charsOfProf(prof){return Object.keys(CHARS).filter(function(k){return CHARS[k].prof===prof})}
 function defaultChar(prof){var l=charsOfProf(prof);return l.length?l[0]:"cat"}
 function validChar(charId,prof){return CHARS[charId]&&CHARS[charId].prof===prof?charId:defaultChar(prof)}
@@ -709,23 +822,20 @@ function charOf(p){return CHARS[p&&p.char]||CHARS[defaultChar(p?p.prof:"shadow")
 function charAccStyle(ch){return ' style="--acc:'+(ch.acc||"#9a6bff")+'"'}
 function clampSkin(v){v=parseInt(v,10)||0;return v<0?0:v>3?3:v}
 function skinDefOf(ch,idx){return ch&&ch.skins?ch.skins[clampSkin(idx)]:null}
-function skinBonusShort(ch,idx){var s=skinDefOf(ch,idx);if(!s||!s.bonus)return "無加成";return (s.kind==="shield"?"開局護盾+":"生命+")+s.bonus}
-function skinBonusFull(ch,idx){var s=skinDefOf(ch,idx);
-if(!s||!s.bonus)return "戰場效果：無加成（原造型）";
-if(s.kind==="shield")return "戰場效果：開局護盾 +"+s.bonus+"（連同開局戒備護盾共 "+(2+s.bonus)+" 點）";
-return "戰場效果：生命上限 +"+s.bonus+"（開局生命也 +"+s.bonus+"）"}
+function skinPriceText(idx){return idx===0?"免費":CHARS_SKIN_PRICE[idx]+" 樂幣"}
+var CHARS_SKIN_PRICE=[0,300,600,1000];
 function skinQuoteOf(p){var ch=charOf(p),s=skinDefOf(ch,p&&p.skin);return s?s.quote:ch.quote}
 function charImgStyle(ch){var st="";if(ch.pos)st+="object-position:"+ch.pos+";";if(ch.filter)st+="filter:"+ch.filter+";";return st?' style="'+st+'"':""}
 var TYPE_NAME = {atk:"攻擊", def:"防禦", spell:"法術", summon:"召喚", trap:"陷阱", field:"場地"};
 /* 場地效果：全場生效，直到被另一張場地卡取代；背景圖、動態效果與音樂氛圍隨場地變 */
 var FIELDS = {
-  fog:{name:"霧場・迷霧平原", short:"霧場", color:"#9fd8e0", img:"__IMG50__",
+  fog:{name:"霧場・霧林", short:"霧場", color:"#9fd8e0", img:"__IMG50__",
     rule:"單體傷害打到牌手本體 −2（穿透無視濃霧）；隨從互打不受影響"},
-  lava:{name:"熔岩場・燼火裂谷", short:"熔岩場", color:"#ff9a4d", img:"__IMG51__",
+  lava:{name:"熔岩場・熔岩裂谷", short:"熔岩場", color:"#ff9a4d", img:"__IMG51__",
     rule:"隨從攻擊 +1；每位牌手回合開始，其隨從各受 1 點熔岩傷害"},
-  moon:{name:"月光場・月華祭壇", short:"月光場", color:"#c4d8ff", img:"__IMG52__",
+  moon:{name:"月光場・月光湖", short:"月光場", color:"#c4d8ff", img:"__IMG52__",
     rule:"每位牌手回合開始回復 2 生命，其隨從回復 1 生命"},
-  storm:{name:"雷嵐場・雷雲之巔", short:"雷嵐場", color:"#a8c8ff", img:"__IMG53__",
+  storm:{name:"雷嵐場・雷嵐天", short:"雷嵐場", color:"#a8c8ff", img:"__IMG53__",
     rule:"所有卡牌造成的傷害 +1（隨從攻擊不變）"}
 };
 /* 每位牌手牌組的 2 張場地卡（依打法搭配，開局保證抽到其中 1 張） */
@@ -761,16 +871,16 @@ var CARDS = {
   sh12:{n:"疾風步",t:"spell",c:0,r:"common",energy:1,self:1,desc:"獲得 1 點能量，自己受 1 點傷害。用來墊高連鎖的起手式，但要付代價。"},
   /* 守望 */
   wa1:{n:"盾擊",t:"atk",c:1,r:"common",dmg:2,shield:2,desc:"造成 2 點傷害，獲得 2 點護盾。輸出低，勝在攻守兼備。"},
-  wa2:{n:"鐵壁",t:"def",c:1,r:"common",shield:4,desc:"獲得 4 點護盾。"},
+  wa2:{n:"鐵壁",t:"def",c:1,r:"common",shield:5,desc:"獲得 5 點護盾。"},
   wa3:{n:"守望誓言",t:"def",c:2,r:"rare",shield:4,heal:2,desc:"獲得 4 點護盾，回復 2 點生命。"},
   wa4:{n:"反擊架勢",t:"trap",c:1,r:"rare",trap:{kind:"reflect",val:3},desc:"蓋放。受攻擊時觸發：對攻擊者造成 3 點傷害。"},
   wa5:{n:"聖光修復",t:"spell",c:2,r:"rare",heal:5,desc:"回復 5 點生命。"},
   wa6:{n:"城牆守衛",t:"summon",c:3,r:"rare",summon:{n:"城牆守衛",atk:1,hp:7,taunt:1},desc:"召喚 1/7 的城牆守衛，嘲諷（對手必須先攻擊它）。幾乎不打人，純擋路。"},
   wa7:{n:"裁決之劍",t:"atk",c:3,r:"epic",dmg:6,shieldBonus:1,self:2,desc:"造成 6 點傷害，你每有 3 點護盾額外 +1。代價：自己受 2 點傷害。"},
-  wa8:{n:"不屈意志",t:"def",c:3,r:"epic",shield:6,draw:1,self:2,desc:"獲得 6 點護盾，抽 1 張牌。代價：自己受 2 點傷害。"},
+  wa8:{n:"不屈意志",t:"def",c:3,r:"epic",shield:6,draw:1,desc:"獲得 6 點護盾，抽 1 張牌。"},
   wa9:{n:"荊棘甲",t:"trap",c:2,r:"epic",trap:{kind:"reflectShield",val:4},desc:"蓋放。受攻擊時觸發：反彈 4 點傷害，並獲得 4 點護盾。"},
   wa10:{n:"衝鋒",t:"atk",c:2,r:"common",dmg:5,weak:1,desc:"造成 5 點傷害，目標弱化（下一次攻擊 −3）。"},
-  wa11:{n:"天穹壁壘",t:"def",c:5,r:"legend",shield:8,heal:2,discard:1,desc:"獲得 8 點護盾，回復 2 點生命。代價：隨機棄掉 1 張手牌。"},
+  wa11:{n:"天穹壁壘",t:"def",c:5,r:"legend",shield:9,heal:2,discard:1,desc:"獲得 9 點護盾，回復 2 點生命。代價：隨機棄掉 1 張手牌。"},
   wa12:{n:"援軍號角",t:"summon",c:2,r:"common",summon:{n:"援軍士兵",atk:1,hp:4},shield:1,desc:"召喚 1/4 的援軍士兵，獲得 1 點護盾。"},
   /* 秘紋 */
   ar1:{n:"秘紋彈",t:"atk",c:1,r:"common",dmg:6,desc:"造成 6 點傷害。玻璃大砲的基本功。"},
@@ -795,7 +905,7 @@ var CARDS = {
   su7:{n:"雙生靈",t:"summon",c:4,r:"epic",summon:{n:"雙生靈",atk:3,hp:4,count:2},desc:"召喚兩隻 3/4 的雙生靈。怕全體清場。"},
   su8:{n:"靈力回流",t:"spell",c:1,r:"common",heal:3,draw:1,desc:"回復 3 點生命，抽 1 張牌。"},
   su9:{n:"巨靈召喚",t:"summon",c:5,r:"epic",summon:{n:"巨靈",atk:7,hp:6,taunt:1},desc:"召喚 7/6 的巨靈，嘲諷。又硬又痛，但費用貴、怕清場與穿透。"},
-  su10:{n:"契約獻祭",t:"spell",c:2,r:"rare",dmg:10,pierce:1,sacrifice:1,desc:"獻祭自己一隻隨從（沒有則不獻祭、傷害減半），造成 10 點穿透傷害（無視護盾與嘲諷）。"},
+  su10:{n:"契約獻祭",t:"spell",c:2,r:"rare",dmg:8,pierce:1,sacrifice:1,desc:"獻祭自己最弱的一隻隨從（沒有則不獻祭、傷害減半），造成 8 點穿透傷害（無視護盾與嘲諷）。"},
   su11:{n:"萬靈夜行",t:"summon",c:6,r:"legend",summon:{n:"夜行之主",atk:5,hp:5},dmgAll:5,discard:1,desc:"召喚 5/5 的夜行之主，對所有敵方牌手與其隨從造成 5 點傷害。代價：隨機棄掉 1 張手牌。"},
   su12:{n:"束縛符",t:"spell",c:2,r:"common",dmg:4,weak:1,draw:1,desc:"造成 4 點傷害，目標弱化，抽 1 張牌。"},
   /* 四象洛緹核心 */
@@ -805,63 +915,63 @@ var CARDS = {
   el4:{n:"元素融合",t:"summon",c:6,r:"legend",summon:{n:"融合元素體",atk:7,hp:6},dmgAll:4,pierce:1,self:3,desc:"火冰雷風融為一體：召喚 7/6 的融合元素體，對所有敵方牌手與其隨從造成 4 點穿透傷害。代價：元素過載，自己受 3 點傷害。"},
   /* 霧原阿拓核心 */
   be1:{n:"霧狼",t:"summon",c:2,r:"common",summon:{n:"霧狼",atk:5,hp:3},desc:"召喚 5/3 的霧狼上場作戰，撲咬兇猛但身板脆，怕清場。"},
-  be2:{n:"鐵甲巨熊",t:"summon",c:4,r:"rare",summon:{n:"鐵甲巨熊",atk:4,hp:7,taunt:1},desc:"召喚 4/7 的鐵甲巨熊，嘲諷，替你擋在最前面。"},
+  be2:{n:"鐵甲巨熊",t:"summon",c:4,r:"rare",summon:{n:"鐵甲巨熊",atk:4,hp:6,taunt:1},desc:"召喚 4/6 的鐵甲巨熊，嘲諷，替你擋在最前面。"},
   be3:{n:"夜鷹",t:"summon",c:2,r:"rare",summon:{n:"夜鷹",atk:2,hp:4},draw:1,desc:"召喚 2/4 的夜鷹上場作戰，牠替你叼回 1 張牌。"},
-  be4:{n:"萬獸奔騰",t:"summon",c:6,r:"legend",summon:{n:"奔騰獸群",atk:5,hp:4,count:2},dmgAll:2,pierce:1,self:2,desc:"召喚兩群 5/4 的奔騰獸群衝鋒上場，對所有敵方牌手與其隨從造成 2 點穿透傷害。代價：獸群失控，自己受 2 點傷害。"},
+  be4:{n:"萬獸奔騰",t:"summon",c:6,r:"legend",summon:{n:"奔騰獸群",atk:5,hp:4,count:2},dmgAll:2,pierce:1,self:3,desc:"召喚兩群 5/4 的奔騰獸群衝鋒上場，對所有敵方牌手與其隨從造成 2 點穿透傷害。代價：獸群失控，自己受 3 點傷害。"},
   /* 鐵旗賽恩核心 */
-  cm1:{n:"盾兵小隊",t:"summon",c:2,r:"common",summon:{n:"盾兵小隊",atk:1,hp:5,taunt:1},shield:2,desc:"召喚 1/5 的盾兵小隊結陣，嘲諷；獲得 2 點護盾。"},
+  cm1:{n:"盾兵小隊",t:"summon",c:2,r:"common",summon:{n:"盾兵小隊",atk:1,hp:4,taunt:1},shield:2,desc:"召喚 1/4 的盾兵小隊結陣，嘲諷；獲得 2 點護盾。"},
   cm2:{n:"弓手小隊",t:"summon",c:3,r:"rare",summon:{n:"弓手小隊",atk:4,hp:3},desc:"召喚 4/3 的弓手小隊上場作戰，箭如雨下。怕清場。"},
-  cm3:{n:"騎兵衝鋒",t:"summon",c:4,r:"epic",summon:{n:"騎兵隊",atk:5,hp:4},self:2,desc:"召喚 5/4 的騎兵隊衝鋒上場，勢不可擋。代價：賽恩親自督戰，自己受 2 點傷害。"},
+  cm3:{n:"騎兵衝鋒",t:"summon",c:4,r:"epic",summon:{n:"騎兵隊",atk:5,hp:4},self:3,desc:"召喚 5/4 的騎兵隊衝鋒上場，勢不可擋。代價：賽恩親自督戰，自己受 3 點傷害。"},
   cm4:{n:"全軍突擊",t:"summon",c:6,r:"legend",summon:{n:"突擊隊",atk:4,hp:4,count:2},shield:4,self:3,desc:"召喚兩隊 4/4 的突擊隊全軍壓上，獲得 4 點護盾。代價：賽恩親自督戰，自己受 3 點傷害。"},
   /* ===== 招牌牌：每位牌手專屬 6 張（與被替換核心牌同費用、同強度預算，只換打法形狀） ===== */
-  ct1:{n:"魚骨鏢",t:"atk",c:1,r:"common",dmg:2,hits:2,desc:"妮亞招牌：造成 2 點傷害，連續 2 次。"},
-  ct2:{n:"緋紅斗篷",t:"def",c:1,r:"common",shield:4,heal:2,desc:"妮亞招牌：獲得 4 點護盾，回復 2 點生命。"},
+  ct1:{n:"魚骨鏢",t:"atk",c:1,r:"common",dmg:2,hits:2,shield:1,desc:"妮亞招牌：造成 2 點傷害，連續 2 次，獲得 1 點護盾。"},
+  ct2:{n:"緋紅斗篷",t:"def",c:1,r:"common",shield:6,heal:2,desc:"妮亞招牌：獲得 6 點護盾，回復 2 點生命。"},
   ct3:{n:"貓爪毒囊",t:"atk",c:2,r:"rare",dmg:3,poison:2,desc:"妮亞招牌：造成 3 點傷害，目標中毒 2（回合開始扣 2 血，持續 2 回合）。"},
-  ct4:{n:"夜行貓影",t:"summon",c:2,r:"rare",summon:{n:"夜行貓影",atk:3,hp:2},desc:"妮亞招牌：召喚 3/2 的夜行貓影。"},
-  ct5:{n:"魚線陷阱",t:"trap",c:1,r:"rare",trap:{kind:"poison",val:2},desc:"妮亞招牌：蓋放。受攻擊時觸發：攻擊者中毒 2 並受 2 點傷害。"},
-  ct6:{n:"搶魚突襲",t:"atk",c:1,r:"common",dmg:3,shield:1,desc:"妮亞招牌：造成 3 點傷害，獲得 1 點護盾。"},
-  gh1:{n:"霧中低語",t:"spell",c:1,r:"common",dmg:4,weak:1,desc:"小啞招牌：造成 4 點傷害，目標弱化（下一次攻擊 −3）。"},
-  gh2:{n:"冰藍雙劍",t:"atk",c:2,r:"rare",dmg:5,pierce:1,desc:"小啞招牌：造成 5 點穿透傷害（無視護盾與嘲諷）。"},
-  gh3:{n:"借影斬",t:"atk",c:2,r:"epic",dmg:7,weak:1,desc:"小啞招牌：造成 7 點傷害，目標弱化。"},
+  ct4:{n:"夜行貓影",t:"summon",c:2,r:"rare",summon:{n:"夜行貓影",atk:3,hp:4},desc:"妮亞招牌：召喚 3/4 的夜行貓影。"},
+  ct5:{n:"魚線陷阱",t:"trap",c:1,r:"rare",trap:{kind:"poison",val:3},desc:"妮亞招牌：蓋放。受攻擊時觸發：攻擊者中毒 3 並受 2 點傷害。"},
+  ct6:{n:"搶魚突襲",t:"atk",c:1,r:"common",dmg:4,shield:1,desc:"妮亞招牌：造成 4 點傷害，獲得 1 點護盾。"},
+  gh1:{n:"霧中低語",t:"spell",c:1,r:"common",dmg:5,weak:1,desc:"小啞招牌：造成 5 點傷害，目標弱化（下一次攻擊 −3）。"},
+  gh2:{n:"冰藍雙劍",t:"atk",c:2,r:"rare",dmg:6,pierce:1,desc:"小啞招牌：造成 6 點穿透傷害（無視護盾與嘲諷）。"},
+  gh3:{n:"借影斬",t:"atk",c:2,r:"epic",dmg:8,weak:1,desc:"小啞招牌：造成 8 點傷害，目標弱化。"},
   gh4:{n:"霧紗庇護",t:"def",c:1,r:"common",shield:7,desc:"小啞招牌：獲得 7 點護盾。"},
   gh5:{n:"影子替身",t:"atk",c:1,r:"rare",dmg:3,poison:2,desc:"小啞招牌：造成 3 點傷害，目標中毒 2（持續 2 回合）。"},
-  gh6:{n:"小啞的影",t:"summon",c:2,r:"rare",summon:{n:"霧影",atk:3,hp:4},desc:"小啞招牌：召喚 3/4 的霧影。"},
-  dw1:{n:"麥酒潑擊",t:"atk",c:1,r:"common",dmg:3,shield:1,desc:"巴頓招牌：造成 3 點傷害，獲得 1 點護盾。"},
-  dw2:{n:"鐵環鬍鬚",t:"atk",c:1,r:"common",dmg:2,shield:2,desc:"巴頓招牌：造成 2 點傷害，獲得 2 點護盾。"},
-  dw3:{n:"熔爐鐵壁",t:"def",c:1,r:"common",shield:4,desc:"巴頓招牌：獲得 4 點護盾。"},
+  gh6:{n:"小啞的影",t:"summon",c:2,r:"rare",summon:{n:"霧影",atk:3,hp:5},desc:"小啞招牌：召喚 3/5 的霧影。"},
+  dw1:{n:"麥酒潑擊",t:"atk",c:1,r:"common",dmg:4,shield:1,desc:"巴頓招牌：造成 4 點傷害，獲得 1 點護盾。"},
+  dw2:{n:"鐵環鬍鬚",t:"atk",c:1,r:"common",dmg:3,shield:3,desc:"巴頓招牌：造成 3 點傷害，獲得 3 點護盾。"},
+  dw3:{n:"熔爐鐵壁",t:"def",c:1,r:"common",shield:6,desc:"巴頓招牌：獲得 6 點護盾。"},
   dw4:{n:"礦坑落石",t:"trap",c:1,r:"rare",trap:{kind:"reflect",val:3},desc:"巴頓招牌：蓋放。受攻擊時觸發：對攻擊者造成 3 點傷害。"},
-  dw5:{n:"酒桶守衛",t:"summon",c:2,r:"rare",summon:{n:"酒桶守衛",atk:2,hp:3},desc:"巴頓招牌：召喚 2/3 的酒桶守衛。"},
-  dw6:{n:"礦坑壁壘",t:"def",c:1,r:"rare",shield:3,heal:1,desc:"巴頓招牌：獲得 3 點護盾，回復 1 點生命。"},
+  dw5:{n:"酒桶守衛",t:"summon",c:2,r:"rare",summon:{n:"酒桶守衛",atk:3,hp:4},desc:"巴頓招牌：召喚 3/4 的酒桶守衛。"},
+  dw6:{n:"礦坑壁壘",t:"def",c:1,r:"rare",shield:4,heal:2,desc:"巴頓招牌：獲得 4 點護盾，回復 2 點生命。"},
   rb1:{n:"鉚釘重擊",t:"atk",c:1,r:"common",dmg:3,shield:1,desc:"九號招牌：造成 3 點傷害，獲得 1 點護盾。"},
   rb2:{n:"程序弱化",t:"atk",c:2,r:"rare",dmg:4,weak:1,desc:"九號招牌：造成 4 點傷害，目標弱化。"},
   rb3:{n:"鐵衛哨塔",t:"summon",c:3,r:"epic",summon:{n:"鐵衛哨塔",atk:2,hp:5,taunt:1},desc:"九號招牌：召喚 2/5 的鐵衛哨塔，嘲諷。"},
   rb4:{n:"冷卻修復",t:"spell",c:2,r:"rare",heal:2,shield:2,desc:"九號招牌：回復 2 點生命，獲得 2 點護盾。"},
   rb5:{n:"電弧陷阱",t:"trap",c:1,r:"rare",trap:{kind:"reflect",val:2},desc:"九號招牌：蓋放。受攻擊時觸發：對攻擊者造成 2 點傷害。"},
   rb6:{n:"核心運算",t:"spell",c:1,r:"rare",draw:1,shield:2,desc:"九號招牌：抽 1 張牌，獲得 2 點護盾。"},
-  ef1:{n:"星紋針",t:"atk",c:1,r:"rare",dmg:5,pierce:1,desc:"瑟蘭招牌：造成 5 點穿透傷害（無視護盾與嘲諷）。"},
-  ef2:{n:"閉眼預判",t:"spell",c:1,r:"common",dmg:3,weak:1,shield:1,desc:"瑟蘭招牌：造成 3 點傷害，目標弱化，獲得 1 點護盾。"},
-  ef3:{n:"星屑回流",t:"spell",c:2,r:"epic",dmg:6,draw:1,heal:2,desc:"瑟蘭招牌：造成 6 點傷害，抽 1 張牌，回復 2 點生命。"},
-  ef4:{n:"星圖精靈",t:"summon",c:2,r:"rare",summon:{n:"星圖精靈",atk:3,hp:4},desc:"瑟蘭招牌：召喚 3/4 的星圖精靈。"},
-  ef5:{n:"水晶折射",t:"atk",c:1,r:"common",dmg:4,shield:2,desc:"瑟蘭招牌：造成 4 點傷害，獲得 2 點護盾。"},
+  ef1:{n:"星紋針",t:"atk",c:1,r:"rare",dmg:6,pierce:1,desc:"瑟蘭招牌：造成 6 點穿透傷害（無視護盾與嘲諷）。"},
+  ef2:{n:"閉眼預判",t:"spell",c:1,r:"common",dmg:4,weak:1,shield:1,desc:"瑟蘭招牌：造成 4 點傷害，目標弱化，獲得 1 點護盾。"},
+  ef3:{n:"星屑回流",t:"spell",c:2,r:"epic",dmg:7,draw:1,heal:2,desc:"瑟蘭招牌：造成 7 點傷害，抽 1 張牌，回復 2 點生命。"},
+  ef4:{n:"星圖精靈",t:"summon",c:2,r:"rare",summon:{n:"星圖精靈",atk:4,hp:4},desc:"瑟蘭招牌：召喚 4/4 的星圖精靈。"},
+  ef5:{n:"水晶折射",t:"atk",c:1,r:"common",dmg:5,shield:2,desc:"瑟蘭招牌：造成 5 點傷害，獲得 2 點護盾。"},
   ef6:{n:"春星薄紗",t:"def",c:1,r:"common",shield:5,heal:2,desc:"瑟蘭招牌：獲得 5 點護盾，回復 2 點生命。"},
-  dg1:{n:"燼鱗吐息",t:"spell",c:1,r:"rare",dmgAll:2,shield:3,desc:"赫拉招牌：對所有敵方牌手與其隨從造成 2 點傷害，獲得 3 點護盾。"},
-  dg2:{n:"寶庫汲取",t:"spell",c:2,r:"epic",dmg:5,drain:5,shield:2,desc:"赫拉招牌：造成 5 點傷害，回復 5 點生命，獲得 2 點護盾。"},
-  dg3:{n:"龍翼風暴",t:"spell",c:3,r:"epic",dmgAll:4,pierce:1,draw:1,desc:"赫拉招牌：對所有敵方牌手與其隨從造成 4 點穿透傷害，抽 1 張牌。"},
+  dg1:{n:"燼鱗吐息",t:"spell",c:1,r:"rare",dmgAll:2,shield:2,desc:"赫拉招牌：對所有敵方牌手與其隨從造成 2 點傷害，獲得 2 點護盾。"},
+  dg2:{n:"寶庫汲取",t:"spell",c:2,r:"epic",dmg:5,drain:3,shield:2,desc:"赫拉招牌：造成 5 點傷害，回復 3 點生命，獲得 2 點護盾。"},
+  dg3:{n:"龍翼風暴",t:"spell",c:3,r:"epic",dmgAll:4,pierce:1,draw:1,discard:1,desc:"赫拉招牌：對所有敵方牌手與其隨從造成 4 點穿透傷害，抽 1 張牌。代價：隨機棄掉 1 張手牌。"},
   dg4:{n:"白金鱗甲",t:"def",c:1,r:"rare",shield:5,heal:2,desc:"赫拉招牌：獲得 5 點護盾，回復 2 點生命。"},
   dg5:{n:"火星陷阱",t:"trap",c:1,r:"rare",trap:{kind:"poison",val:2},desc:"赫拉招牌：蓋放。受攻擊時觸發：攻擊者中毒 2 並受 2 點傷害。"},
   dg6:{n:"鼻息火星",t:"atk",c:1,r:"common",dmg:3,weak:1,poison:1,desc:"赫拉招牌：造成 3 點傷害，目標弱化並中毒 1。"},
   oc1:{n:"小狼崽",t:"summon",c:1,r:"common",summon:{n:"小狼崽",atk:3,hp:2},desc:"烏魯克招牌：召喚 3/2 的小狼崽。"},
-  oc2:{n:"契印靈狼",t:"summon",c:2,r:"rare",summon:{n:"契印靈狼",atk:5,hp:3},desc:"烏魯克招牌：召喚 5/3 的契印靈狼。"},
-  oc3:{n:"獻祭之爪",t:"atk",c:1,r:"epic",dmg:7,sacrifice:1,desc:"烏魯克招牌：獻祭自己一隻隨從（沒有則不獻祭、傷害減半），造成 7 點傷害。"},
+  oc2:{n:"契印靈狼",t:"summon",c:2,r:"rare",summon:{n:"契印靈狼",atk:5,hp:4},desc:"烏魯克招牌：召喚 5/4 的契印靈狼。"},
+  oc3:{n:"獻祭之爪",t:"atk",c:1,r:"epic",dmg:7,sacrifice:1,desc:"烏魯克招牌：獻祭自己最弱的一隻隨從（沒有則不獻祭、傷害減半），造成 7 點傷害。"},
   oc4:{n:"狼嚎陷阱",t:"trap",c:2,r:"epic",trap:{kind:"reflectShield",val:3},desc:"烏魯克招牌：蓋放。受攻擊時觸發：反彈 3 點傷害，並獲得 4 點護盾。"},
-  oc5:{n:"烤肉串擊",t:"atk",c:1,r:"common",dmg:4,heal:1,desc:"烏魯克招牌：造成 4 點傷害，回復 1 點生命。"},
-  oc6:{n:"獸皮結界",t:"def",c:1,r:"common",shield:4,heal:1,desc:"烏魯克招牌：獲得 4 點護盾，回復 1 點生命。"},
+  oc5:{n:"烤肉串擊",t:"atk",c:1,r:"common",dmg:5,heal:1,desc:"烏魯克招牌：造成 5 點傷害，回復 1 點生命。"},
+  oc6:{n:"獸皮結界",t:"def",c:1,r:"common",shield:5,heal:1,desc:"烏魯克招牌：獲得 5 點護盾，回復 1 點生命。"},
   sl1:{n:"果凍分身",t:"summon",c:1,r:"common",summon:{n:"果凍分身",atk:1,hp:2},desc:"黏黏招牌：召喚 1/2 的果凍分身。"},
   sl2:{n:"黏黏護膜",t:"def",c:1,r:"common",shield:2,draw:1,desc:"黏黏招牌：獲得 2 點護盾，抽 1 張牌。"},
-  sl3:{n:"黏液陷阱",t:"trap",c:1,r:"rare",trap:{kind:"reflect",val:3},desc:"黏黏招牌：蓋放。受攻擊時觸發：對攻擊者造成 3 點傷害。"},
+  sl3:{n:"黏液陷阱",t:"trap",c:2,r:"rare",trap:{kind:"reflect",val:3},desc:"黏黏招牌：蓋放。受攻擊時觸發：對攻擊者造成 3 點傷害。"},
   sl4:{n:"糖漿束縛",t:"spell",c:2,r:"epic",dmg:2,weak:1,heal:1,desc:"黏黏招牌：造成 2 點傷害，目標弱化，回復 1 點生命。"},
   sl5:{n:"草莓回甘",t:"spell",c:1,r:"rare",heal:2,desc:"黏黏招牌：回復 2 點生命。"},
-  sl6:{n:"戳臉頰反擊",t:"trap",c:1,r:"rare",trap:{kind:"reflect",val:2},desc:"黏黏招牌：蓋放。受攻擊時觸發：對攻擊者造成 2 點傷害。"},
+  sl6:{n:"戳臉頰反擊",t:"trap",c:2,r:"rare",trap:{kind:"reflect",val:2},desc:"黏黏招牌：蓋放。受攻擊時觸發：對攻擊者造成 2 點傷害。"},
   et1:{n:"風精靈",t:"summon",c:1,r:"common",summon:{n:"風精靈",atk:4,hp:2},desc:"洛緹招牌：召喚 4/2 的風精靈。"},
   et2:{n:"四象輪轉",t:"spell",c:2,r:"epic",dmg:6,draw:1,shield:2,desc:"洛緹招牌：造成 6 點傷害，抽 1 張牌，獲得 2 點護盾。"},
   et3:{n:"星雲結界",t:"def",c:1,r:"rare",shield:4,heal:2,desc:"洛緹招牌：獲得 4 點護盾，回復 2 點生命。"},
@@ -869,22 +979,22 @@ var CARDS = {
   et5:{n:"冰晶箭",t:"atk",c:1,r:"common",dmg:5,shield:1,desc:"洛緹招牌：造成 5 點傷害，獲得 1 點護盾。"},
   et6:{n:"熔岩護膜",t:"def",c:1,r:"common",shield:3,heal:2,desc:"洛緹招牌：獲得 3 點護盾，回復 2 點生命。"},
   bt1:{n:"霧尾撲擊",t:"summon",c:2,r:"rare",summon:{n:"霧尾分身",atk:5,hp:2},desc:"阿拓招牌：召喚 5/2 的霧尾分身。高攻脆皮。"},
-  bt2:{n:"利爪撕咬",t:"atk",c:1,r:"rare",dmg:7,self:1,desc:"阿拓招牌：造成 7 點傷害。代價：自己受 1 點傷害。"},
+  bt2:{n:"利爪撕咬",t:"atk",c:1,r:"rare",dmg:7,self:2,desc:"阿拓招牌：造成 7 點傷害。代價：自己受 2 點傷害。"},
   bt3:{n:"獸皮披風",t:"def",c:1,r:"common",shield:5,heal:1,desc:"阿拓招牌：獲得 5 點護盾，回復 1 點生命。"},
   bt4:{n:"骨笛號令",t:"summon",c:2,r:"epic",summon:{n:"小獸群",atk:2,hp:3},draw:1,desc:"阿拓招牌：召喚 2/3 的小獸群，抽 1 張牌。"},
   bt5:{n:"雪原陷阱",t:"trap",c:1,r:"rare",trap:{kind:"poison",val:2},desc:"阿拓招牌：蓋放。受攻擊時觸發：攻擊者中毒 2 並受 2 點傷害。"},
   bt6:{n:"狐火護身",t:"def",c:1,r:"common",shield:4,heal:1,desc:"阿拓招牌：獲得 4 點護盾，回復 1 點生命。"},
   cd1:{n:"督戰斬",t:"atk",c:1,r:"common",dmg:3,shield:2,desc:"賽恩招牌：造成 3 點傷害，獲得 2 點護盾。"},
-  cd2:{n:"騎槍突刺",t:"atk",c:2,r:"epic",dmg:5,pierce:1,desc:"賽恩招牌：造成 5 點穿透傷害（無視護盾與嘲諷）。"},
+  cd2:{n:"騎槍突刺",t:"atk",c:2,r:"epic",dmg:5,pierce:1,self:1,desc:"賽恩招牌：造成 5 點穿透傷害（無視護盾與嘲諷）。代價：親自衝鋒，自己受 1 點傷害。"},
   cd3:{n:"軍旗鼓舞",t:"spell",c:1,r:"common",shield:3,draw:1,desc:"賽恩招牌：獲得 3 點護盾，抽 1 張牌。"},
-  cd4:{n:"戰地醫療",t:"spell",c:2,r:"rare",heal:5,shield:1,desc:"賽恩招牌：回復 5 點生命，獲得 1 點護盾。"},
+  cd4:{n:"戰地醫療",t:"spell",c:2,r:"rare",heal:4,shield:1,desc:"賽恩招牌：回復 4 點生命，獲得 1 點護盾。"},
   cd5:{n:"傳令突擊",t:"atk",c:1,r:"rare",dmg:3,draw:1,desc:"賽恩招牌：造成 3 點傷害，抽 1 張牌。"},
   cd6:{n:"鐵旗壁壘",t:"def",c:1,r:"common",shield:4,heal:1,desc:"賽恩招牌：獲得 4 點護盾，回復 1 點生命。"},
   /* ===== 場地卡：改變全場規則，直到被另一張場地卡取代 ===== */
-  fd_fog:{n:"霧場・迷霧平原",t:"field",c:3,r:"rare",field:"fog",desc:"場地：單體傷害打到牌手本體 −2（穿透無視濃霧），隨從互打不受影響。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
-  fd_lava:{n:"熔岩場・燼火裂谷",t:"field",c:4,r:"epic",field:"lava",desc:"場地：隨從攻擊 +1；每位牌手回合開始，其隨從各受 1 點熔岩傷害。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
-  fd_moon:{n:"月光場・月華祭壇",t:"field",c:3,r:"rare",field:"moon",desc:"場地：每位牌手回合開始回復 2 生命，其隨從回復 1 生命。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
-  fd_storm:{n:"雷嵐場・雷雲之巔",t:"field",c:4,r:"epic",field:"storm",desc:"場地：所有卡牌造成的傷害 +1（隨從攻擊不變）。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"}
+  fd_fog:{n:"霧場・霧林",t:"field",c:3,r:"rare",field:"fog",desc:"場地：單體傷害打到牌手本體 −2（穿透無視濃霧），隨從互打不受影響。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
+  fd_lava:{n:"熔岩場・熔岩裂谷",t:"field",c:4,r:"epic",field:"lava",desc:"場地：隨從攻擊 +1；每位牌手回合開始，其隨從各受 1 點熔岩傷害。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
+  fd_moon:{n:"月光場・月光湖",t:"field",c:3,r:"rare",field:"moon",desc:"場地：每位牌手回合開始回復 2 生命，其隨從回復 1 生命。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"},
+  fd_storm:{n:"雷嵐場・雷嵐天",t:"field",c:4,r:"epic",field:"storm",desc:"場地：所有卡牌造成的傷害 +1（隨從攻擊不變）。全場生效，直到被取代；同場地再打改為抽 1 張＋2 護盾。"}
 };
 var DECKS = {
   shadow:[["sh1",3],["sh12",2],["sh3",2],["strike",2],["sh2",2],["sh4",2],["sh6",2],["wire",1],["sh7",1],["sh8",2],["sh5",1],["sh9",1],["sh10",1],["sh11",1],["guard",1]],
@@ -991,6 +1101,25 @@ else if(kind==="field"){noiseSweep(.7,.16,300,2400);tone(98,.8,"sawtooth",.12,19
 else if(kind==="win"){var n=[523,659,784,1046,1318];for(var i=0;i<n.length;i++)tone(n[i],.45,"triangle",.12,null,i*.14)}
 else if(kind==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)tone(m[j],.5,"triangle",.11,null,j*.2)}
 }
+/* 角色配音：每位牌手選角/登場/出招/受擊/勝利各一句專屬台詞，音色依角色（assets/voice/<char>-<event>.mp3） */
+var voiceOn=true, voiceAudio=null, voiceBusyUntil=0, voiceLastAt={}, voiceEnterDone=false;
+function speakVoice(charId,event,force){
+if(!voiceOn||!CHARS[charId])return;
+var now=Date.now();
+if(!force){
+  if(now<voiceBusyUntil)return;
+  if(voiceLastAt[event]&&now-voiceLastAt[event]<3800)return;
+}
+voiceLastAt[event]=now;
+try{
+  if(voiceAudio){voiceAudio.pause();voiceAudio=null}
+  voiceAudio=new Audio("assets/voice/"+charId+"-"+event+".mp3");
+  voiceAudio.volume=.95;
+  var pr=voiceAudio.play(); if(pr&&pr.catch)pr.catch(function(){});
+  voiceBusyUntil=now+1700;
+}catch(e){}
+}
+function stopVoice(){try{if(voiceAudio){voiceAudio.pause();voiceAudio=null}}catch(e){} voiceBusyUntil=0}
 /* 戰鬥音樂：有節奏張力的合成配樂，氛圍隨場地變（霧=緩慢懸疑、熔岩=驅動低音、月光=夢幻琶音、雷嵐=急促切分） */
 var MOODS={
 neutral:{step:296,chords:[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]],bass:[0,-1,0,-1,0,-1,2,-1],arp:[0,1,2,1,0,2,1,2],kick:[0,4],hat:[2,6],arpVol:.034,bassVol:.075},
@@ -1066,27 +1195,32 @@ return shuffle(d);
 }
 function newPlayer(id,name,prof,isAI,charId,skin){
 var chId=CHARS[charId]?charId:validChar(charId,prof);
-var sk=clampSkin(skin), sDef=skinDefOf(CHARS[chId],sk), sBonus=sDef?sDef.bonus:0;
-var chHp=CHARS[chId].hp+(sDef&&sDef.kind==="hp"?sBonus:0);
+var sk=clampSkin(skin);
+var chHp=CHARS[chId].hp;
 return {id:id,name:name,prof:CHARS[chId].prof,char:chId,skin:sk,isAI:!!isAI,hp:chHp,maxHp:chHp,
-shield:2+(sDef&&sDef.kind==="shield"?sBonus:0),energy:0,maxEnergy:2,hand:[],deck:buildDeck(chId),discard:0,
+shield:2,energy:0,maxEnergy:2,firstTurnEnergy:0,hand:[],deck:buildDeck(chId),discard:0,
 summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0};
 }
 function startGame(playerDefs){
 G={players:playerDefs.map(function(d){return newPlayer(d.id,d.name,d.prof,d.isAI,d.char,d.skin)}),
 turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"play",winnerId:null,log:[],fx:[],field:null};
+/* 後手補償：非先手牌手開局護盾 5（先手 2），且第一回合能量 +1，壓先手優勢 */
+G.players.forEach(function(p,i){if(i>0){p.shield=5;p.firstTurnEnergy=1}});
 G.players.forEach(function(p){
 /* 開局保證 1 張場地卡 + 3 張一般牌，場地戰從第一回合就能打 */
 var fIdx=[]; p.deck.forEach(function(cid,i){if(CARDS[cid].t==="field")fIdx.push(i)});
 if(fIdx.length){var fi=fIdx[Math.floor(Math.random()*fIdx.length)];p.hand.push(p.deck.splice(fi,1)[0])}
 for(var i=0;i<3;i++)drawCard(p,true)});
 log("刃光乍現，契印亮起！<b>"+esc(cur().name)+"</b>（"+charOf(cur()).name+"）先攻。");
-log("開局戒備：每位牌手先有 2 點護盾，第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿，對手有反制空間。");
+log("開局戒備：先手 2 點護盾；後手補償——非先手牌手開局 5 點護盾、第一回合能量 +1。第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿，對手有反制空間。");
 log("中央場地目前是<b>契印牌桌</b>（無場地效果）；每位牌手開局手牌都有 1 張場地卡，打出即可改寫全場規則。");
 G.players.forEach(function(pl){var ch=charOf(pl),sd=skinDefOf(ch,pl.skin);
 log(ch.emblem+" <b>"+esc(pl.name)+"</b>・"+ch.race+"「"+ch.name+"」：「"+esc(skinQuoteOf(pl))+"」"
-+(sd&&sd.bonus?"（造型「"+esc(sd.name)+"」："+skinBonusShort(ch,pl.skin)+"）":""))});
++(clampSkin(pl.skin)>0?"（造型「"+esc(sd.name)+"」）":""))});
 beginTurn(true);
+voiceEnterDone=true;
+var meP=G.players.filter(function(pl){return pl.id===myId})[0];
+if(meP)speakVoice(meP.char,"enter",true);
 if(musicOn)startMusic();
 afterChange();
 }
@@ -1135,6 +1269,7 @@ if(checkDeath(p,null)){advanceTurn();return}
 }
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
+if(p.firstTurnEnergy){p.energy+=p.firstTurnEnergy;p.firstTurnEnergy=0;log("<b>"+esc(p.name)+"</b> 後手補償：第一回合能量 +1（共 "+p.energy+"）。")}
 drawCard(p,false); drawCard(p,false);
 if(!p.alive){if(G.phase==="play")advanceTurn();return}
 log("— 第 "+G.round+" 輪，<b>"+esc(p.name)+"</b> 的回合（能量 "+p.energy+"）—");
@@ -1201,6 +1336,7 @@ fx(dmg>=10?"big":"hit",target.id,dmg+blocked);
 if(blocked>0)log("<b>"+esc(target.name)+"</b> 護盾擋下 "+blocked+"，實際受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
 else log("<b>"+esc(target.name)+"</b> 受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
 checkDeath(target,src);
+if(dmg>=4&&target.alive)speakVoice(target.char,"hurt");
 return dmg;
 }
 function needsTarget(card){
@@ -1248,6 +1384,7 @@ if(!tgt||!tgt.alive||tgt.id===p.id)return "目標無效";
 if(target.summonUid){
 tgtSummon=tgt.summons.filter(function(s){return s.uid===target.summonUid})[0];
 if(!tgtSummon)return "目標隨從不存在";
+if(tauntSummons(tgt).length&&!tgtSummon.taunt&&!card.pierce)return "對方有嘲諷隨從，必須先攻擊它";
 }else{
 var taunts=tauntSummons(tgt);
 if(taunts.length&&!card.pierce)return "對方有嘲諷隨從，必須先攻擊它";
@@ -1293,7 +1430,7 @@ fx("field",p.id,0,{fieldKind:card.field});
 }
 var sacrificed=false;
 if(card.sacrifice&&p.summons.length){
-var weakest=p.summons.slice().sort(function(a,b){return a.hp-b.hp})[0];
+var weakest=p.summons.slice().sort(function(a,b){return a.hp-b.hp||a.atk-b.atk||a.maxHp-b.maxHp})[0]; /* 最弱：生命最低，同血選攻擊最低 */
 p.summons=p.summons.filter(function(s){return s.uid!==weakest.uid});
 sacrificed=true;
 log("<b>"+esc(p.name)+"</b> 獻祭了 "+weakest.n+"。");
@@ -1369,6 +1506,7 @@ if(!G.chainDrawn&&G.typesPlayed.length>=3){
 G.chainDrawn=true; drawCard(p,false);
 log("異式連鎖成立！<b>"+esc(p.name)+"</b> 額外抽 1 張牌。");
 }
+if(card.t==="atk"||card.t==="spell"||card.t==="summon"||card.r==="legend")speakVoice(p.char,"attack");
 if(G.phase==="play"&&!cur().alive)advanceTurn();
 return null;
 }
@@ -1386,6 +1524,7 @@ var tgtSummon=null;
 if(target.summonUid){
 tgtSummon=tgt.summons.filter(function(x){return x.uid===target.summonUid})[0];
 if(!tgtSummon)return "目標隨從不存在";
+if(tauntSummons(tgt).length&&!tgtSummon.taunt)return "對方有嘲諷隨從，必須先攻擊它";
 }else if(tauntSummons(tgt).length)return "對方有嘲諷隨從，必須先攻擊它";
 s.attacked=true;
 var dmg=effAtk(s);
@@ -1402,6 +1541,7 @@ if(s.hp<=0){p.summons=p.summons.filter(function(x){return x.uid!==s.uid});log(es
 }else{
 dealDamage(p,tgt,dmg,{});
 }
+speakVoice(p.char,"attack");
 if(G.phase==="play"&&!cur().alive)advanceTurn();
 return null;
 }
@@ -1431,7 +1571,9 @@ function aiPickTarget(p,dmg,card){
   if(!(card&&(card.poison||card.weak))){
     var best=null,bestScore=0;
     opps.forEach(function(o){
+      var oTaunts=tauntSummons(o);
       o.summons.forEach(function(sm){
+        if(oTaunts.length&&!sm.taunt&&!(card&&card.pierce))return;
         var score=0;
         if(sm.hp<=dmg)score=10+sm.atk*4+(sm.taunt?6:0);       /* 能擊殺 */
         else if(sm.atk>=5&&sm.hp<=dmg+3)score=6+sm.atk*2;      /* 高威脅先削 */
@@ -1700,8 +1842,15 @@ function guestOnData(msg){
   else if(msg.t==="full"){toast("房間已滿（最多 4 人）")}
   else if(msg.t==="err"){toast(msg.msg)}
   else if(msg.t==="state"){
+    var prevView=view;
     view=sanitizeState(msg.state);
     if(!view)return;
+    var meNow=view.players.filter(function(pl){return pl.id===myId})[0];
+    if(meNow&&view.phase==="play"&&!voiceEnterDone){voiceEnterDone=true;speakVoice(meNow.char,"enter",true)}
+    else if(meNow&&prevView&&view.phase==="play"){
+      var mePrev=prevView.players.filter(function(pl){return pl.id===myId})[0];
+      if(mePrev&&mePrev.hp-meNow.hp>=4&&meNow.alive)speakVoice(meNow.char,"hurt");
+    }
     $("screen-home").classList.add("hidden");
     $("screen-lobby").classList.add("hidden");
     $("screen-game").classList.remove("hidden");
@@ -1711,6 +1860,7 @@ function guestOnData(msg){
 }
 function sendAction(action){
   if(mode==="guest"){
+    if(action.kind==="play"||action.kind==="summonAtk")speakVoice(myChar,"attack");
     if(hostConn&&hostConn.open)hostConn.send({t:"act",action:action});
     else toast("連線已中斷");
     return;
@@ -1821,14 +1971,16 @@ Object.keys(SIG_OWNER).forEach(function(id){
 function svgArt(cardId,cls){
   var bg=ART_BG[artProf(cardId)]||ART_BG.shadow;
   var gid="ag-"+cardId;
+  var rich=cls==="s-art"; /* 召喚物站場圖：全彩精細，不灰化 */
   return '<svg class="'+(cls||"c-art")+'" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-  +'<defs><radialGradient id="'+gid+'" cx="50%" cy="38%" r="85%"><stop offset="0%" stop-color="'+bg[0]+'"/><stop offset="100%" stop-color="'+bg[1]+'"/></radialGradient></defs>'
+  +'<defs><radialGradient id="'+gid+'" cx="50%" cy="38%" r="85%"><stop offset="0%" stop-color="'+bg[0]+'"/><stop offset="100%" stop-color="'+bg[1]+'"/></radialGradient>'
+  +'<linearGradient id="'+gid+'-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="52%" stop-color="#0a0616" stop-opacity="0"/><stop offset="100%" stop-color="#0a0616" stop-opacity=".72"/></linearGradient></defs>'
   +'<rect width="240" height="120" fill="url(#'+gid+')"/>'
-  +'<image href="'+(SIG_OWNER[cardId]?charImg(CHARS[SIG_OWNER[cardId]],mySkinFor(SIG_OWNER[cardId])):PROFS[artProf(cardId)].img)+'" x="0" y="-30" width="240" height="180" preserveAspectRatio="xMidYMid slice" opacity=".34"/>'
-  +'<rect width="240" height="120" fill="#120a24" opacity=".38"/>'
+  +'<image href="'+(SIG_OWNER[cardId]?charImg(CHARS[SIG_OWNER[cardId]],mySkinFor(SIG_OWNER[cardId])):PROFS[artProf(cardId)].img)+'" x="0" y="-30" width="240" height="180" preserveAspectRatio="xMidYMid slice" opacity="'+(rich?".95":".52")+'"/>'
+  +(rich?'<rect width="240" height="120" fill="url(#'+gid+'-sh)"/>':'<rect width="240" height="120" fill="#120a24" opacity=".28"/>')
   +'<circle cx="204" cy="22" r="15" fill="#c4a8ff" opacity=".5"/>'
   +'<g fill="#e8e4f2" opacity=".16"><rect x="14" y="14" width="17" height="25" rx="3" transform="rotate(-16 22 26)"/><rect x="208" y="76" width="17" height="25" rx="3" transform="rotate(14 216 88)"/></g>'
-  +(MOTIFS[cardId]||M_SWORD)+M_FOG+M_SPARK+'</svg>';
+  +'<g style="filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))">'+(MOTIFS[cardId]||M_SWORD)+'</g>'+M_FOG+M_SPARK+'</svg>';
 }
 function cardArtHTML(cardId,prof){
   var c=CARDS[cardId];
@@ -1863,7 +2015,13 @@ function viewFieldKind(){return view&&view.field?view.field.kind:null}
 function viewEffAtk(s){return s.atk+(viewFieldKind()==="lava"?1:0)}
 function summonHTML(s,ownerId,isMine,myTurn,ownerChar){
 var cls="summon"+(s.ready&&isMine&&myTurn?" ready":"")+(!s.ready?" sleep":"");
-if(targeting&&ownerId!==myId)cls+=" targetable";
+if(targeting&&ownerId!==myId){
+  var ownerP=view?view.players.filter(function(x){return x.id===ownerId})[0]:null;
+  var hasTaunt=ownerP&&ownerP.summons.some(function(x){return x.taunt});
+  var meP=view?view.players.filter(function(x){return x.id===myId})[0]:null;
+  var pierceCard=targeting.kind==="card"&&meP&&meP.hand&&CARDS[meP.hand[targeting.handIndex]]&&CARDS[meP.hand[targeting.handIndex]].pierce;
+  if(!hasTaunt||s.taunt||pierceCard)cls+=" targetable"; else cls+=" blocked";
+}
 if(targeting&&targeting.kind==="summon"&&targeting.summonUid===s.uid)cls+=" picked";
 if(!seenUnitUids[s.uid]){seenUnitUids[s.uid]=1;cls+=" enter"}
 var acc=ownerChar?ownerChar.acc:"#9a6bff";
@@ -1874,7 +2032,7 @@ var art=(s.art&&IMG_ART[s.art])?'<img src="assets/cards/'+s.art+'.webp" alt="" o
 var lava=viewFieldKind()==="lava";
 return '<button class="'+cls+'" '+attrs+' aria-label="'+esc(s.n)+' 攻 '+viewEffAtk(s)+' 血 '+s.hp+(s.taunt?" 嘲諷":"")+'">'
 +(s.taunt?'<span class="taunt-tag">嘲諷擋刀</span>':"")
-+((isMine&&myTurn)?'<span class="u-status" style="color:'+(s.ready?"#7fd6a8":"#a79fc0")+'">'+(s.ready?"可攻擊":s.attacked?"已攻擊":"下回合")+'</span>':"")
++((isMine&&myTurn)?'<span class="u-status" style="color:'+(s.ready?"#7fd6a8":"#a79fc0")+'">'+(s.ready?"可攻擊":s.attacked?"已攻擊":"下回合")+'</span>':(!isMine&&!s.ready?'<span class="u-status" style="color:#a79fc0">待命</span>':""))
 +'<span class="u-fig">'+art+'</span><span class="u-shadow"></span>'
 +'<div class="s-name">'+esc(s.n)+'</div>'
 +'<div class="s-orbs"><span class="orb-atk'+(lava?" buff":"")+'" title="攻擊'+(lava?"（熔岩場 +1）":"")+'">'+viewEffAtk(s)+'</span>'
@@ -1884,7 +2042,7 @@ function bfUnitsHTML(p,isMine,myTurn){
 var ch=charOf(p);
 var units=p.summons.map(function(sm){return summonHTML(sm,p.id,isMine,myTurn,ch)}).join("");
 var slots="";
-for(var i=p.summons.length;i<3;i++)slots+='<div class="bf-slot" aria-hidden="true">空位</div>';
+for(var i=p.summons.length;i<3;i++)slots+='<div class="bf-slot" aria-hidden="true"></div>';
 return '<div class="bf-units">'+units+slots+'</div>';
 }
 var lastFieldKey="";
@@ -1895,13 +2053,13 @@ var key=kind+":"+(view.field?view.field.round+":"+view.field.byId:"");
 var pop=key!==lastFieldKey&&lastFieldKey!==""; lastFieldKey=key;
 var crowd=view.players.length>=3?" crowd":"";
 var anim="";
-var counts={neutral:12,fog:7,lava:18,moon:16,storm:22};
+var counts={neutral:16,fog:11,lava:28,moon:24,storm:36};
 for(var i=0;i<(counts[kind]||12);i++){
 var left=(i*53+17)%97, delay=-((i*29)%70)/10, dur=(kind==="storm"?.7+(i%5)*.09:kind==="lava"?2.6+(i%6)*.35:kind==="fog"?9+(i%4)*2.2:5.5+(i%7)*.8);
 var top=kind==="fog"?(38+(i%4)*15):kind==="lava"?(72+(i%4)*6):(i*37)%88;
 anim+='<i style="left:'+left+'%;top:'+top+'%;animation-delay:'+delay+'s;animation-duration:'+dur+'s"></i>';
 }
-var h='<div class="battlefield g-field bf-'+kind+crowd+'" id="battlefield" style="--fc:'+(fd?fd.color:"#5b3ea8")+'">'
+var h='<div class="battlefield g-field bf-'+kind+crowd+(pop?" pop":"")+'" id="battlefield" style="--fc:'+(fd?fd.color:"#5b3ea8")+'">'
 +'<div class="bf-bg"></div><div class="bf-rays"></div><div class="bf-flash"></div>'
 +(kind==="neutral"?'<div class="bf-seal"></div>':"")
 +'<div class="bf-anim" aria-hidden="true">'+anim+'</div><div class="bf-shade"></div><div class="bf-inner">';
@@ -1921,7 +2079,7 @@ return h;
 function metaTags(p,isMe){
 var h="",ch=charOf(p),sd=skinDefOf(ch,p.skin);
 h+='<span class="mtag sh">護盾 '+p.shield+'/20</span>';
-if(sd&&sd.bonus)h+='<span class="mtag skin">造型「'+esc(sd.name)+'」'+skinBonusShort(ch,p.skin)+'</span>';
+if(clampSkin(p.skin)>0)h+='<span class="mtag skin">造型「'+esc(sd.name)+'」</span>';
 h+='<span class="mtag">能量 '+p.energy+'/'+p.maxEnergy+'</span>';
 h+='<span class="mtag">手牌 '+p.handCount+'</span>';
 h+='<span class="mtag">牌庫 '+p.deckCount+'</span>';
@@ -1995,7 +2153,7 @@ if(card.self)notes.push("自己受 "+card.self+" 點傷害");
 if(card.dmgOthers)notes.push("其他敵人受 "+card.dmgOthers+" 點傷害");
 if(card.shield)notes.push("自己獲得 "+Math.min(card.shield+resonance,Math.max(0,20-me.shield))+" 點護盾（上限 20，目前 "+me.shield+"/20）");
 if(card.heal)notes.push("自己回復 "+(card.heal+resonance)+" 生命");
-if(card.sacrifice)notes.push(me.summons.length?"獻祭自己生命最低的隨從":"目前沒有隨從可獻祭");
+if(card.sacrifice)notes.push(me.summons.length?"獻祭自己最弱的隨從（生命最低，同血選攻擊最低）":"目前沒有隨從可獻祭");
 if(card.discard)notes.push("代價：隨機棄掉 "+card.discard+" 張手牌");
 if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免");
 return notes;
@@ -2046,9 +2204,10 @@ var d2=Math.max(1,viewEffAtk(mySummon)-(me.weak?3:0));
 sprev="預覽 <b>"+d2+" 傷害</b>・隨從剩 "+Math.max(0,sm.hp-d2)+" 血"+(d2>=sm.hp?"（擊破）":"")
 +"・受反擊 "+viewEffAtk(sm)+"（"+esc(mySummon.n)+" 剩 "+Math.max(0,mySummon.hp-viewEffAtk(sm))+" 血"+(viewEffAtk(sm)>=mySummon.hp?"，會倒下":"")+"）";
 }
-h+='<button class="target-row summon-row" data-target-player="'+esc(o.id)+'" data-target-summon="'+(parseInt(sm.uid,10)||0)+'">'
+var smBlocked=taunts.length&&!sm.taunt&&!(card&&card.pierce);
+    h+='<button class="target-row summon-row" data-target-player="'+esc(o.id)+'" data-target-summon="'+(parseInt(sm.uid,10)||0)+'" '+(smBlocked?"disabled":"")+'>'
 +'<span class="t-name">'+esc(sm.n)+(sm.taunt?"（嘲諷）":"")+'</span>'
-+'<span class="t-prev">攻 '+viewEffAtk(sm)+(viewFieldKind()==="lava"?"（熔岩+1）":"")+'・血 '+sm.hp+'/'+sm.maxHp+"<br>"+sprev+'</span></button>';
++'<span class="t-prev">攻 '+viewEffAtk(sm)+(viewFieldKind()==="lava"?"（熔岩+1）":"")+'・血 '+sm.hp+'/'+sm.maxHp+(smBlocked?"<br><b>有嘲諷隨從，必須先攻擊它</b>":"<br>"+sprev)+'</span></button>';
 });
 });
 return h+"</div>";
@@ -2127,7 +2286,8 @@ h+='<div class="topbar"><button class="chipbtn" id="btn-quit">離開</button>'
 +(view.phase==="over"?"對戰結束":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
 +'<button class="chipbtn'+(zoomState.s>1.02?" on":"")+'" id="btn-zoom-reset">重置視角</button>'
 +'<button class="chipbtn'+(musicOn?" on":"")+'" id="btn-music2">音樂：'+(musicOn?"開":"關")+'</button>'
-+'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效：'+(sfxOn?"開":"關")+'</button></div>';
++'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效：'+(sfxOn?"開":"關")+'</button>'
++'<button class="chipbtn'+(voiceOn?" on":"")+'" id="btn-voice2">語音：'+(voiceOn?"開":"關")+'</button></div>';
 h+='<div class="rotate-hint">建議橫放手機遊玩，戰場左右展開（直放也能玩）</div>';
 h+='<div class="battle">';
 h+='<div class="opps n'+opps.length+' g-opps">'+opps.map(function(p){return playerPanel(p,false,myTurn)}).join("")+'</div>';
@@ -2269,6 +2429,7 @@ var quit=$("btn-quit");
 if(quit)quit.onclick=function(){leaveGame()};
 var m2=$("btn-music2"); if(m2)m2.onclick=function(){toggleMusic()};
 var s2=$("btn-sfx2"); if(s2)s2.onclick=function(){toggleSfx()};
+var v2=$("btn-voice2"); if(v2)v2.onclick=function(){toggleVoice()};
 var zr=$("btn-zoom-reset"); if(zr)zr.onclick=function(){resetZoom()};
 var end=$("btn-end");
 if(end)end.onclick=function(){
@@ -2349,7 +2510,7 @@ else toast(s&&s.attacked?"這隻隨從本回合已攻擊":"這隻隨從剛召喚
 });
 }
 function leaveGame(){
-cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false; endConfirm=false; resetZoom(true);
+cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false; endConfirm=false; voiceEnterDone=false; stopVoice(); resetZoom(true);
 $("screen-game").classList.add("hidden");
 $("screen-lobby").classList.add("hidden");
 $("screen-home").classList.remove("hidden");
@@ -2396,7 +2557,7 @@ if(!view||view.phase!=="over")return;
 var coins=awardCoins();
 var winner=view.players.filter(function(p){return p.id===view.winnerId})[0];
 var iWon=view.winnerId===myId;
-if(!gameOverSoundPlayed){gameOverSoundPlayed=true;endingPhrase(iWon)}
+if(!gameOverSoundPlayed){gameOverSoundPlayed=true;endingPhrase(iWon);if(winner)speakVoice(winner.char,"win",true);voiceEnterDone=false}
 var rows=view.players.map(function(p){
 var ch=charOf(p);
 return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+charImgStyle(ch)+'><div><div class="lp-name">'+esc(p.name)+(p.id===myId?"（你）":"")+'</div>'
@@ -2426,7 +2587,7 @@ function showOverlay(html){$("sheet").classList.remove("skin-sheet");$("sheet").
 function hideOverlay(){$("overlay").classList.add("hidden");$("sheet").classList.remove("skin-sheet")}
 $("overlay").addEventListener("click",function(e){if(e.target===$("overlay")&&(!view||view.phase!=="over"))hideOverlay()});
 
-/* ================= 造型（樂幣分級解鎖 120/200/300，存 localStorage） ================= */
+/* ================= 造型（樂幣分級解鎖 300/600/1000，存 localStorage） ================= */
 function unlockedSkins(){try{var a=JSON.parse(localStorage.getItem("leyou-card-skins")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function skinSelMap(){try{var o=JSON.parse(localStorage.getItem("leyou-card-skin-sel")||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
 function skinUnlocked(key,idx){if(!idx)return true;var un=unlockedSkins();return un.indexOf(key+":"+idx)>=0||(idx===1&&un.indexOf(key)>=0)}
@@ -2440,17 +2601,17 @@ var ch=CHARS[key]; if(!ch)return;
 idx=clampSkin(idx);
 var sDef=ch.skins[idx], unlocked=skinUnlocked(key,idx), current=mySkinFor(key)===idx, bal=getPlatformCoins();
 var meta,action;
-var effectLine=esc(ch.name)+'的造型<br><b>'+skinBonusFull(ch,idx)+'</b><br>';
+var effectLine='';
 if(!unlocked){
-  meta=effectLine+"價格 <b>"+sDef.price+" 樂幣</b>（目前餘額 "+bal+"）";
+  meta="價格 <b>"+sDef.price+" 樂幣</b>（目前餘額 "+bal+"）";
   action=bal>=sDef.price
     ?'<button class="bigbtn" id="btn-skin-action">用 '+sDef.price+' 樂幣解鎖</button>'
     :'<button class="bigbtn" id="btn-skin-action" disabled>樂幣不足</button>';
 }else if(current){
-  meta=effectLine+(idx===0?"原造型・目前使用中":"已解鎖・目前使用中");
+  meta=idx===0?"免費":"價格 <b>"+sDef.price+" 樂幣</b>";
   action='<button class="bigbtn" id="btn-skin-action" disabled>使用中</button>';
 }else{
-  meta=effectLine+(idx===0?"原造型・免費":"已解鎖");
+  meta=idx===0?"免費":"價格 <b>"+sDef.price+" 樂幣</b>";
   action='<button class="bigbtn" id="btn-skin-action">換上這套造型</button>';
 }
 showOverlay('<div role="dialog" aria-modal="true" aria-label="'+esc(ch.name)+'造型「'+esc(sDef.name)+'」預覽"'+charAccStyle(ch)+'>'
@@ -2476,11 +2637,11 @@ if(actBtn&&!actBtn.disabled)actBtn.onclick=function(){
       localStorage.setItem("leyou-card-skins",JSON.stringify(un));
     }catch(err){}
     setSkinSel(key,idx); sfx("win");
-    toast("已解鎖 "+ch.name+" 造型「"+sDef.name+"」（"+skinBonusShort(ch,idx)+"）！");
+    toast("已解鎖 "+ch.name+" 造型「"+sDef.name+"」！");
     renderHomeCoins();
   }else{
     setSkinSel(key,idx); sfx("play");
-    toast(ch.name+" 已換上造型「"+sDef.name+"」（"+skinBonusShort(ch,idx)+"）");
+    toast(ch.name+" 已換上造型「"+sDef.name+"」");
   }
   hideOverlay(); renderProfs();
 };
@@ -2490,12 +2651,11 @@ if(actBtn&&!actBtn.disabled)actBtn.onclick=function(){
 function renderProfs(){
 $("prof-grid").innerHTML='<div class="char-row">'+Object.keys(CHARS).map(function(key){
 var ch=CHARS[key], skin=mySkinFor(key), eq=ch.skins[skin];
-var hpBonus=(eq&&eq.kind==="hp")?eq.bonus:0;
 var skinBtns=ch.skins.map(function(s,idx){
 var locked=idx>0&&!skinUnlocked(key,idx);
 var label=(locked?"🔒 ":"")+esc(s.name);
-var sub=locked?s.price+" 樂幣・"+skinBonusShort(ch,idx):skinBonusShort(ch,idx);
-return '<button class="skin-btn'+(skin===idx?" on":"")+'" data-skin="'+key+':'+idx+'" aria-label="放大預覽造型「'+esc(s.name)+'」，'+skinBonusFull(ch,idx)+'">'+label+'<small>'+sub+'</small></button>';
+var sub=skinPriceText(idx);
+return '<button class="skin-btn'+(skin===idx?" on":"")+'" data-skin="'+key+':'+idx+'" aria-label="放大預覽造型「'+esc(s.name)+'」，'+skinPriceText(idx)+'">'+label+'<small>'+sub+'</small></button>';
 }).join("");
 return '<div class="prof'+(key===myChar?" sel":"")+'" data-char="'+key+'" role="button" tabindex="0" aria-label="選擇'+esc(ch.name)+'"'+charAccStyle(ch)+'>'
 +'<span class="p-race">'+ch.emblem+' '+ch.race+'</span><span class="sel-tag">已選擇</span>'
@@ -2503,13 +2663,13 @@ return '<div class="prof'+(key===myChar?" sel":"")+'" data-char="'+key+'" role="
 +'<div class="p-body"><h3>'+ch.name+'</h3><div class="p-role">'+ch.role+'</div>'
 +'<p class="p-quote">「'+esc(eq?eq.quote:ch.quote)+'」</p>'
 +'<p class="p-trait"><b>打法</b>：'+ch.desc+'<br><b>種族特色</b>：'+ch.trait+'<br>'+ch.accessory+'</p>'
-+'<div class="p-stats"><span class="stat">生命 <b>'+(ch.hp+hpBonus)+'</b>'+(hpBonus?'（含造型+'+hpBonus+'）':'')+'</span><span class="stat">風格 <b>'+ch.play+'</b></span><span class="stat">難度 <b>'+ch.diff+'</b></span></div>'
++'<div class="p-stats"><span class="stat">生命 <b>'+ch.hp+'</b></span><span class="stat">風格 <b>'+ch.play+'</b></span><span class="stat">難度 <b>'+ch.diff+'</b></span></div>'
 +'<div class="skin-row">'+skinBtns+'</div>'
 +'</div></div>';
 }).join("")+'</div>';
 document.querySelectorAll("[data-char]").forEach(function(el){
 function pick(){myChar=el.getAttribute("data-char"); myProf=CHARS[myChar].prof;
-audio(); startMusic(); sfx("play"); renderProfs();}
+audio(); startMusic(); sfx("play"); renderProfs(); speakVoice(myChar,"select",true);}
 el.onclick=function(e){if(e.target.closest&&e.target.closest("[data-skin]"))return; pick();};
 el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}};
 });
@@ -2526,7 +2686,7 @@ showSkinPreview(key,clampSkin(parts[1]));
 function showGallery(){
 var deck=deckOf(myChar), ch=CHARS[myChar];
 showOverlay('<h2>'+ch.name+'・專屬牌組圖鑑</h2>'
-+'<p class="sheet-sub">定位：'+ch.role+'・風格：'+ch.play+'・生命 '+ch.hp+'・目前造型「'+esc(ch.skins[mySkinFor(myChar)].name)+'」（'+skinBonusShort(ch,mySkinFor(myChar))+'）。共 26 張，含 2 張場地卡與 6 張只有'+ch.name+'才有的招牌牌（牌面標示「招牌」），下方標示每張張數。</p>'
++'<p class="sheet-sub">定位：'+ch.role+'・風格：'+ch.play+'・生命 '+ch.hp+'・目前造型「'+esc(ch.skins[mySkinFor(myChar)].name)+'」。共 26 張，含 2 張場地卡與 6 張只有'+ch.name+'才有的招牌牌（牌面標示「招牌」），下方標示每張張數。</p>'
 +'<div class="gallery">'+deck.map(function(pair){
 return '<div>'+cardHTML(pair[0],myProf,{})+'<div style="text-align:center;color:var(--dim);font-size:12.5px;font-weight:800;margin-top:5px">× '+pair[1]+' 張'+(SIG_OWNER[pair[0]]?"・招牌":"")+'</div></div>';
 }).join("")+'</div>'
@@ -2548,7 +2708,7 @@ $("lobby-note").textContent=mode==="host"
 $("lobby-players").innerHTML=lobby.players.map(function(p){
 var ch=charOf(p);
 return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+charImgStyle(ch)+'><div><div class="lp-name">'+esc(p.name)+(p.id===myId?"（你）":"")+'</div>'
-+'<div class="lp-sub">'+ch.emblem+' '+ch.race+'「'+ch.name+'」・'+ch.role+(clampSkin(p.skin)>0?'・造型「'+esc(skinDefOf(ch,p.skin).name)+'」'+skinBonusShort(ch,p.skin):"")+(p.isAI?"・AI":"")+'</div></div>'
++'<div class="lp-sub">'+ch.emblem+' '+ch.race+'「'+ch.name+'」・'+ch.role+(clampSkin(p.skin)>0?'・造型「'+esc(skinDefOf(ch,p.skin).name)+'」':"")+(p.isAI?"・AI":"")+'</div></div>'
 +(p.host?'<span class="lp-tag">房主</span>':"")
 +(mode==="host"&&p.isAI?'<button class="lp-x" data-remove-ai="'+p.id+'">移除</button>':"")
 +'</div>';
@@ -2607,6 +2767,13 @@ $("btn-music").classList.toggle("on",musicOn);
 if(musicOn){audio();startMusic()}else stopMusic();
 if(view)renderGame();
 }
+function toggleVoice(){
+voiceOn=!voiceOn;
+$("btn-voice").textContent="語音："+(voiceOn?"開":"關");
+$("btn-voice").classList.toggle("on",voiceOn);
+if(voiceOn)speakVoice(myChar,"select",true); else stopVoice();
+if(view)renderGame();
+}
 function toggleSfx(){
 sfxOn=!sfxOn;
 $("btn-sfx").textContent="音效："+(sfxOn?"開":"關");
@@ -2620,6 +2787,7 @@ myName=v?v.slice(0,10):"旅人";
 }
 $("btn-music").onclick=toggleMusic;
 $("btn-sfx").onclick=toggleSfx;
+$("btn-voice").onclick=toggleVoice;
 $("btn-gallery").onclick=showGallery;
 document.querySelectorAll("#seg-ai button").forEach(function(el){
 el.onclick=function(){
