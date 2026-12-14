@@ -188,6 +188,14 @@
       </div>
     </div>
     <input id="editName" maxlength="12" placeholder="你的名字">
+    <h4>頭像皮膚</h4>
+    <div id="shopSkins" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px"></div>
+    <h4>對話氣泡</h4>
+    <div id="shopBubbles" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <input id="bubbleText" maxlength="20" placeholder="自訂氣泡文字（20字內）" style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#e8e8f0;font-size:14px">
+      <button id="bubbleSave" style="padding:10px 18px;border-radius:12px;border:1px solid rgba(167,139,250,.6);background:rgba(139,92,246,.3);color:#e9d5ff;cursor:pointer">儲存</button>
+    </div>
     <h4>稱號</h4>
     <div id="titleGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
     <h4>相簿</h4>
@@ -231,7 +239,7 @@
 <div class="modal" id="shopModal">
   <div class="sheet">
     <h3>樂遊戲商店</h3>
-    <p style="color:#a8a8b8;font-size:13px;margin:0 0 6px">用平台金幣買頭像框和稱號。每天登入領 100 金幣。</p>
+    <p style="color:#a8a8b8;font-size:13px;margin:0 0 6px">用平台金幣買頭像框、皮膚、氣泡和稱號。金幣靠玩遊戲賺：通關、勝利都有獎勵。</p>
     <div id="shopCoins" style="font-weight:800;color:#fde68a;margin-bottom:14px"></div>
     <h4>頭像框</h4>
     <div id="shopFrames" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;max-height:300px;overflow-y:auto;padding:4px"></div>
@@ -603,6 +611,63 @@ function renderShop(){
 }
 document.getElementById('shopBtn').onclick=function(){renderShop();document.getElementById('shopModal').className='modal open'};
 document.getElementById('shopClose').onclick=function(){document.getElementById('shopModal').className='modal'};
+
+/* skins + bubbles */
+var SKINS=[['🃏','小丑皮膚',200],['🐺','狼人皮膚',200],['🦊','狐仙皮膚',250],['🐉','龍族皮膚',400],['👑','王者皮膚',500],['🌙','月影皮膚',300],['🔥','烈焰皮膚',300],['❄️','冰霜皮膚',300]];
+var BUBBLES=[['plain','素色氣泡',0,'#2a2733','#e8e8f0'],['purple','紫霧氣泡',150,'linear-gradient(135deg,#4c1d95,#7c3aed)','#f5f3ff'],['pink','櫻粉氣泡',150,'linear-gradient(135deg,#831843,#ec4899)','#fdf2f8'],['ocean','海洋氣泡',150,'linear-gradient(135deg,#164e63,#0891b2)','#ecfeff'],['night','星夜氣泡',250,'linear-gradient(135deg,#0f172a,#334155)','#e2e8f0'],['candy','糖果氣泡',200,'linear-gradient(135deg,#7c2d12,#f59e0b)','#fffbeb']];
+function ownedList(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}}
+function renderSkinsBubbles(){
+  var g=document.getElementById('shopSkins');g.innerHTML='';
+  var owned=ownedList('leyou-owned-skins');
+  SKINS.forEach(function(sk){
+    var has=owned.indexOf(sk[0])>=0;
+    var d=document.createElement('div');d.style.cssText='text-align:center';
+    d.innerHTML='<div style="width:56px;height:56px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3b3550,#191624);display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:2px solid rgba(167,139,250,.5)">'+sk[0]+'</div>'
+      +'<div style="font-size:12px;color:#e8e8f0;margin-top:6px">'+sk[1]+'</div>'
+      +'<button style="margin-top:4px;padding:4px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.6);background:'+(has?'transparent':'rgba(139,92,246,.3)')+';color:#c4b5fd;font-size:12px;cursor:pointer">'+(has?'使用':'🪙 '+sk[2])+'</button>';
+    d.querySelector('button').onclick=function(){
+      if(has){editValue=sk[0];refreshEditor();return}
+      if(coins()<sk[2]){alert('金幣不足，玩遊戲可賺金幣');return}
+      setCoins(coins()-sk[2]);owned.push(sk[0]);
+      localStorage.setItem('leyou-owned-skins',JSON.stringify(owned));
+      editValue=sk[0];refreshEditor();renderShop();
+    };
+    g.appendChild(d)});
+  var bg=document.getElementById('shopBubbles');bg.innerHTML='';
+  var ownedB=ownedList('leyou-owned-bubbles');
+  var cur=localStorage.getItem('leyou-bubble-style')||'plain';
+  BUBBLES.forEach(function(b){
+    var has=b[2]===0||ownedB.indexOf(b[0])>=0;
+    var btn=document.createElement('button');
+    btn.textContent=b[1]+(has?(cur===b[0]?' ✓':''):' · 🪙'+b[2]);
+    btn.style.cssText='padding:8px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:'+b[3]+';color:'+b[4]+';cursor:pointer;font-size:13px';
+    btn.onclick=function(){
+      if(has){localStorage.setItem('leyou-bubble-style',b[0]);applyBubble();renderShop();return}
+      if(coins()<b[2]){alert('金幣不足，玩遊戲可賺金幣');return}
+      setCoins(coins()-b[2]);ownedB.push(b[0]);
+      localStorage.setItem('leyou-owned-bubbles',JSON.stringify(ownedB));
+      localStorage.setItem('leyou-bubble-style',b[0]);applyBubble();renderShop();
+    };
+    bg.appendChild(btn)});
+  document.getElementById('bubbleText').value=localStorage.getItem('leyou-bubble-text')||'';
+}
+document.getElementById('bubbleSave').onclick=function(){
+  localStorage.setItem('leyou-bubble-text',document.getElementById('bubbleText').value.trim());
+  applyBubble();
+};
+function applyBubble(){
+  var chip=document.getElementById('profileChip');if(!chip)return;
+  var old=chip.querySelector('.bubble-tag');if(old)old.remove();
+  var text=localStorage.getItem('leyou-bubble-text')||'';
+  if(!text)return;
+  var style=BUBBLES.filter(function(b){return b[0]===(localStorage.getItem('leyou-bubble-style')||'plain')})[0]||BUBBLES[0];
+  var tag=document.createElement('span');tag.className='bubble-tag';tag.textContent=text;
+  tag.style.cssText='margin-left:8px;padding:3px 10px;border-radius:12px;font-size:12px;background:'+style[3]+';color:'+style[4]+';border:1px solid rgba(255,255,255,.25);white-space:nowrap';
+  chip.appendChild(tag);
+}
+var _renderShop=renderShop;
+renderShop=function(){_renderShop();renderSkinsBubbles()};
+applyBubble();
 </script>
 </body>
 </html>
