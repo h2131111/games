@@ -387,8 +387,6 @@
       </div>
     </div>
     <input id="editName" maxlength="12" placeholder="你的名字">
-    <h4>頭像皮膚</h4>
-    <div id="shopSkins" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px"></div>
     <h4>對話氣泡</h4>
     <div id="shopBubbles" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;margin-bottom:16px">
@@ -878,9 +876,9 @@ var SKINS=[['🃏','小丑皮膚',200],['🐺','狼人皮膚',200],['🦊','狐�
 var BUBBLES=[['plain','素色氣泡',0,'#2a2733','#e8e8f0'],['purple','紫霧氣泡',150,'linear-gradient(135deg,#4c1d95,#7c3aed)','#f5f3ff'],['pink','櫻粉氣泡',150,'linear-gradient(135deg,#831843,#ec4899)','#fdf2f8'],['ocean','海洋氣泡',150,'linear-gradient(135deg,#164e63,#0891b2)','#ecfeff'],['night','星夜氣泡',250,'linear-gradient(135deg,#0f172a,#334155)','#e2e8f0'],['candy','糖果氣泡',200,'linear-gradient(135deg,#7c2d12,#f59e0b)','#fffbeb']];
 function ownedList(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}}
 function renderSkinsBubbles(){
-  var g=document.getElementById('shopSkins');g.innerHTML='';
+  var g=document.getElementById('shopSkins');
   var owned=ownedList('leyou-owned-skins');
-  SKINS.forEach(function(sk){
+  if(g){g.innerHTML='';SKINS.forEach(function(sk){
     var has=owned.indexOf(sk[0])>=0;
     var d=document.createElement('div');d.style.cssText='text-align:center';
     d.innerHTML='<div style="width:56px;height:56px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3b3550,#191624);display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:2px solid rgba(167,139,250,.5)">'+sk[0]+'</div>'
@@ -893,7 +891,7 @@ function renderSkinsBubbles(){
       localStorage.setItem('leyou-owned-skins',JSON.stringify(owned));
       editValue=sk[0];refreshEditor();renderShop();
     };
-    g.appendChild(d)});
+    g.appendChild(d)});}
   var bg=document.getElementById('shopBubbles');bg.innerHTML='';
   var ownedB=ownedList('leyou-owned-bubbles');
   var cur=localStorage.getItem('leyou-bubble-style')||'plain';
