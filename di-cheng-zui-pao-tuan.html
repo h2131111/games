@@ -1293,7 +1293,7 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <div class="wrap">
 <div class="topbar">
 <div>
-<h1>🏰 D&D</h1>
+<a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">🏰 D&D</h1></a>
 <p class="small" style="margin:2px 0 0">6–8 人遠端連線 · DM 有夠北爛</p>
 </div>
 <div class="top-actions"><span class="badge"><span class="dot" id="connDot"></span><span id="connText">尚未連線</span></span><button class="iconbtn" id="btnSettings" aria-label="設定">⚙️ 設定</button></div>
@@ -2429,6 +2429,7 @@ function outfitPreviewKeys(e){if(!_outfitPreview)return;
  if(e.key==="Escape")closeOutfitPreview();
  else if(e.key==="ArrowLeft"){var b=document.getElementById("btnOutfitPrev");if(b)b.click();}
  else if(e.key==="ArrowRight"){var b2=document.getElementById("btnOutfitNext");if(b2)b2.click();}}
+function loadHiOutfit(heroId,o,imgEl){try{if(o<1||!imgEl)return;var src=heroImg(heroId,o);var m=/__IMG(\d+)__/.exec(src||"");if(!m)return;var idx=+m[1];if(idx<313||idx>591)return;window.__HI=window.__HI||{};if(window.__HI[idx]){imgEl.src=window.__HI[idx];return;}var chunk=Math.floor((idx-313)/12)+1;window.__HI_LOADING=window.__HI_LOADING||{};var apply=function(){if(window.__HI[idx]&&document.body.contains(imgEl))imgEl.src=window.__HI[idx];};if(window.__HI_LOADING[chunk]){window.__HI_LOADING[chunk].push(apply);return;}window.__HI_LOADING[chunk]=[apply];var s=document.createElement("script");s.src="img-hi-"+chunk+".js";s.onload=function(){var q=window.__HI_LOADING[chunk]||[];delete window.__HI_LOADING[chunk];q.forEach(function(f){f();});};s.onerror=function(){delete window.__HI_LOADING[chunk];};document.head.appendChild(s);}catch(e){}}
 function showOutfitPreview(heroId,o){
  o=clampOutfit(o);closeOutfitPreview();
  var h=(typeof heroById==="function")?heroById(heroId):null;
@@ -2451,7 +2452,7 @@ function showOutfitPreview(heroId,o){
  +'<div class="outfit-preview-name">'+name+'</div>'
  +'<p class="outfit-preview-meta">'+genreName+'題材畫風 · 第 '+(o+1)+' / 4 套<br>'+meta+'</p>'
  +'<div class="outfit-preview-btns"><button class="btn secondary ghost" id="btnOutfitCancel">關閉</button>'+action+'</div></div>';
- document.body.appendChild(ov);_outfitPreview=ov;
+ document.body.appendChild(ov);_outfitPreview=ov;loadHiOutfit(heroId,o,ov.querySelector(".outfit-preview-img"));
  document.addEventListener("keydown",outfitPreviewKeys);
  ov.addEventListener("click",function(e){if(e.target===ov)closeOutfitPreview();});
  document.getElementById("btnOutfitClose").onclick=closeOutfitPreview;
