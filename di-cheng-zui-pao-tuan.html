@@ -6272,7 +6272,8 @@ var moodChanged=music.mood!==mood,firstMood=!music.mood;
 music.key=key;music.mood=mood;music.variant=variant;music.intensity=intensity;
 /* Scott Buckley 三首：大廳/探索 Escape Velocity、選角/懸疑 Vanguard、戰鬥 Ignis；恐怖 dread 維持原引擎 */
 if(window.LeMusic){var _dread=(MOODS[mood]&&MOODS[mood].dread);
- if(_dread)LeMusic.stop();
+ if(curScreen==='scrEnd'&&G&&G.endData)LeMusic.settle(!!G.endData.completed); /* 結局：先播輸贏音效再結算曲 */
+ else if(_dread)LeMusic.stop();
  else if(mood==='combat'||mood==='victory')LeMusic.play('battle');
  else if(mood==='mystery'||curScreen==='scrPick'||curScreen==='scrHero')LeMusic.play('select');
  else LeMusic.play('lobby');}

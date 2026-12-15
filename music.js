@@ -1,5 +1,7 @@
 /* 樂遊戲平台共用背景音樂：Scott Buckley 三首（CC-BY 4.0，署名見聲音設定面板）
    大廳 Escape Velocity / 選角 Vanguard / 戰鬥 Ignis，72 秒無縫循環、交叉淡化切換。
+   結算 LeMusic.settle(win)：先停音樂播輸贏音效（勝利凱旋號角+歡呼／失敗沉重鋼琴低音，CC0），
+   音效播完才進結算曲（勝利 Ignis／失敗大廳曲），不疊音；音效音量跟聲音細項（LeSound sfx）。
    音量跟聲音細項（LeSound music），切背景暫停、回前景續播；首次觸碰才解鎖播放。 */
 (function(){
 "use strict";
@@ -7,9 +9,13 @@ if(window.LeMusic)return;
 var TRACKS={lobby:{file:'music-lobby.js',title:'Escape Velocity'},
  select:{file:'music-select.js',title:'Vanguard'},
  battle:{file:'music-battle.js',title:'Ignis'}};
+var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
+ lose:{file:'sfx-lose.js',fallbackMs:11000}};
 var BASE_VOL=0.55; /* 三首已 loudnorm -16 LUFS 平衡，這裡只做整體壓低不蓋音效/語音 */
 var cur=null,curEl=null,els={},loading={},unlocked=false,wantPlay=false,fadeTimer=null;
+var settleSt=null,sfxEl=null,sfxTimer=null,sfxLoading={};
 function eff(){return window.LeSound?LeSound.eff('music'):0.8;}
+function sfxEff(){return window.LeSound?LeSound.eff('sfx'):0.8;}
 function targetVol(){return Math.min(1,BASE_VOL*eff());}
 function makeEl(key){
  var el=document.createElement('audio');
@@ -41,6 +47,11 @@ function fadeTo(el,to,ms,done){
  },40);
 }
 function applyVol(){
+ if(settleSt&&settleSt.phase==='sfx'){
+  if(sfxEl&&!sfxEl.paused)sfxEl.volume=Math.min(1,sfxEff());
+  if(sfxEff()<=0)finishSettle(settleSt.token); /* 音效被關掉：直接進結算曲 */
+  return;
+ }
  if(curEl&&!curEl.paused)fadeTo(curEl,targetVol(),250);
  if(targetVol()<=0&&curEl)curEl.pause();
  else if(targetVol()>0&&cur&&wantPlay&&unlocked&&!document.hidden)start(cur);
@@ -58,32 +69,109 @@ function start(key){
   if(old&&old!==el){(function(o){fadeTo(o,0,1400,function(){o.pause();});})(old);}
  });
 }
-function play(key){
+function playInternal(key){
  if(!TRACKS[key])return;
  wantPlay=true;
  if(cur===key&&curEl&&!curEl.paused){applyVol();return;}
  cur=key;start(key);
 }
-function stop(){
- wantPlay=false;cur=null;
+function play(key){
+ /* 一般場景切換離開結算：取消未播完的結算音效 */
+ if(settleSt)cancelSettle();
+ playInternal(key);
+}
+function stopMusicEls(ms){
  Object.keys(els).forEach(function(k){var el=els[k];
-  fadeTo(el,0,600,function(){el.pause();});});
+  fadeTo(el,0,ms,function(){el.pause();});});
  curEl=null;
+}
+function stop(){
+ cancelSettle();
+ wantPlay=false;cur=null;
+ stopMusicEls(600);
+}
+/* ---- 結算輸贏音效 ---- */
+function cancelSettle(){
+ settleSt=null;
+ if(sfxTimer){clearTimeout(sfxTimer);sfxTimer=null;}
+ if(sfxEl){try{sfxEl.pause();}catch(e){}}
+}
+function loadSfx(kind,cb){
+ if(window.__leSfxData&&window.__leSfxData[kind])return cb(true);
+ if(sfxLoading[kind]){sfxLoading[kind].push(cb);return;}
+ sfxLoading[kind]=[cb];
+ var s=document.createElement('script');s.src=SFX[kind].file;
+ s.onload=function(){var q=sfxLoading[kind];delete sfxLoading[kind];
+  var ok=!!(window.__leSfxData&&window.__leSfxData[kind]);
+  q.forEach(function(f){f(ok)});};
+ s.onerror=function(){var q=sfxLoading[kind];delete sfxLoading[kind];
+  q.forEach(function(f){f(false)});};
+ document.head.appendChild(s);
+}
+function finishSettle(token){
+ if(!settleSt||settleSt.token!==token||settleSt.phase!=='sfx')return;
+ if(sfxTimer){clearTimeout(sfxTimer);sfxTimer=null;}
+ if(sfxEl){try{sfxEl.pause();}catch(e){}}
+ settleSt.phase='music';
+ playInternal(settleSt.win?'battle':'lobby');
+}
+function startSettleSfx(){
+ if(!settleSt||settleSt.phase!=='sfx')return;
+ var token=settleSt.token,kind=settleSt.win?'win':'lose';
+ if(sfxEff()<=0){finishSettle(token);return;}
+ loadSfx(kind,function(ok){
+  if(!settleSt||settleSt.token!==token||settleSt.phase!=='sfx')return;
+  if(!ok){finishSettle(token);return;}
+  if(!sfxEl){
+   sfxEl=document.createElement('audio');
+   sfxEl.preload='auto';sfxEl.setAttribute('data-le-sfx','settle');
+   sfxEl.setAttribute('aria-hidden','true');
+   document.body.appendChild(sfxEl);
+  }
+  sfxEl.onended=function(){finishSettle(token);};
+  sfxEl.onerror=function(){finishSettle(token);};
+  sfxEl.src=window.__leSfxData[kind];
+  sfxEl.volume=Math.min(1,sfxEff());
+  if(document.hidden||!unlocked)return; /* 回前景/解鎖後由事件續播 */
+  var p=sfxEl.play();
+  if(p&&p.catch)p.catch(function(){finishSettle(token);});
+  if(sfxTimer)clearTimeout(sfxTimer);
+  sfxTimer=setTimeout(function(){finishSettle(token);},SFX[kind].fallbackMs);
+ });
+}
+function settle(win){
+ win=!!win;
+ if(settleSt&&settleSt.win===win){
+  if(settleSt.phase==='music')playInternal(win?'battle':'lobby');
+  return; /* 同一結算重複呼叫不重播音效 */
+ }
+ cancelSettle();
+ settleSt={win:win,phase:'sfx',token:Date.now()+Math.random()};
+ wantPlay=false;cur=null;
+ stopMusicEls(350); /* 音效期間音樂停，不疊音 */
+ startSettleSfx();
 }
 function unlock(){
  if(unlocked)return;unlocked=true;
- if(cur&&wantPlay&&!document.hidden)start(cur);
+ if(settleSt&&settleSt.phase==='sfx')startSettleSfx();
+ else if(cur&&wantPlay&&!document.hidden)start(cur);
 }
 document.addEventListener('pointerdown',unlock,true);
 document.addEventListener('keydown',unlock,true);
 document.addEventListener('le-sound-change',applyVol);
 document.addEventListener('le-sound-hidden',function(){
- Object.keys(els).forEach(function(k){els[k].pause();});});
+ Object.keys(els).forEach(function(k){els[k].pause();});
+ if(sfxEl&&!sfxEl.paused)sfxEl.pause();});
 document.addEventListener('le-sound-visible',function(){
- if(cur&&wantPlay&&unlocked)start(cur);});
-window.LeMusic={play:play,stop:stop,unlock:unlock,
+ if(settleSt&&settleSt.phase==='sfx'&&unlocked&&sfxEl&&sfxEl.src){
+  var p=sfxEl.play();if(p&&p.catch)p.catch(function(){});}
+ else if(cur&&wantPlay&&unlocked)start(cur);});
+window.LeMusic={play:play,stop:stop,unlock:unlock,settle:settle,
  state:function(){return{track:cur,wantPlay:wantPlay,unlocked:unlocked,
   playing:!!(curEl&&!curEl.paused),volume:curEl?curEl.volume:0,
   currentTime:curEl?curEl.currentTime:0,duration:curEl?curEl.duration:0,
-  title:cur?TRACKS[cur].title:null};}};
+  title:cur?TRACKS[cur].title:null,
+  settle:settleSt?{win:settleSt.win,phase:settleSt.phase,
+   sfxPlaying:!!(sfxEl&&!sfxEl.paused),sfxVolume:sfxEl?sfxEl.volume:0,
+   sfxTime:sfxEl?sfxEl.currentTime:0,sfxDuration:sfxEl?sfxEl.duration:0}:null};}};
 })();
