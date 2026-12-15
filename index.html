@@ -638,6 +638,9 @@ var FRAMES=[['none','無框'],['purple','紫電'],['cyan','冰藍'],['pink','櫻
 ['dragon','龍紋'],['phoenix','鳳羽'],['crown','王冠'],['skull','骷髏'],['angel','天使'],['demon','惡魔'],['mecha','機甲'],['crystal','水晶'],
 ['lava','熔岩'],['aurora','極光'],['galaxy','銀河'],['void','虛空'],['holy','聖光'],['blood','血月'],['goldleaf','金葉'],['diamond','鑽石'],
 ['neon','霓虹'],['retro','復古'],['cyber','賽博'],['steampunk','蒸汽'],['fairy','精靈'],['witch','魔女'],['knight','騎士'],['pirate','海盜']];
+var TIERMAP={purple:1,cyan:1,pink:1,green:1,double:1,circus:1,rainbow:2,shadow:2,flame:2,frost:2,thunder:2,ocean:2,forest:2,sakura:2,star:2,moon:2,neon:2,retro:2,pirate:2,mecha:2,crystal:3,aurora:3,galaxy:3,witch:3,knight:3,cyber:3,steampunk:3,fairy:3,skull:3,goldleaf:3,dragon:4,phoenix:4,crown:4,angel:4,demon:4,lava:4,void:4,holy:4,blood:4,diamond:4};
+var FRAME_REPS=['none','purple','rainbow','crystal','dragon'];
+var FRAME_COLORS={purple:'#7c5cd6',cyan:'#67e8f9',pink:'#f9a8d4',green:'#4ade80',double:'#c4b5fd',circus:'#f87171',rainbow:'#f472b6',shadow:'#8b5cf6',flame:'#fb923c',frost:'#bae6fd',thunder:'#facc15',ocean:'#38bdf8',forest:'#22c55e',sakura:'#fda4af',star:'#e0e7ff',moon:'#cbd5e1',neon:'#e879f9',retro:'#d97706',pirate:'#a16207',mecha:'#94a3b8',crystal:'#a5f3fc',aurora:'#34d399',galaxy:'#818cf8',witch:'#7c3aed',knight:'#cbd5e1',cyber:'#22d3ee',steampunk:'#b45309',fairy:'#f0abfc',skull:'#e5e7eb',goldleaf:'#eab308',dragon:'#ef4444',phoenix:'#fb923c',crown:'#f5c542',angel:'#fef3c7',demon:'#dc2626',lava:'#f97316',void:'#7c6cf0',holy:'#fde68a',blood:'#991b1b',diamond:'#cffafe'};
 var myAva='🎲',myFrame='none';
 function avaHTML(v){return (v.indexOf('hero:')===0||v.indexOf('data:')===0)?'<img alt="" src="'+(v.indexOf('data:')===0?v:HERO_THUMBS[+v.slice(5)])+'">':'<span class="emo">'+v+'</span>'}
 function renderAva(el,v,frame){el.className=el.className.replace(/fr-\w+/,'fr-'+frame);el.innerHTML=avaHTML(v)}
@@ -656,7 +659,14 @@ function refreshEditor(){
   Array.prototype.forEach.call(document.getElementById('avaGrid').children,function(b){
     b.className=b.dataset.v===editAva?'on':''});
   Array.prototype.forEach.call(document.getElementById('frameGrid').children,function(b){
-    b.className='ava-wrap fr-'+b.dataset.f+(b.dataset.f===editFrame?' on':'')});
+    var on=b.dataset.f===editFrame||(TIERMAP[b.dataset.f]&&TIERMAP[b.dataset.f]===TIERMAP[editFrame]);
+    b.className='ava-wrap fr-'+b.dataset.f+(on?' on':'')});
+  var sw=document.getElementById('frameColors');
+  if(sw){sw.innerHTML='';var t=TIERMAP[editFrame];
+    if(t){Object.keys(TIERMAP).filter(function(k){return TIERMAP[k]===t}).forEach(function(k){
+      var c=document.createElement('button');c.setAttribute('aria-label','光色');
+      c.style.cssText='width:34px;height:34px;border-radius:50%;cursor:pointer;background:'+FRAME_COLORS[k]+';border:3px solid '+(k===editFrame?'#fff':'rgba(255,255,255,.25)')+';box-shadow:0 0 12px '+FRAME_COLORS[k];
+      c.onclick=function(){editFrame=k;refreshEditor()};sw.appendChild(c)});}}
 }
 (function buildEditor(){
   var grid=document.getElementById('avaGrid');
@@ -664,9 +674,12 @@ function refreshEditor(){
     var b=document.createElement('button');b.dataset.v=v;b.innerHTML=avaHTML(v);
     b.onclick=function(){editAva=v;refreshEditor()};grid.appendChild(b)});
   var fg=document.getElementById('frameGrid');
-  FRAMES.forEach(function(fr){
-    var b=document.createElement('button');b.dataset.f=fr[0];b.title=fr[1];b.textContent='🎲';
-    b.onclick=function(){editFrame=fr[0];refreshEditor()};fg.appendChild(b)});
+  FRAME_REPS.forEach(function(k){
+    var b=document.createElement('button');b.dataset.f=k;b.textContent='🎲';
+    b.onclick=function(){editFrame=k;refreshEditor()};fg.appendChild(b)});
+  var sw=document.createElement('div');sw.id='frameColors';
+  sw.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px;justify-content:center';
+  fg.parentNode.insertBefore(sw,fg.nextSibling);
 })();
 document.getElementById('profileChip').onclick=function(){
   if(!curUser){setMode('login');modal.className='modal open';return}
@@ -837,11 +850,12 @@ function renderShop(){
   document.getElementById('shopCoins').textContent='🪙 '+coins()+' 樂幣';
   var g=document.getElementById('shopFrames');g.innerHTML='';
   var owned=ownedFrames();
-  FRAMES.forEach(function(fr,i){
-    var price=framePrice(i),has=price===0||owned.indexOf(fr[0])>=0;
+  FRAMES.filter(function(fr){return FRAME_REPS.indexOf(fr[0])>=0}).forEach(function(fr){
+    var i=FRAMES.indexOf(fr);
+    var price=framePrice(i),has=price===0||owned.some(function(k){return TIERMAP[k]===TIERMAP[fr[0]]});
     var d=document.createElement('div');d.style.cssText='text-align:center';
     d.innerHTML='<div class="ava-wrap fr-'+fr[0]+'" style="width:56px;height:56px;font-size:1.6rem;margin:auto">🎲</div>'
-      +'<div style="font-size:12px;color:#e8e8f0;margin-top:6px">'+fr[1]+'</div>'
+
       +'<button style="margin-top:4px;padding:4px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.6);background:'+(has?'transparent':'rgba(139,92,246,.3)')+';color:#c4b5fd;font-size:12px;cursor:pointer">'+(has?'已擁有':'🪙 '+price)+'</button>';
     var btn=d.querySelector('button');
     btn.onclick=function(){
