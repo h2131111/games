@@ -250,6 +250,32 @@ details.how div{color:var(--muted);font-size:14px;line-height:1.75;padding-botto
   .timer{font-size:21px}
   .result img{height:min(62dvh,360px)}
 }
+
+/* 《刃與契》標準：待機呼吸、造型大預覽、自己淺藍/隊友區分色 */
+@keyframes breathe{0%,100%{transform:scale(1.02) translateY(0)}50%{transform:scale(1.06) translateY(-4px)}}
+.role .portrait img{animation:breathe 3.6s ease-in-out infinite}
+.skinview{margin:0 12px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(13,12,18,.5);cursor:pointer;padding:0;width:calc(100% - 24px);color:inherit;text-align:left}
+.skinview img{width:100%;height:210px;object-fit:cover;object-position:top center;animation:breathe 3.6s ease-in-out infinite}
+.skinview .svbody{padding:8px 11px 10px}
+.skinview .svname{font-weight:800;font-size:15px}
+.skinview .svline{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+.skinview .svprice{color:var(--purple2);font-size:12.5px;font-weight:700;margin-top:3px}
+.skinbtn.viewing{border-color:#f472b6;box-shadow:0 0 0 1px #f472b6 inset;color:var(--ink)}
+.skinmodal-nav{position:absolute;top:42%;z-index:3;width:44px;height:44px;min-height:44px;border-radius:50%;border:1px solid var(--acc);background:rgba(13,12,18,.82);color:#fff;font-size:22px;font-weight:800;padding:0;line-height:1}
+.skinmodal-prev{left:10px}.skinmodal-next{right:10px}
+.skinmodal-dots{display:flex;gap:7px;justify-content:center;margin:10px 0 2px}
+.skinmodal-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.skinmodal-dots i.on{background:var(--purple2)}
+.skinmodal-box .bigimg{animation:breathe 3.6s ease-in-out infinite}
+.pchip.me{border:2px solid #7dd3fc;box-shadow:0 0 12px rgba(125,211,252,.45);background:rgba(14,42,67,.85)}
+.pchip.me .avatar{border:2px solid #7dd3fc}
+.pchip.mate{border:1.5px solid #f0b45a;background:rgba(58,38,10,.55)}
+.pchip.mate .avatar{border:2px solid #f0b45a}
+.pchip .whotag{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.pchip.me .whotag{background:#0ea5e9;color:#fff}
+.pchip.mate .whotag{background:#b45309;color:#fff}
+@media(max-width:640px){.skinview{margin:0 10px 11px;width:calc(100% - 20px)}.skinview img{height:150px}}
+@media (prefers-reduced-motion:reduce){.role .portrait img,.skinview img,.skinmodal-box .bigimg{animation:none}}
 .skinmodal{position:fixed;inset:0;z-index:70;background:rgba(6,5,10,.8);backdrop-filter:blur(4px);
   display:flex;align-items:center;justify-content:center;padding:16px;
   padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -502,11 +528,11 @@ var ROOMS={
 var BOOK_SYMBOLS=["月","星","鑰","眼","鐘","羽","鏡","塔"];
 var WIRES=[{id:"purple",name:"紫線",hex:"#9b7ede",code:"紅與藍相混之線"},{id:"red",name:"紅線",hex:"#e0657a",code:"火焰之線"},{id:"blue",name:"藍線",hex:"#5a8fd6",code:"深海之線"},{id:"grey",name:"灰線",hex:"#9a97a8",code:"黑與白相混之線"},{id:"green",name:"綠線",hex:"#7fc98f",code:"黃與藍相混之線"},{id:"yellow",name:"黃線",hex:"#e8cf6a",code:"檸檬之線"},{id:"orange",name:"橙線",hex:"#ef9a52",code:"紅與黃相混之線"},{id:"pink",name:"粉線",hex:"#f2a7c3",code:"紅與白相混之線"}];
 function roleById(id){for(var i=0;i<ROLES.length;i++)if(ROLES[i].id===id)return ROLES[i];return ROLES[0];}
-/* 造型：每位角色共 4 套——原造型免費，其餘三套用平台金幣分級解鎖
-   （100／180／280）；已解鎖與每位角色的選擇存在本機，
+/* 造型：每位角色共 4 套——原造型免費，其餘三套用樂幣分級解鎖
+   （300／600／1000）；已解鎖與每位角色的選擇存在本機，
    進房時把所選造型同步給房主，遊戲中全隊都看得到。
    舊版解鎖紀錄（只存角色 id）視為已解鎖第一套付費造型。 */
-var SKIN_PRICES=[0,100,180,280];
+var SKIN_PRICES=[0,300,600,1000];
 var SKIN_EXTRA={
  locksmith:[{name:"霓虹夜市",face:"50% 26%"},{name:"千鎖之主",face:"50% 34%"}],
  scholar:[{name:"櫻庭茶會",face:"50% 24%"},{name:"禁書守護者",face:"58% 34%"}],
@@ -556,12 +582,7 @@ function roleSkins(r){
   ];
 }
 function skinNameOf(r,skin){return roleSkins(r)[validSkin(skin)].name;}
-/* 造型小效果：階級越高加成越多，開局由房主實際套用（時間全隊疊加）。
-   100 金幣：開局全隊 +15 秒
-   180 金幣：開局全隊 +30 秒、能力次數 +1（運動員改為最後同步窗口延長）
-   280 金幣：開局全隊 +45 秒、能力次數 +1、開局多一張靈光提示 */
-var SKIN_BONUS=[{time:0,ability:0,hint:false},{time:15,ability:0,hint:false},
-                {time:30,ability:1,hint:false},{time:45,ability:1,hint:true}];
+/* 造型純外觀：不影響時間、能力次數或任何數值（《刃與契》標準）。 */
 var SKIN_LINES={
  locksmith:[null,"祭典的燈籠都亮了，今晚的鎖，也該乖乖開喵。","霓虹底下沒有我撬不開的門，只有還沒談好價錢的。","千把鎖都向我低頭，這公館的門算哪根蔥？"],
  scholar:[null,"星圖已經排好了，命運這次站在我們這邊。","茶還沒涼，謎題就該解完了——這是禮儀。","禁書在我手裡，公館的秘密，一頁都別想藏。"],
@@ -573,13 +594,6 @@ var SKIN_LINES={
  musician:[null,"雪羽落下之前，讓我把終曲彈完。","海風的節拍跟上了嗎？跟著我，往出口走。","星夜之下，我的歌聲就是通往門外的路。"]
 };
 function skinLineOf(r,skin){var a=SKIN_LINES[r.id];return a&&a[validSkin(skin)]?a[validSkin(skin)]:r.quote;}
-function skinBonusText(r,val){
-  val=validSkin(val);if(!val)return "無加成（原造型）";
-  var b=SKIN_BONUS[val],parts=["開局全隊 +"+b.time+" 秒"];
-  if(b.ability)parts.push(r.uses?"能力次數 +1":"最後同步窗口再 +6 秒");
-  if(b.hint)parts.push("開局多一張靈光提示");
-  return parts.join("、");
-}
 var SKIN_OWN_KEY="leyou-skins-hezuo",SKIN_SEL_KEY="leyou-skin-sel-hezuo";
 function skinOwned(id,val){
   val=validSkin(val);if(val===0)return true;
@@ -604,9 +618,14 @@ var me={name:"",role:"detective",id:null,isHost:false,solo:false,roomCode:""};
 var peer=null,hostConn=null,guestConns={}; /* host: id->conn */
 var G=null;          /* host 權威狀態（只有房主有完整版） */
 var S=null;          /* 我收到的 snapshot */
-var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:"normal",err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null};
+var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:"normal",err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null,skinView:{},confirmAct:null};
 var lastSfxSeq=0,toastTimer=null,remainLocal=null,remainAt=0;
 
+function confirmStep(key,label,fn){
+  if(ui.confirmAct===key){ui.confirmAct=null;fn();return;}
+  ui.confirmAct=key;toast("再按一次確認：<b>"+label+"</b>（點其他地方不會執行）");render();
+  setTimeout(function(){if(ui.confirmAct===key){ui.confirmAct=null;render();}},4000);
+}
 function toast(msg){var t=document.getElementById("toast");t.innerHTML=msg;t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3600);}
 
@@ -2111,24 +2130,14 @@ if(changed)broadcast();
 function startGame(){
   if(!G||G.phase!=="lobby")return;
   G.phase="playing";G.startedAt=Date.now();
-  var bonusSec=0;
-  G.players.forEach(function(p){
-    var b=SKIN_BONUS[validSkin(p.skin)],r=roleById(p.role);
-    bonusSec+=b.time;
-    p.abilityLeft=r.uses+(r.uses?b.ability:0);
-  });
-  G.durationSec+=bonusSec;
+  G.players.forEach(function(p){p.abilityLeft=roleById(p.role).uses;});
   G.endsAt=G.startedAt+G.durationSec*1000;
   assignPrivateClues();
   G.players.forEach(function(p){
     var val=validSkin(p.skin);if(!val)return;
     var r=roleById(p.role);
-    logMsg("✨ <b>"+esc(p.name)+"</b> 穿著「"+skinNameOf(r,val)+"」：「"+skinLineOf(r,val)+"」（"+skinBonusText(r,val)+"）","good");
-    if(SKIN_BONUS[val].hint)
-      privateNote(p,"造型加成・「"+skinNameOf(r,val)+"」靈光一閃",
-        hintText(currentStage(),0)+"（只有你看得到，快告訴隊友！）");
+    logMsg("✨ <b>"+esc(p.name)+"</b> 穿著「"+skinNameOf(r,val)+"」：「"+skinLineOf(r,val)+"」","good");
   });
-  if(bonusSec)logMsg("✨ 造型加成：開局倒數額外 +"+bonusSec+" 秒。","good");
   logMsg("你們在《鐘樓公館》的玄關醒來，大門被鐵鍊鎖死。【"+G.diff.name+"難度】"+G.durationMin+" 分鐘後鐘聲停歇，公館將永遠封閉。");
   logMsg("門邊刻著一行字：「解開所有謎題的人，才有資格離開。」牆上的畫、溫室的花磚、書房的字謎……每一道題好像都藏著這座公館的過去。解開一道，拼回一段真相。");
   logMsg("每個人口袋裡都有紙條——只有自己看得到。謎題有圖形、文字、眼力、顏色轉輪、對稱拼圖、橫向思考、圖騰密碼與邏輯約束，多道可同時分工；沒有任何一張紙條直接寫答案，必須把各房間、各隊友的線索組合起來推理。建議拿紙筆列約束表。");
@@ -2298,10 +2307,22 @@ function skinBtn(r,val,cur){
   var owned=skinOwned(r.id,val);
   var on=cur===val;
   var sub=on?"使用中":(owned?"已解鎖":"🪙 "+sk.price+" 解鎖");
-  return '<button class="skinbtn'+(on?" on":"")+'" data-skinrole="'+r.id+
-    '" data-skin="'+val+'" aria-label="'+r.charName+'造型：'+sk.name+'（'+sub+'），點開放大預覽">'+
+  var viewing=(ui.skinView[r.id]==null?cur:ui.skinView[r.id])===val;
+  return '<button class="skinbtn'+(on?" on":"")+(viewing?" viewing":"")+'" data-skinrole="'+r.id+
+    '" data-skin="'+val+'" aria-label="'+r.charName+'造型：'+sk.name+'（'+sub+'），點看大預覽">'+
     '<img src="'+sk.img+'" alt="" loading="lazy"><span>'+(owned?"":"🔒 ")+sk.name+
     '<small>'+sub+'</small></span></button>';
+}
+
+function skinViewHtml(r,cur){
+  var val=ui.skinView[r.id]==null?cur:validSkin(ui.skinView[r.id]);
+  var sk=roleSkins(r)[val],owned=skinOwned(r.id,val),on=cur===val;
+  var status=on?"使用中":(owned?"已解鎖・點圖換上":"🔒 "+sk.price+" 樂幣・點圖解鎖");
+  return '<button class="skinview" data-skinview="'+r.id+'" data-skin="'+val+'" aria-label="'+r.charName+'造型大預覽：'+sk.name+'，點開放大">'+
+    '<img src="'+sk.img+'" alt="'+r.charName+'「'+sk.name+'」造型預覽" loading="lazy">'+
+    '<div class="svbody"><div class="svname">'+(owned?"":"🔒 ")+sk.name+'</div>'+
+    (val?'<div class="svline">「'+skinLineOf(r,val)+'」</div>':'<div class="svline">「'+r.quote+'」</div>')+
+    '<div class="svprice">'+status+'</div></div></button>';
 }
 function roleGrid(selected,takenMap){
   return '<div class="roles">'+ROLES.map(function(r){
@@ -2319,7 +2340,7 @@ function roleGrid(selected,takenMap){
       '<div class="rquote">「'+r.quote+'」</div>'+
       '<div class="rd">'+r.trait+'。'+r.desc+'</div>'+
       (who?'<div class="who">已選：'+esc(who)+'</div>':"")+'</div></button>'+
-      '<div class="skinbar">'+[0,1,2,3].map(function(v){return skinBtn(r,v,cur);}).join("")+'</div></div>';
+      '<div class="skinbar">'+[0,1,2,3].map(function(v){return skinBtn(r,v,cur);}).join("")+'</div>'+skinViewHtml(r,cur)+'</div>';
   }).join("")+"</div>";
 }
 /* 點造型先跳小視窗放大預覽：大圖＋造型名＋價格/解鎖或換上按鈕；
@@ -2344,30 +2365,39 @@ function renderSkinModal(){
   var owned=skinOwned(pv.rid,pv.val),on=skinSel(pv.rid)===pv.val,coins=getCoins();
   var meta,act;
   if(on){
-    meta="這套造型正在使用中。";
+    meta="使用中";
     act='<button class="btn big skinmodal-act" disabled>使用中</button>';
   }else if(owned){
-    meta="已解鎖，換上後遊戲中隊友也看得到。";
+    meta="已解鎖";
     act='<button class="btn primary big skinmodal-act" id="skinModalAct">換上這套造型</button>';
   }else if(coins>=sk.price){
-    meta="🪙 平台金幣 "+sk.price+" 解鎖（你目前有 "+coins+"），解鎖後永久保留並直接換上。";
+    meta="🪙 "+sk.price+" 樂幣（你目前有 "+coins+"）";
     act='<button class="btn primary big skinmodal-act" id="skinModalAct">🪙 '+sk.price+' 解鎖並換上</button>';
   }else{
-    meta="🪙 平台金幣 "+sk.price+" 解鎖，你目前有 "+coins+"，還差 "+(sk.price-coins)+"。通關可賺 50–120 金幣，越快逃出越多。";
-    act='<button class="btn big skinmodal-act" disabled>金幣不足，無法解鎖</button>';
+    meta="🪙 "+sk.price+" 樂幣（你目前有 "+coins+"，還差 "+(sk.price-coins)+"）";
+    act='<button class="btn big skinmodal-act" disabled>樂幣不足</button>';
   }
-  meta="✨ 造型效果："+skinBonusText(r,pv.val)+(pv.val?"（每位穿著的隊友各自生效，時間可疊加）":"")+"<br>"+meta+
+  meta=(pv.val?'「'+skinLineOf(r,pv.val)+'」<br>':"")+meta;
     (pv.val?'<br>「'+skinLineOf(r,pv.val)+'」':"");
   var m=document.getElementById("skinModal");
   m.innerHTML='<div class="skinmodal-box" style="--acc:'+r.accent+';--acc-deep:'+r.deep+'">'+
     '<button class="skinmodal-close" id="skinModalClose" aria-label="關閉預覽">✕</button>'+
+    '<button class="skinmodal-nav skinmodal-prev" id="skinPrev" aria-label="上一套造型">‹</button>'+
+    '<button class="skinmodal-nav skinmodal-next" id="skinNext" aria-label="下一套造型">›</button>'+
     '<img class="bigimg" src="'+sk.img+'" alt="'+r.charName+'「'+sk.name+'」造型大圖">'+
     '<div class="skinmodal-body"><div class="skinmodal-who">'+r.charName+'・'+r.race+r.name+'</div>'+
     '<h3 class="skinmodal-name" id="skinModalName">'+(owned?"":"🔒 ")+sk.name+'</h3>'+
-    '<p class="skinmodal-meta">'+meta+'</p>'+act+'</div></div>';
+    '<p class="skinmodal-meta">'+meta+'</p>'+act+
+    '<div class="skinmodal-dots">'+[0,1,2,3].map(function(v){return '<i class="'+(v===pv.val?"on":"")+'"></i>';}).join("")+'</div></div></div>';
   m.querySelector("#skinModalClose").addEventListener("click",closeSkinPreview);
+  m.querySelector("#skinPrev").addEventListener("click",function(){stepSkinPreview(-1);});
+  m.querySelector("#skinNext").addEventListener("click",function(){stepSkinPreview(1);});
   var ab=m.querySelector("#skinModalAct");
   if(ab)ab.addEventListener("click",doSkinAction);
+}
+function stepSkinPreview(d){
+  var pv=ui.skinPreview;if(!pv)return;
+  pv.val=(pv.val+d+4)%4;ui.skinView[pv.rid]=pv.val;renderSkinModal();
 }
 function doSkinAction(){
   var pv=ui.skinPreview;if(!pv)return;
@@ -2383,13 +2413,13 @@ function doSkinAction(){
       if(owned.indexOf(rid+":"+val)<0)owned.push(rid+":"+val);
       localStorage.setItem(SKIN_OWN_KEY,JSON.stringify(owned));
     }catch(e){toast("無法儲存解鎖紀錄，這個瀏覽器擋住了本機儲存。");return;}
-    setSkinSel(rid,val);sfx("good");
+    setSkinSel(rid,val);ui.skinView[rid]=val;sfx("good");
     if(inLobby&&S&&S.yourRole===rid)dispatch({a:"setSkin",skin:val});
     closeSkinPreview();render();
     toast("✨ 已解鎖並換上 <b>"+r.charName+"「"+sk.name+"」</b>，剩 🪙 "+getCoins()+"。");
     return;
   }
-  setSkinSel(rid,val);sfx("click");
+  setSkinSel(rid,val);ui.skinView[rid]=val;sfx("click");
   if(inLobby&&S&&S.yourRole===rid)dispatch({a:"setSkin",skin:val});
   closeSkinPreview();render();
   toast("<b>"+r.charName+"</b> 換上「"+sk.name+"」。");
@@ -2398,7 +2428,10 @@ document.getElementById("skinModal").addEventListener("click",function(e){
   if(e.target===this)closeSkinPreview();
 });
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"&&ui.skinPreview)closeSkinPreview();
+  if(!ui.skinPreview)return;
+  if(e.key==="Escape")closeSkinPreview();
+  else if(e.key==="ArrowLeft")stepSkinPreview(-1);
+  else if(e.key==="ArrowRight")stepSkinPreview(1);
 });
 function bindRoleGrid(inLobby){
   app.querySelectorAll("[data-role]").forEach(function(b){
@@ -2411,7 +2444,12 @@ function bindRoleGrid(inLobby){
   });
   app.querySelectorAll("[data-skinrole]").forEach(function(b){
     b.addEventListener("click",function(){
-      openSkinPreview(b.getAttribute("data-skinrole"),+b.getAttribute("data-skin"),inLobby);
+      ui.skinView[b.getAttribute("data-skinrole")]=+b.getAttribute("data-skin");sfx("click");render();
+    });
+  });
+  app.querySelectorAll("[data-skinview]").forEach(function(b){
+    b.addEventListener("click",function(){
+      openSkinPreview(b.getAttribute("data-skinview"),+b.getAttribute("data-skin"),inLobby);
     });
   });
 }
@@ -2421,14 +2459,14 @@ function renderHome(){
   '<div class="cap"><h1>合作逃脫・《鐘樓公館》</h1>'+
   '<p>2–8 人各自在家連線，45–70 分鐘逃出這座公館。謎題對標紙筆推理等級：圖形規律、藏頭字謎、找不同、顏色轉輪、對稱拼圖、橫向思考，加上圖騰密碼、顏色暗語與邏輯約束——標準難度每道主謎約 5–10 分鐘思考量，線索足夠、不用硬猜，但答案絕不白給。多道題可同時分工，通電後還要同時操作三處機關。單人也能試玩。每解開一道謎題，就揭露一段公館的真相——這座公館為什麼鎖住你們，答案藏在謎題裡。</p></div></div>'+
 
-  '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 平台金幣 '+getCoins()+'，每位角色共 4 套造型，平台金幣 100／180／280 分級解鎖</span></h2>'+
+  '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 樂幣 '+getCoins()+'，每位角色共 4 套造型，樂幣 300／600／1000 分級解鎖</span></h2>'+
   '<div class="row" style="margin-bottom:12px"><div class="field"><label class="lab">名字</label>'+
   '<input type="text" id="nameIn" maxlength="12" placeholder="例如：阿樂" value="'+esc(ui.nameDraft)+'"></div>'+
   '<div class="field"><label class="lab">難度（建房／單人時生效，決定限時與謎題規模）</label><select id="diffSel">'+
 Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'+(ui.difficulty===k?" selected":"")+'>'+d.name+'・'+d.desc+'</option>';}).join("")+
 '</select></div></div>'+roleGrid(me.role,null)+'</div>'+
 
-  '<div class="card"><h2>開始<span class="sub">🪙 平台金幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div class="row">'+
+  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div class="row">'+
   '<button class="btn primary big" id="createBtn">建房（產生 4 位房號）</button>'+
   '<button class="btn big" id="soloBtn">單人試玩</button></div>'+
   '<div class="row" style="margin-top:14px"><div class="field"><label class="lab">加入朋友的房間：輸入 4 位房號</label>'+
@@ -2440,8 +2478,8 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
   '房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
   '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。<br>'+
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
-  '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發平台金幣，越快逃出越多。<br>'+
-  '每位角色共有 4 套造型（原造型＋3 套主題造型），點造型可放大預覽，用平台金幣分級解鎖（100／180／280 金幣，解鎖後永久保留）。造型有遊戲內小效果：階級越高，開局全隊多 15／30／45 秒，180 金幣起能力次數 +1（運動員改最後同步窗口延長），280 金幣再多一張開局靈光提示，每套還有專屬台詞；遊戲中隊友也看得到你換的造型。<br>'+
+  '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
+  '每位角色共有 4 套造型（原造型＋3 套主題造型），點造型可放大預覽，用樂幣分級解鎖（300／600／1000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
   '流程環環相扣但多題可同時進行：開書房＋拼三張密碼卡→解碼推理書架拿鏡片與保險絲→開地下室＋轉輪對色→解碼推理接線＋裝保險絲通電→三人分守溫室／書房／地下室同時操作解電磁鎖→解形狀鎖與守則鎖＋推理密碼開保險箱→最後三處拉桿同步。物品組合（蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒）貫穿全程。2 人時同步任兩處、單人依序操作（窗口拉長）。卡住可用分級提示：一級給方向、二級給方法、三級給一小部分，越具體扣時越多（偵探可免費提示）。燃燒的蠟燭能照暗角與木箱、燒藤蔓；每位角色能力都有代價，且只給約束不給答案。'+
   '</div></details></div>';
 
@@ -2463,8 +2501,8 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
 function playerChips(){
   return '<div class="players">'+S.players.map(function(p){
     var rr=roleById(p.role);
-    return '<div class="pchip'+(p.connected?"":" off")+'"><div class="avatar" style="--acc:'+rr.accent+';--acc-deep:'+rr.deep+'"><img src="'+roleImg(rr,p.skin)+'" alt="'+rr.charName+(p.skin?"「"+skinNameOf(rr,p.skin)+"」":"")+'" style="transform-origin:'+roleFace(rr,p.skin)+'"></div>'+
-      '<div><div>'+esc(p.name)+(p.isYou?"（你）":"")+'</div><div class="pr">'+rr.charName+'・'+rr.race+rr.name+(p.skin?'・「'+skinNameOf(rr,p.skin)+'」':"")+
+    return '<div class="pchip '+(p.isYou?"me":"mate")+(p.connected?"":" off")+'"><div class="avatar" style="--acc:'+rr.accent+';--acc-deep:'+rr.deep+'"><img src="'+roleImg(rr,p.skin)+'" alt="'+rr.charName+(p.skin?"「"+skinNameOf(rr,p.skin)+"」":"")+'" style="transform-origin:'+roleFace(rr,p.skin)+'"></div>'+
+      '<div><div>'+esc(p.name)+'<span class="whotag">'+(p.isYou?"你":"隊友")+'</span></div><div class="pr">'+rr.charName+'・'+rr.race+rr.name+(p.skin?'・「'+skinNameOf(rr,p.skin)+'」':"")+
       (S.phase==="playing"?"・背包 "+p.itemCount+" 件":"")+(p.connected?"":"・離線")+'</div></div></div>';
   }).join("")+"</div>";
 }
@@ -2476,7 +2514,7 @@ function renderLobby(){
   (me.solo?"":'<div class="card"><h2 style="text-align:center">房號</h2><div class="codebig">'+esc(S.roomCode)+'</div>'+
     '<p class="note" style="text-align:center">朋友打開這個頁面，輸入房號就能加入（2–8 人）</p></div>')+
   '<div class="card"><h2>隊員（'+S.players.length+' 人）<span class="sub">難度：'+S.diffName+'・'+S.durationMin+' 分鐘</span></h2>'+playerChips()+'</div>'+
-  '<div class="card"><h2>換角色<span class="sub">已被選走的不能選・🪙 平台金幣 '+getCoins()+'，每位 4 套造型（100／180／280 金幣）在卡片下方切換／解鎖</span></h2>'+roleGrid(S.yourRole,taken)+'</div>'+
+  '<div class="card"><h2>換角色<span class="sub">已被選走的不能選・🪙 樂幣 '+getCoins()+'，每位 4 套造型（300／600／1000 樂幣）在卡片下方切換／解鎖</span></h2>'+roleGrid(S.yourRole,taken)+'</div>'+
   '<div class="card"><div class="row">'+
   (me.isHost?'<button class="btn primary big" id="startBtn">開始逃脫（'+S.diffName+'・'+S.durationMin+' 分鐘）</button>':
              '<span class="note">房主開始後會自動進入遊戲。</span>')+
@@ -2811,8 +2849,7 @@ function sidePanel(){
       '<div class="aquote" id="roleQuote">「'+currentQuote(role,S.yourSkin)+'」</div>'+
       '<div class="atrait">'+role.trait+'</div></div></div>'+
       '<p><b>'+role.ability+(role.uses?"（剩 "+S.abilityLeft+" 次）":"（被動）")+'</b>：'+role.desc+'</p>'+
-      (S.yourSkin?'<p>✨ 造型加成（已生效）：'+skinBonusText(role,S.yourSkin)+'。</p>':"")+
-      (role.uses?'<button class="btn primary" id="abilityBtn" '+(S.abilityLeft<=0?"disabled":"")+'>使用能力</button>':"")+'</div>';
+      (role.uses?'<button class="btn primary" id="abilityBtn" '+(S.abilityLeft<=0?"disabled":"")+'>'+(ui.confirmAct==="ability"?"確認使用能力？":"使用能力（先預覽說明）")+'</button>':"")+'</div>';
     if(!S.yourItems.length)body+='<p class="note">背包是空的，去各個房間搜查吧。隊友看不到你的背包內容，拿到關鍵物品記得說出來。</p>';
     if(S.yourItems.length>=2)
       body+='<button class="btn primary" id="combineBtn" style="width:100%;margin-bottom:10px" '+(ui.selItems.length!==2?"disabled":"")+'>組合所選兩件物品'+
@@ -2907,7 +2944,7 @@ function renderGame(){
     b.addEventListener("click",function(){ui.room=b.getAttribute("data-goto");ui.zoom={s:1,x:0,y:0};sfx("click");render();});
   });
   var hb=document.getElementById("hintBtn");
-  if(hb)hb.addEventListener("click",function(){dispatch({a:"hint"});ui.tab="clue";});
+  if(hb)hb.addEventListener("click",function(){confirmStep("hint","購買提示（扣時間）",function(){dispatch({a:"hint"});ui.tab="clue";});});
   var bcb=document.getElementById("bookClearBtn");
   if(bcb)bcb.addEventListener("click",function(){dispatch({a:"bookClear"});});
   app.querySelectorAll("[data-sync]").forEach(function(b){
@@ -3016,7 +3053,7 @@ function bindSide(){
     b.addEventListener("click",function(){ui.tab=b.getAttribute("data-tab");render();});
   });
   var ab=document.getElementById("abilityBtn");
-  if(ab)ab.addEventListener("click",function(){dispatch({a:"ability"});});
+  if(ab)ab.addEventListener("click",function(){confirmStep("ability","使用能力",function(){dispatch({a:"ability"});});});
   app.querySelectorAll("[data-item]").forEach(function(el){
     el.addEventListener("click",function(e){
       if(e.target.tagName==="SELECT")return;
@@ -3029,14 +3066,15 @@ function bindSide(){
   app.querySelectorAll("[data-give]").forEach(function(sel){
     sel.addEventListener("change",function(){
       if(!sel.value)return;
-      dispatch({a:"give",item:sel.getAttribute("data-give"),to:sel.value});
-      ui.selItems=[];
+      var gid=sel.getAttribute("data-give"),gto=sel.value;
+      confirmStep("give:"+gid+":"+gto,"把物品交給隊友",function(){dispatch({a:"give",item:gid,to:gto});ui.selItems=[];});
     });
   });
   var cb=document.getElementById("combineBtn");
   if(cb)cb.addEventListener("click",function(){
     if(ui.selItems.length!==2)return;
-    dispatch({a:"combine",i1:ui.selItems[0],i2:ui.selItems[1]});ui.selItems=[];
+    var c1=ui.selItems[0],c2=ui.selItems[1];
+    confirmStep("combine:"+c1+":"+c2,"組合這兩件物品",function(){dispatch({a:"combine",i1:c1,i2:c2});ui.selItems=[];});
   });
   var chatIn=document.getElementById("chatIn");
   if(chatIn){
@@ -3056,9 +3094,9 @@ function renderResult(){
   var coinBase=ui.coinAward&&ui.coinAward.base!=null?ui.coinAward.base:50;
   var coinBonus=ui.coinAward?(ui.coinAward.bonus!=null?ui.coinAward.bonus:ui.coinAward.amount-coinBase):0;
   var coinStat=win&&ui.coinAward?
-    '<div class="stat"><div class="v">🪙 +'+ui.coinAward.amount+'</div><div class="k">平台金幣明細：通關 +'+coinBase+'・時間獎勵 +'+coinBonus+'（剩 '+fmt(ui.coinAward.remain)+'）・入帳後總計 '+ui.coinAward.total+'</div></div>':
-    (win?'<div class="stat"><div class="v">🪙</div><div class="k">平台金幣結算中</div></div>':
-         '<div class="stat"><div class="v">🪙 +0</div><div class="k">未通關，無金幣</div></div>');
+    '<div class="stat"><div class="v">🪙 +'+ui.coinAward.amount+'</div><div class="k">樂幣明細：通關 +'+coinBase+'・時間獎勵 +'+coinBonus+'（剩 '+fmt(ui.coinAward.remain)+'）・入帳後總計 '+ui.coinAward.total+'</div></div>':
+    (win?'<div class="stat"><div class="v">🪙</div><div class="k">樂幣結算中</div></div>':
+         '<div class="stat"><div class="v">🪙 +0</div><div class="k">未通關，無樂幣</div></div>');
   app.innerHTML='<div class="wrap"><div class="result">'+
     '<img src="__IMG38__" alt="鐘樓公館玄關"><div class="shade"></div><div class="cap">'+
     '<h2>'+(win?"全員逃出！":"公館封閉了…")+'</h2>'+
