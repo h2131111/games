@@ -46,11 +46,12 @@ document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='frBtn';btn.title='好友';
 btn.innerHTML='👥<span id="frBadge"></span>';document.body.appendChild(btn);
 var modal=document.createElement('div');modal.className='frModal';modal.id='frModal';
-modal.innerHTML='<div class="frSheet"><h3>好友</h3><p class="frSub">你想體驗不同的人生嗎？揪朋友一起玩。</p><div id="frBody"></div>'+
+modal.innerHTML='<div class="frSheet" style="position:relative"><button id="frX" aria-label="關閉" style="position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:rgba(0,0,0,.45);color:#e9d5ff;font-size:16px;cursor:pointer;line-height:1">✕</button><h3>好友</h3><p class="frSub">你想體驗不同的人生嗎？揪朋友一起玩。</p><div id="frBody"></div>'+
 '<div class="frRow" style="margin-top:18px"><button class="frBtn2 ghost" id="frClose" style="flex:1">關閉</button></div></div>';
 document.body.appendChild(modal);
 var invBox=document.createElement('div');invBox.id='frInvite';document.body.appendChild(invBox);
 $('frClose').onclick=function(){modal.className='frModal'};
+$('frX').onclick=function(){modal.className='frModal'};
 modal.addEventListener('click',function(e){if(e.target===modal)modal.className='frModal'});
 btn.onclick=function(){modal.className='frModal open';render()};
 function setBadge(n){var b=$('frBadge');b.textContent=n;b.style.display=n?'flex':'none'}
