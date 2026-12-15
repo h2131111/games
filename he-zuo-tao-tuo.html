@@ -638,12 +638,15 @@ function toast(msg){var t=document.getElementById("toast");t.innerHTML=msg;t.cla
 
 /* ================= 音樂與音效 ================= */
 var AC=null,musicOn=false,musicTimer=null,beat=0;
+function sndEff(cat){return window.LeSound?LeSound.eff(cat):1;}
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(AC&&AC.state==="suspended")AC.resume();return AC;}
-function tone(freq,dur,type,vol,when){var ac=audio();if(!ac)return;
+  if(AC&&AC.state==="suspended"&&!document.hidden)AC.resume();return AC;}
+function tone(freq,dur,type,vol,when,cat){if(document.hidden)return;
+  var k=sndEff(cat||"sfx");if(k<=0)return;vol=(vol||.08)*k;
+  var ac=audio();if(!ac)return;
   var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(when||0);
   o.type=type||"sine";o.frequency.value=freq;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.08,t+.03);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);
   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.05);}
 function sfx(kind){
@@ -663,25 +666,36 @@ function tension(){ /* 0 平靜 ~ 1 危急 */
   return Math.min(1,Math.max(.1,t));
 }
 function musicStep(){
-  if(!musicOn)return; audio(); beat++;
+  if(!musicOn||document.hidden)return; audio(); beat++;
   var t=tension();
   var chords=[[110,165,220,262],[87,131,175,220],[98,147,196,247],[110,165,208,262]];
   var chord=chords[Math.floor(beat/4)%4];
-  if(beat%4===0)chord.forEach(function(f){tone(f,3.4,"triangle",.028);tone(f*2,3,"sine",.012);});
-  if(t>.35&&beat%2===0)tone(chord[0]/2,.5,"sine",.09);           /* 低音脈搏 */
-  if(t>.65)tone(chord[0]/2,.3,"sine",.07,.22);                      /* 心跳感 */
-  if(t>.5&&beat%8===6)tone(chord[3]*2,.8,"sine",.02);              /* 高音不安 */
+  if(beat%4===0)chord.forEach(function(f){tone(f,3.4,"triangle",.028,0,"music");tone(f*2,3,"sine",.012,0,"music");});
+  if(t>.35&&beat%2===0)tone(chord[0]/2,.5,"sine",.09,0,"music");           /* 低音脈搏 */
+  if(t>.65)tone(chord[0]/2,.3,"sine",.07,.22,"music");                      /* 心跳感 */
+  if(t>.5&&beat%8===6)tone(chord[3]*2,.8,"sine",.02,0,"music");              /* 高音不安 */
   var interval=950-t*480;
   musicTimer=setTimeout(musicStep,interval);
 }
-function setMusic(on){musicOn=on;clearTimeout(musicTimer);if(on){audio();musicStep();}renderTop();}
+function setMusic(on){musicOn=on;clearTimeout(musicTimer);
+  if(window.LeSound&&LeSound.get().music.on!==on)LeSound.set({music:{on:on}});
+  if(on&&!document.hidden){audio();musicStep();}renderTop();}
+/* 聲音設定同步 + 切背景暫停音樂、回前景續播 */
+document.addEventListener("le-sound-change",function(e){
+  var st=e.detail;if(st.music.on!==musicOn)setMusic(st.music.on);
+  document.querySelectorAll('audio[id^="aud-"]').forEach(function(el){el.volume=sndEff("voice");});});
+document.addEventListener("le-sound-hidden",function(){
+  clearTimeout(musicTimer);if(AC&&AC.state==="running")AC.suspend();});
+document.addEventListener("le-sound-visible",function(){
+  if(AC&&AC.state==="suspended")AC.resume();
+  if(musicOn){clearTimeout(musicTimer);musicStep();}});
 
 /* ================= 語音 ================= */
 var micStream=null,voiceOn=false,voiceCalls={};
 function attachAudio(stream,id){
   var el=document.getElementById("aud-"+id);
   if(!el){el=document.createElement("audio");el.id="aud-"+id;el.autoplay=true;document.body.appendChild(el);}
-  el.srcObject=stream; el.play&&el.play().catch(function(){});
+  el.srcObject=stream;el.volume=sndEff("voice"); el.play&&el.play().catch(function(){});
 }
 function callPeer(pid){
   if(!peer||!micStream||pid===me.id||voiceCalls[pid])return;
@@ -3175,6 +3189,6 @@ render();
 })();
 </script>
 <script src="friends.js" defer></script>
-<script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>

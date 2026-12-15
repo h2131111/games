@@ -1642,32 +1642,37 @@ function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");c
 
 /* ================= 音效與音樂（WebAudio 合成） ================= */
 var AC=null, musicOn=true, sfxOn=true, musicTimer=null, musicStep=0;
-function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&AC.state==="suspended")AC.resume(); return AC}
+function sndEff(cat){return window.LeSound?LeSound.eff(cat):1}
+function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&AC.state==="suspended"&&!document.hidden)AC.resume(); return AC}
 function tone(freq,dur,type,vol,slideTo,delay){
-if(!sfxOn&&type!=="music")return; var ac=audio(); if(!ac)return;
+if(document.hidden)return;
+var k=sndEff(type==="music"?"music":"sfx"); if(k<=0)return; vol=(vol||.12)*k;
+var ac=audio(); if(!ac)return;
 var t0=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain();
 o.type=type==="music"?"triangle":(type||"sine"); o.frequency.setValueAtTime(freq,t0);
 if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur);
-g.gain.setValueAtTime(vol||.12,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
 o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+.05);
 }
 function noiseHit(dur,vol,freq){
-if(!sfxOn)return; var ac=audio(); if(!ac)return;
+if(document.hidden||sndEff("sfx")<=0)return; vol=(vol||.18)*sndEff("sfx");
+var ac=audio(); if(!ac)return;
 var len=ac.sampleRate*dur, buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
 for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
 var src=ac.createBufferSource(); src.buffer=buf;
 var f=ac.createBiquadFilter(); f.type="lowpass"; f.frequency.value=freq||900;
-var g=ac.createGain(); g.gain.value=vol||.18;
+var g=ac.createGain(); g.gain.value=vol;
 src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
 }
 function noiseSweep(dur,vol,from,to,delay){
-if(!sfxOn)return; var ac=audio(); if(!ac)return;
+if(document.hidden||sndEff("sfx")<=0)return; vol=(vol||.16)*sndEff("sfx");
+var ac=audio(); if(!ac)return;
 var t0=ac.currentTime+(delay||0), len=ac.sampleRate*dur, buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
 for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
 var src=ac.createBufferSource(); src.buffer=buf;
 var f=ac.createBiquadFilter(); f.type="bandpass"; f.Q.value=1.1;
 f.frequency.setValueAtTime(from,t0); f.frequency.exponentialRampToValueAtTime(Math.max(60,to),t0+dur);
-var g=ac.createGain(); g.gain.setValueAtTime(vol||.16,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+var g=ac.createGain(); g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
 src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0);
 }
 function sfx(kind){
@@ -1706,8 +1711,10 @@ if(!force){
 voiceLastAt[event]=now;
 try{
   if(voiceAudio){voiceAudio.pause();voiceAudio=null}
+  if(sndEff("voice")<=0||document.hidden)return;
   voiceAudio=new Audio(voiceFile);
-  voiceAudio.volume=.95;
+  voiceAudio.setAttribute("data-le-pause","1");
+  voiceAudio.volume=.95*sndEff("voice");
   var va=voiceAudio;
   va.addEventListener("loadedmetadata",function(){if(va===voiceAudio&&isFinite(va.duration))voiceBusyUntil=Math.max(voiceBusyUntil,Date.now()+va.duration*1000)});
   var pr=voiceAudio.play(); if(pr&&pr.catch)pr.catch(function(){});
@@ -1728,26 +1735,28 @@ if(view&&view.field&&MOODS[view.field.kind])return MOODS[view.field.kind];
 return MOODS.neutral;
 }
 function musicNoise(dur,vol,freq){
+if(document.hidden||sndEff("music")<=0)return; vol=(vol||.05)*sndEff("music");
 var ac=audio(); if(!ac)return;
 var len=Math.floor(ac.sampleRate*dur), buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
 for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
 var src=ac.createBufferSource(); src.buffer=buf;
 var f=ac.createBiquadFilter(); f.type="highpass"; f.frequency.value=freq||6000;
-var g=ac.createGain(); g.gain.value=vol||.05;
+var g=ac.createGain(); g.gain.value=vol;
 src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
 }
 function musicKick(vol){
+if(document.hidden||sndEff("music")<=0)return; vol=(vol||.16)*sndEff("music");
 var ac=audio(); if(!ac)return;
 var t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
 o.type="sine"; o.frequency.setValueAtTime(128,t0); o.frequency.exponentialRampToValueAtTime(42,t0+.16);
-g.gain.setValueAtTime(vol||.16,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+.2);
+g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+.2);
 o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+.24);
 }
 function startMusic(){
-if(musicTimer||!musicOn)return; audio();
+if(musicTimer||!musicOn||document.hidden)return; audio();
 function tick(){
 musicTimer=null;
-if(!musicOn)return;
+if(!musicOn||document.hidden)return;
 var mood=musicMood();
 var tension=view&&view.phase==="play"&&(view.round>=5||view.players.some(function(pl){return pl.alive&&pl.hp<=12}));
 var bar=Math.floor(musicStep/8)%4, st=musicStep%8, ch=mood.chords[bar];
@@ -1764,6 +1773,27 @@ musicTimer=setTimeout(tick,Math.round(mood.step*(tension?.92:1)));
 tick();
 }
 function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null}}
+/* 聲音設定同步 + 切背景暫停音樂、回前景續播 */
+function syncSoundBtns(){
+ var b; b=$("btn-music"); if(b){b.textContent="音樂："+(musicOn?"開":"關");b.classList.toggle("on",musicOn);}
+ b=$("btn-sfx"); if(b){b.textContent="音效："+(sfxOn?"開":"關");b.classList.toggle("on",sfxOn);}
+ b=$("btn-voice"); if(b){b.textContent="語音："+(voiceOn?"開":"關");b.classList.toggle("on",voiceOn);}}
+document.addEventListener("DOMContentLoaded",function(){
+ if(!window.LeSound)return; var st=LeSound.get();
+ musicOn=st.music.on; sfxOn=st.sfx.on; if(typeof voiceOn!=="undefined")voiceOn=st.voice.on;
+ syncSoundBtns();});
+document.addEventListener("le-sound-change",function(e){
+ var st=e.detail,wasMusic=musicOn;
+ musicOn=st.music.on; sfxOn=st.sfx.on; if(typeof voiceOn!=="undefined")voiceOn=st.voice.on;
+ syncSoundBtns();
+ if(musicOn&&!wasMusic&&!document.hidden){audio();startMusic();}
+ if(!musicOn)stopMusic();
+ if(typeof voiceAudio!=="undefined"&&voiceAudio)voiceAudio.volume=.95*sndEff("voice");});
+document.addEventListener("le-sound-hidden",function(){
+ stopMusic(); if(AC&&AC.state==="running")AC.suspend();});
+document.addEventListener("le-sound-visible",function(){
+ if(AC&&AC.state==="suspended")AC.resume();
+ if(musicOn)startMusic();});
 /* 勝利／落敗結尾樂句（停戰鬥音樂，奏完整句） */
 function endingPhrase(won){
 stopMusic();
@@ -3498,21 +3528,21 @@ startGame(lobby.players.map(function(p){return{id:p.id,name:p.name,prof:p.prof,c
 $("btn-leave-lobby").onclick=leaveGame;
 }
 function toggleMusic(){
-musicOn=!musicOn;
+musicOn=!musicOn; if(window.LeSound)LeSound.set({music:{on:musicOn}});
 $("btn-music").textContent="音樂："+(musicOn?"開":"關");
 $("btn-music").classList.toggle("on",musicOn);
 if(musicOn){audio();startMusic()}else stopMusic();
 if(view)renderGame();
 }
 function toggleVoice(){
-voiceOn=!voiceOn;
+voiceOn=!voiceOn; if(window.LeSound)LeSound.set({voice:{on:voiceOn}});
 $("btn-voice").textContent="語音："+(voiceOn?"開":"關");
 $("btn-voice").classList.toggle("on",voiceOn);
 if(voiceOn)speakVoice(myChar,"select",true); else stopVoice();
 if(view)renderGame();
 }
 function toggleSfx(){
-sfxOn=!sfxOn;
+sfxOn=!sfxOn; if(window.LeSound)LeSound.set({sfx:{on:sfxOn}});
 $("btn-sfx").textContent="音效："+(sfxOn?"開":"關");
 $("btn-sfx").classList.toggle("on",sfxOn);
 if(sfxOn){audio();sfx("play")}
@@ -3685,6 +3715,6 @@ preloadArt();
 })();
 </script>
 <script src="friends.js" defer></script>
-<script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>

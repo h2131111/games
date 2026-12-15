@@ -1567,23 +1567,27 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <button class="switch" id="swAnim" role="switch" aria-checked="true" aria-label="動畫效果"></button></div>
 </div>
 
-<div class="set-sec"><h3>🎵 聲音</h3>
-<div class="set-row"><div><div class="lab">背景音樂</div><div class="desc">依劇本類型與戰鬥狀態自動變換氛圍，平順淡入淡出。</div></div>
-<button class="switch" id="swBgm" role="switch" aria-checked="true" aria-label="背景音樂"></button></div>
-<div class="set-row"><div><div class="lab">背景音樂音量</div><div class="desc" id="bgmVolTxt">50%</div></div>
-<input type="range" id="rgBgmVol" min="0" max="100" step="1" aria-label="背景音樂音量"></div>
+<div class="set-sec"><h3>🔊 聲音</h3>
+<div class="set-row"><div><div class="lab">聲音</div><div class="desc">總開關，統管音樂與音效（語音一起開關，你的麥克風不受影響）。切到背景會暫停音樂，回來自動續播。</div></div>
+<button class="switch" id="swSound" role="switch" aria-checked="true" aria-label="聲音總開關"></button></div>
+<div class="set-row"><div><div class="lab">音樂</div><div class="desc">依劇本類型與戰鬥狀態自動變換氛圍，平順淡入淡出。</div></div>
+<button class="switch" id="swBgm" role="switch" aria-checked="true" aria-label="音樂"></button></div>
+<div class="set-row"><div><div class="lab">音樂音量</div><div class="desc" id="bgmVolTxt">62%</div></div>
+<input type="range" id="rgBgmVol" min="0" max="100" step="1" aria-label="音樂音量"></div>
+<div class="set-row"><div><div class="lab">音效</div><div class="desc">骰子、戰鬥與介面提示音。</div></div>
+<button class="switch" id="swSfx" role="switch" aria-checked="true" aria-label="音效"></button></div>
 <div class="set-row"><div><div class="lab">音效音量</div><div class="desc" id="sfxVolTxt">70%</div></div>
 <input type="range" id="rgSfxVol" min="0" max="100" step="1" aria-label="音效音量"></div>
-<div class="set-row"><div><div class="lab">全部靜音</div><div class="desc">音樂、音效和朋友的語音一起靜音（你的麥克風不受影響）。</div></div>
-<button class="switch" id="swMasterMute" role="switch" aria-checked="false" aria-label="全部靜音"></button></div>
+<div class="set-row"><div><div class="lab">語音</div><div class="desc">聽到朋友說話的聲音（麥克風開關在下方角色語音）。</div></div>
+<button class="switch" id="swVoiceHear" role="switch" aria-checked="true" aria-label="語音"></button></div>
+<div class="set-row"><div><div class="lab">語音音量</div><div class="desc" id="voiceVolTxt">90%</div></div>
+<input type="range" id="rgVoiceVol" min="0" max="100" step="1" aria-label="語音音量"></div>
 </div>
 
 <div class="set-sec"><h3>🎤 角色語音</h3>
 <div class="banner" style="height:104px;margin:4px 0 8px"><img data-img="decor-voice" alt="" decoding="async" loading="lazy"></div>
 <div class="set-row"><div><div class="lab">麥克風（語音溝通）</div><div class="desc">開啟後朋友聽得到你說話；進房間時會自動啟用。隨時可按下方語音列靜音自己。</div></div>
 <button class="switch" id="swVoice" role="switch" aria-checked="false" aria-label="麥克風"></button></div>
-<div class="set-row"><div><div class="lab">朋友語音音量</div><div class="desc" id="voiceVolTxt">90%</div></div>
-<input type="range" id="rgVoiceVol" min="0" max="100" step="1" aria-label="朋友語音音量"></div>
 <div class="set-row"><div><div class="lab">測試聲音</div><div class="desc">播放一聲提示音，確認喇叭和音量正常（聽不到先檢查裝置音量與靜音開關）。</div></div>
 <button class="iconbtn btn-test-sound">🔔 播放</button></div>
 <div class="voice-note" id="voiceNote">尚未開啟語音。開啟時瀏覽器會詢問麥克風權限；就算拒絕或沒有麥克風，也能只聽朋友說話、正常遊玩。</div>
@@ -2483,8 +2487,14 @@ function flushSaves(){if(_saveTimer){clearTimeout(_saveTimer);_saveTimer=null;}_
 /* 切到背景：暫停所有裝飾動畫（CSS .page-hidden）、補寫存檔、音樂解除閃避；回前景時音樂排程重新對齊不爆量補音 */
 document.addEventListener("visibilitychange",function(){
  document.body.classList.toggle("page-hidden",document.hidden);
- if(document.hidden){flushSaves();if(typeof music!=="undefined"&&music.duck){music.duck=false;applyMusicGain();}}
- else if(typeof AC!=="undefined"&&AC&&typeof music!=="undefined"){music.nextTime=Math.max(music.nextTime,AC.currentTime+0.08);}
+ if(document.hidden){flushSaves();
+  if(typeof music!=="undefined"&&music.duck)music.duck=false;
+  /* 切到背景：暫停音樂（suspend 整個音訊，含已排程的音），回前景續播 */
+  if(typeof AC!=="undefined"&&AC&&AC.state==="running")AC.suspend();}
+ else if(typeof AC!=="undefined"&&AC){
+  if(AC.state==="suspended")AC.resume();
+  if(typeof music!=="undefined")music.nextTime=Math.max(music.nextTime,AC.currentTime+0.08);
+  _lastMusicTarget=null;applyMusicGain();}
 });
 window.addEventListener("pagehide",function(){flushSaves();});
 var peer=null,conns={},isHost=false,myId=null,myName="",roomCode="",myHero=null;
@@ -6093,17 +6103,38 @@ renderEndCoins();
 
 /* ================= 設定（localStorage 保存） ================= */
 var SET_KEY="dczpt_settings_v1";
-var SET={fontScale:1,anim:true,bgm:true,bgmVol:0.62,sfxVol:0.7,masterMute:false,voiceOn:false,voiceVol:0.9,volBump:0};
+var SET={fontScale:1,anim:true,bgm:true,bgmVol:0.62,sfxOn:true,sfxVol:0.7,masterMute:false,voiceOn:false,voiceHear:true,voiceVol:0.9,volBump:0};
 try{var _savedSet=JSON.parse(localStorage.getItem(SET_KEY)||"null");if(_savedSet)for(var _k in SET)if(_savedSet[_k]!=null)SET[_k]=_savedSet[_k];}catch(e){}
 if(_savedSet&&!SET.volBump){SET.bgmVol=Math.max(SET.bgmVol,0.62);SET.volBump=1;try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e){}}
 if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches&&!_savedSet)SET.anim=false;
-function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e){}}
+function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e){}
+ if(window.LeSound)LeSound.set({master:!SET.masterMute,
+  music:{on:SET.bgm,vol:SET.bgmVol},sfx:{on:SET.sfxOn,vol:SET.sfxVol},
+  voice:{on:SET.voiceHear,vol:SET.voiceVol}});}
+/* 與平台共用聲音設定（sound.js）同步：有共用值以共用為準，沒有就把本頁設定寫進共用 */
+document.addEventListener("DOMContentLoaded",function(){
+ if(!window.LeSound)return;
+ if(LeSound.hasStored()){var st=LeSound.get();
+  SET.masterMute=!st.master;SET.bgm=st.music.on;SET.bgmVol=st.music.vol;
+  SET.sfxOn=st.sfx.on;SET.sfxVol=st.sfx.vol;SET.voiceHear=st.voice.on;SET.voiceVol=st.voice.vol;
+  try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e){}
+  applySettings();updateMusicMood(true);
+ }else saveSettings();});
+document.addEventListener("le-sound-change",function(e){
+ var st=e.detail;
+ if(SET.masterMute===!st.master&&SET.bgm===st.music.on&&SET.bgmVol===st.music.vol
+  &&SET.sfxOn===st.sfx.on&&SET.sfxVol===st.sfx.vol
+  &&SET.voiceHear===st.voice.on&&SET.voiceVol===st.voice.vol)return;
+ SET.masterMute=!st.master;SET.bgm=st.music.on;SET.bgmVol=st.music.vol;
+ SET.sfxOn=st.sfx.on;SET.sfxVol=st.sfx.vol;SET.voiceHear=st.voice.on;SET.voiceVol=st.voice.vol;
+ try{localStorage.setItem(SET_KEY,JSON.stringify(SET));}catch(e2){}
+ applySettings();updateMusicMood(true);});
 function applySettings(){
 document.documentElement.style.fontSize=(16*SET.fontScale)+"px";
 document.body.classList.toggle("no-anim",!SET.anim);
 if(SET.anim&&typeof ensureSparkles==="function")ensureSparkles();
 document.querySelectorAll("#fontSeg button").forEach(function(b){b.classList.toggle("sel",parseFloat(b.dataset.fs)===SET.fontScale);});
-setSwitch("swAnim",SET.anim);setSwitch("swBgm",SET.bgm);setSwitch("swMasterMute",SET.masterMute);setSwitch("swVoice",SET.voiceOn);
+setSwitch("swAnim",SET.anim);setSwitch("swSound",!SET.masterMute);setSwitch("swBgm",SET.bgm);setSwitch("swSfx",SET.sfxOn);setSwitch("swVoiceHear",SET.voiceHear);setSwitch("swVoice",SET.voiceOn);
 $("rgBgmVol").value=Math.round(SET.bgmVol*100);$("bgmVolTxt").textContent=Math.round(SET.bgmVol*100)+"%";
 $("rgSfxVol").value=Math.round(SET.sfxVol*100);$("sfxVolTxt").textContent=Math.round(SET.sfxVol*100)+"%";
 $("rgVoiceVol").value=Math.round(SET.voiceVol*100);$("voiceVolTxt").textContent=Math.round(SET.voiceVol*100)+"%";
@@ -6117,7 +6148,9 @@ $("settingsBack").addEventListener("click",function(e){if(e.target===this)this.c
 document.querySelectorAll("#fontSeg button").forEach(function(b){b.onclick=function(){SET.fontScale=parseFloat(b.dataset.fs);saveSettings();applySettings();sfx("pop");};});
 $("swAnim").onclick=function(){SET.anim=!SET.anim;saveSettings();applySettings();};
 $("swBgm").onclick=function(){SET.bgm=!SET.bgm;saveSettings();ensureAudio();applySettings();updateMusicMood(true);};
-$("swMasterMute").onclick=function(){SET.masterMute=!SET.masterMute;saveSettings();applySettings();};
+$("swSound").onclick=function(){SET.masterMute=!SET.masterMute;saveSettings();ensureAudio();applySettings();updateMusicMood(true);};
+$("swSfx").onclick=function(){SET.sfxOn=!SET.sfxOn;saveSettings();applySettings();if(SET.sfxOn)sfx("pop");};
+$("swVoiceHear").onclick=function(){SET.voiceHear=!SET.voiceHear;saveSettings();applySettings();};
 var _setSaveTimer=null;
 function queueSettingsSave(){if(_setSaveTimer)return;_setSaveTimer=setTimeout(function(){_setSaveTimer=null;saveSettings();applySettings();},140);}
 $("rgBgmVol").addEventListener("input",function(){SET.bgmVol=this.value/100;$("bgmVolTxt").textContent=this.value+"%";ensureAudio();applyMusicGain();queueSettingsSave();});
@@ -6132,7 +6165,7 @@ if(wipeBtn)wipeBtn.onclick=function(){if(confirmWipe()){try{localStorage.removeI
 var AC=null,musicMaster=null,sfxGain=null,deckGains=[null,null],curDeck=0,noiseBuf=null;
 var music={mood:null,variant:0,intensity:0,step:0,nextTime:0,timer:null,tempo:72,duck:false};
 function ensureAudio(){
-if(AC){if(AC.state==="suspended")AC.resume();updateMusicMood();return true;}
+if(AC){if(AC.state==="suspended"&&!document.hidden)AC.resume();updateMusicMood();return true;}
 var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
 try{AC=new Ctx();}catch(e){return false;}
 musicMaster=AC.createGain();musicMaster.gain.value=0;
@@ -6180,7 +6213,7 @@ if(target!==_lastMusicTarget){
  musicMaster.gain.cancelScheduledValues(AC.currentTime);
  musicMaster.gain.setTargetAtTime(target,AC.currentTime,0.4);
 }
-var sg=SET.masterMute?0:SET.sfxVol;
+var sg=(SET.masterMute||!SET.sfxOn)?0:SET.sfxVol;
 if(sfxGain&&sg!==_lastSfxGain){_lastSfxGain=sg;sfxGain.gain.value=sg;}
 }
 function mf(midi){return 440*Math.pow(2,(midi-69)/12);}
@@ -6636,7 +6669,7 @@ function hat(t,dest,vol){noiseHit(t,dest,vol,"highpass",7000,0.05);}
 function snare(t,dest,vol){noiseHit(t,dest,vol,"bandpass",1800,0.14);}
 /* 音效 */
 function sfx(name){
-if(!AC||SET.masterMute||SET.sfxVol<=0)return;
+if(!AC||document.hidden||SET.masterMute||!SET.sfxOn||SET.sfxVol<=0)return;
 if(AC.state==="suspended")AC.resume();
 var t=AC.currentTime+0.01,dest=sfxGain;
 function tone(midi,dt,dur,type,vol){var o=AC.createOscillator();o.type=type||"triangle";o.frequency.value=mf(midi);
@@ -6965,7 +6998,7 @@ try{
 }catch(e){}
 }
 function applyVoiceVolumes(){
-var v=SET.masterMute?0:SET.voiceVol;
+var v=(SET.masterMute||!SET.voiceHear)?0:SET.voiceVol;
 Object.keys(voice.audios).forEach(function(id){voice.audios[id].volume=v;});
 }
 var _syncVoiceAt=0,_syncVoiceTimer=null;
@@ -8385,7 +8418,7 @@ document.addEventListener("click",function(e){
 })();
 </script>
 <script src="friends.js" defer></script>
-<script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>
 

@@ -75,8 +75,7 @@ function init(){
   if(clickId('btnSettings'))return;
   var rows=[['⤢ 全螢幕切換',function(){var f=findFs();if(f){f.style.display='';f.click();setTimeout(apply,300)}}]];
   if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
-  var music=document.getElementById('musicBtn')||document.getElementById('btn-music');
-  if(music)rows.push(['🎵 音樂開關',function(){music.click()}]);
+  rows.push(['🔊 聲音',function(){if(window.LeSound)LeSound.openPanel();}]);
   rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
   openSheet('設定',rows);};
  setCollapsed(collapsed());
