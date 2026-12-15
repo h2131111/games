@@ -1,0 +1,86 @@
+/* 樂遊戲平台底部固定導覽列：首頁/好友/聊天/設定，旁側半透明箭頭可收起（記住狀態）。
+   進遊戲後自動隱藏；浮動按鈕（好友/回饋/商店）收進欄內，不再散落擋畫面。 */
+(function(){
+"use strict";
+if(window.__bottomNav)return;window.__bottomNav=1;
+var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex;background:rgba(22,20,28,.94);border-top:1px solid rgba(167,139,250,.35);padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px);transition:transform .25s ease;font-family:inherit}'
++'#leNav.hide{transform:translateY(110%)}'
++'#leNav button{flex:1;background:none;border:none;color:#d8d2ea;font-size:12px;padding:8px 0 7px;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}'
++'#leNav button:active{opacity:.55}'
++'#leNav .ic{display:block;font-size:21px;line-height:1.15}'
++'#leNavBadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:999px;background:#e11d48;color:#fff;font-size:11px;line-height:17px;padding:0 4px;display:none}'
++'#leNavArrow{position:fixed;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9991;width:26px;height:44px;border:1px solid rgba(167,139,250,.4);border-right:none;border-radius:12px 0 0 12px;background:rgba(28,24,38,.45);color:#c4b5fd;font-size:15px;cursor:pointer;opacity:.75;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}'
++'#leNavArrow:active{opacity:.4}'
++'body.leNavCollapsed #leNavArrow{bottom:calc(10px + env(safe-area-inset-bottom))}'
++'body.leNavOn{padding-bottom:calc(62px + env(safe-area-inset-bottom))}'
++'body.leNavOn #frBtn,body.leNavOn #fbBtn,body.leNavOn #shopBtn,body.leNavOn #chatFab{display:none!important}'
++'#leNavSheet{position:fixed;inset:0;z-index:9993;background:rgba(8,6,14,.6);display:none;align-items:flex-end;justify-content:center}'
++'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box}'
++'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
++'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.3);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
++'#leNavSheet .row:active{opacity:.55}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
+nav.innerHTML='<button id="leNavHome"><span class="ic">🏠</span>首頁</button>'
++'<button id="leNavFriends"><span class="ic">👥</span>好友<span id="leNavBadge"></span></button>'
++'<button id="leNavChat"><span class="ic">💬</span>聊天</button>'
++'<button id="leNavSettings"><span class="ic">⚙️</span>設定</button>';
+var arrow=document.createElement('button');arrow.id='leNavArrow';arrow.setAttribute('aria-label','收起或展開底部欄');
+var sheet=document.createElement('div');sheet.id='leNavSheet';
+function collapsed(){try{return localStorage.getItem('leyou-nav-collapsed')==='1'}catch(e){return false}}
+function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0')}catch(e){}
+ document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
+arrow.onclick=function(){setCollapsed(!collapsed())};
+function visible(el){return el&&el.offsetParent!==null&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
+function inGame(){
+ if(visible(document.getElementById('scrGame')))return true;
+ if(visible(document.getElementById('screen-game')))return true;
+ if(document.getElementById('hintBtn'))return true;
+ return false;}
+var fsBtn=null;
+function findFs(){if(fsBtn)return fsBtn;var bs=document.querySelectorAll('button');
+ for(var i=0;i<bs.length;i++){if(/⤢ 全螢幕|⤡ 退出/.test(bs[i].textContent)){fsBtn=bs[i];break}}return fsBtn}
+function apply(){
+ var show=!inGame()&&!collapsed();
+ nav.classList.toggle('hide',!show);
+ arrow.style.display=inGame()?'none':'block';
+ document.body.classList.toggle('leNavOn',show);
+ var f=findFs();if(f)f.style.display=show?'none':'';
+ var badge=document.getElementById('frBadge'),mine=document.getElementById('leNavBadge');
+ if(badge&&mine){var t=(badge.textContent||'').trim();
+  mine.textContent=t;mine.style.display=(t&&badge.style.display!=='none')?'block':'none';}
+}
+function clickId(id){var el=document.getElementById(id);if(el){el.click();return true}return false}
+function openSheet(title,rows){
+ sheet.innerHTML='<div class="sheet"><h3>'+title+'</h3>'+rows.map(function(r,i){
+  return '<button class="row" data-i="'+i+'">'+r[0]+'</button>'}).join('')
+  +'<button class="row" data-i="-1">關閉</button></div>';
+ sheet.style.display='flex';
+ sheet.querySelectorAll('.row').forEach(function(b){b.onclick=function(){
+  sheet.style.display='none';var i=+b.getAttribute('data-i');if(i>=0&&rows[i][1])rows[i][1]();}});
+ sheet.onclick=function(e){if(e.target===sheet)sheet.style.display='none'};
+}
+document.getElementById&&0;
+function init(){
+ document.body.appendChild(nav);document.body.appendChild(arrow);document.body.appendChild(sheet);
+ document.getElementById('leNavHome').onclick=function(){
+  if(/index\.html$|\/games\/?$/.test(location.pathname))window.scrollTo({top:0,behavior:'smooth'});
+  else location.href='index.html';};
+ document.getElementById('leNavFriends').onclick=function(){
+  if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
+ document.getElementById('leNavChat').onclick=function(){
+  if(clickId('fbBtn')||clickId('chatFab')||clickId('chatBtn'))return;
+  openSheet('聊天',[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
+ document.getElementById('leNavSettings').onclick=function(){
+  if(clickId('btnSettings'))return;
+  var rows=[['⤢ 全螢幕切換',function(){var f=findFs();if(f){f.style.display='';f.click();setTimeout(apply,300)}}]];
+  if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
+  var music=document.getElementById('musicBtn')||document.getElementById('btn-music');
+  if(music)rows.push(['🎵 音樂開關',function(){music.click()}]);
+  rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
+  openSheet('設定',rows);};
+ setCollapsed(collapsed());
+ setInterval(apply,700);apply();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
