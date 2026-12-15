@@ -8357,6 +8357,25 @@ document.addEventListener("click",function(e){
 
 </script>
 <button id="btnLatest" class="hidden" aria-label="回到最新內容">⬇ 最新</button><div id="fxFlash"></div>
+<script>
+/* 退出全螢幕（低調小按鈕，全螢幕/standalone 時才顯示） */
+(function(){
+ var btn=document.createElement('button');
+ btn.textContent='⤡ 退出';
+ btn.setAttribute('aria-label','退出全螢幕');
+ btn.style.cssText='display:none;position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:rgba(20,18,28,.55);color:#ddd6fe;border:1px solid rgba(167,139,250,.4);border-radius:999px;padding:6px 12px;font-size:.78rem;opacity:.75;cursor:pointer;backdrop-filter:blur(4px)';
+ document.body.appendChild(btn);
+ function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone}
+ function sync(){btn.style.display=(document.fullscreenElement||standalone())?'block':'none'}
+ document.addEventListener('fullscreenchange',sync);sync();
+ btn.onclick=function(){
+  if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen();return}
+  /* PWA standalone 無法用程式切回瀏覽器，提示關閉方式；遊戲頁先回首頁 */
+  if(!/index\.html$|\/games\/?$/.test(location.pathname)){location.href='index.html';return}
+  alert('已是 App 全螢幕模式：從螢幕底部上滑（或按主畫面鍵）即可離開，圖標還在桌面上。');
+ };
+})();
+</script>
 </body>
 </html>
 
