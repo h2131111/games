@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16141c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="樂遊戲平台">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.json">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>《刃與契》・卡牌對戰</title>
@@ -995,7 +1002,7 @@ var PROFS = {
 };
 /* 《刃與契》專屬牌手：名字、長相、設定皆為本遊戲獨有，不與其他遊戲共用 */
 var CHARS = {
-  cat:{name:"暗影妮亞", race:"貓人", prof:"shadow", img:CHAR_ART["cat"], hp:26, acc:"#5b7fff", emblem:"♠",
+  cat:{name:"暗影妮亞", race:"貓人", prof:"shadow", img:CHAR_ART["cat"], hp:28, acc:"#5b7fff", emblem:"♠",
     quote:"你看到我出牌了嗎？", winQuote:"哼哼，勝利是我的！",
     trait:"異色瞳黑貓，夜視與軟墊步伐，開心時尾巴會捲成黑桃形狀。",
     accessory:"招牌配件：黑桃兜帽與雙彎刀，兜帽邊緣縫滿撲克牌。"},
@@ -1003,11 +1010,11 @@ var CHARS = {
     quote:"……你的影子，先借我一下。", winQuote:"……謝謝你陪我玩到最後。",
     trait:"半透明的霧之幽靈，沒有腳、靠飄移移動，說話總是慢半拍。",
     accessory:"招牌配件：破爛霧紗斗篷與一對冰藍色靈體短劍。"},
-  dwarf:{name:"鐵鬍巴頓", race:"矮人", prof:"warden", img:CHAR_ART["dwarf"], hp:32, acc:"#e08a3c", emblem:"♣",
+  dwarf:{name:"鐵鬍巴頓", race:"矮人", prof:"warden", img:CHAR_ART["dwarf"], hp:31, acc:"#e08a3c", emblem:"♣",
     quote:"盾還沒破，就別想過去！", winQuote:"哈哈！回去拿我的麥酒來慶祝！",
     trait:"三股銀鬍子編滿鐵環的矮人老將，認礦石比認人還準，嗜麥酒。",
     accessory:"招牌配件：刻著梅花紋的塔盾與肩上的符文戰錘。"},
-  robot:{name:"鐵衛九號", race:"機器人", prof:"warden", img:CHAR_ART["robot"], hp:44, acc:"#5fc9a8", emblem:"♣",
+  robot:{name:"鐵衛九號", race:"機器人", prof:"warden", img:CHAR_ART["robot"], hp:43, acc:"#5fc9a8", emblem:"♣",
     quote:"防禦程序啟動。請勿靠近牌桌。", winQuote:"任務完成。勝率計算：百分之百。",
     trait:"鏽跡斑斑的古代守衛機器人，獨眼核心會隨情緒變色，怕下雨。",
     accessory:"招牌配件：頭頂天線羽飾與印著梅花的鉚釘塔盾。"},
@@ -1031,7 +1038,7 @@ var CHARS = {
     quote:"火、冰、雷、風，今天聽誰的呢？", winQuote:"元素們都說，這局打得漂亮！",
     trait:"星靈族，皮膚透著星座星圖，星雲長髮同時燃著火、冰、雷、風四色。",
     accessory:"招牌配件：環繞指尖的四顆元素精靈球與星紋長袍。"},
-  beast:{name:"霧原阿拓", race:"半獸人", prof:"beast", img:CHAR_ART["beast"], hp:27, acc:"#e0b84a", pos:"50% 26%", emblem:"🐾",
+  beast:{name:"霧原阿拓", race:"半獸人", prof:"beast", img:CHAR_ART["beast"], hp:28, acc:"#e0b84a", pos:"50% 26%", emblem:"🐾",
     quote:"別怕，牠們只是想跟你打招呼——用牙齒。", winQuote:"霧尾，回家加菜！",
     trait:"半獸人，狐耳、蓬鬆大尾巴與利爪，與靈狐霧尾形影不離。",
     accessory:"招牌配件：頸上的骨笛、肩上的爪印與身邊的契印靈狐。"},
@@ -1528,13 +1535,13 @@ function summonEnterFx(owner,sm){
 
 /* ===== 英雄技能特色：每位一個，有些主動、有些被動 ===== */
 var SKILLS={
- cat:{type:"active",name:"影縫突襲",cost:2,cd:4,desc:"主動・2 能量・冷卻 4 回合：對敵方生命最低的小生物造成 4 點傷害（沒有小生物時打敵方英雄），擊破時抽 1 張牌。"},
+ cat:{type:"active",name:"影縫突襲",cost:2,cd:3,desc:"主動・2 能量・冷卻 3 回合：對敵方生命最低的小生物造成 4 點傷害（沒有小生物時打敵方英雄），擊破時抽 1 張牌。"},
  ghost:{type:"passive",name:"霧裡低語",desc:"被動：你施加的中毒持續 3 回合（一般 2 回合），霧會替小啞把毒留久一點。"},
  dwarf:{type:"passive",name:"鐵鬍酒意",desc:"被動：你的回合開始時，若護盾至少 10，回復 1 點生命。"},
- robot:{type:"passive",name:"程序死守",desc:"被動：你有護盾時，每次受到的傷害減少 1 點（至少受 1 點）。"},
+ robot:{type:"passive",name:"程序死守",desc:"被動：你有護盾時，每次受到的傷害減少 1 點（至少受 1 點）；你的回合開始時獲得 1 點護盾。"},
  elf:{type:"active",name:"星紋預判",cost:1,cd:1,desc:"主動・1 能量・冷卻 1 回合：抽 2 張牌，隨機棄掉 1 張手牌。"},
  dragon:{type:"active",name:"燼鱗龍息",cost:3,cd:3,desc:"主動・3 能量・冷卻 3 回合：所有敵方小生物受 2 點傷害、敵方英雄受 1 點傷害，自己受 1 點傷害。"},
- orc:{type:"passive",name:"獸契共鳴",desc:"被動：你打出召喚牌時，回復 1 點生命。"},
+ orc:{type:"passive",name:"獸契共鳴",desc:"被動：你每回合第一次打出召喚牌時，回復 1 點生命。"},
  slime:{type:"passive",name:"溶骨酸液",desc:"被動：你的回合開始時，所有敵方小生物受 1 點酸液傷害。"},
  element:{type:"active",name:"四象共鳴",cost:1,cd:2,desc:"主動・1 能量・冷卻 2 回合：依目前場地觸發元素——霧場獲得 6 護盾、熔岩場對敵方生命最低的小生物（或英雄）造成 5 傷害、月光場回復 6 生命、雷嵐場抽 2 張牌。"},
  beast:{type:"active",name:"獸群號令",cost:2,cd:3,desc:"主動・2 能量・冷卻 3 回合：召喚 2/3 的霧狼崽（場上最多 3 隻；已滿時改為回復 3 點生命）。"},
@@ -1847,7 +1854,7 @@ if(!silent)fx("draw",p.id,0);
 }
 function beginTurn(first){
 var p=cur();
-G.chain=0; G.typesPlayed=[]; G.chainDrawn=false;
+G.chain=0; G.typesPlayed=[]; G.chainDrawn=false; p._orcHealed=false;
 p.summons.forEach(function(s){s.ready=true;s.attacked=false});
 if(p.alive)p.summons.slice().forEach(function(sm){if(p.summons.indexOf(sm)>=0)applySummonFx(p,sm,"turn")});
 /* 場地回合效果：熔岩燒隨從／月光回復（在中毒結算前，月光有機會救回） */
@@ -1871,6 +1878,7 @@ if(checkDeath(p,null)){advanceTurn();return}
 }
 if(p.skillCd>0)p.skillCd--;
 if(p.char==="dwarf"&&p.shield>=10&&p.alive){var dBefore=p.hp;p.hp=Math.min(p.maxHp,p.hp+1);if(p.hp>dBefore){log("<b>"+esc(p.name)+"</b> 鐵鬍酒意：護盾厚實，回復 "+(p.hp-dBefore)+" 生命。");fx("heal",p.id,p.hp-dBefore)}}
+if(p.char==="robot"&&p.alive&&p.shield<15){p.shield+=1;log("<b>"+esc(p.name)+"</b> 程序死守：回合開始獲得 1 點護盾（共 "+p.shield+"/15）。");fx("shield",p.id,1)}
 if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！")})})}
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
@@ -2021,7 +2029,7 @@ p.summons.push({uid:uidSeq++,n:card.summon.n,atk:card.summon.atk,hp:card.summon.
 }
 log("<b>"+esc(p.name)+"</b> 召喚了 "+card.summon.n+"（"+card.summon.atk+"/"+card.summon.hp+"）"+(count>1?" ×"+count:"")+"。");
 p.summons.slice(-count).forEach(function(sm){summonEnterFx(p,sm)});
-if(p.char==="orc"){var oBefore=p.hp;p.hp=Math.min(p.maxHp,p.hp+1);if(p.hp>oBefore){log("<b>"+esc(p.name)+"</b> 獸契共鳴，回復 "+(p.hp-oBefore)+" 生命。");fx("heal",p.id,p.hp-oBefore)}}
+if(p.char==="orc"&&!p._orcHealed){p._orcHealed=true;var oBefore=p.hp;p.hp=Math.min(p.maxHp,p.hp+1);if(p.hp>oBefore){log("<b>"+esc(p.name)+"</b> 獸契共鳴，回復 "+(p.hp-oBefore)+" 生命。");fx("heal",p.id,p.hp-oBefore)}}
 }
 if(card.trap){
 p.traps.push({cardId:cardId,kind:card.trap.kind,val:card.trap.val});
@@ -3653,5 +3661,29 @@ renderProfs();
 renderHomeCoins();
 preloadArt();
 </script>
+<script>
+/* 全螢幕切換（低調小按鈕，左下角）：平常「⤢ 全螢幕」，全螢幕/standalone 時「⤡ 退出」 */
+(function(){
+ var btn=document.createElement('button');
+ btn.style.cssText='position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:rgba(20,18,28,.55);color:#ddd6fe;border:1px solid rgba(167,139,250,.4);border-radius:999px;padding:6px 12px;font-size:.78rem;opacity:.75;cursor:pointer;backdrop-filter:blur(4px)';
+ document.body.appendChild(btn);
+ function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone}
+ function sync(){var fs=document.fullscreenElement||standalone();btn.textContent=fs?'⤡ 退出':'⤢ 全螢幕';btn.setAttribute('aria-label',fs?'退出全螢幕':'進入全螢幕')}
+ document.addEventListener('fullscreenchange',sync);sync();
+ btn.onclick=function(){
+  if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen();return}
+  if(standalone()){
+   /* PWA standalone 無法用程式切回瀏覽器，提示關閉方式；遊戲頁先回首頁 */
+   if(!/index\.html$|\/games\/?$/.test(location.pathname)){location.href='index.html';return}
+   alert('已是 App 全螢幕模式：從螢幕底部上滑（或按主畫面鍵）即可離開，圖標還在桌面上。');return;
+  }
+  var el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+  function fail(){alert('這個瀏覽器不支援全螢幕：把平台「加到主畫面」，點桌面圖標就是全螢幕。')}
+  if(!req){fail();return}
+  try{var p=req.call(el);if(p&&p.catch)p.catch(fail)}catch(e){fail()}
+ };
+})();
+</script>
+<script src="friends.js" defer></script>
 </body>
 </html>

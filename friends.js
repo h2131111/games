@@ -148,6 +148,12 @@ function autoJoin(){
         if(name&&!ni.value){ni.value=name;ni.dispatchEvent(new Event('input',{bubbles:true}))}
         ci.value=code;ci.dispatchEvent(new Event('input',{bubbles:true}));
         setTimeout(function(){bj.click()},350);}
+    }else if(GAME==='card'){
+      var cn=$('inp-name'),cc=$('inp-code'),cb=$('btn-join');
+      if(cc&&cb){clearInterval(iv);
+        if(name&&cn&&(!cn.value||cn.value==='旅人')){cn.value=name;cn.dispatchEvent(new Event('input',{bubbles:true}))}
+        cc.value=code;cc.dispatchEvent(new Event('input',{bubbles:true}));
+        setTimeout(function(){cb.click()},350);}
     }else if(GAME==='escape'){
       var nn=$('nameIn'),ji=$('joinIn'),jb=$('joinBtn');
       if(nn&&ji&&jb){clearInterval(iv);
