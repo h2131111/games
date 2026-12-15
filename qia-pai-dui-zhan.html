@@ -1753,7 +1753,9 @@ g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+.2);
 o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+.24);
 }
 function startMusic(){
-if(musicTimer||!musicOn||document.hidden)return; audio();
+if(!musicOn||document.hidden)return; audio();
+if(window.LeMusic){var _gs=$("screen-game"),_hs=$("screen-home");
+ LeMusic.play(_gs&&!_gs.classList.contains("hidden")&&view&&view.phase==="play"?"battle":(_hs&&!_hs.classList.contains("hidden")?"lobby":"select"));return;}
 function tick(){
 musicTimer=null;
 if(!musicOn||document.hidden)return;
@@ -1772,7 +1774,7 @@ musicTimer=setTimeout(tick,Math.round(mood.step*(tension?.92:1)));
 }
 tick();
 }
-function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null}}
+function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null}if(window.LeMusic)LeMusic.stop();}
 /* 聲音設定同步 + 切背景暫停音樂、回前景續播 */
 function syncSoundBtns(){
  var b; b=$("btn-music"); if(b){b.textContent="音樂："+(musicOn?"開":"關");b.classList.toggle("on",musicOn);}
@@ -2956,7 +2958,7 @@ var r=el.getBoundingClientRect();
 if(r.width)prevUnitRects[el.getAttribute("data-owner")+":"+el.getAttribute("data-summon")]={x:r.left,y:r.top,w:r.width,h:r.height,html:el.innerHTML,cls:el.className};
 });
 }
-function renderGame(){
+function renderGame(){if(musicOn)startMusic();
 if(!view)return;
 syncBattleBg();
 if(view.phase==="play"){coinAwarded=false;gameOverSoundPlayed=false}
@@ -3715,6 +3717,6 @@ preloadArt();
 })();
 </script>
 <script src="friends.js" defer></script>
-<script src="sound.js"></script><script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>

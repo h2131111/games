@@ -666,7 +666,9 @@ function tension(){ /* 0 平靜 ~ 1 危急 */
   return Math.min(1,Math.max(.1,t));
 }
 function musicStep(){
-  if(!musicOn||document.hidden)return; audio(); beat++;
+  if(!musicOn||document.hidden)return;
+  if(!(S&&(S.phase==='playing'||S.phase==='ended'))){musicTimer=setTimeout(musicStep,900);return;}
+  audio(); beat++;
   var t=tension();
   var chords=[[110,165,220,262],[87,131,175,220],[98,147,196,247],[110,165,208,262]];
   var chord=chords[Math.floor(beat/4)%4];
@@ -677,10 +679,15 @@ function musicStep(){
   var interval=950-t*480;
   musicTimer=setTimeout(musicStep,interval);
 }
-function setMusic(on){musicOn=on;clearTimeout(musicTimer);
+function leTrack(){if(!window.LeMusic)return;if(!musicOn){LeMusic.stop();return;}
+ if(ui.screen==='home')LeMusic.play('lobby');
+ else if(S&&S.phase==='lobby')LeMusic.play('select');
+ else LeMusic.stop(); /* 遊戲中維持原緊張氛圍音（恐怖場景不動） */}
+function setMusic(on){musicOn=on;clearTimeout(musicTimer);leTrack();
   if(window.LeSound&&LeSound.get().music.on!==on)LeSound.set({music:{on:on}});
   if(on&&!document.hidden){audio();musicStep();}renderTop();}
 /* 聲音設定同步 + 切背景暫停音樂、回前景續播 */
+document.addEventListener("DOMContentLoaded",function(){if(window.LeSound){var st=LeSound.get();setMusic(!!(st.master&&st.music.on));}});
 document.addEventListener("le-sound-change",function(e){
   var st=e.detail;if(st.music.on!==musicOn)setMusic(st.music.on);
   document.querySelectorAll('audio[id^="aud-"]').forEach(function(el){el.volume=sndEff("voice");});});
@@ -3146,6 +3153,7 @@ function renderResult(){
   document.getElementById("homeBtn").addEventListener("click",backHome);
 }
 function render(){
+  leTrack();
   if(ui.screen==="home")renderHome();
   else if(!S)renderHome();
   else if(S.phase==="lobby")renderLobby();
@@ -3189,6 +3197,6 @@ render();
 })();
 </script>
 <script src="friends.js" defer></script>
-<script src="sound.js"></script><script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>
