@@ -667,7 +667,7 @@ function tension(){ /* 0 平靜 ~ 1 危急 */
 }
 function musicStep(){
   if(!musicOn||document.hidden)return;
-  if(!(S&&(S.phase==='playing'||S.phase==='ended'))){musicTimer=setTimeout(musicStep,900);return;}
+  if(!(S&&S.phase==='playing')){musicTimer=setTimeout(musicStep,900);return;} /* 結局改播結算曲，不疊氛圍音 */
   audio(); beat++;
   var t=tension();
   var chords=[[110,165,220,262],[87,131,175,220],[98,147,196,247],[110,165,208,262]];
@@ -682,6 +682,7 @@ function musicStep(){
 function leTrack(){if(!window.LeMusic)return;if(!musicOn){LeMusic.stop();return;}
  if(ui.screen==='home')LeMusic.play('lobby');
  else if(S&&S.phase==='lobby')LeMusic.play('select');
+ else if(S&&S.phase==='ended')LeMusic.play(S.result==='win'?'battle':'lobby'); /* 結算輸贏分開：逃出 Ignis 有勝利感、失敗回大廳曲 */
  else LeMusic.stop(); /* 遊戲中維持原緊張氛圍音（恐怖場景不動） */}
 function setMusic(on){musicOn=on;clearTimeout(musicTimer);leTrack();
   if(window.LeSound&&LeSound.get().music.on!==on)LeSound.set({music:{on:on}});

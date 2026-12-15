@@ -1641,7 +1641,7 @@ var toastTimer=null;
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
 
 /* ================= 音效與音樂（WebAudio 合成） ================= */
-var AC=null, musicOn=true, sfxOn=true, musicTimer=null, musicStep=0;
+var AC=null, musicOn=true, sfxOn=true, musicTimer=null, musicStep=0, settleMusicAt=0;
 function sndEff(cat){return window.LeSound?LeSound.eff(cat):1}
 function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&AC.state==="suspended"&&!document.hidden)AC.resume(); return AC}
 function tone(freq,dur,type,vol,slideTo,delay){
@@ -1755,6 +1755,10 @@ o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+.24);
 function startMusic(){
 if(!musicOn||document.hidden)return; audio();
 if(window.LeMusic){var _gs=$("screen-game"),_hs=$("screen-home");
+ /* 結算輸贏分開：勝利 Ignis、失敗/平手回大廳曲 Escape Velocity；結尾樂句播完才進結算曲 */
+ if(view&&view.phase==="over"&&_gs&&!_gs.classList.contains("hidden")){
+  if(Date.now()<settleMusicAt||(typeof gameOverSoundPlayed!=="undefined"&&!gameOverSoundPlayed))return;
+  LeMusic.play(view.winnerId===myId?"battle":"lobby");return;}
  LeMusic.play(_gs&&!_gs.classList.contains("hidden")&&view&&view.phase==="play"?"battle":(_hs&&!_hs.classList.contains("hidden")?"lobby":"select"));return;}
 function tick(){
 musicTimer=null;
@@ -3265,7 +3269,7 @@ if(!view||view.phase!=="over")return;
 var coins=awardCoins();
 var winner=view.players.filter(function(p){return p.id===view.winnerId})[0];
 var iWon=view.winnerId===myId;
-if(!gameOverSoundPlayed){gameOverSoundPlayed=true;endingPhrase(iWon);if(winner)speakVoice(winner.char,"win",true);voiceEnterDone=false}
+if(!gameOverSoundPlayed){gameOverSoundPlayed=true;endingPhrase(iWon);settleMusicAt=Date.now()+2300;setTimeout(function(){if(musicOn&&view&&view.phase==="over")startMusic();},2350);if(winner)speakVoice(winner.char,"win",true);voiceEnterDone=false}
 var rows=view.players.map(function(p){
 var ch=charOf(p);
 return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+charImgStyle(ch)+'><div><div class="lp-name">'+esc(p.name)+(p.id===myId?"（你）":"")+'</div>'
