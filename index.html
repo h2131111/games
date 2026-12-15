@@ -394,8 +394,8 @@
       <input id="bubbleText" maxlength="20" placeholder="自訂氣泡文字（20字內）" style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#e8e8f0;font-size:14px">
       <button id="bubbleSave" style="padding:10px 18px;border-radius:12px;border:1px solid rgba(167,139,250,.6);background:rgba(139,92,246,.3);color:#e9d5ff;cursor:pointer">儲存</button>
     </div>
-    <h4>稱號</h4>
-    <div id="titleGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+    <h4>稱號自由組合（免費）</h4>
+    <div id="titleGrid" style="margin-bottom:14px"></div>
     <h4>相簿</h4>
     <div id="albumGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"></div>
     <button id="uploadAlbum" style="width:100%;padding:10px;border-radius:999px;border:1px dashed rgba(167,139,250,.6);background:transparent;color:#c4b5fd;font-weight:700;cursor:pointer;margin-bottom:8px">上傳相簿照片</button>
@@ -437,7 +437,7 @@
 <div class="modal" id="shopModal">
   <div class="sheet">
     <h3>樂遊戲商店</h3>
-    <p style="color:#a8a8b8;font-size:13px;margin:0 0 6px">用樂幣買頭像框、皮膚、氣泡和稱號。樂幣靠玩遊戲賺：通關、勝利都有獎勵。</p>
+    <p style="color:#a8a8b8;font-size:13px;margin:0 0 6px">用樂幣買頭像框、皮膚和氣泡；稱號自由組合免費配。樂幣靠玩遊戲賺：通關、勝利都有獎勵。</p>
     <div id="shopCoins" style="font-weight:800;color:#fde68a;margin-bottom:14px"></div>
     <h4>頭像框</h4>
     <div id="shopFrames" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;max-height:300px;overflow-y:auto;padding:4px"></div>
@@ -567,7 +567,7 @@ async function loadProfile(user){
   if(!sb)return;
   curUser=user;
   var r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(r.data){showProfile(r.data.display_name,r.data.avatar)}
+  if(r.data){if(r.data.title&&!localStorage.getItem('leyou-title-combo')){try{localStorage.setItem('leyou-title',r.data.title);var _tc=window.LeMoba&&LeMoba.title.parse(r.data.title);if(_tc)localStorage.setItem('leyou-title-combo',JSON.stringify(_tc));}catch(e){}}showProfile(r.data.display_name,r.data.avatar)}
   else{
     var nm=(user.email||'玩家').split('@')[0];
     await sb.from('profiles').upsert({id:user.id,display_name:nm,avatar:'🎲'});
@@ -696,21 +696,30 @@ pModal.addEventListener('click',function(e){if(e.target===pModal)pModal.classNam
 document.getElementById('saveProfile').onclick=async function(){
   var name=document.getElementById('editName').value.trim()||'玩家';
   var ava=editAva+'|'+editFrame;
-  if(curUser&&sb){try{await sb.from('profiles').upsert({id:curUser.id,display_name:name,avatar:ava})}catch(e){}}
+  if(curUser&&sb){try{await sb.from('profiles').upsert({id:curUser.id,display_name:name,avatar:ava,title:localStorage.getItem('leyou-title')||'樂遊戲玩家'})}catch(e){}}
   showProfile(name,ava);pModal.className='modal';
 };
 
 
 var TITLES=['樂遊戲玩家','地城征服者','骰運之子','桌遊店長','夜貓冒險者','傳說勇者','北爛大師'];
+/* 稱號上下段自由組合（moba-select.js）：上 12 × 下 12，免費配、即時預覽。
+   儲存寫 leyou-title + leyou-title-combo，並同步 profiles.title，
+   個人頁與好友列表（friends.js 讀 profiles.title）顯示同一個稱號。
+   舊單一稱號保留到使用者儲存組合為止，不會被洗掉。 */
+function syncTitleCloud(title){
+ if(window.LeSyncTitle)LeSyncTitle(title);
+ if(curUser&&sb){try{sb.from('profiles').update({title:title}).eq('id',curUser.id).then(function(){},function(){});}catch(e){}}
+}
 function renderTitles(){
-  var g=document.getElementById('titleGrid');g.innerHTML='';
-  var cur=localStorage.getItem('leyou-title')||TITLES[0];
-  document.getElementById('profTitle').textContent=cur;
-  TITLES.forEach(function(t){
-    var b=document.createElement('button');b.textContent=t;
-    b.style.cssText='padding:6px 14px;border-radius:999px;border:1px solid '+(t===cur?'#a78bfa':'rgba(255,255,255,.18)')+';background:'+(t===cur?'rgba(167,139,250,.25)':'transparent')+';color:#e8e8f0;cursor:pointer;font-size:13px';
-    b.onclick=function(){localStorage.setItem('leyou-title',t);renderTitles()};
-    g.appendChild(b)});
+ var g=document.getElementById('titleGrid');
+ var cur=localStorage.getItem('leyou-title')||TITLES[0];
+ document.getElementById('profTitle').textContent=cur;
+ if(window.LeMoba)LeMoba.title.mount(g,{
+  onPreview:function(full){document.getElementById('profTitle').textContent=full;},
+  onSave:function(full){
+   document.getElementById('profTitle').textContent=full;
+   syncTitleCloud(full);
+  }});
 }
 function renderAlbum(){
   var g=document.getElementById('albumGrid');g.innerHTML='';
@@ -872,20 +881,10 @@ function renderShop(){
     };
     g.appendChild(d)});
   var tg=document.getElementById('shopTitles');tg.innerHTML='';
-  var ownedT=[];try{ownedT=JSON.parse(localStorage.getItem('leyou-owned-titles')||'[]')}catch(e){}
-  TITLES.forEach(function(t,i){
-    var price=i===0?0:150+i*50,has=price===0||ownedT.indexOf(t)>=0;
-    var b=document.createElement('button');
-    b.textContent=t+(has?'':' · 🪙'+price);
-    b.style.cssText='padding:6px 14px;border-radius:999px;border:1px solid rgba(167,139,250,.5);background:transparent;color:#e8e8f0;cursor:pointer;font-size:13px';
-    b.onclick=function(){
-      if(has){localStorage.setItem('leyou-title',t);renderTitles();return}
-      if(coins()<price){alert('樂幣不足，每天登入可領 100');return}
-      setCoins(coins()-price);ownedT.push(t);
-      localStorage.setItem('leyou-owned-titles',JSON.stringify(ownedT));
-      localStorage.setItem('leyou-title',t);renderTitles();renderShop();
-    };
-    tg.appendChild(b)});
+  var note=document.createElement('div');
+  note.style.cssText='color:#c4b5fd;font-size:13.5px;line-height:1.7';
+  note.textContent='稱號自由組合免費配：上段 12 × 下段 12（經過巷口的菜市場大哥…），到個人頁就能配，不用樂幣。';
+  tg.appendChild(note);
 }
 document.getElementById('shopBtn').onclick=function(){renderShop();document.getElementById('shopModal').className='modal open'};
 document.getElementById('shopClose').onclick=function(){document.getElementById('shopModal').className='modal'};
@@ -1155,6 +1154,7 @@ document.querySelectorAll('.modal .sheet').forEach(function(s){
   s.appendChild(b);
 });
 </script>
+<script src="moba-select.js"></script>
 <script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js" defer></script>
 </body>

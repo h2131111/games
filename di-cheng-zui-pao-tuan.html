@@ -1282,9 +1282,9 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 @keyframes stageShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}55%{transform:translate(6px,-3px)}80%{transform:translate(-3px,-2px)}}
 @media (prefers-reduced-motion:reduce){.hero-hero img,.outfit-tile img,.outfit-preview-img,.sheetava,.partyava,.prow img.thumb,.form2 .of-aura,.form3 .of-aura,.of-rune,.slash-fx.go,.burst-fx.go,.stage-shake{animation:none}}
 </style>
-<script src="hero-img-1.js"></script><script src="hero-img-2.js"></script><script src="hero-img-3.js"></script><script src="img-1.js"></script><script src="img-2.js"></script><script src="img-3.js"></script><script src="img-4.js"></script><script src="img-5.js"></script><script src="img-6.js"></script><script src="img-7.js"></script><script src="img-8.js"></script><script src="img-9.js">
-<script src="img-10.js">
-<script src="img-11.js">
+<script src="hero-img-1.js"></script><script src="hero-img-2.js"></script><script src="hero-img-3.js"></script><script src="img-1.js"></script><script src="img-2.js"></script><script src="img-3.js"></script><script src="img-4.js"></script><script src="img-5.js"></script><script src="img-6.js"></script><script src="img-7.js"></script><script src="img-8.js"></script><script src="img-9.js"></script>
+<script src="img-10.js"></script>
+<script src="img-11.js"></script>
 <script src="img-12.js"></script><script>window.__fixImgs=function(){document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return window.__IMGS[n]||m;}));});window.__fixImgs();},800);</script></head>
 <body data-screen="scrHome">
 <div class="home-bg" aria-hidden="true"><img data-img="cover-main" alt="" decoding="async"></div>
@@ -1369,7 +1369,7 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <div class="card">
 <div class="banner"><img data-img="decor-herohall" alt="" decoding="async" loading="lazy"><span class="cap">🦸 選你的英雄</span></div>
 <p class="small" style="margin-top:0" id="poolHint">點一位英雄看完整介紹、技能與技能點分配，確認後才算選好。等級、金幣、物品、技能點都接續上次進度。</p>
-<div class="herogrid clean" id="heroGrid"></div>
+<div class="lm-tools"><input class="lm-search" id="heroSearch" type="search" placeholder="搜尋英雄（名字／職業）" aria-label="搜尋英雄"><button class="lm-toggle" id="heroOwnedToggle">◆ 已擁有造型</button><span class="lm-coin">◉ <span id="heroCoins">0</span> 樂幣</span></div><div class="lm-cats" id="heroCats"></div><div class="herogrid clean" id="heroGrid"></div>
 <div id="myInvBox" style="margin-top:12px"></div>
 </div>
 <button class="btn secondary" id="btnLeave">離開房間</button>
@@ -1593,7 +1593,8 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <div class="voice-note" id="voiceNote">尚未開啟語音。開啟時瀏覽器會詢問麥克風權限；就算拒絕或沒有麥克風，也能只聽朋友說話、正常遊玩。</div>
 </div>
 <div class="set-sec"><h3>🗑 進度</h3><div class="set-row"><div><div class="lab">清除全部英雄進度</div><div class="desc">等級、金幣、物品、技能點全部歸零，慎按。</div></div><button class="iconbtn" id="btnWipe">清除</button></div></div>
-<p class="small center" style="margin-top:14px">設定會存在這台裝置，下次打開自動套用。</p>
+<p class="small center" style="margin-top:14px">背景音樂：Scott Buckley — Escape Velocity／Vanguard／Ignis（CC-BY 4.0，scottbuckley.com.au）</p>
+<p class="small center" style="margin-top:6px">設定會存在這台裝置，下次打開自動套用。</p>
 </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2412,19 +2413,71 @@ function applyMyOutfit(){var p=(typeof me==="function"&&typeof G!=="undefined"&&
  if(isHost){var msg={type:"state",state:G};Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});queueSaves();}
  else sendToHost({type:"outfit",outfit:o});}
 function outfitCardHtml(heroId){
- var sel=selectedOutfit(heroId),coins=platformCoins(),tier=outfitTier(heroId);
+ var sel=selectedOutfit(heroId),coins=platformCoins();
+ var ownedN=[0,1,2,3].filter(function(o){return outfitUnlocked(heroId,o)}).length;
+ return '<div class="card"><h2>👕 造型（4 套）</h2>'
+ +'<p class="small" style="margin:0 0 10px">穿戴中：<b>'+outfitName(heroId,sel)+'</b>・已擁有 '+ownedN+'/4'
+ +'・🪙 樂幣餘額 <b>'+coins+'</b>。左右滑造型大圖（便宜到貴），按「穿戴」套用；純外觀形態變化，不影響任何數值。</p>'
+ +'<button type="button" class="btn" data-moba-outfit="'+heroId+'">左右滑看造型・穿戴</button>'
+ +'<p class="small outfit-msg" id="outfitMsg" style="margin:8px 0 0"></p></div>';
+}
+/* MOBA 選角（moba-select.js）：卡片牆 → 點英雄進詳情左右滑造型 → 穿戴（大廳同時選定英雄）。
+   存檔鍵不變：dnd-outfits / leyou-coins。93 位以搜尋＋定位分類＋已擁有篩選，縮圖懶載分批渲染。 */
+var mobaSearch="",mobaRole="all",mobaOwnedOnly=false,_mobaToolsBound=false;
+function mobaTier(price){return {300:"ELITE",600:"EPIC",1000:"LEGEND"}[price]||"";}
+function openMobaDetail(heroId,returnTo){
+ var h=heroById(heroId);
  var genreName=(typeof GENRES!=="undefined"&&GENRES[heroGenre(heroId)])||"冒險";
- function tile(o){
-  var un=outfitUnlocked(heroId,o),name=outfitName(heroId,o);
-  var sub=o===0?(sel===0?"✓ 使用中":"免費 · 點開預覽"):(un?(sel===o?"✓ 使用中":"已解鎖 · 點開預覽"):("🔒 "+OUTFIT_PRICES[o]+" 樂幣"));
-  return '<button type="button" class="outfit-tile'+(sel===o?" sel":"")+(un?"":" locked")+'" data-outfit="'+o+'" style="'+outfitAuraStyle(heroId)+'" aria-label="放大預覽造型「'+name+'」">'
-  +'<span class="of-wrap'+outfitClass(o)+'"><img src="'+heroThumb(heroId,o)+'" alt="'+name+'" decoding="async" loading="lazy">'
-  +(o>=2?'<span class="of-aura"></span>':"")+(o===3?'<span class="of-rune">'+tier.rune+'</span>':"")+'</span>'
-  +'<span class="outfit-name">'+name+'</span><span class="outfit-sub">'+sub+'</span></button>';
+ LeMoba.openDetail({
+  name:h.name,
+  sub:h.cls+"・"+genreName+"方向・"+heroRoles(heroId).join("／")+"・"+h.title,
+  getState:function(){
+   return {skins:[0,1,2,3].map(function(o){
+     return {name:outfitName(heroId,o),price:OUTFIT_PRICES[o],img:heroImg(heroId,o),
+      tier:mobaTier(OUTFIT_PRICES[o]),event:false,owned:outfitUnlocked(heroId,o)};
+    }).sort(function(a,b){return a.price-b.price}),
+    wornIdx:selectedOutfit(heroId),isSelected:myHero===heroId,coins:platformCoins()};
+  },
+  onSlide:function(img,i){loadHiOutfit(heroId,i,img);},
+  onBuy:function(o){
+   if(platformCoins()<OUTFIT_PRICES[o]){
+    if(typeof toast==="function")toast("樂幣不足：解鎖造型需要 "+OUTFIT_PRICES[o]+"，目前 "+platformCoins()+"。通關冒險與每日登入都能賺樂幣。");
+    return false;}
+   try{localStorage.setItem("leyou-coins",String(platformCoins()-OUTFIT_PRICES[o]));}catch(e){}
+   outfitState().unlocked[heroId]=(outfitState().unlocked[heroId]||0)|(1<<o);
+   saveOutfitState();if(typeof sfx==="function")sfx("success");
+   _heroGridSig="";renderHeroGrid();return true;
+  },
+  onWear:function(o){
+   outfitState().sel[heroId]=o;saveOutfitState();
+   if(typeof sfx==="function")sfx("success");
+   if(G&&G.phase==="lobby"&&myHero!==heroId)selectHero(heroId);
+   else applyMyOutfit();
+   _heroGridSig="";renderHeroGrid();
+   if(detailState.heroId===heroId&&!$("scrHero").classList.contains("hidden"))renderHeroDetail();
+  },
+  extraButtons:returnTo?[{label:"完整介紹・技能點",fn:function(){openHeroDetail(heroId,returnTo);}}]:[]
+ });
+}
+function bindMobaTools(){
+ var coinsEl=$("heroCoins");if(coinsEl)coinsEl.textContent=platformCoins();
+ var cats=$("heroCats");
+ if(cats){
+  var roles=["all","輸出","坦克","輔助","控制","探索"];
+  cats.innerHTML=roles.map(function(r){
+   return '<button class="lm-cat'+(mobaRole===r?" on":"")+'" data-moba-role="'+r+'">'
+    +(r==="all"?"全部":(ROLE_ICON[r]||"")+" "+r)+'</button>';}).join("");
+  cats.querySelectorAll("[data-moba-role]").forEach(function(b){
+   b.onclick=function(){mobaRole=b.getAttribute("data-moba-role");sfx("pop");renderHeroGrid();};});
  }
- return '<div class="card"><h2>👕 造型（4 套）</h2><div class="outfit-row">'+[0,1,2,3].map(tile).join("")
- +'</div><p class="small" style="margin:8px 0 0">🪙 樂幣餘額：<b>'+coins+'</b> · '+genreName+'題材畫風，點造型放大預覽，左右箭頭切換。純外觀形態變化，不影響任何數值；解鎖後永久擁有，選角與遊戲中都會顯示。</p>'
- +'<p class="small outfit-msg" id="outfitMsg" style="margin:4px 0 0"></p></div>';
+ var tg=$("heroOwnedToggle");
+ if(tg){tg.classList.toggle("on",mobaOwnedOnly);
+  tg.onclick=function(){mobaOwnedOnly=!mobaOwnedOnly;sfx("pop");renderHeroGrid();};}
+ if(_mobaToolsBound)return;_mobaToolsBound=true;
+ var inp=$("heroSearch"),timer=null;
+ if(inp)inp.addEventListener("input",function(){
+  clearTimeout(timer);
+  timer=setTimeout(function(){mobaSearch=inp.value.trim();renderHeroGrid();},120);});
 }
 /* 造型放大預覽：大圖待機動畫＋左右箭頭＋解鎖/換上 */
 var _outfitPreview=null;
@@ -2597,8 +2650,17 @@ setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…":"
 var token=++connToken;
 try{peer=new Peer(PREFIX+roomCode);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
 setupPeerVoice(peer);
+/* 建房逾時：Peer 雲端連不上時不要永遠卡「建立房間中…」 */
+clearJoinTimer();
+joinTimer=setTimeout(function(){
+ if(token!==connToken||intentionalLeave)return;
+ joinTimer=null;destroyPeerQuietly();
+ setConn("off","建房逾時");hostResume=null;showScreen("scrHome");renderRejoinBox();
+ showErr("homeErr","建立房間逾時：連線服務沒有回應，請確認網路後再試一次。");
+},12000);
 peer.on("open",function(id){
  if(token!==connToken)return;
+ clearJoinTimer();
  myId=id;isHost=true;
  if(opts.restore&&opts.restore.G&&opts.restore.G.players)restoreHostState(opts.restore);
  else initHostState();
@@ -5365,7 +5427,7 @@ else{showScreenIfNot("scrGame");renderGame();}
 queueSaves();onStateRendered();}
 var curScreen="scrHome";
 function showScreenIfNot(s){if(curScreen!==s){curScreen=s;showScreen(s);}}
-var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(n!=="scrGame"){document.documentElement.classList.remove("has-tabs");if(typeof closeDockSheet==="function")closeDockSheet();}};
+var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof updateMusicMood==="function")updateMusicMood();if(n!=="scrGame"){document.documentElement.classList.remove("has-tabs");if(typeof closeDockSheet==="function")closeDockSheet();}};
 
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
@@ -5426,12 +5488,18 @@ function renderHeroGrid(){
 var grid=$("heroGrid");if(!grid)return;
 var saves=loadSaves();
 var poolGenre=currentPoolGenre();
-var poolHeroes=HEROES.filter(function(h){return poolGenre==="all"||heroGenre(h.id)===poolGenre;});
+bindMobaTools();
+var poolHeroes=HEROES.filter(function(h){
+ if(poolGenre!=="all"&&heroGenre(h.id)!==poolGenre)return false;
+ if(mobaRole!=="all"&&heroRoles(h.id).indexOf(mobaRole)<0)return false;
+ if(mobaOwnedOnly&&![1,2,3].some(function(o){return outfitUnlocked(h.id,o)}))return false;
+ if(mobaSearch&&(h.name+" "+h.cls+" "+h.title+" "+h.id).indexOf(mobaSearch)<0)return false;
+ return true;});
 var poolHint=$("poolHint");
 if(poolHint)poolHint.textContent=poolGenre==="all"
- ?"先決定劇本方向，選角只出現該方向專屬角色。點一位英雄看完整介紹、技能與技能點分配，確認後才算選好。進度依角色永久保存。"
- :"本次是「"+GENRES[poolGenre]+"」方向，只出現該方向專屬角色（"+poolHeroes.length+" 位）。點一位英雄看完整介紹、技能與技能點分配，確認後才算選好。進度依角色永久保存。";
-var sig=myHero+"|"+poolGenre+"|"+(G?G.players.map(function(p){return p.id+":"+p.hero+":"+p.name;}).join(";"):"")
+ ?"先決定劇本方向，選角只出現該方向專屬角色。點一位英雄左右滑造型大圖，按「穿戴」就選好；完整介紹、技能與技能點在詳情裡。進度依角色永久保存。"
+ :"本次是「"+GENRES[poolGenre]+"」方向，只出現該方向專屬角色（"+poolHeroes.length+" 位）。點一位英雄左右滑造型大圖，按「穿戴」就選好；完整介紹、技能與技能點在詳情裡。進度依角色永久保存。";
+var sig=myHero+"|"+poolGenre+"|"+mobaSearch+"|"+mobaRole+"|"+mobaOwnedOnly+"|"+(G?G.players.map(function(p){return p.id+":"+p.hero+":"+p.name;}).join(";"):"")
  +"|"+poolHeroes.map(function(h){return saves[h.id]?num(saves[h.id].level,1):0;}).join(",")+"|"+poolHeroes.map(function(h){return selectedOutfit(h.id);}).join("");
 if(sig===_heroGridSig&&grid.children.length)return; /* 選角狀態沒變就不重建，縮圖不重解碼 */
 _heroGridSig=sig;
@@ -5446,8 +5514,9 @@ if(myHero===h.id)badge='<span class="tbadge mine">✓ 我的英雄</span>';
 else if(takenBy.length)badge='<span class="tbadge taken">'+esc(takenBy[0].name)+" 已選</span>";
 else if(sv)badge='<span class="tbadge">續玩 Lv.'+num(sv.level,1)+"</span>";
 /* 先不給 src：IntersectionObserver 看到才載 192px 縮圖，22 張大圖不再一次解碼 */
-return '<button class="hero-tile'+(myHero===h.id?" sel":"")+'" data-hero="'+h.id+'" aria-label="'+h.name+'"><img data-hero-img="'+h.id+'" alt="'+h.name+'的肖像" loading="lazy" decoding="async" width="192" height="240">'+badge+'<span class="tname">'+h.name+"</span></button>";
+return '<button class="hero-tile'+(myHero===h.id?" sel":"")+'" data-hero="'+h.id+'" aria-label="'+h.name+'，點開造型詳情"><img data-hero-img="'+h.id+'" alt="'+h.name+'的肖像" loading="lazy" decoding="async" width="192" height="240">'+badge+'<span class="tname">'+h.name+'<br><small style="font-weight:700;opacity:.75">'+heroRoles(h.id).join("／")+(selectedOutfit(h.id)?"・"+outfitName(h.id,selectedOutfit(h.id)):"")+"</small></span></button>";
 });
+if(!tiles.length)grid.innerHTML='<p class="lm-empty">找不到符合的英雄，換個關鍵字或分類試試</p>';
 var idx=0;
 function addBatch(){
  if(token!==_heroBatchToken)return;
@@ -5455,7 +5524,7 @@ function addBatch(){
  var holder=document.createElement("div");holder.innerHTML=tiles.slice(idx,end).join("");
  while(holder.firstChild){
   var b=holder.firstChild;grid.appendChild(b);
-  (function(btn){btn.onclick=function(){ensureAudio();sfx("pop");openHeroDetail(btn.dataset.hero,"scrLobby");};})(b);
+  (function(btn){btn.onclick=function(){ensureAudio();sfx("pop");openMobaDetail(btn.dataset.hero,"scrLobby");};})(b);
   observeHeroImg(b.querySelector("img"));
  }
  idx=end;
@@ -6074,7 +6143,7 @@ awarded=true;
 }
 localStorage.setItem("leyou-coins",String(total));
 }catch(e){}
-setHtml("endCoins",'<div class="kv"><span>🪙 樂幣獎勵</span><b>+'+c.amount+' 金幣</b></div>'
+setHtml("endCoins",'<div class="kv"><span>🪙 樂幣獎勵</span><b>+'+c.amount+' 樂幣</b></div>'
 +'<p class="small" style="margin:4px 0 0">'+esc(c.detail)+'。'+(awarded?"已存入樂幣錢包":"本場已領過，不重複發放")+'，目前樂幣總額 <b>'+total+'</b>'+(daily?"（含今日登入獎勵 +100）":"")+'，可在樂幣商店使用。</p>');
 }
 function renderEnd(){
@@ -6275,7 +6344,7 @@ if(window.LeMusic){var _dread=(MOODS[mood]&&MOODS[mood].dread);
  if(curScreen==='scrEnd'&&G&&G.endData)LeMusic.settle(!!G.endData.completed); /* 結局：先播輸贏音效再結算曲 */
  else if(_dread)LeMusic.stop();
  else if(mood==='combat'||mood==='victory')LeMusic.play('battle');
- else if(mood==='mystery'||curScreen==='scrPick'||curScreen==='scrHero')LeMusic.play('select');
+ else if(mood==='mystery'||curScreen==='scrPick'||curScreen==='scrLobby'||curScreen==='scrHero')LeMusic.play('select');
  else LeMusic.play('lobby');}
 if(firstMood&&MOODS[mood])music.tempo=MOODS[mood].tempo;
 if(moodChanged){
@@ -6287,8 +6356,9 @@ if(moodChanged){
 }
 function desiredMood(){
 if(curScreen==="scrEnd"&&G&&G.endData)return G.endData.completed?{m:"victory",v:0,i:1}:{m:"lobby",v:0,i:0};
-if(curScreen==="scrHome"||curScreen==="scrPick"||curScreen==="scrLobby")return{m:"circus",v:0,i:0};
-if(curScreen==="scrHero"&&(!G||G.phase==="lobby"))return{m:"circus",v:0,i:0};
+if(curScreen==="scrHome")return{m:"circus",v:0,i:0};
+if(curScreen==="scrPick"||curScreen==="scrLobby")return{m:"circus",v:1,i:0}; /* 選劇本/選角：key 不同才會切 Vanguard */
+if(curScreen==="scrHero"&&(!G||G.phase==="lobby"))return{m:"circus",v:1,i:0};
 if((curScreen==="scrGame"||curScreen==="scrHero")&&G){
  if(G.phase==="combat"){
   if(G.genre==="horror")return{m:"horrorCombat",v:G.sceneIdx||0,i:2};
@@ -7954,8 +8024,8 @@ $("heroDetail").querySelectorAll("[data-alloc]").forEach(function(b){
  };
 });
 var rb=$("btnAllocReset");if(rb)rb.onclick=function(){detailState.draft={vit:0,foc:0,luk:0};sfx("pop");renderHeroDetail();};
-$("heroDetail").querySelectorAll("[data-outfit]").forEach(function(b){
-  b.onclick=function(){ensureAudio();sfx("pop");showOutfitPreview(heroId,parseInt(b.dataset.outfit,10));};
+$("heroDetail").querySelectorAll("[data-moba-outfit]").forEach(function(b){
+  b.onclick=function(){ensureAudio();sfx("pop");openMobaDetail(heroId,null);};
  });
 $("btnHeroConfirm").onclick=function(){confirmHeroDetail();};
 }
@@ -8424,6 +8494,7 @@ document.addEventListener("click",function(e){
  };
 })();
 </script>
+<script src="moba-select.js"></script>
 <script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js" defer></script>
 </body>

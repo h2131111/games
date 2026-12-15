@@ -103,6 +103,13 @@ async function loadMe(){
   var r=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
   if(r.error&&isMissing(r.error))setupNeeded=true;
   myProfile=r.data||{display_name:(me.email||'玩家').split('@')[0],avatar:'🎲'};
+  /* 稱號同步：本機 leyou-title（上下段組合）與雲端 profiles.title 不一致時，以本機最新儲存為準，
+     好友列表讀 profiles.title，兩邊顯示同一個稱號。 */
+  try{var lt=localStorage.getItem('leyou-title');
+   if(lt&&myProfile.title!==lt&&!setupNeeded){
+    var tu=await sb.from('profiles').update({title:lt}).eq('id',me.id).select().maybeSingle();
+    if(!tu.error&&tu.data)myProfile=tu.data; else if(tu.error&&isMissing(tu.error))setupNeeded=true;
+   }}catch(e){}
   if(myProfile&&!myProfile.friend_code&&!setupNeeded){
     for(var i=0;i<5;i++){
       var code='';var chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -304,6 +311,11 @@ async function addFriend(){
     msg.textContent=isMissing(e)?'好友功能準備中，資料庫還沒開通':'失敗了，稍後再試';
   }
 }
+window.LeSyncTitle=function(title){
+ if(!me||!sb||setupNeeded)return;
+ try{sb.from('profiles').update({title:title}).eq('id',me.id).then(function(r){
+  if(!r.error&&myProfile)myProfile.title=title;},function(){});}catch(e){}
+};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
 })();

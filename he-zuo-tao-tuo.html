@@ -679,10 +679,12 @@ function musicStep(){
   var interval=950-t*480;
   musicTimer=setTimeout(musicStep,interval);
 }
-function leTrack(){if(!window.LeMusic)return;if(!musicOn){LeMusic.stop();return;}
+function leTrack(){if(!window.LeMusic)return;
+ /* 結算優先：音樂關閉時輸贏音效照播（音效開關由 LeMusic 依 LeSound sfx 判斷），不與合成音疊 */
+ if(S&&S.phase==='ended'&&ui.screen!=='home'){LeMusic.settle(S.result==='win');return;}
+ if(!musicOn){LeMusic.stop();return;}
  if(ui.screen==='home')LeMusic.play('lobby');
  else if(S&&S.phase==='lobby')LeMusic.play('select');
- else if(S&&S.phase==='ended')LeMusic.settle(S.result==='win'); /* 結算：先播輸贏音效，勝利再 Ignis、失敗回大廳曲 */
  else LeMusic.stop(); /* 遊戲中維持原緊張氛圍音（恐怖場景不動） */}
 function setMusic(on){musicOn=on;clearTimeout(musicTimer);leTrack();
   if(window.LeSound&&LeSound.get().music.on!==on)LeSound.set({music:{on:on}});
@@ -1526,7 +1528,7 @@ function hintText(stage,level){
   }
   if(stage==="sync"){
     if(level===0)return "三處開關分別在溫室、書房、地下室，必須不同的人操作。";
-    if(level===1)return "先各就各位、喊好口號再按：窗口是 "+(G.players.length===1?25:G.diff.window)+" 秒，第一個人按下後開始計時。";
+    if(level===1)return "先各就各位、喊好口號再按：窗口是 "+(onlineCount()<=1?25:G.diff.window)+" 秒，第一個人按下後開始計時。";
     return "站位建議：最快的人去地下室旁路開關，另外兩人守溫室日光鏡與書房配重開關，數到三一起按。";
   }
   if(stage==="digit"){
@@ -1540,7 +1542,7 @@ function hintText(stage,level){
     return "在玄關點「插入大門鑰匙」，之後就是最後同步。";
   }
   if(level===0)return "三處在玄關左、玄關右與地下室，必須不同的人操作。";
-  if(level===1)return "先各就各位再拉：窗口 "+(G.players.length===1?25:G.diff.window)+" 秒，運動員負責的那處能多等 6 秒。";
+  if(level===1)return "先各就各位再拉：窗口 "+(onlineCount()<=1?25:G.diff.window)+" 秒，運動員負責的那處能多等 6 秒。";
   return "站位建議：運動員守地下室供電拉桿，另外兩人守左右拉桿，數到三一起拉。";
 }
 function giveHint(p,free){
@@ -1558,12 +1560,14 @@ function giveHint(p,free){
 }
 /* 多人同時操作：不同隊友各守一處，在窗口內按下才算；
    2 人時任兩處、3 人以上三處全要、單人依序按（窗口拉長）。 */
-function requiredPresses(){return G.players.length===1?3:Math.min(3,G.players.length);}
+function onlineCount(){return G.players.filter(function(p){return p.connected!==false;}).length;}
+function requiredPresses(){var n=onlineCount();return n<=1?3:Math.min(3,n);} /* 隊友斷線不卡死：依在線人數 */
 function pressWindowMs(kind){
-  if(G.players.length===1)return 25000;
+  if(onlineCount()<=1)return 25000;
   var arr=kind==="sync"?G.syncPresses:G.finalPresses;
   var bonus=0;
-  if(kind==="final")arr.forEach(function(x){if(x.role==="athlete")bonus=Math.max(bonus,x.skin>=2?12000:6000);});
+  /* 造型純外觀：運動員窗口一律 +6 秒，不因造型階級不同 */
+  if(kind==="final")arr.forEach(function(x){if(x.role==="athlete")bonus=Math.max(bonus,6000);});
   return G.diff.window*1000+bonus;
 }
 function prunePresses(kind,quiet){
@@ -1581,12 +1585,12 @@ function handlePress(p,kind,station,label){
   if(arr.some(function(x){return x.station===station;})){
     deny(p.id,"這一處已經有人操作了，去負責另一處！");return;
   }
-  if(G.players.length>1&&arr.some(function(x){return x.by===p.id;})){
+  if(onlineCount()>1&&arr.some(function(x){return x.by===p.id;})){
     deny(p.id,"需要不同隊友同時操作——你已經負責一處了，喊隊友去另一處！");return;
   }
   arr.push({station:station,by:p.id,name:p.name,role:p.role,skin:p.skin||0,at:Date.now()});
   logMsg("<b>"+esc(p.name)+"</b> 操作了"+label+"（"+arr.length+"/"+requiredPresses()+"，窗口 "+
-    (G.players.length===1?25:G.diff.window)+" 秒內要湊齊）！");
+    (onlineCount()<=1?25:G.diff.window)+" 秒內要湊齊）！");
   emitSfx("click");
   if(arr.length>=requiredPresses()){
     if(kind==="sync"){
@@ -1649,7 +1653,7 @@ function snapshotFor(pid){
     codeLength:G.codeLen,sub:publicSub(),story:(G.story||[]).slice(),
     syncPresses:pressInfo(G.syncPresses),finalPresses:pressInfo(G.finalPresses),
     requiredPresses:requiredPresses(),
-    pressWindow:G.players.length===1?25:G.diff.window,
+    pressWindow:onlineCount()<=1?25:G.diff.window,
     stage:stage,stageLabel:stage?STAGE_LABEL[stage]:"",hintLevel:hintLevel,
     nextHintCost:hintLevel<3?G.diff.hintCosts[hintLevel]:null,hintsUsed:G.hintsUsed,
     handles:{left:!!leftP,right:!!rightP,
@@ -1663,7 +1667,7 @@ function snapshotFor(pid){
     log:G.log.slice(-80),chat:G.chat.slice(-60),
     result:G.result,escapedIn:G.escapedIn,penalties:G.penalties,gameId:G.gameId||G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
     sfxSeq:G.sfxSeq,sfxKind:G.sfxKind,
-    solo:G.players.length===1
+    solo:onlineCount()<=1
   };
 }
 function broadcast(){
@@ -1758,9 +1762,10 @@ emitSfx("pick");broadcast();return;
 }
 if(act.spot==="corner"){
 if(f.cornerRead){deny(pid,"暗角刻字已經看過了");return;}
-if(!hasItem(p,"litCandle")){deny(pid,"樓梯下太暗了，燈也照不到。需要燃燒的蠟燭（玄關燭台蠟燭＋溫室打火機組合）。");return;}
+/* 替代光源防軟鎖：蠟燭燒完也能用手電筒/紫光貼近照（順序錯不至於永遠讀不到） */
+if(!hasItem(p,"litCandle")&&!hasItem(p,"flashlight")&&!hasItem(p,"uvLight")){deny(pid,"樓梯下太暗了。需要燃燒的蠟燭（玄關燭台蠟燭＋溫室打火機組合），或手電筒貼近照。");return;}
 f.cornerRead=true;
-logMsg("<b>"+esc(p.name)+"</b> 舉著蠟燭照亮樓梯下暗角，牆上刻著顏色暗語：「"+G.wirePub.corner+"。」","good");
+logMsg("<b>"+esc(p.name)+"</b> "+(hasItem(p,"litCandle")?"舉著蠟燭":"用手電筒貼近")+"照亮樓梯下暗角，牆上刻著顏色暗語：「"+G.wirePub.corner+"。」","good");
 emitSfx("pick");broadcast();return;
 }
 if(act.spot==="crate"){
@@ -1795,6 +1800,9 @@ emitSfx("pick");broadcast();return;
       logMsg("<b>"+esc(p.name)+"</b> 剪開藤蔓，露出裡面的鐵齒輪，收進背包。","good");
     }else if(a==="burnVines"){
       if(!hasItem(p,"litCandle")){deny(pid,"需要燃燒的蠟燭才能燒藤蔓（蠟燭＋打火機組合）。");return;}
+      /* 順序提示防呆：蠟燭燒完就沒了，先提醒照暗角/翻木箱，再按一次才燒 */
+      if((!f.cornerRead||!f.crateSearched)&&!p._burnWarn){p._burnWarn=true;
+        deny(pid,"提醒：蠟燭燒藤蔓會燒完。建議先用它照玄關暗角、翻地下室木箱記下線索，最後再燒藤蔓。確定要燒就再按一次。");return;}
       removeItem(p,"litCandle");f.vinesCut=true;
       logMsg("<b>"+esc(p.name)+"</b> 用燃燒的蠟燭燒開藤蔓，蠟燭也燒完了，露出裡面的鐵齒輪，收進背包。","good");
     }else{
@@ -2178,6 +2186,12 @@ function startGame(){
 /* ================= 連線（PeerJS） ================= */
 var PEER_PREFIX="hezuo-taotuo-zhiwu-";
 function dispatch(act){
+  /* 造型擁有權驗證：未擁有的造型不送出（房主端再以 validSkin 夾值） */
+  if(act&&(act.a==="setRole"||act.a==="setSkin")){
+    var _rid=act.a==="setRole"?act.role:(S?S.yourRole:me.role);
+    var _sk=validSkin(act.skin);
+    if(_sk>0&&!skinOwned(_rid,_sk)){toast("這套造型還沒擁有，先購買再穿戴");act=Object.assign({},act,{skin:0});}
+  }
   if(me.isHost){applyAction(me.id,act);}
   else if(hostConn&&hostConn.open){hostConn.send({type:"action",act:act});}
   else toast("連線中斷了，重新整理頁面再加入一次");
@@ -2223,7 +2237,7 @@ function onSnapshot(){
   ui.selItems=ui.selItems.filter(function(id){return S.yourItems.indexOf(id)>=0;});
   awardCoins();
   remainLocal=S.remaining;remainAt=Date.now();
-  if(S.sfxSeq>lastSfxSeq){lastSfxSeq=S.sfxSeq;if(S.sfxKind)sfx(S.sfxKind);}
+  if(S.sfxSeq>lastSfxSeq){lastSfxSeq=S.sfxSeq;/* 結算輸贏改由 LeMusic 錄製音效播，合成音不疊；無 LeMusic 才 fallback */ if(S.sfxKind&&!(window.LeMusic&&(S.sfxKind==="win"||S.sfxKind==="lose")))sfx(S.sfxKind);}
   if(S.phase==="playing"&&ui.screen!=="game"){ui.screen="game";ui.room="hall";}
   if(S.phase==="lobby"&&ui.screen==="home")ui.screen="lobby";
   render();
@@ -2248,6 +2262,15 @@ function setupPeerEvents(){
     }
   });
 }
+function withGenLoading(fn){
+  var el=document.getElementById("genLoading");
+  if(!el){el=document.createElement("div");el.id="genLoading";
+    el.style.cssText="position:fixed;inset:0;z-index:9998;background:rgba(8,6,14,.72);display:flex;align-items:center;justify-content:center;color:#eceaf4;font-size:16px;text-align:center;padding:24px";
+    document.body.appendChild(el);}
+  el.textContent=ui.difficulty==="expert"?"🕰️ 生成公館謎題中…專家難度約束較多，請稍等一下":"🕰️ 生成公館謎題中…";
+  el.style.display="flex";
+  setTimeout(function(){try{fn();}finally{el.style.display="none";}},40);
+}
 function createRoom(retry){
   if(typeof Peer==="undefined"){ui.err="連線元件載入失敗，檢查網路後重新整理。";render();return;}
   var code=String(Math.floor(1000+Math.random()*9000));
@@ -2256,9 +2279,11 @@ function createRoom(retry){
   setupPeerEvents();
   peer.on("open",function(id){
     me.id=id;
-    G=newGame(ui.difficulty);
-    addPlayer(me.id,me.name,me.role,skinSel(me.role));
-    ui.screen="lobby";broadcast();
+    withGenLoading(function(){
+      G=newGame(ui.difficulty);
+      addPlayer(me.id,me.name,me.role,skinSel(me.role));
+      ui.screen="lobby";broadcast();
+    });
   });
   peer.on("connection",function(conn){
     conn.on("data",function(msg){
@@ -2277,7 +2302,11 @@ function createRoom(retry){
     });
     conn.on("close",function(){
       var p=playerById(conn.peer);
-      if(p){p.connected=false;logMsg("<b>"+esc(p.name)+"</b> 離線了。","bad");}
+      if(p){p.connected=false;
+        /* 斷線者已按的同步處作廢，需求處數改依在線人數，不卡死 */
+        G.syncPresses=G.syncPresses.filter(function(x){return x.by!==p.id;});
+        G.finalPresses=G.finalPresses.filter(function(x){return x.by!==p.id;});
+        logMsg("<b>"+esc(p.name)+"</b> 離線了。同步改依在線 "+onlineCount()+" 人計算，不會卡死。","bad");}
       delete guestConns[conn.peer];broadcast();
     });
   });
@@ -2310,10 +2339,12 @@ function joinRoom(code){
 }
 function startSolo(){
   me.isHost=true;me.solo=true;me.id="solo";me.roomCode="單人";
-  G=newGame(ui.difficulty);
-  addPlayer(me.id,me.name,me.role,skinSel(me.role));
-  ui.screen="lobby";broadcast();
-  startGame();
+  withGenLoading(function(){
+    G=newGame(ui.difficulty);
+    addPlayer(me.id,me.name,me.role,skinSel(me.role));
+    ui.screen="lobby";broadcast();
+    startGame();
+  });
 }
 function backHome(){
   try{if(peer)peer.destroy();}catch(e){}
@@ -2324,53 +2355,77 @@ function backHome(){
 function playAgain(){
   if(!me.isHost)return;
   var players=G.players.map(function(p){return{id:p.id,name:p.name,role:p.role,skin:p.skin||0};});
-  G=newGame(ui.difficulty);
-  players.forEach(function(p){addPlayer(p.id,p.name,p.role,p.skin);});
-  ui.screen="lobby";ui.selItems=[];broadcast();
+  withGenLoading(function(){
+    G=newGame(ui.difficulty);
+    players.forEach(function(p){addPlayer(p.id,p.name,p.role,p.skin);});
+    ui.screen="lobby";ui.selItems=[];broadcast();
+  });
 }
 
 /* ================= 畫面 ================= */
 var app=document.getElementById("app");
-function skinBtn(r,val,cur){
-  var sk=roleSkins(r)[val];
-  var owned=skinOwned(r.id,val);
-  var on=cur===val;
-  var sub=on?"使用中":(owned?"已解鎖":"🪙 "+sk.price+" 解鎖");
-  var viewing=(ui.skinView[r.id]==null?cur:ui.skinView[r.id])===val;
-  return '<button class="skinbtn'+(on?" on":"")+(viewing?" viewing":"")+'" data-skinrole="'+r.id+
-    '" data-skin="'+val+'" aria-label="'+r.charName+'造型：'+sk.name+'（'+sub+'），點看大預覽">'+
-    '<img src="'+sk.img+'" alt="" loading="lazy"><span>'+(owned?"":"🔒 ")+sk.name+
-    '<small>'+sub+'</small></span></button>';
+/* MOBA 選角（moba-select.js）：卡片牆 → 點角色進詳情左右滑造型 → 穿戴。
+   存檔鍵不變：leyou-skins-hezuo / leyou-skin-sel-hezuo / leyou-coins。
+   大廳穿戴同步 setRole/setSkin 給房主；已被隊友選走的角色不可穿戴選用。 */
+var mobaOwnedOnly=false;
+function mobaTier(price){return {300:"ELITE",600:"EPIC",1000:"LEGEND"}[price]||"";}
+function mobaSkins(r){
+ return roleSkins(r).map(function(sk,val){
+  return {name:sk.name,price:sk.price,img:sk.img,tier:mobaTier(sk.price),
+   event:false,owned:skinOwned(r.id,val),quote:skinLineOf(r,val)};
+ }).sort(function(a,b){return a.price-b.price});
 }
-
-function skinViewHtml(r,cur){
-  var val=ui.skinView[r.id]==null?cur:validSkin(ui.skinView[r.id]);
-  var sk=roleSkins(r)[val],owned=skinOwned(r.id,val),on=cur===val;
-  var status=on?"使用中":(owned?"已解鎖・點圖換上":"🔒 "+sk.price+" 樂幣・點圖解鎖");
-  return '<button class="skinview" data-skinview="'+r.id+'" data-skin="'+val+'" aria-label="'+r.charName+'造型大預覽：'+sk.name+'，點開放大">'+
-    '<img src="'+sk.img+'" alt="'+r.charName+'「'+sk.name+'」造型預覽" loading="lazy">'+
-    '<div class="svbody"><div class="svname">'+(owned?"":"🔒 ")+sk.name+'</div>'+
-    (val?'<div class="svline">「'+skinLineOf(r,val)+'」</div>':'<div class="svline">「'+r.quote+'」</div>')+
-    '<div class="svprice">'+status+'</div></div></button>';
+function openMobaDetail(rid,inLobby,takenBy){
+ var r=roleById(rid);
+ LeMoba.openDetail({
+  name:r.charName,
+  sub:r.race+"・"+r.name+"・"+r.ability+(r.uses?"（"+r.uses+" 次）":"（被動）")+"・"+r.persona,
+  getState:function(){
+   var selected=inLobby?(S&&S.yourRole===rid):me.role===rid;
+   return {skins:mobaSkins(r),wornIdx:skinSel(rid),isSelected:selected,
+    coins:getCoins(),
+    blocked:(inLobby&&takenBy&&takenBy!=="你")?"已被隊友選走":null};
+  },
+  onBuy:function(val){
+   var sk=roleSkins(r)[val],coins=getCoins();
+   if(coins<sk.price)return false;
+   try{
+    localStorage.setItem("leyou-coins",String(coins-sk.price));
+    var owned=JSON.parse(localStorage.getItem(SKIN_OWN_KEY)||"[]");
+    if(!Array.isArray(owned))owned=[];
+    if(owned.indexOf(rid+":"+val)<0)owned.push(rid+":"+val);
+    localStorage.setItem(SKIN_OWN_KEY,JSON.stringify(owned));
+   }catch(e){toast("無法儲存解鎖紀錄，這個瀏覽器擋住了本機儲存。");return false;}
+   sfx("good");render();return true;
+  },
+  onWear:function(val){
+   setSkinSel(rid,val);ui.skinView[rid]=val;sfx("click");
+   if(inLobby)dispatch({a:"setRole",role:rid,skin:val});
+   else{me.role=rid;render();}
+  }
+ });
 }
 function roleGrid(selected,takenMap){
-  return '<div class="roles">'+ROLES.map(function(r){
-    var who=takenMap&&takenMap[r.id];
-    var cur=skinSel(r.id);
-    var cls="role"+(selected===r.id?" sel":"")+(who&&who!=="你"?" taken":"");
-    return '<div class="'+cls+'" style="--acc:'+r.accent+';--acc-deep:'+r.deep+'">'+
-      '<button class="rolepick" data-role="'+r.id+'" aria-label="'+r.charName+'，'+r.race+r.name+'">'+
-      '<div class="portrait"><img src="'+roleImg(r,cur)+'" alt="'+r.charName+'（'+r.race+'）'+(cur?"「"+skinNameOf(r,cur)+"」":"")+'立繪" loading="lazy">'+
-      '<span class="racechip">'+r.race+'</span>'+
-      (cur?'<span class="skinchip">'+skinNameOf(r,cur)+'</span>':"")+'</div>'+
-      '<div class="rbody"><div class="rn">'+r.charName+'</div>'+
-      '<div class="rjob">'+r.name+'・'+r.ability+(r.uses?"（"+r.uses+" 次）":"（被動）")+'</div>'+
-      '<div class="rpersona">'+r.persona+'</div>'+
-      '<div class="rquote">「'+r.quote+'」</div>'+
-      '<div class="rd">'+r.trait+'。'+r.desc+'</div>'+
-      (who?'<div class="who">已選：'+esc(who)+'</div>':"")+'</div></button>'+
-      '<div class="skinbar">'+[0,1,2,3].map(function(v){return skinBtn(r,v,cur);}).join("")+'</div>'+skinViewHtml(r,cur)+'</div>';
-  }).join("")+"</div>";
+ var list=ROLES.filter(function(r){
+  return !mobaOwnedOnly||[1,2,3].some(function(v){return skinOwned(r.id,v)});});
+ var cards=list.map(function(r){
+  var who=takenMap&&takenMap[r.id];
+  var cur=skinSel(r.id),worn=roleSkins(r)[cur];
+  var ownedN=[0,1,2,3].filter(function(v){return skinOwned(r.id,v)}).length;
+  var tier=mobaTier(worn.price);
+  return '<button class="lm-card'+(selected===r.id?" sel":"")+'" data-role="'+r.id+'"'
+   +' data-taken="'+esc(who||"")+'" aria-label="'+esc(r.charName)+"，"+esc(r.race+r.name)+'，點開造型詳情">'
+   +(selected===r.id?'<span class="lm-selmark">✓ 已選</span>':"")
+   +(tier?'<span class="lm-badge">'+tier+'</span>':"")
+   +'<img src="'+roleImg(r,cur)+'" alt="'+esc(r.charName)+"（"+esc(r.race)+"）"+(cur?"「"+esc(skinNameOf(r,cur))+"」":"")+'立繪" >'
+   +'<span class="lm-ownedn">造型 '+ownedN+'/4</span>'
+   +'<div class="lm-meta"><div class="lm-nm">'+esc(r.charName)+'</div>'
+   +'<div class="lm-tag">'+esc(r.race)+"・"+esc(r.name)+"・"+esc(r.ability)+(r.uses?"（"+r.uses+" 次）":"（被動）")+'</div>'
+   +'<div class="lm-skin">'+(who&&who!=="你"?"已選："+esc(who)+"・":"")+'穿戴中：'+esc(worn.name)+'</div></div></button>';
+ }).join("");
+ return '<div class="lm-tools"><button class="lm-toggle'+(mobaOwnedOnly?" on":"")+'" id="mobaOwnedToggle">◆ 已擁有造型</button>'
+  +'<span class="lm-sp"></span><span class="lm-coin">◉ '+getCoins()+' 樂幣</span></div>'
+  +'<div class="lm-wall">'+(cards||'<p class="lm-empty">還沒有已擁有的造型</p>')+'</div>';
 }
 /* 點造型先跳小視窗放大預覽：大圖＋造型名＋價格/解鎖或換上按鈕；
    點視窗外側、✕ 或 Esc 關閉，不會誤買或誤換。 */
@@ -2463,24 +2518,14 @@ document.addEventListener("keydown",function(e){
   else if(e.key==="ArrowRight")stepSkinPreview(1);
 });
 function bindRoleGrid(inLobby){
-  app.querySelectorAll("[data-role]").forEach(function(b){
-    b.addEventListener("click",function(){
-      var rid=b.getAttribute("data-role");
-      if(inLobby)dispatch({a:"setRole",role:rid,skin:skinSel(rid)});
-      else{me.role=rid;sfx("click");render();}
-      var r=roleById(rid);toast("<b>"+r.charName+"</b>（"+r.race+"・"+r.name+"）：「"+r.quote+"」");
-    });
+ var tg=document.getElementById("mobaOwnedToggle");
+ if(tg)tg.addEventListener("click",function(){mobaOwnedOnly=!mobaOwnedOnly;sfx("click");render();});
+ app.querySelectorAll("[data-role]").forEach(function(b){
+  b.addEventListener("click",function(){
+   sfx("click");
+   openMobaDetail(b.getAttribute("data-role"),inLobby,b.getAttribute("data-taken")||null);
   });
-  app.querySelectorAll("[data-skinrole]").forEach(function(b){
-    b.addEventListener("click",function(){
-      ui.skinView[b.getAttribute("data-skinrole")]=+b.getAttribute("data-skin");sfx("click");render();
-    });
-  });
-  app.querySelectorAll("[data-skinview]").forEach(function(b){
-    b.addEventListener("click",function(){
-      openSkinPreview(b.getAttribute("data-skinview"),+b.getAttribute("data-skin"),inLobby);
-    });
-  });
+ });
 }
 function renderHome(){
   app.innerHTML='<div class="wrap">'+
@@ -2488,7 +2533,7 @@ function renderHome(){
   '<div class="cap"><a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">合作逃脫・《鐘樓公館》</h1></a>'+
   '<p>2–8 人各自在家連線，45–70 分鐘逃出這座公館。謎題對標紙筆推理等級：圖形規律、藏頭字謎、找不同、顏色轉輪、對稱拼圖、橫向思考，加上圖騰密碼、顏色暗語與邏輯約束——標準難度每道主謎約 5–10 分鐘思考量，線索足夠、不用硬猜，但答案絕不白給。多道題可同時分工，通電後還要同時操作三處機關。單人也能試玩。每解開一道謎題，就揭露一段公館的真相——這座公館為什麼鎖住你們，答案藏在謎題裡。</p></div></div>'+
 
-  '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 樂幣 '+getCoins()+'，每位角色共 4 套造型，樂幣 300／600／1000 分級解鎖</span></h2>'+
+  '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 樂幣 '+getCoins()+'，點角色進詳情，左右滑造型大圖（便宜到貴），按「穿戴」套用；造型純外觀</span></h2>'+
   '<div class="row" style="margin-bottom:12px"><div class="field"><label class="lab">名字</label>'+
   '<input type="text" id="nameIn" maxlength="12" placeholder="例如：阿樂" value="'+esc(ui.nameDraft)+'"></div>'+
   '<div class="field"><label class="lab">難度（建房／單人時生效，決定限時與謎題規模）</label><select id="diffSel">'+
@@ -2543,7 +2588,7 @@ function renderLobby(){
   (me.solo?"":'<div class="card"><h2 style="text-align:center">房號</h2><div class="codebig">'+esc(S.roomCode)+'</div>'+
     '<p class="note" style="text-align:center">朋友打開這個頁面，輸入房號就能加入（2–8 人）</p></div>')+
   '<div class="card"><h2>隊員（'+S.players.length+' 人）<span class="sub">難度：'+S.diffName+'・'+S.durationMin+' 分鐘</span></h2>'+playerChips()+'</div>'+
-  '<div class="card"><h2>換角色<span class="sub">已被選走的不能選・🪙 樂幣 '+getCoins()+'，每位 4 套造型（300／600／1000 樂幣）在卡片下方切換／解鎖</span></h2>'+roleGrid(S.yourRole,taken)+'</div>'+
+  '<div class="card"><h2>換角色<span class="sub">已被選走的不能選・🪙 樂幣 '+getCoins()+'，點角色進詳情，左右滑造型大圖（便宜到貴），按「穿戴」套用</span></h2>'+roleGrid(S.yourRole,taken)+'</div>'+
   '<div class="card"><div class="row">'+
   (me.isHost?'<button class="btn primary big" id="startBtn">開始逃脫（'+S.diffName+'・'+S.durationMin+' 分鐘）</button>':
              '<span class="note">房主開始後會自動進入遊戲。</span>')+
@@ -2578,7 +2623,7 @@ out.push(actBtn({a:"search",spot:"sconce"},"牆上燭台","取下蠟燭","",!!S.
 out.push(actBtn({a:"search",spot:"painting"},"查看褪色的畫","畫框內側好像有字","",f.paintingRead));
 out.push(actBtn({a:"search",spot:"letter"},"玄關信件匣","一封沒有火漆的信","",f.letterRead));
 out.push(actBtn({a:"search",spot:"corner"},"查看樓梯下暗角",
-f.cornerRead?"刻字已看過，內容在紀錄裡":has("litCandle")?"用燃燒的蠟燭照亮刻字":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）","",f.cornerRead));
+f.cornerRead?"刻字已看過，內容在紀錄裡":(has("litCandle")||has("flashlight")||has("uvLight"))?"照亮刻字（蠟燭或手電筒）":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）或手電筒","",f.cornerRead));
 if(!f.libraryOpen)out.push(actBtn({a:"unlockLibrary"},"書房門（上鎖）",
 has("brassKey")?"用黃銅鑰匙開門":(S.yourRole==="locksmith"?"用髮夾撬開（警鈴 −20 秒）":"需要鑰匙，或請鎖匠撬鎖"),"key"));
 if(!f.basementOpen)out.push(actBtn({a:"installGear"},"地下室機關",
@@ -3197,6 +3242,7 @@ render();
  };
 })();
 </script>
+<script src="moba-select.js"></script>
 <script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
 </body>
