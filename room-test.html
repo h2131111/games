@@ -227,6 +227,29 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .typingBubble i:nth-child(2){animation-delay:.18s}.typingBubble i:nth-child(3){animation-delay:.36s}
 @keyframes typingDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
 @keyframes typingPop{from{transform:scale(.5) translateY(6px);opacity:0}}
+.chatBar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(16,14,26,.72);border:1px solid rgba(167,139,250,.32);border-radius:14px;padding:12px 14px;color:#cfc9e8;font-size:14px;backdrop-filter:blur(10px)}
+.chatBar .cbIcon{flex:none;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#a855f7);display:flex;align-items:center;justify-content:center;font-size:17px}
+.chatBar #chatPreview{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatBar .cbUnread{flex:none;min-width:20px;height:20px;border-radius:99px;background:#e11d48;color:#fff;font-size:11px;font-weight:900;display:none;align-items:center;justify-content:center;padding:0 6px}
+#chatPanel{position:fixed;inset:0;z-index:60;background:rgba(10,8,18,.55);display:none}
+#chatPanel.open{display:block}
+.chatSheet{position:absolute;left:0;top:0;height:100dvh;width:min(88vw,420px);background:linear-gradient(180deg,#1d1930,#141126);border-right:1px solid rgba(167,139,250,.4);box-shadow:18px 0 44px rgba(0,0,0,.55);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));animation:chatSlide .25s ease}
+@keyframes chatSlide{from{transform:translateX(-40px);opacity:0}}
+.chatTabs{display:flex;gap:4px;border-bottom:1px solid rgba(167,139,250,.3);margin-bottom:10px}
+.chatTabs button{flex:1;background:none;color:#a8a3c0;font-size:15px;font-weight:800;padding:11px 0;border-bottom:3px solid transparent}
+.chatTabs button.on{color:#fff;border-bottom-color:#a855f7;background:linear-gradient(180deg,rgba(124,58,237,.35),transparent)}
+#chatClose{flex:0 0 40px!important;font-size:18px;color:#cfc9e8}
+#chatPanel .chatBox{flex:1;height:auto;min-height:0;background:none;border:0;box-shadow:none;padding:4px 2px;backdrop-filter:none}
+.chatMsg{display:flex;gap:9px;margin:12px 0;align-items:flex-start}
+.chatMsg .cava{flex:none;width:38px;height:38px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;position:relative}
+.chatMsg .cava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.chatMsg .cbody{min-width:0}
+.chatMsg .cname{font-size:12px;color:#c4b5fd;font-weight:800;margin-bottom:3px}
+.chatMsg .cbub{display:inline-block;background:rgba(67,56,120,.55);border:1px solid rgba(167,139,250,.3);color:#fff;border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:15px;line-height:1.45;word-break:break-word}
+.chatMsg.sys{justify-content:center}
+.chatMsg.sys .cbub{background:none;border:0;color:#8b85ad;font-size:12.5px;padding:2px}
+.msgBubble{position:absolute;z-index:8;top:16px;left:calc(100% - 8px);width:max-content;max-width:128px;background:rgba(20,17,38,.94);border:1px solid rgba(167,139,250,.65);color:#fff;font-size:13px;font-weight:700;line-height:1.4;padding:7px 10px;border-radius:4px 13px 13px 13px;box-shadow:0 8px 22px rgba(0,0,0,.55);word-break:break-word;animation:typingPop .25s ease;pointer-events:none}
+.msgBubble.flip{left:auto;right:calc(100% - 8px);border-radius:13px 4px 13px 13px}
 .slot .exprPop{position:absolute;z-index:6;left:50%;top:42%;width:88%;max-width:104px;text-align:center;transform:translate(-50%,-50%);pointer-events:none;font-size:52px;line-height:1;animation:exprPop 2.6s ease forwards;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65))}
 .slot .exprPop img{width:100%;height:auto;display:block}
 @keyframes exprPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-56%) scale(1.18) rotate(3deg)}22%{transform:translate(-50%,-54%) scale(1)}78%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-78%) scale(.94)}}
@@ -285,7 +308,20 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <div class="pickToggle" id="pickToggle"></div>
     <div class="modes" id="modeList"></div>
     <button class="startBtn" id="btnStart">開始遊戲</button>
-    <div class="sec">聊天</div>
+    <button class="chatBar" id="chatBar"><span class="cbIcon">💬</span><span id="chatPreview">點此聊天…</span><span class="cbUnread" id="chatUnread">0</span></button>
+    <details style="margin-top:16px"><summary style="color:#8b85ad;font-size:13px;cursor:pointer">測試紀錄</summary>
+    <div class="log" id="logBox" style="margin-top:8px"></div></details>
+  </section>
+</div>
+
+<div id="chatPanel">
+  <div class="chatSheet">
+    <div class="chatTabs" id="chatTabs">
+      <button data-tab="all" class="on">全部</button>
+      <button data-tab="room">房間</button>
+      <button data-tab="sys">系統</button>
+      <button id="chatClose" title="關閉">✕</button>
+    </div>
     <div class="chatBox" id="chatBox"></div>
     <div class="exprPanel" id="exprPanel">
       <div class="exprTabs" id="exprTabs"></div>
@@ -296,9 +332,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
       <input id="chatIn" maxlength="80" placeholder="打字聊天…">
       <button id="btnChat">送出</button>
     </div>
-    <details style="margin-top:16px"><summary style="color:#8b85ad;font-size:13px;cursor:pointer">測試紀錄</summary>
-    <div class="log" id="logBox" style="margin-top:8px"></div></details>
-  </section>
+  </div>
 </div>
 
 <div id="invitePanel">
@@ -492,6 +526,9 @@ function renderMembers(){
       '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+(m.mic?'🎙':'🔇')+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="喇叭'+(m.hear===false?'關':'開')+'">🔊</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
+  Object.keys(msgBubbles).forEach(function(id){
+    if(msgBubbles[id].until>Date.now())showMsgBubble(id,msgBubbles[id].text);else delete msgBubbles[id];
+  });
   Object.keys(typingUsers).forEach(function(id){
     if(typingUsers[id]>Date.now())attachTypingBubble(id);else delete typingUsers[id];
   });
@@ -633,21 +670,58 @@ function showStickerOnSlot(id,idx){
   var st=(window.ROOM_STICKERS||[])[idx];if(!st)return;
   showExprOnSlot(id,'<img alt="'+escapeHtml(st.label)+'" src="'+st.src+'">','sticker');
 }
+var chatUnreadN=0,chatTab='all';
+function chatPreviewUpdate(txt){
+  var pv=$('chatPreview');if(pv)pv.textContent=txt;
+  if(!$('chatPanel').classList.contains('open')){
+    chatUnreadN++;var u=$('chatUnread');u.textContent=chatUnreadN;u.style.display='flex';
+  }
+}
+function chatAvaHtml(who){
+  var m=roster.filter(function(r){return r.name===who})[0];
+  var img=m?avaImg(m.ava):null;
+  var txt=m?avaTxt(m.ava,m.name):(who||'?').slice(0,1);
+  return '<span class="cava">'+escapeHtml(txt)+(img?'<img alt="" src="'+img+'" onerror="this.remove()">':'')+'</span>';
+}
 function chatAdd(who,text,sys){
   var box=$('chatBox');if(!box)return;
   var div=document.createElement('div');
-  if(sys){div.className='sys';div.textContent=text}
-  else if(text.length<=6&&/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2764}\u{2B50}]+$/u.test(text)){div.innerHTML='<span class="who">'+escapeHtml(who)+'：</span><span class="bigEmoji">'+escapeHtml(text)+'</span>'}
-  else{div.innerHTML='<span class="who">'+escapeHtml(who)+'：</span>'+escapeHtml(text)}
+  div.dataset.kind=sys?'sys':'room';
+  if(sys){div.className='chatMsg sys';div.innerHTML='<span class="cbub">'+escapeHtml(text)+'</span>'}
+  else{
+    div.className='chatMsg';
+    var inner=(text.length<=6&&isEmojiOnly(text))?'<span class="bigEmoji">'+escapeHtml(text)+'</span>':escapeHtml(text);
+    div.innerHTML=chatAvaHtml(who)+'<span class="cbody"><div class="cname">'+escapeHtml(who)+'</div><span class="cbub">'+inner+'</span></span>';
+  }
+  if(chatTab!=='all'&&div.dataset.kind!==chatTab)div.style.display='none';
   box.appendChild(div);box.scrollTop=box.scrollHeight;
+  chatPreviewUpdate(sys?text:(who+'：'+text));
 }
 function chatSys(text){chatAdd('',text,true)}
 function chatAddSticker(who,idx){
   var box=$('chatBox');if(!box)return;
   var st=(window.ROOM_STICKERS||[])[idx];if(!st)return;
   var div=document.createElement('div');
-  div.innerHTML='<span class="who">'+escapeHtml(who)+'：</span><img class="stickerImg" alt="'+escapeHtml(st.label)+'" src="'+st.src+'">';
+  div.className='chatMsg';div.dataset.kind='room';
+  div.innerHTML=chatAvaHtml(who)+'<span class="cbody"><div class="cname">'+escapeHtml(who)+'</div><img class="stickerImg" alt="'+escapeHtml(st.label)+'" src="'+st.src+'"></span>';
+  if(chatTab==='sys')div.style.display='none';
   box.appendChild(div);box.scrollTop=box.scrollHeight;
+  chatPreviewUpdate(who+'：［'+st.label+'］');
+}
+/* 訊息泡泡出現在頭像旁（參考截圖「早安」） */
+var msgBubbles={};
+function showMsgBubble(id,text){
+  var slot=document.querySelector('.slot[data-id="'+id+'"]');if(!slot)return;
+  var old=slot.querySelector('.msgBubble');if(old)old.remove();
+  var idx=roster.findIndex(function(r){return r.id===id});
+  var b=document.createElement('div');
+  b.className='msgBubble'+(idx%4===3?' flip':'');
+  b.textContent=text.length>42?text.slice(0,42)+'…':text;
+  slot.appendChild(b);
+  msgBubbles[id]={until:Date.now()+3600,text:b.textContent};
+  setTimeout(function(){
+    if(msgBubbles[id]&&msgBubbles[id].until<=Date.now()+50){delete msgBubbles[id];b.remove()}
+  },3650);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function broadcast(msg){Object.keys(guestConns).forEach(function(id){try{guestConns[id].send(msg)}catch(e){}})}
@@ -679,7 +753,7 @@ function applyState(msg,fromId){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
   else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
-  else if(msg.type==='chat'){setTyping(fromId,false);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
+  else if(msg.type==='chat'){setTyping(fromId,false);showMsgBubble(fromId,msg.text);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
   else if(msg.type==='game'){enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
@@ -832,6 +906,7 @@ $('btnStart').onclick=function(){
 function sendChatText(t){
   if(!t)return;
   chatAdd(myName,t);
+  showMsgBubble(myId,t);
   if(isEmojiOnly(t))showEmojiOnSlot(myId,t);
   sendState({type:'chat',text:t});
 }
@@ -911,6 +986,22 @@ function sendChat(){
   });
 })();
 $('btnChat').onclick=sendChat;
+$('chatBar').onclick=function(){
+  $('chatPanel').classList.add('open');
+  chatUnreadN=0;$('chatUnread').style.display='none';
+  var box=$('chatBox');box.scrollTop=box.scrollHeight;
+};
+$('chatClose').onclick=function(){$('chatPanel').classList.remove('open')};
+$('chatPanel').addEventListener('click',function(e){if(e.target===$('chatPanel'))$('chatPanel').classList.remove('open')});
+$('chatTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-tab]');if(!b)return;
+  chatTab=b.dataset.tab;
+  document.querySelectorAll('#chatTabs button[data-tab]').forEach(function(x){x.classList.toggle('on',x===b)});
+  document.querySelectorAll('#chatBox .chatMsg').forEach(function(d){
+    d.style.display=(chatTab==='all'||d.dataset.kind===chatTab)?'':'none';
+  });
+  var box=$('chatBox');box.scrollTop=box.scrollHeight;
+});
 $('chatIn').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat()});
 var _typingSent=0,_typingOn=false;
 function sendTyping(on){
@@ -1036,7 +1127,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 </body>
