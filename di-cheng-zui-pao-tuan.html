@@ -3942,21 +3942,22 @@ function sceneTextFill(x){return String(x||"")
 .replace(/（[^）]*(d100|經驗\s*[+-]?\d+|金幣\s*[+-]?\d+|gold\s*[:=]|xp\s*[:=])[^）]*）/g,"")
 .replace(/\b(gold|xp|hp)\s*[:=]\s*-?\d+/gi,"")
 .replace(/。。/g,"。").replace(/\s{2,}/g," ").trim();}
-/* 敵人強度依人數縮放：1 人血量 58%・攻擊 -2，2 人血量 80%・攻擊 -1，
-   3 人以上維持原本多人公式（每多 1 人血量 +45%）。標示與實際都走這裡算。 */
+/* 敵人強度依人數縮放：1 人血量 58%・攻擊 -2，2 人血量 80%・攻擊 -1；
+   3 人以上每多 1 人血量 +70%，3 人攻擊 +1、4 人起 +2、6 人起 +3（多人不再白打）。
+   標示與實際都走這裡算。 */
 function partyCount(){return G?G.players.filter(function(p){return p.connected;}).length:1;}
 function scaledMonStats(mon,pc){
  pc=pc||partyCount();
  var hpMul,atkDelta;
  if(pc<=1){hpMul=0.58;atkDelta=-2;}
  else if(pc===2){hpMul=0.8;atkDelta=-1;}
- else{hpMul=1+(pc-2)*0.45;atkDelta=0;}
+ else{hpMul=1+(pc-2)*0.70;atkDelta=(pc>=6?3:(pc>=4?2:1));}
  return{pc:pc,rawHp:mon.hp,rawAtk:mon.atk,
   hp:Math.max(pc<=1?12:16,Math.round(mon.hp*hpMul)),
   atk:Math.max(3,mon.atk+atkDelta),scaled:pc<=2};
 }
 function monAtkTxt(atk){
- return "攻擊力 "+atk+"（普通反擊 "+diceSpec(1,4,atk-1)+"＝"+atk+"～"+(atk+3)+"，減傷前）";
+ return "攻擊力 "+atk+"（普通反擊 "+diceSpec(1,4,atk-1)+"＝"+atk+"～"+(atk+3)+"，減傷前"+(partyCount()>=4?"；多人戰鬥每輪再追加 "+(partyCount()>=7?2:1)+" 次攻擊":"")+"）";
 }
 function atkBonusOf(p){return Math.max(0,Math.floor((heroAttrs(p).derived.atk-8)/4));}
 function loadScene(idx,isFirst){
@@ -4038,7 +4039,8 @@ log("📣 房主不等了，沒行動的人原地發呆，已行動的先結算�
 resolveAllActions();
 }
 function sceneDC(){
-var dc=(G.scene.dcEff||(G.scene.dc||11))+Math.max(0,(G.scene.round||1)-1);
+/* 2 人以上判定 DC +1：人多本來就容易湊滿成功人數，單人維持原難度不懲罰 */
+var dc=(G.scene.dcEff||(G.scene.dc||11))+(partyCount()>=2?1:0)+Math.max(0,(G.scene.round||1)-1);
 if(G.scene.clueBuff)dc-=1;
 if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
 return dc;
@@ -4165,7 +4167,8 @@ if(parsed.verb==="steal"||choiceTag(prop.text)==="greed")out.gold=-Math.min(acto
 else if(out.gold>0)out.gold=0;
 var softKind=["npc","choice","rest","side","explore","puzzle","story"].indexOf(G.scene.kind)>=0;
 if(softKind&&nat!=="nat1"&&parsed.verb!=="attack"&&parsed.verb!=="steal"&&parsed.verb!=="seduce"){
-out.hp=0;out.failCost="gold";
+/* 軟性場景失敗主要賠錢，但一半機會也跌一跤受傷，失敗不能完全沒感覺 */
+out.hp=(Math.random()<0.5?-2:0);out.failCost="gold";
 }
 }
 /* 金幣/回復/受傷全部擲骰決定，平均值與原本固定值相同 */
@@ -4269,17 +4272,17 @@ if(G.scene.win.item||G.scene.kind==="treasure"||G.scene.twist)G.pendingLoot=true
 }else{
 var hardKind=["trap","miniboss","combat","encounter"].indexOf(G.scene.kind)>=0;
 if(hardKind){
-var vhr=hurtDiceFor(2);verdictDice.push({label:"局面失控受傷",roll:vhr});
+var vhr=hurtDiceFor(3);verdictDice.push({label:"局面失控受傷",roll:vhr});
 G.players.forEach(function(p){if(!p.connected||p.hp<=0)return;var d=vhr.total;if(p.hero==="druid"||p.hero==="shiba")d=Math.max(0,d-1);p.hp=clampHp(p,p.hp-d);});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：全隊受傷骰 "+diceText(vhr)+"，故事往壞的方向滑。");
 }else{
 var vcr=rollDie(100);verdictDice.push({label:"失控代價 d100",roll:{n:1,sides:100,rolls:[vcr],flat:0,total:vcr}});
-if(vcr<=50){
+if(vcr<=40){
 var vgr=rollDice(1,6,2);verdictDice.push({label:"失控賠錢",roll:vgr});
 G.players.forEach(function(p){if(!p.connected)return;var _tg0=p.gold;p.gold=Math.max(0,p.gold-vgr.total);teamGoldParts[p.id]=[{label:"失控賠錢",amt:p.gold-_tg0}];});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：沒受傷，但全隊賠錢骰 "+diceText(vgr)+"，故事往壞的方向滑。");
 }else{
-var vhr2=rollDice(1,4,0);verdictDice.push({label:"失控受傷",roll:vhr2});
+var vhr2=rollDice(1,6,0);verdictDice.push({label:"失控受傷",roll:vhr2});
 G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-vhr2.total);});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：全隊受傷骰 "+diceText(vhr2)+"，故事往壞的方向滑。");
 }
@@ -4309,7 +4312,7 @@ effects.push("🔀 抉擇定案：「"+tagName(bopt.tag)+"」路線（"+optVotes
 pendingSums.forEach(function(s){
 var dg=s.actor.gold-s.gold0,dh=s.actor.hp-s.hp0;
 s.eff.unshift(s.actor.name+"：經驗 +"+s.xpGain+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh
-+(s.hp0<=0&&s.actor.hp>0?"、💚 復活":"")+(s.leveled?"、🎉 升級到 Lv."+num(s.actor.level,1)+"（血量回滿）":""));
++(s.hp0<=0&&s.actor.hp>0?"、💚 復活":"")+(s.leveled?"、🎉 升級到 Lv."+num(s.actor.level,1)+"（血量回復 1/4）":""));
 var _bd=goldBreakdownText((s.goldParts||[]).concat(s.extraParts||[],teamGoldParts[s.actor.id]||[]),dg);
 if(_bd)s.eff.splice(1,0,_bd);
 s.entry.eff=s.eff.join("；");
@@ -4402,7 +4405,7 @@ var leveled=false;
 while(p.xp>=xpNeed(num(p.level,1))){p.xp-=xpNeed(num(p.level,1));p.level++;p.maxHp+=4;
 var unlocks=skillsUnlockedAt(p.hero,p.level);
 unlocks.forEach(function(u){if(u[2]==="goldOnce")p.gold+=u[3];if(u[2]==="itemOnce")p.items.push(u[3]);if(u[2]==="slot")p.maxHp+=3;});
-p.hp=p.maxHp;leveled=true;
+p.hp=Math.min(p.maxHp,(p.hp||0)+Math.ceil(p.maxHp/4));leveled=true;
 var dmLine=pick(DM.levelup);log("🎉 "+p.name+" 升級到 Lv."+p.level+"！"+dmLine);
 if(!G.lastLevelUps)G.lastLevelUps=[];
 G.lastLevelUps.push({name:p.name,hero:p.hero,level:p.level,skills:unlocks,dm:dmLine,points:2});}
@@ -4952,6 +4955,23 @@ if(victim.tauntFail&&mdmg>0){mdmg+=2;mdWhy+="，嘴砲失敗被盯上 +2";}
 if(victim.guarding&&mdmg>0){mdmg=Math.ceil(mdmg/2);mdWhy+="，防禦減半（俗辣救了他）";}
 if(mdmg>0)counterHurt(victim,mdmg,mdWhy+"，合計 "+mdmg+" 點傷害");
 }
+/* 多人追加攻擊：4 人以上怪物每輪多打 1 人、7 人以上多打 2 人，
+   不然六個人圍毆、怪物一輪只摸到一個人，完全沒有壓力 */
+var _extraHits=(partyCount()>=7?2:(partyCount()>=4?1:0));
+for(var _eh=0;_eh<_extraHits&&mon.hp>0;_eh++){
+var _pool=targets.filter(function(q){return q.hp>0&&q.id!==victim.id;});
+var _v2=_pool.length?pick(_pool):victim;
+if(_v2.hp<=0)break;
+var _er=rollDice(1,4,mon.atk-3);tray(mon.name,"追加攻擊",_er);
+var _ed=Math.max(1,_er.total-fearDebuff);
+var _eva2=heroAttrs(_v2).derived.eva;var _evaRoll2=rollDie(100);
+tray(_v2.name,"閃避判定",{n:1,sides:100,rolls:[_evaRoll2],flat:0,total:_evaRoll2});
+if(_evaRoll2<=_eva2){logs.push("🌀 "+_v2.name+" 閃掉追加攻擊（閃避骰 d100="+_evaRoll2+"≤"+_eva2+"）！DM：反應很快嘛。");}
+else{
+if(_v2.guarding)_ed=Math.ceil(_ed/2);
+counterHurt(_v2,_ed,"追加攻擊骰 "+diceText(_er)+(_v2.guarding?"，防禦減半":"")+"，合計 "+_ed+" 點傷害");
+}
+}
 }
 }
 }
@@ -5004,7 +5024,7 @@ if(first.length>46)first=first.slice(0,46)+"…";
 var bits=[first];
 if(sc.mon){var _rs=scaledMonStats(sc.mon);
  bits.push("⚔️ 有怪物："+sc.mon.name+"（依目前 "+_rs.pc+" 人縮放：血量 "+_rs.hp+"、"+monAtkTxt(_rs.atk)+"）");}
-else bits.push("🎲 判定難度 DC "+(sc.dc||11));
+else bits.push("🎲 判定難度 DC "+((sc.dc||11)+(partyCount()>=2?1:0)));
 if(sc.kind==="treasure")bits.push("💎 有寶箱，金幣擲骰決定");
 if(sc.kind==="rest")bits.push("🔥 可以喘口氣回復");
 if(sc.kind==="shop"||String(sc.t).indexOf("商店補給")===0)bits.push("🛒 商店：精良 45／稀有 90／藥水 20／淨化 45 金幣");
@@ -5158,10 +5178,10 @@ var routeKinds=(st3.routes||[]).map(function(r){return typeof r==="string"?r:r.k
 st3.score+=Math.min(2,routeKinds.filter(function(k){return k==="combat"||k==="miniboss"||k==="encounter";}).length);
 st3.mood+=routeKinds.filter(function(k){return k==="rest"||k==="npc";}).length;
 var avgHp=G.players.length?G.players.reduce(function(a,p){return a+(p.maxHp?p.hp/p.maxHp:0);},0)/G.players.length:1;
-if(st3.finaleSuccess&&st3.score>=35&&st3.mood>=0&&st3.comedy<7)type="good";
+if(st3.finaleSuccess&&st3.score>=40&&st3.mood>=0&&st3.comedy<7)type="good";
 else if(st3.comedy>=7||st3.nat1>=5)type="funny";
 else if(!st3.finaleSuccess&&st3.score<25)type="bad";
-else if(st3.score>=48&&avgHp>0.35)type="good";
+else if(st3.score>=54&&avgHp>0.35)type="good";
 else if(st3.score<0||avgHp<=0.2)type="bad";
 else type=st3.mood>=2?"good":(st3.comedy>=5?"funny":"bad");
 var epi=[];
@@ -5343,7 +5363,7 @@ var upPrice=40;
 var opts=[
 {kind:"equip",name:"🗡️ 裝備「"+eq.name+"」",q:eq.q,desc:equipDesc(eq)+"（品質骰 d100="+qr.roll+"，"+lootSourceLabel()+"），放進背包，背包頁換上",data:eq},
 {kind:"goldxp",name:"💰 金幣與經驗",desc:"金幣骰 2d10+9（擲多少拿多少）、+15 經驗，穩穩變強"},
-{kind:"heal",name:"💚 大回復",desc:"回復骰 2d8+5，活著才有輸出"},
+{kind:"heal",name:"💚 大回復",desc:"回復骰 2d6+3，活著才有輸出"},
 {kind:"bag",name:"🎒 補給「治療藥水」",q:0,desc:"\u3010普通\u3011背包道具：使用擲治療 1d8+3 回復（所有治療藥水效果相同）",data:["治療藥水","heal"]},
 {kind:"upgrade",name:"🔨 強化武器（-"+upPrice+" 金）",q:Math.min(4,(w.q||0)+1),
 desc:(w.curse?"詛咒武器「"+w.name+"」強化：傷害骰 +1，詛咒代價照舊，不會消失":(w.q>=4?"目前武器已是傳說，強化改為傷害 +1":"目前武器「"+w.name+"」品質 "+qualityName(w.q)+" → "+qualityName(Math.min(4,(w.q||0)+1))+"，傷害骰升級"))+"。金幣就是要這樣花",
@@ -5393,7 +5413,7 @@ if(opt.kind==="equip"){var eq=normalizeEquip(Object.assign({},opt.data));p.bag.p
 log("🎁 "+p.name+" 選了"+(eq.curse?"☠️ 詛咒":"")+"裝備「"+eq.name+"」（"+equipDesc(eq)+"）。🎒 背包 +1："+eq.name);}
 else if(opt.kind==="goldxp"){var gr=rollDice(2,10,9);p.gold+=gr.total;p.xp+=15;levelUpCheck(p);
 log("🎁 "+p.name+" 選了金幣與經驗：金幣骰 "+diceText(gr)+"、+15 經驗（現有 "+p.gold+" 金幣）。");}
-else if(opt.kind==="heal"){var hr=rollDice(2,8,5);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);
+else if(opt.kind==="heal"){var hr=rollDice(2,6,3);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);
 log("🎁 "+p.name+" 選了大回復：回復骰 "+diceText(hr)+"，血量 "+h0+"→"+p.hp+(h0<=0&&p.hp>0?"（倒下復活！）":"")+"。");}
 else if(opt.kind==="bag"){p.bag.push({name:opt.data[0],use:opt.data[1],q:opt.q||0});
 log("🎁 "+p.name+" 選了補給「"+opt.data[0]+"」。🎒 背包 +1："+opt.data[0]);}
@@ -5858,7 +5878,7 @@ if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(ablePlayers().length/2));
-setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢，陷阱/戰鬥類才受傷）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢、偶爾也受傷，陷阱/戰鬥類受傷較重）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
 var chips="";
 var _mePlay=me()?heroPlay(me().hero):null;
 if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
