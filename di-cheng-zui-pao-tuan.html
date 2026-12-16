@@ -2306,7 +2306,15 @@ scn("encounter","skeleton-captain","遭遇戰：霧海骷髏船長","霧裡傳�
 
 
 /* ================= 存檔（localStorage） ================= */
-var SAVE_KEY="dczpt_save_v1"; var HERO_SLOTS_KEY="dczpt_hero_slots_v1"; var CAMPAIGN_SLOTS_KEY="dczpt_campaign_slots_v1"; var ACTIVE_SLOT_KEY="dczpt_active_slot_v1"; var SLOT_COUNT=5;
+var SAVE_KEY="dczpt_save_v1"; var HERO_SLOTS_KEY="dczpt_hero_slots_v1"; var CAMPAIGN_SLOTS_KEY="dczpt_campaign_slots_v1"; var ACTIVE_SLOT_KEY="dczpt_active_slot_v1"; var SLOT_META_KEY="dczpt_slot_meta_v1"; var SLOT_COUNT=5;
+/* 帳號 ID 永遠不變（名字可改）：登入用帳號 ID，訪客用本機固定 ID，角色依 ID 接回 */
+function accountId(){try{var pr=JSON.parse(localStorage.getItem("leyou-profile")||"null");var id=pr&&String(pr.id||pr.uid||"").trim();if(id)return id;}catch(e){}
+ try{var g=localStorage.getItem("leyou-guest-id");if(!g){g="guest-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem("leyou-guest-id",g);}return g;}catch(e){return "guest-anon";}}
+function loadSlotMeta(){try{var o=JSON.parse(localStorage.getItem(SLOT_META_KEY));if(o&&typeof o==="object")return o;}catch(e){}return{};}
+function slotMeta(slot){return loadSlotMeta()[String(normSlot(slot))]||{};}
+function setSlotMeta(slot,patch){try{var m=loadSlotMeta(),k=String(normSlot(slot));m[k]=Object.assign({},m[k]||{},patch);localStorage.setItem(SLOT_META_KEY,JSON.stringify(m));}catch(e){}}
+function slotTeamName(slot,sv){return (sv&&sv.teamName)||slotMeta(slot).teamName||"";}
+function touchSlotPlayed(slot){setSlotMeta(slot,{lastPlayed:Date.now()});}
 function normSlot(n){n=parseInt(n,10);return (n>=1&&n<=SLOT_COUNT)?n:1;}
 function activeSlot(){try{return normSlot(localStorage.getItem(ACTIVE_SLOT_KEY));}catch(e){return 1;}}
 function setActiveSlot(n){n=normSlot(n);try{localStorage.setItem(ACTIVE_SLOT_KEY,String(n));}catch(e){}return n;}
@@ -2344,39 +2352,40 @@ function clearCampaignSave(slot){var n=normSlot(slot||currentSlot());try{var slo
 function fmtSaveTime(ts){var d=new Date(ts||Date.now());function p(n){return (n<10?"0":"")+n;}
 return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
 function renderSaveBox(){ var box=$("saveBox");if(!box)return; var slots=loadCampaignSlots(),sel=activeSlot();
- var html='<div class="save-title">💾 儲存槽（5 格）</div>'
- +'<p class="small" style="margin:0">A 團玩到一半先放著，B 團選空格開新團。每格的劇本進度、英雄等級／金幣／裝備分開存，不會互相覆蓋。</p><div class="slot-list">';
- for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);
-  var party=sv?(sv.players||[]).map(function(p){return esc(p.name);}).join("、"):"";
+ var html='<div class="save-title">💾 儲存槽</div><div class="slot-list">';
+ for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);var mt=slotMeta(i);
+  var last=(sv&&sv.savedAt)||mt.lastPlayed||0;
+  var title=slotTeamName(i,sv)||(sv?(sv.advName||"冒險"):"空格");
+  var sub=sv?("場景 "+(sv.resumeIdx+1)+"/"+sv.scenes.length+(last?" · 上次 "+fmtSaveTime(last):""))
+        :(hs.count?("英雄 Lv."+hs.maxLevel+(last?" · 上次 "+fmtSaveTime(last):"")):"開新團");
   html+='<button type="button" class="slot-row'+(i===sel?" sel":"")+'" data-slot="'+i+'" aria-label="儲存槽第 '+i+' 格">'
-   +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+(sv?esc(sv.advName||"冒險")+" · 場景 "+(sv.resumeIdx+1)+" / "+sv.scenes.length:"空格")+'</b>'
-   +'<small>'+(sv?("隊伍："+party+(hs.count?" · 英雄 Lv."+hs.maxLevel:"")+" · "+fmtSaveTime(sv.savedAt).slice(5,10)):(hs.count?("尚無劇本進度 · 英雄進度 "+hs.count+" 位 · 最高 Lv."+hs.maxLevel):"尚無進度，選這格開新團"))
-   +'</small></span>'
-   +'<span class="slot-tag">'+(i===sel?"✓ 已選":"選這格")+'</span></button>';}
+   +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+esc(title)+'</b><small>'+sub+'</small></span>'
+   +'<span class="slot-tag">'+(i===sel?"✓":"")+'</span></button>';}
  html+='</div>';
  var cur=loadCampaignSave(sel);
- if(cur){html+='<div class="slot-actions"><button class="btn" id="btnContinue">▶ 繼續第 '+sel+' 格（當房主）</button>'
-  +'<button class="btn secondary" id="btnDeleteSave">🗑 刪除第 '+sel+' 格劇本進度</button></div>'
-  +'<p class="small" style="margin:8px 0 0">朋友用同一個名字進房，會自動接回角色、血量與進度。想開 B 團就選空格，再按下面建立房間。</p>';}
- else{html+='<p class="small" style="margin:0">第 '+sel+' 格是空的，按下面「建立房間」就用這格開新團。</p>';}
+ html+='<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:0 0 auto;opacity:.85">✎ 團名</span><input id="teamNameInput" maxlength="16" placeholder="選填" value="'+esc(slotTeamName(sel,cur))+'" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid #554a7a;background:rgba(20,16,34,.45);color:inherit;font:inherit"></div>';
+ if(cur){html+='<div class="slot-actions"><button class="btn" id="btnContinue">▶ 繼續第 '+sel+' 格</button>'
+  +'<button class="btn secondary" id="btnDeleteSave">🗑 刪除第 '+sel+' 格</button></div>';}
  box.innerHTML=html;box.classList.remove("hidden");
- var bc=$("btnCreate");if(bc)bc.textContent=cur?("🎲 用第 "+sel+" 格開新團（會覆蓋這格）"):("🎲 用第 "+sel+" 格建立房間（當房主）");
+ var bc=$("btnCreate");if(bc)bc.textContent=cur?("🎲 用第 "+sel+" 格開新團（覆蓋）"):("🎲 用第 "+sel+" 格建立房間");
  box.querySelectorAll("[data-slot]").forEach(function(b){b.onclick=function(){setActiveSlot(b.getAttribute("data-slot"));createArmSlot=0;showErr("homeErr","");renderSaveBox();};});
+ var tn=$("teamNameInput");if(tn)tn.onchange=function(){var v=tn.value.trim().slice(0,16);setSlotMeta(sel,{teamName:v});
+  var sv2=loadCampaignSave(sel);if(sv2){sv2.teamName=v;storeCampaignSlot(sel,sv2);}toast(v?("團名："+v):"團名已清除");renderSaveBox();};
  if(cur){$("btnContinue").onclick=function(){continueCampaign(sel);};
   var delArm=false;$("btnDeleteSave").onclick=function(){
-   if(!delArm){delArm=true;this.textContent="⚠️ 再按一次，真的刪除第 "+sel+" 格劇本進度";var b=this;
-    setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除第 "+sel+" 格劇本進度";},3000);return;}
-   clearCampaignSave(sel);toast("第 "+sel+" 格劇本進度已刪除，英雄進度還在這格");};}
+   if(!delArm){delArm=true;this.textContent="⚠️ 再按一次刪除";var b=this;
+    setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除第 "+sel+" 格";},3000);return;}
+   clearCampaignSave(sel);toast("第 "+sel+" 格已刪除");};}
 }
 function saveCampaignSnapshot(resumeIdx){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
-var snap={v:1,slot:currentSlot(),savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
+var snap={v:1,slot:currentSlot(),teamName:(G.teamName||slotTeamName(currentSlot(),null)||""),savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
 genre:G.genre,pick:G.pick,scenes:G.scenes,branchPool:G.branchPool||[],sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
 log:(G.log||[]).slice(-20),
-players:G.players.map(function(p){return{name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
+players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
 gold:p.gold,items:p.items,bag:p.bag,equip:p.equip,alloc:allocOf(p),wins:p.wins||0};})};
-storeCampaignSlot(snap.slot,snap);
+storeCampaignSlot(snap.slot,snap);setSlotMeta(snap.slot,{lastPlayed:snap.savedAt,teamName:snap.teamName});
 }
 /* 場景進行中存「本場景開頭」，場景結束（結果畫面）存「下一個場景」 */
 function autosaveCampaign(){
@@ -2396,9 +2405,11 @@ if(lastClearedRun===key)return;lastClearedRun=key;
 var c=loadCleared();c[G.advId]=(c[G.advId]||0)+1;
 try{localStorage.setItem(CLEARED_KEY,JSON.stringify(c));}catch(e){}
 }
-function resumeSavedPlayer(name){
-if(!hostResume)return null;var found=null;
-(hostResume.players||[]).forEach(function(p){if(p.name===name)found=p;});
+function resumeSavedPlayer(name,acct){
+if(!hostResume)return null;var list=hostResume.players||[],found=null;
+if(acct){list.forEach(function(p){if(p.acct&&p.acct===acct)found=p;});if(found)return found;
+ if(list.some(function(p){return p.acct;}))return null; /* 存檔有 ID 就只認 ID，改名/同名都不會接錯 */}
+list.forEach(function(p){if(!p.acct&&p.name===name)found=p;}); /* 舊存檔無 ID 才退回名字 */
 return found;}
 function applyResumeToPlayer(p,sv){
 if(!p||!sv)return;
@@ -2407,7 +2418,7 @@ p.items=(sv.items||[]).slice();p.bag=(sv.bag||[]).slice();p.equip=sv.equip||null
 p.alloc=allocOf(sv);p.wins=sv.wins||0;
 recalcMaxHp(p);p.hp=Math.max(1,Math.min(p.maxHp,sv.hp!=null?sv.hp:p.maxHp));
 }
-function continueCampaign(slot){
+function continueCampaign(slot){touchSlotPlayed(slot||activeSlot());
 myName=$("nameInput").value.trim();showErr("homeErr","");
 if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要把哪個角色還給你。");return;}
 var slotN=normSlot(slot||activeSlot());setActiveSlot(slotN);var sv=loadCampaignSave(slotN); if(!sv){renderSaveBox();toast("第 "+slotN+" 格存檔不見了，請開新劇本");return;} sv.slot=slotN;
@@ -2792,7 +2803,7 @@ peer.on("disconnected",function(){if(token===connToken)setConn("off","連線中�
 }
 $("btnJoin").onclick=function(){ensureAudio();unlockAllAudio();joinRoom($("codeInput").value);};
 var hostConn=null;
-function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
+function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",acct:accountId(),name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
 function connectToHost(token){
 hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
 hostConn.on("open",function(){
@@ -2975,10 +2986,13 @@ if(msg.type==="join"){
 if(!G)initHostState();
 var name=normName(msg.name)||"無名冒險者";
 hostSweepOffline();
-var sameName=G.players.filter(function(pl){return pl.id!==G.hostId&&normName(pl.name)===name;});
+var acct=msg.acct?String(msg.acct):null;
+var sameAcct=acct?G.players.filter(function(pl){return pl.acct&&pl.acct===acct;}):[];
+var sameName=G.players.filter(function(pl){return pl.id!==G.hostId&&normName(pl.name)===name&&(!acct||!pl.acct||pl.acct===acct);});
 var byId=playerById(c.peer);
 var keeper=null;
-if(byId&&byId.id!==G.hostId)keeper=byId;
+if(sameAcct.length&&sameAcct[0].id!==G.hostId)keeper=sameAcct[0];
+else if(byId&&byId.id!==G.hostId)keeper=byId;
 else if(sameName.length){
  /* 優先保留有英雄/最近活動的那筆，其餘同名舊條目全部清掉 */
  keeper=sameName.slice().sort(function(a,b){return ((b.hero?1:0)-(a.hero?1:0))||((b.lastSeen||0)-(a.lastSeen||0));})[0];
@@ -2989,20 +3003,20 @@ if(keeper){
  G.players=G.players.filter(function(pl){return pl===keeper||pl.id===G.hostId||normName(pl.name)!==name;});
  sameName.forEach(function(pl){if(pl!==keeper){remapPlayerId(pl.id,c.peer);closeStaleConn(pl.id);}});
  if(replaced){remapPlayerId(keeper.id,c.peer);closeStaleConn(keeper.id);keeper.id=c.peer;}
- keeper.name=name;keeper.connected=true;keeper.latency=null;keeper.lastSeen=Date.now();
+ keeper.name=name;if(acct)keeper.acct=acct;keeper.connected=true;keeper.latency=null;keeper.lastSeen=Date.now();
  delete keeper.offlineAt;delete keeper.keepUntil;
  keeper.voice=msg.voice||"off";keeper.muted=!!msg.muted;
  if(replaced)log("↩ "+name+" 重新加入了，已接回原本的角色（不會重複出現）。");
 }else{
  var connectedCount=G.players.filter(function(pl){return pl.connected;}).length;
  if(connectedCount>=8){c.send({type:"full"});return;}
- keeper={id:c.peer,name:name,hero:null,connected:true,latency:null,lastSeen:Date.now(),hp:10,maxHp:10,level:1,xp:0,gold:0,items:[],bag:[],equip:null,ready:false,voice:msg.voice||"off",muted:!!msg.muted,alloc:{vit:0,foc:0,luk:0}};
+ keeper={id:c.peer,acct:acct,name:name,hero:null,connected:true,latency:null,lastSeen:Date.now(),hp:10,maxHp:10,level:1,xp:0,gold:0,items:[],bag:[],equip:null,ready:false,voice:msg.voice||"off",muted:!!msg.muted,alloc:{vit:0,foc:0,luk:0}};
  G.players.push(keeper);log("👋 "+name+" 加入了房間！");
 }
 dedupePlayers();
 var midGame=G.phase!=="lobby";
 if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.progress,true,msg.outfit);
-var rsv=resumeSavedPlayer(name);
+var rsv=resumeSavedPlayer(name,acct);
 if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer),rsv);log("💾 "+name+" 回來了，接回上次的角色、血量與進度。");}
 if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
 if(G.shopOffers&&!G.shopOffers[c.peer]){var _so=makeShopOffers();G.shopOffers[c.peer]=_so[c.peer];}
@@ -3037,7 +3051,7 @@ var pr=progress||heroProgress(heroId);
 p.level=pr.level||1;p.xp=pr.xp||0;p.gold=(pr.gold!=null?pr.gold:h.gold);p.items=(pr.items||[]).slice();
 p.bag=(pr.bag||[]).slice();p.equip=pr.equip||gearDefault(heroId).equip;p.alloc=allocOf(pr);normalizePlayerGear(p);
 recalcMaxHp(p);if(G.phase==="lobby")p.hp=p.maxHp;
-if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
+if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name,p.acct);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
 if(dup&&!silent)log("⚠️ "+p.name+" 跟別人選了同一位英雄 "+h.name+"，地城表示：分身術？算了，照玩。");
 }
 function playerById(id){if(!G)return null;for(var i=0;i<G.players.length;i++)if(G.players[i].id===id)return G.players[i];return null;}
@@ -3048,7 +3062,7 @@ function guestOnData(msg){
 if(!msg)return;
 if(msg.type==="pong"){var ms=Date.now()-msg.t;if(hostConn&&hostConn.open)hostConn.send({type:"latency",ms:ms});return;}
 if(msg.type==="rejoin"){sendJoin();return;}
-if(msg.type==="state"){G=msg.state;if(G&&G.saveSlot)setActiveSlot(G.saveSlot);var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
+if(msg.type==="state"){G=msg.state;if(G&&G.saveSlot){setActiveSlot(G.saveSlot);setSlotMeta(G.saveSlot,{lastPlayed:Date.now(),teamName:G.teamName||slotMeta(G.saveSlot).teamName||""});}var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
 if(msg.type==="chat"){appendChatMsg(msg.msg);return;}
 if(msg.type==="chatHistory"&&Array.isArray(msg.msgs)){msg.msgs.forEach(function(m){appendChatMsg(m,{history:true});});return;}
 if(msg.type==="full"){showErr("lobbyErr","房間滿了（最多 8 人），請房主開新房或等有人離開。");setConn("off","房間已滿");return;}
@@ -3058,15 +3072,15 @@ if(msg.type==="kicked"){leaveRoom();showErr("homeErr","你已被房主移出房�
 
 /* ================= 遊戲狀態（房主） ================= */
 function initHostState(){
-G={phase:"lobby",saveSlot:(hostResume?normSlot(hostResume.slot||activeSlot()):activeSlot()),hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
+G={phase:"lobby",saveSlot:(hostResume?normSlot(hostResume.slot||activeSlot()):activeSlot()),teamName:slotTeamName(hostResume?hostResume.slot:activeSlot(),hostResume),hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
 resumeInfo:hostResume?{advId:hostResume.advId||null,advName:hostResume.advName,resumeIdx:hostResume.resumeIdx,sceneTotal:hostResume.scenes.length,savedAt:hostResume.savedAt,players:(hostResume.players||[]).map(function(p){return{name:p.name,hero:p.hero};})}:null};
 var pr=myHero?heroProgress(myHero):null;var h=myHero?heroById(myHero):null;
-G.players.push({id:myId,name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
+G.players.push({id:myId,acct:accountId(),name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
 if(myHero)recalcMaxHp(G.players[0]);
-var hostSv=resumeSavedPlayer(myName);
+var hostSv=resumeSavedPlayer(myName,accountId());
 if(hostSv&&hostSv.hero){myHero=hostSv.hero;applyResumeToPlayer(G.players[0],hostSv);}
 log("🏰 房間建立！房主 "+myName+" 正在等大家進來嘴砲。");
-log("💾 本房間進度存第 "+G.saveSlot+" 格。"); if(hostResume)log("💾 本房間將接續第 "+G.saveSlot+" 格進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友用同一個名字進房即可接回角色。");
+log("💾 本房間進度存第 "+G.saveSlot+" 格。"); if(hostResume)log("💾 本房間將接續第 "+G.saveSlot+" 格進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友進房依帳號 ID 接回角色（改名也沒關係）。");
 }
 function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>180)G.log.shift();}
 /* 金幣帳本：每次廣播前比對每位玩家金幣變化，依當下場景/動作標來源，
@@ -5475,7 +5489,7 @@ var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
  var el=document.querySelector('[data-lat="'+CSS.escape(String(pid))+'"]');if(el)el.textContent=num(ms)+" ms";}
-function renderLobby(){ if(!G)return; setText("slotInfo","💾 儲存槽：第 "+normSlot(G.saveSlot||activeSlot())+" 格（這一團的進度存這格，朋友也存同一格）"); setText("roomCodeBig",roomCode||"----");
+function renderLobby(){ if(!G)return; setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
 var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0].join("|");}).join(";")
