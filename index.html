@@ -440,7 +440,10 @@
       <div class="ava-wrap fr-none" id="bigPreview">🎲</div>
       <div style="flex:1;min-width:0">
         <div id="profName" style="font-size:1.3rem;font-weight:800;color:#fff">玩家</div>
-        <div id="profId" style="color:#a8a8b8;font-size:13px;margin:2px 0 8px">ID: —</div>
+        <div style="display:flex;align-items:center;gap:5px;margin:2px 0 8px">
+          <div id="profId" style="color:#a8a8b8;font-size:13px;white-space:nowrap">ID: —</div>
+          <button id="copyProfId" type="button" aria-label="複製帳號 ID" title="複製帳號 ID" style="flex:0 0 auto;width:auto;min-width:max-content;padding:3px 7px;border-radius:999px;border:1px solid rgba(167,139,250,.55);background:rgba(139,92,246,.22);color:#e9d5ff;font-size:11px;line-height:1.5;font-weight:700;white-space:nowrap;cursor:pointer">複製</button>
+        </div>
         <div id="profTitle" style="display:inline-block;padding:3px 12px;border-radius:999px;background:rgba(167,139,250,.18);color:#c4b5fd;font-size:13px;font-weight:700">樂遊戲玩家</div>
         <div id="profStats" style="color:#a8a8b8;font-size:13px;margin-top:10px;line-height:1.7"></div>
       </div>
@@ -823,11 +826,38 @@ document.getElementById('albumFile').onchange=function(e){
 function fillProfileHeader(){
   var nm=document.getElementById('chipName').textContent;
   document.getElementById('profName').textContent=nm;
-  document.getElementById('profId').textContent='ID: '+(curUser?curUser.id.slice(0,8):'訪客');
+  var accountId=curUser?curUser.id.slice(0,8):'';
+  document.getElementById('profId').textContent='ID: '+(accountId||'訪客');
+  var copyBtn=document.getElementById('copyProfId');
+  copyBtn.dataset.accountId=accountId;
+  copyBtn.disabled=!accountId;
+  copyBtn.textContent='複製';
+  copyBtn.style.opacity=accountId?'1':'.45';
+  copyBtn.style.cursor=accountId?'pointer':'default';
   var plays=0;try{plays=JSON.parse(localStorage.getItem('leyou-plays')||'0')}catch(e){}
   document.getElementById('profStats').innerHTML='';
   renderTitles();renderAlbum();
 }
+document.getElementById('copyProfId').onclick=async function(){
+  var btn=this,accountId=btn.dataset.accountId||'';
+  if(!accountId)return;
+  var copied=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(accountId);copied=true;
+    }
+  }catch(e){}
+  if(!copied){
+    var ta=document.createElement('textarea');
+    ta.value=accountId;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{copied=document.execCommand('copy')}catch(e){}
+    ta.remove();
+  }
+  btn.textContent=copied?'已複製':'複製失敗';
+  setTimeout(function(){btn.textContent='複製'},1600);
+};
 document.getElementById('uploadAva').onclick=function(){document.getElementById('avaFile').click()};
 document.getElementById('avaFile').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
