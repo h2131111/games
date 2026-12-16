@@ -9,7 +9,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNav button:active{opacity:.55}'
 +'#leNav .ic{display:block;font-size:21px;line-height:1.15}'
 +'#leNavBadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:999px;background:#e11d48;color:#fff;font-size:11px;line-height:17px;padding:0 4px;display:none}'
-+'#leNavArrow{position:fixed;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9991;width:26px;height:44px;border:1px solid rgba(167,139,250,.4);border-right:none;border-radius:12px 0 0 12px;background:rgba(28,24,38,.45);color:#c4b5fd;font-size:15px;cursor:pointer;opacity:.75;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}'
++'#leNavArrow{position:fixed;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9991;width:32px;height:44px;border:1px solid rgba(167,139,250,.4);border-right:none;border-radius:12px 0 0 12px;background:rgba(28,24,38,.85);color:#c4b5fd;font-size:15px;cursor:pointer;opacity:.95;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}'
 +'#leNavArrow:active{opacity:.4}'
 +'body.leNavCollapsed #leNavArrow{bottom:calc(10px + env(safe-area-inset-bottom))}'
 +'body.leNavOn{padding-bottom:calc(62px + env(safe-area-inset-bottom))}'
