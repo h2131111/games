@@ -53,6 +53,47 @@ label{font-size:13px;color:#a8a3c0;display:block;margin-bottom:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .hidden{display:none!important}
+/* 房間格子牆（卡丁車/MOBA 概念，灰黑紫） */
+.roomHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.roomHead .rcode{font-size:30px;font-weight:900;letter-spacing:5px;color:#c4b5fd}
+.roomHead .rsub{font-size:12px;color:#a8a3c0}
+.hbtn{background:#2b2542;color:#e9e4ff;border:1px solid #453d66;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.slot{border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#2b2542,#1d1930);border:1px solid #453d66;aspect-ratio:3/4;display:flex;flex-direction:column}
+.slot.host{border-color:#a855f7;box-shadow:0 0 0 2px rgba(168,85,247,.45)}
+.slot .sname{background:rgba(0,0,0,.35);font-size:12px;font-weight:800;text-align:center;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .sava{flex:1;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#e9e4ff;position:relative}
+.slot .sava .smic{position:absolute;right:5px;bottom:3px;font-size:12px}
+.slot .sstat{text-align:center;font-size:12px;font-weight:800;padding:5px 2px;background:#352f4d;color:#a8a3c0}
+.slot .sstat.ready{background:#065f46;color:#a7f3d0}
+.slot .sstat.hostst{background:#7c3aed;color:#fff}
+.slot.empty{border-style:dashed;background:rgba(33,29,46,.5);align-items:center;justify-content:center;color:#554e78;font-size:30px;font-weight:900}
+.modes{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.mode{flex:0 0 72%;scroll-snap-align:center;border-radius:18px;padding:18px 16px;border:2px solid #352f4d;background:#211d2e;color:#fff;text-align:left;opacity:.65;transition:.15s}
+.mode.sel{border-color:#a855f7;opacity:1;background:linear-gradient(135deg,#2e1065,#211d2e);box-shadow:0 6px 24px rgba(124,58,237,.35)}
+.mode .micon{font-size:34px}
+.mode .mname{font-size:20px;font-weight:900;margin-top:6px}
+.mode .minfo{color:#a8a3c0;font-size:13px;margin-top:3px}
+.mode .mpick{font-size:12px;font-weight:800;color:#c4b5fd;margin-top:8px;min-height:16px}
+.startBtn{width:100%;padding:18px;border-radius:16px;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);margin:4px 0 14px}
+.startBtn:active{transform:scale(.98)}
+.startBtn.readyOn{background:linear-gradient(135deg,#059669,#34d399)}
+.chatBox{background:#100e16;border:1px solid #2e2947;border-radius:14px;padding:10px 12px;height:132px;overflow-y:auto;font-size:13.5px;line-height:1.75}
+.chatBox .sys{color:#8b85ad;font-size:12.5px}
+.chatBox .who{color:#c4b5fd;font-weight:800}
+.chatRow{display:flex;gap:8px;margin-top:8px}
+.chatRow input{flex:1;min-width:0;background:#16141c;border:1px solid #453d66;border-radius:12px;color:#fff;padding:11px 12px;font-size:15px;outline:none}
+.chatRow button{background:#7c3aed;color:#fff;border-radius:12px;padding:0 18px;font-weight:800;font-size:15px}
+#invitePanel{position:fixed;top:0;right:0;height:100dvh;width:min(84vw,320px);background:#1d1930;border-left:1px solid #453d66;z-index:50;padding:calc(16px + env(safe-area-inset-top)) 16px 16px;transform:translateX(105%);transition:transform .25s;box-shadow:-12px 0 32px rgba(0,0,0,.5)}
+#invitePanel.open{transform:none}
+#invitePanel h3{margin:0 0 6px;font-size:19px}
+@media (orientation:landscape) and (max-height:500px){
+ .wrap{max-width:960px}
+ .grid{grid-template-columns:repeat(8,1fr)}
+ .slot{aspect-ratio:3/3.4}
+ .mode{flex-basis:38%}
+ .chatBox{height:84px}
+}
 </style>
 </head>
 <body>
@@ -89,26 +130,39 @@ label{font-size:13px;color:#a8a3c0;display:block;margin-bottom:6px}
     <div class="err" id="homeErr"></div>
   </section>
 
-  <!-- 房間大廳 -->
+  <!-- 房間大廳：格子牆 + 模式滑卡 + 聊天 -->
   <section id="scrRoom" class="hidden">
-    <div class="card">
-      <div class="codeSub">房號（唸給朋友聽）</div>
-      <div class="code" id="roomCodeShow">----</div>
-      <div class="codeSub" id="voiceLine">🎙 語音準備中…</div>
-      <div id="memberList"></div>
-      <div class="row">
-        <button class="ghost" id="btnMic">🎙 麥克風：開</button>
-        <button class="ghost" id="btnLeaveRoom">離開房間</button>
-      </div>
+    <div class="roomHead">
+      <div><div class="rcode" id="roomCodeShow">----</div><div class="rsub">房號・唸給朋友聽</div></div>
+      <span style="flex:1"></span>
+      <button class="hbtn" id="btnInvite">👥 邀請</button>
+      <button class="hbtn" id="btnMic">🎙 開</button>
+      <button class="hbtn" id="btnLeaveRoom">離開</button>
     </div>
-    <div id="hostPick">
-      <div class="sec">房主選遊戲（大家一起進）</div>
-      <div id="gameList"></div>
+    <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">🎙 語音準備中…</div>
+    <div class="grid" id="slotGrid"></div>
+    <div class="sec" id="modeTitle">選遊戲（左右滑）</div>
+    <div class="modes" id="modeList"></div>
+    <button class="startBtn" id="btnStart">開始遊戲</button>
+    <div class="sec">聊天</div>
+    <div class="chatBox" id="chatBox"></div>
+    <div class="chatRow">
+      <input id="chatIn" maxlength="80" placeholder="打字聊天…">
+      <button id="btnChat">送出</button>
     </div>
-    <div id="guestWait" class="card wait hidden">等房主選遊戲…<br>先聊天，語音已經通了 🎙</div>
-    <div class="sec">測試紀錄</div>
-    <div class="log" id="logBox"></div>
+    <details style="margin-top:16px"><summary style="color:#8b85ad;font-size:13px;cursor:pointer">測試紀錄</summary>
+    <div class="log" id="logBox" style="margin-top:8px"></div></details>
   </section>
+</div>
+
+<div id="invitePanel">
+  <h3>邀請朋友</h3>
+  <p class="sub">把房號或連結傳給朋友，點連結直接帶房號進來。</p>
+  <div class="code" id="inviteCode">----</div>
+  <button class="big" id="btnCopyLink">複製邀請連結</button>
+  <button class="ghost" id="btnCopyCode">複製房號</button>
+  <p class="sub" style="margin-top:16px">好友列表一鍵邀請：正式版接平台好友（看誰在線、直接邀進房），測試版先用房號/連結。</p>
+  <button class="ghost" id="btnInviteClose">關閉</button>
 </div>
 
 <script>
@@ -127,7 +181,7 @@ var roster=[];                   // [{id,name,host,mic}]
 var localStream=null,micOn=true,micDenied=false;
 var calls={};                    // peerId -> MediaConnection
 var remoteAudios={};
-var curGame=null,gameCodeSent='';
+var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
 var codePoll=null;
 
 function log(m){var t=new Date();var s=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+':'+('0'+t.getSeconds()).slice(-2);
@@ -135,6 +189,7 @@ function log(m){var t=new Date();var s=('0'+t.getHours()).slice(-2)+':'+('0'+t.g
 function err(m){$('homeErr').textContent=m||''}
 function saveName(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null')||{};p.name=myName;localStorage.setItem('leyou-profile',JSON.stringify(p));localStorage.setItem('leyou-room-name',myName)}catch(e){}}
 try{$('nameIn').value=localStorage.getItem('leyou-room-name')||''}catch(e){}
+(function(){var m=/[?&]join=(\d{4})/.exec(location.search);if(m)$('codeIn').value=m[1]})();
 
 /* ---------- 語音（住在殼頁面，換遊戲不碰它） ---------- */
 function getMic(){
@@ -175,7 +230,7 @@ function updateVoiceStat(){
   var n=voiceCount(),others=Math.max(0,roster.length-1);
   var txt=micDenied?'🎧 只能聽（麥克風未授權）':'🎙 語音通話 '+n+'/'+others+' 人';
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
-  $('btnMic').textContent=micDenied?'🎧 麥克風未授權':(micOn?'🎙 麥克風：開':'🔇 麥克風：關');
+  $('btnMic').textContent=micDenied?'🎧 聽':(micOn?'🎙 開':'🔇 關');
   $('tbMic').textContent=micDenied?'🎧 聽':(micOn?'🎙 開':'🔇 關');
 }
 function toggleMic(){
@@ -189,13 +244,58 @@ function toggleMic(){
 
 /* ---------- 名單與訊息 ---------- */
 function renderMembers(){
-  $('memberList').innerHTML=roster.map(function(m){
-    return '<div class="member"><div class="ava" id="ava-'+m.id+'">'+escapeHtml((m.name||'?').slice(0,1))+'</div>'+
-      '<div><div class="mname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+
-      '<div class="mtag">'+(m.host?'房主':'成員')+'</div></div>'+
-      '<span class="mic'+(m.mic?'':' off')+'">'+(m.mic?'🎙 開':'🔇 關')+'</span></div>';
-  }).join('')||'<div class="wait">還沒有人</div>';
+  var html='';
+  for(var i=0;i<8;i++){
+    var m=roster[i];
+    if(!m){html+='<div class="slot empty">?</div>';continue}
+    var stat=m.host?'<div class="sstat hostst">房主</div>'
+      :(m.ready?'<div class="sstat ready">完成準備</div>':'<div class="sstat">未準備</div>');
+    html+='<div class="slot'+(m.host?' host':'')+'"><div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+
+      '<div class="sava">'+escapeHtml((m.name||'?').slice(0,1))+'<span class="smic">'+(m.mic?'🎙':'🔇')+'</span></div>'+stat+'</div>';
+  }
+  $('slotGrid').innerHTML=html;
+  updateStartBtn();
 }
+function renderModes(){
+  $('modeList').innerHTML=GAMES.map(function(g){
+    return '<button class="mode'+(pickedGame===g.id?' sel':'')+'" data-game="'+g.id+'">'+
+      '<div class="micon">'+g.icon+'</div><div class="mname">'+g.name+'</div>'+
+      '<div class="minfo">'+g.info+'</div>'+
+      '<div class="mpick">'+(pickedGame===g.id?'● 已選':'')+'</div></button>';
+  }).join('');
+  var sel=document.querySelector('.mode.sel');
+  if(sel&&sel.scrollIntoView)sel.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  Array.prototype.forEach.call(document.querySelectorAll('.mode'),function(b){
+    b.onclick=function(){
+      if(!isHost){log('只有房主能選遊戲');return}
+      pickedGame=b.dataset.game;renderModes();updateStartBtn();
+      var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+      log('房主選了《'+g.name+'》（還沒開始）');
+      broadcast({type:'pick',game:pickedGame});
+      chatSys('房主選了《'+g.name+'》');
+    };
+  });
+}
+function updateStartBtn(){
+  var b=$('btnStart');if(!b)return;
+  var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+  if(isHost){
+    var notReady=roster.filter(function(r){return !r.host&&!r.ready}).length;
+    b.textContent='▶ 開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');
+    b.classList.remove('readyOn');
+  }else{
+    b.textContent=myReady?'✓ 已準備（點我取消）':'準備';
+    b.classList.toggle('readyOn',myReady);
+  }
+}
+function chatAdd(who,text,sys){
+  var box=$('chatBox');if(!box)return;
+  var div=document.createElement('div');
+  if(sys){div.className='sys';div.textContent=text}
+  else{div.innerHTML='<span class="who">'+escapeHtml(who)+'：</span>'+escapeHtml(text)}
+  box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+function chatSys(text){chatAdd('',text,true)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function broadcast(msg){Object.keys(guestConns).forEach(function(id){try{guestConns[id].send(msg)}catch(e){}})}
 function sendState(msg){ /* guest 經房主轉發；房主直接廣播 */
@@ -207,6 +307,12 @@ function applyState(msg,fromId){
   else if(msg.type==='mic'){
     var m=roster.filter(function(r){return r.id===fromId})[0];if(m)m.mic=msg.mic;renderMembers();
   }
+  else if(msg.type==='pick'){pickedGame=msg.game;renderModes();updateStartBtn();
+    var g=GAMES.filter(function(x){return x.id===pickedGame})[0];chatSys('房主選了《'+(g?g.name:'')+'》')}
+  else if(msg.type==='ready'){
+    var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
+  }
+  else if(msg.type==='chat'){if(fromId!==myId)chatAdd(nameOf(fromId),msg.text)}
   else if(msg.type==='game'){enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
   else if(msg.type==='lobby'){backToLobby()}
@@ -230,8 +336,9 @@ function setupPeerCommon(){
 function enterRoomUI(){
   $('scrHome').classList.add('hidden');$('scrRoom').classList.remove('hidden');
   $('roomCodeShow').textContent=roomCode;
-  $('hostPick').classList.toggle('hidden',!isHost);
-  $('guestWait').classList.toggle('hidden',isHost);
+  $('inviteCode').textContent=roomCode;
+  $('modeTitle').textContent=isHost?'選遊戲（左右滑，選好按開始）':'房主選的遊戲';
+  renderModes();
   $('tbCode').textContent='房號 '+roomCode;
   $('tbLobby').style.display=isHost?'':'none';
   renderMembers();updateVoiceStat();
@@ -244,7 +351,7 @@ $('btnCreate').onclick=function(){
   var to=setTimeout(function(){err('建房逾時，連線服務沒回應，再試一次。')},12000);
   peer.on('open',function(id){
     clearTimeout(to);myId=id;
-    roster=[{id:myId,name:myName,host:true,mic:true}];
+    roster=[{id:myId,name:myName,host:true,mic:true,ready:true}];
     enterRoomUI();log('房間建立，房號 '+roomCode);
     getMic().then(function(){roster[0].mic=micOn&&!micDenied;hostSyncRoster()});
   });
@@ -253,13 +360,14 @@ $('btnCreate').onclick=function(){
       if(msg.type==='hello'){
         guestConns[conn.peer]=conn;
         roster=roster.filter(function(r){return r.id!==conn.peer});
-        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false});
+        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false,ready:false});
+        chatSys((msg.name||'朋友')+' 進房間了');
         log((msg.name||'朋友')+' 進房間了');
         hostSyncRoster();
+        conn.send({type:'pick',game:pickedGame});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='bye'){
+      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='bye'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
-        if(msg.type==='mic'){var m=roster.filter(function(r){return r.id===conn.peer})[0];}
       }
     });
     conn.on('close',function(){
@@ -291,14 +399,11 @@ $('btnJoin').onclick=function(){
       hostConn.on('open',function(){
         joined=true;clearTimeout(to);
         hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied});
-        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied}];
+        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,ready:false}];
         enterRoomUI();log('已加入房間 '+roomCode+'，等房主選遊戲');
       });
       hostConn.on('data',function(msg){
-        if(msg.type==='mic'){ /* 房主轉發，來源在 msg.from */
-          var m=roster.filter(function(r){return r.id===msg.from})[0];if(m)m.mic=msg.mic;renderMembers();return;
-        }
-        applyState(msg,'host');
+        applyState(msg,msg.from||'host');
       });
       hostConn.on('close',function(){log('與房主斷線');alert('與房主斷線，回到首頁。');leaveRoom()});
     }
@@ -329,19 +434,39 @@ $('btnMic').onclick=toggleMic;
 $('tbMic').onclick=toggleMic;
 
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
-$('gameList').innerHTML=GAMES.map(function(g){
-  return '<button class="game" data-game="'+g.id+'"><span class="gicon" style="background:'+g.bg+'">'+g.icon+'</span>'+
-    '<span><span class="gname">'+g.name+'</span><div class="ginfo">'+g.info+'</div></span></button>';
-}).join('');
-Array.prototype.forEach.call(document.querySelectorAll('.game'),function(b){
-  b.onclick=function(){
-    if(!isHost)return;
-    var g=GAMES.filter(function(x){return x.id===b.dataset.game})[0];
-    log('房主選了《'+g.name+'》，全員進遊戲');
+$('btnStart').onclick=function(){
+  if(isHost){
+    var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+    log('房主開始《'+g.name+'》，全員進遊戲');
     broadcast({type:'game',game:g.id});
     enterGame(g.id);
-  };
-});
+  }else{
+    myReady=!myReady;
+    var me=roster.filter(function(r){return r.id===myId})[0];if(me)me.ready=myReady;
+    renderMembers();
+    log(myReady?'我準備好了':'我取消準備');
+    sendState({type:'ready',ready:myReady});
+  }
+};
+function sendChat(){
+  var t=$('chatIn').value.trim();if(!t)return;
+  $('chatIn').value='';
+  chatAdd(myName,t);
+  sendState({type:'chat',text:t});
+}
+$('btnChat').onclick=sendChat;
+$('chatIn').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat()});
+$('btnInvite').onclick=function(){$('invitePanel').classList.add('open')};
+$('btnInviteClose').onclick=function(){$('invitePanel').classList.remove('open')};
+function copyText(t,label){
+  function done(){log(label+'已複製');chatSys(label+'已複製，傳給朋友吧')}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt(label,t)});
+  else prompt(label,t);
+}
+$('btnCopyCode').onclick=function(){copyText(roomCode,'房號 ')};
+$('btnCopyLink').onclick=function(){
+  copyText(location.origin+location.pathname+'?join='+roomCode,'邀請連結 ');
+};
 function showGameUI(){
   $('mainWrap').style.display='none';
   $('topbar').style.display='flex';$('frameWrap').style.display='block';
