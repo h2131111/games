@@ -1859,7 +1859,8 @@ function speakVoice(charId,event,force,skinIdx){
 if(!voiceOn||!CHARS[charId])return;
 if(event!=="select"&&event!=="enter")return;
 var voiceFile=null;
-var rv=(window.LE_BLADE_VOICE||{})[charId]||{};var si=(skinIdx==null?mySkinFor(charId):clampSkin(skinIdx));voiceFile=rv[si]||(charId==="element"?ELEMENT_REAL_VOICE:(rv[0]||null))
+if(charId==="element")voiceFile=ELEMENT_REAL_VOICE;
+else{var rv=(window.LE_BLADE_VOICE||{})[charId]||{};var si=(skinIdx==null?mySkinFor(charId):clampSkin(skinIdx));voiceFile=rv[si]||rv[0]||null}
 if(!voiceFile)return;
 var now=Date.now();
 if(!force){
@@ -2651,13 +2652,13 @@ function cleanupPeer(){
 function createRoom(){
   if(!peerAvailable()){toast("連線元件載入失敗，請檢查網路後重新整理");return}
   cleanupPeer(); mode="host"; myId="host";
-  roomCode=String(Math.floor(1000+Math.random()*9000));
+  roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
   lobby={code:roomCode,teamMode:false,players:[{id:"host",name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true}]};
   showLobby(); toast("正在建立房間…");
   peer=new Peer("le-card-duel-"+roomCode);
   peer.on("open",function(){renderLobby()});
   peer.on("error",function(err){
-    if(err.type==="unavailable-id"){createRoom();return}
+    if(err.type==="unavailable-id"){if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
     toast("連線錯誤："+err.type);
   });
   peer.on("connection",function(conn){
@@ -3708,7 +3709,6 @@ function showSkinPreview(key,idx,focusId){
 var ch=CHARS[key]; if(!ch)return;
 idx=Math.min(clampSkin(idx),ch.skins.length-1);
 updateSkinPreview(key,idx,false);
-try{speakVoice(key,"select",true,idx)}catch(e){}
 var sDef=ch.skins[idx], unlocked=skinUnlocked(key,idx), current=mySkinFor(key)===idx, bal=getPlatformCoins();
 var meta,action;
 var effectLine='';
@@ -4178,5 +4178,19 @@ preloadArt();
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
+<script>/*lobby-room-param*/
+(function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
+if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
+try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
+var tries=0;
+function go(){try{myName=name||myName;var ni=document.getElementById("inp-name");if(ni)ni.value=myName;}catch(e){}
+ if(host==="1"){if(typeof createRoom==="function")createRoom();}
+ else if(typeof joinRoom==="function"){joinRoom(room);
+  var iv=setInterval(function(){tries++;
+   if((typeof lobby!=="undefined"&&lobby&&lobby.players&&lobby.players.length>1)||tries>12){clearInterval(iv);return;}
+   if(tries>1)joinRoom(room);},3000);}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,400)});
+else setTimeout(go,400);})();
+</script>
 </body>
 </html>
