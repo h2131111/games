@@ -12,7 +12,8 @@ var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var CH='leyou-public-rooms';
 var GAMES={dnd:{name:'異界冒險團',icon:'🐉',max:8,coverIdx:0},
   escape:{name:'鐘樓公館',icon:'🕰️',max:8,coverIdx:1},
-  card:{name:'刃與契',icon:'🗡️',max:4,coverIdx:2}};
+  card:{name:'刃與契',icon:'🗡️',max:4,coverIdx:2},
+   shop:{name:'桌遊店爭霸戰',icon:'🏪',max:4,coverIdx:4}};
 var rooms={};        /* code -> {code,host,game,players,max,status,locked,seen,src} */
 var filter='all';
 var sb=null,channel=null,channelState='init',trackedKey='',lastTrackJson='';
