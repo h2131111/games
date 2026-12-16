@@ -621,7 +621,7 @@ function sbFlush(){var w=sbWaiters;sbWaiters=[];w.forEach(function(cb){try{cb(sb
 function loadSupabase(){
   if(sb||sbState==='loading')return;
   if(window.supabase&&window.supabase.createClient){
-    try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbState='ready'}catch(e){sb=null;sbState='failed'}
+    try{sb=window.__leyouSb||(window.__leyouSb=window.supabase.createClient(SB_URL,SB_KEY));sbState='ready'}catch(e){sb=null;sbState='failed'}
     sbFlush();return;
   }
   sbState='loading';
@@ -636,7 +636,7 @@ function loadSupabase(){
   sc.onload=function(){
     clearTimeout(to);
     if(!sb){
-      try{sb=window.supabase.createClient(SB_URL,SB_KEY);sbState='ready'}
+      try{sb=window.__leyouSb||(window.__leyouSb=window.supabase.createClient(SB_URL,SB_KEY));sbState='ready'}
       catch(e){sb=null;sbState='failed'}
     }
     settled=true;sbFlush();

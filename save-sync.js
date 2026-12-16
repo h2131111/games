@@ -139,7 +139,7 @@ async function syncNow(client,user){
 function loadSb(){
   return new Promise(function(res){
     if(sb)return res(sb);
-    function make(){try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null}res(sb)}
+    function make(){try{sb=window.__leyouSb||(window.__leyouSb=window.supabase.createClient(SB_URL,SB_KEY))}catch(e){sb=null}res(sb)}
     if(window.supabase&&window.supabase.createClient)return make();
     var sc=document.createElement('script');
     sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';sc.async=true;
