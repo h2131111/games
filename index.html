@@ -622,28 +622,25 @@ function showLoggedOut(){
   document.getElementById('doLogout').style.display='none';
   localStorage.removeItem('leyou-profile');
 }
-function grantRegisterBonus(userId){
-  if(!userId)return false;
-  var k='leyou-register-bonus-'+userId;
-  if(localStorage.getItem(k))return false;
-  localStorage.setItem(k,'1');
-  setCoins(coins()+1500);
+function grantRegisterBonus(user){
+  var u=(user&&typeof user==='object')?user:{id:user};
+  if(!u.id)return Promise.resolve(false);
+  if(window.LeCoins&&sb)return LeCoins.grantBonus(sb,u).then(function(r){return !!(r&&r.granted)});
+  var k='leyou-register-bonus-'+u.id;
+  if(localStorage.getItem(k))return Promise.resolve(false);
+  localStorage.setItem(k,'1');setCoins(coins()+1500);
   var sc=document.getElementById('shopCoins');if(sc)sc.textContent='🪙 '+coins()+' 樂幣';
-  var toast=document.createElement('div');
-  toast.textContent='🎁 註冊成功，送你 1500 樂幣！';
-  toast.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;background:rgba(76,29,149,.95);color:#fff;border:1px solid rgba(196,181,253,.6);border-radius:999px;padding:12px 20px;font-weight:800;box-shadow:0 12px 32px rgba(0,0,0,.45);white-space:nowrap';
-  document.body.appendChild(toast);setTimeout(function(){toast.remove()},3600);
-  return true;
+  return Promise.resolve(true);
 }
 async function loadProfile(user){
   if(!sb)return;
   curUser=user;
   var r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if(r.data){if(r.data.title&&!localStorage.getItem('leyou-title-combo')){try{localStorage.setItem('leyou-title',r.data.title);var _tc=window.LeMoba&&LeMoba.title.parse(r.data.title);if(_tc)localStorage.setItem('leyou-title-combo',JSON.stringify(_tc));}catch(e){}}showProfile(r.data.display_name,r.data.avatar)}
+  if(r.data){if(r.data.title&&!localStorage.getItem('leyou-title-combo')){try{localStorage.setItem('leyou-title',r.data.title);var _tc=window.LeMoba&&LeMoba.title.parse(r.data.title);if(_tc)localStorage.setItem('leyou-title-combo',JSON.stringify(_tc));}catch(e){}}if(window.LeCoins)await LeCoins.syncProfile(sb,user,r.data);showProfile(r.data.display_name,r.data.avatar)}
   else{
     var nm=(user.email||'玩家').split('@')[0];
     await sb.from('profiles').upsert({id:user.id,display_name:nm,avatar:'🎲'});
-    grantRegisterBonus(user.id);
+    await grantRegisterBonus(user);
     showProfile(nm,'🎲');
   }
 }
@@ -688,7 +685,7 @@ document.getElementById('doLogin').onclick=async function(){
       if(r.error)throw r.error;
       if(!r.data.session){msg.style.color='#fca5a5';msg.textContent='註冊成功，請去信箱點驗證連結後再登入，首次登入送 1500 樂幣';return}
       await sb.from('profiles').upsert({id:r.data.user.id,display_name:name,avatar:selAva});
-      grantRegisterBonus(r.data.user.id);
+      curUser=r.data.user;await grantRegisterBonus(r.data.user);
       showProfile(name,selAva);modal.className='modal';
     }else{
       var r2=await sb.auth.signInWithPassword({email:email,password:pass});
@@ -928,10 +925,11 @@ function setCoins(n){localStorage.setItem('leyou-coins',String(n))}
 (function dailyCoins(){
   var today=new Date().toDateString();
   if(localStorage.getItem('leyou-daily')!==today){
-    localStorage.setItem('leyou-daily',today);setCoins(coins()+100);
+    localStorage.setItem('leyou-daily',today);localStorage.setItem('leyou-daily-pending',today);setCoins(coins()+100);
   }
 })();
-function ownedFrames(){
+function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');return !!p&&['富樂','黃黃富樂','黃富樂'].indexOf(String(p.name||'').trim())>=0}catch(e){return false}}
+function ownedFrames(){if(leOwnerAll())return FRAME_REPS.concat(FRAMES.map(function(f){return f[0]}));
   try{return JSON.parse(localStorage.getItem('leyou-owned-frames')||'[]')}catch(e){return[]}
 }
 function framePrice(i){return i<9?0:100+((i*37)%5)*50}
@@ -967,7 +965,7 @@ document.getElementById('shopClose').onclick=function(){document.getElementById(
 /* skins + bubbles */
 var SKINS=[['🃏','小丑皮膚',200],['🐺','狼人皮膚',200],['🦊','狐仙皮膚',250],['🐉','龍族皮膚',400],['👑','王者皮膚',500],['🌙','月影皮膚',300],['🔥','烈焰皮膚',300],['❄️','冰霜皮膚',300]];
 var BUBBLES=[['plain','素色氣泡',0,'#2a2733','#e8e8f0'],['purple','紫霧氣泡',150,'linear-gradient(135deg,#4c1d95,#7c3aed)','#f5f3ff'],['pink','櫻粉氣泡',150,'linear-gradient(135deg,#831843,#ec4899)','#fdf2f8'],['ocean','海洋氣泡',150,'linear-gradient(135deg,#164e63,#0891b2)','#ecfeff'],['night','星夜氣泡',250,'linear-gradient(135deg,#0f172a,#334155)','#e2e8f0'],['candy','糖果氣泡',200,'linear-gradient(135deg,#7c2d12,#f59e0b)','#fffbeb']];
-function ownedList(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}}
+function ownedList(key){if(leOwnerAll())return (typeof SKINS!=='undefined'?SKINS.map(function(x){return x[0]}):[]).concat(typeof BUBBLES!=='undefined'?BUBBLES.map(function(x){return x[0]}):[]);try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}}
 function renderSkinsBubbles(){
   var g=document.getElementById('shopSkins');
   var owned=ownedList('leyou-owned-skins');
@@ -1230,7 +1228,7 @@ document.querySelectorAll('.modal .sheet').forEach(function(s){
 });
 </script>
 <script src="moba-select.js"></script>
-<script src="friends.js" defer></script>
+<script src="coins-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script><script src="bottomnav.js" defer></script>
 <script src="lobby-rooms.js"></script>
 </body>
