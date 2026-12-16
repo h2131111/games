@@ -74,7 +74,7 @@ label{font-size:13px;color:#a8a3c0;display:block;margin-bottom:6px}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .hidden{display:none!important}
 /* 房間格子牆（卡丁車/MOBA 概念，灰黑紫） */
-.roomHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.roomHead{display:flex;align-items:center;gap:6px;margin-bottom:12px}
 .roomHead .rcode{font-size:30px;font-weight:900;letter-spacing:5px;color:#c4b5fd}
 .roomHead .rsub{font-size:12px;color:#a8a3c0}
 .hbtn{background:#2b2542;color:#e9e4ff;border:1px solid #453d66;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
@@ -125,8 +125,8 @@ label{font-size:13px;color:#a8a3c0;display:block;margin-bottom:6px}
 #topbar{position:relative;z-index:2;background:rgba(29,25,48,.88);backdrop-filter:blur(10px)}
 .card{background:rgba(33,29,46,.78);backdrop-filter:blur(10px);border-color:rgba(167,139,250,.32);box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
 h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
-.roomHead .rcode{font-size:38px;letter-spacing:7px;line-height:1;background:linear-gradient(180deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
-.hbtn{background:rgba(43,37,66,.72);backdrop-filter:blur(8px);border-color:rgba(167,139,250,.45);border-radius:12px;padding:9px 12px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.35)}
+.roomHead .rcode{font-size:32px;letter-spacing:4px;line-height:1;background:linear-gradient(180deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
+.hbtn{background:rgba(43,37,66,.72);backdrop-filter:blur(8px);border-color:rgba(167,139,250,.45);border-radius:12px;padding:8px 9px;font-size:12.5px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.35)}
 #voiceLine{display:flex;align-items:center;gap:7px;font-weight:800;color:#6ee7b7!important}
 #voiceLine::before{content:"";width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;animation:vpulse 1.6s infinite;flex:none}
 @keyframes vpulse{50%{opacity:.35}}
@@ -139,7 +139,12 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .slot .sava{position:relative;z-index:1;font-size:40px;text-shadow:0 4px 18px rgba(0,0,0,.7)}
 .slot .sava img.avaImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
 .slot .crown{position:absolute;z-index:3;top:32px;left:5px;font-size:15px;filter:drop-shadow(0 2px 5px #000)}
-.slot .smic{position:absolute;z-index:3;right:6px;bottom:36px;width:24px;height:24px;border-radius:50%;background:rgba(10,8,18,.72);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:12px}
+.slot .svoice{position:absolute;z-index:3;right:4px;bottom:4px;display:flex;gap:3px}
+.slot .smic{width:22px;height:22px;border-radius:50%;background:rgba(10,8,18,.72);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:12px}
+.slot .smic.off{opacity:.55;filter:grayscale(1)}
+.slot .svoice .smic{position:static;flex:none}
+.hbtn.off,.tbtn.off{color:#fb7185;border-color:rgba(251,113,133,.55)}
+.voiceRow{display:flex;gap:10px;margin-top:12px}.voiceRow button{flex:1;padding:13px;border-radius:14px;font-size:15px;font-weight:800;background:#2b2542;color:#e9e4ff;border:1px solid #453d66}.voiceRow button.off{color:#fb7185;border-color:rgba(251,113,133,.55)}
 .slot .sstat{position:relative;z-index:2;font-weight:900;padding:6px 2px;letter-spacing:1px;background:rgba(30,27,48,.92)}
 .slot .sstat.hostst{background:linear-gradient(90deg,#6d28d9,#a855f7);box-shadow:0 -4px 18px rgba(168,85,247,.55)}
 .slot .sstat.ready{background:linear-gradient(90deg,#047857,#10b981);color:#ecfdf5}
@@ -211,6 +216,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
   <span id="voiceStat">🎙 語音連線中…</span>
   <span style="flex:1"></span>
   <button class="tbtn" id="tbMic">🎙 開</button>
+  <button class="tbtn" id="tbHear">🎧 開</button>
   <button class="tbtn" id="tbLobby" style="display:none">換遊戲</button>
   <button class="tbtn" id="tbLeave">離開</button>
 </div>
@@ -228,6 +234,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <div class="card">
       <label>你的名字</label>
       <input class="inp" id="nameIn" maxlength="12" placeholder="例如：富樂">
+      <div class="voiceRow"><button id="homeMic">🎙 麥克風開</button><button id="homeHear">🎧 耳機開</button></div>
       <button class="big" id="btnCreate">建立房間（當房主）</button>
     </div>
     <div class="card">
@@ -245,6 +252,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
       <span style="flex:1"></span>
       <button class="hbtn" id="btnInvite">👥 邀請</button>
       <button class="hbtn" id="btnMic">🎙 開</button>
+      <button class="hbtn" id="btnHear">🎧 開</button>
       <button class="hbtn" id="btnLeaveRoom">離開</button>
     </div>
     <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">🎙 語音準備中…</div>
@@ -295,7 +303,9 @@ var peer=null,myId='',myName='',isHost=false,roomCode='';
 var hostConn=null;               // guest -> host data
 var guestConns={};               // host: peerId -> data conn
 var roster=[];                   // [{id,name,host,mic}]
-var localStream=null,micOn=true,micDenied=false;
+var localStream=null,micDenied=false;
+var micOn=true,hearOn=true; /* 麥克風與耳機分開兩鍵：不想說話關麥、耳機開著照樣聽 */
+try{micOn=localStorage.getItem('leyou-room-mic')!=='0';hearOn=localStorage.getItem('leyou-room-hear')!=='0'}catch(e){}
 var calls={};                    // peerId -> MediaConnection
 var remoteAudios={};
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
@@ -329,16 +339,17 @@ try{$('nameIn').value=localStorage.getItem('leyou-room-name')||''}catch(e){}
 
 /* ---------- 語音（住在殼頁面，換遊戲不碰它） ---------- */
 function getMic(){
+  if(!micOn)return Promise.resolve(null); /* 麥克風關著就不要求授權 */
   if(localStream)return Promise.resolve(localStream);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micDenied=true;return Promise.resolve(null)}
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
-   .then(function(s){localStream=s;log('麥克風取得');if(myId)watchSpeaking(myId,s);meshVoice();updateVoiceStat();return s})
-   .catch(function(e){micDenied=true;micOn=false;log('麥克風被拒：'+e.name+'（仍可聽朋友說話）');return null});
+   .then(function(s){localStream=s;s.getAudioTracks().forEach(function(t){t.enabled=micOn});log('麥克風取得');if(myId)watchSpeaking(myId,s);meshVoice();updateVoiceStat();return s})
+   .catch(function(e){micDenied=true;log('麥克風被拒：'+e.name+'（耳機開著仍可聽朋友說話）');updateVoiceStat();renderMembers();return null});
 }
 function playRemote(id,stream){
   var a=remoteAudios[id];
   if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.appendChild(a);remoteAudios[id]=a}
-  a.srcObject=stream;a.play().catch(function(){});
+  a.srcObject=stream;a.muted=!hearOn;a.play().catch(function(){});
   watchSpeaking(id,stream);
   log('聽到 '+nameOf(id)+' 的語音串流');
   updateVoiceStat();
@@ -376,7 +387,7 @@ function meshVoice(){
   if(!peer||!localStream)return;
   roster.forEach(function(m){
     if(m.id===myId||calls[m.id])return;
-    if(myId<m.id){ /* 約定小 id 主動打，避免雙打 */
+    if(myId<m.id||m.mic===false){ /* 小 id 主動打；對方麥克風關著不會打來，由我打過去讓他聽 */
       log('撥語音給 '+m.name);
       hookCall(m.id,peer.call(m.id,localStream));
     }
@@ -384,20 +395,41 @@ function meshVoice(){
   updateVoiceStat();
 }
 function voiceCount(){return Object.keys(calls).filter(function(id){var c=calls[id];return c&&c.peerConnection&&c.peerConnection.connectionState!=='closed'}).length}
+function myVoiceState(){return{mic:micOn&&!micDenied,hear:hearOn}}
+function syncMyVoice(){
+  var me=roster.filter(function(r){return r.id===myId})[0];
+  if(me){me.mic=micOn&&!micDenied;me.hear=hearOn}
+  if(myId)sendState({type:'voice',mic:micOn&&!micDenied,hear:hearOn});
+  updateVoiceStat();renderMembers();
+}
 function updateVoiceStat(){
   var n=voiceCount(),others=Math.max(0,roster.length-1);
-  var txt=micDenied?'🎧 只能聽（麥克風未授權）':'🎙 語音通話 '+n+'/'+others+' 人';
+  var txt=(micDenied?'🎙 麥克風未授權':'🎙 語音通話 '+n+'/'+others+' 人')+(hearOn?'':'・🎧 耳機關閉');
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
-  $('btnMic').textContent=micDenied?'🎧 聽':(micOn?'🎙 開':'🔇 關');
-  $('tbMic').textContent=micDenied?'🎧 聽':(micOn?'🎙 開':'🔇 關');
+  var micTxt=micDenied?'🎙 未授權':(micOn?'🎙 開':'🔇 關');
+  var hearTxt=hearOn?'🎧 開':'🎧 關';
+  ['btnMic','tbMic'].forEach(function(id){var b=$(id);b.textContent=micTxt;b.classList.toggle('off',!micOn||micDenied)});
+  ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.textContent=hearTxt;b.classList.toggle('off',!hearOn)});
+  $('homeMic').textContent=micOn?'🎙 麥克風開':'🔇 麥克風關';$('homeMic').classList.toggle('off',!micOn);
+  $('homeHear').textContent=hearOn?'🎧 耳機開':'🎧 耳機關';$('homeHear').classList.toggle('off',!hearOn);
 }
 function toggleMic(){
-  if(micDenied||!localStream){log('沒有麥克風可用');return}
-  micOn=!micOn;
-  localStream.getAudioTracks().forEach(function(t){t.enabled=micOn});
+  micOn=!micOn;micDenied=false;
+  try{localStorage.setItem('leyou-room-mic',micOn?'1':'0')}catch(e){}
   log('麥克風'+(micOn?'開':'關'));
-  sendState({type:'mic',mic:micOn});
-  updateVoiceStat();renderMembers();
+  if(micOn){getMic().then(function(){syncMyVoice()})}
+  else{
+    if(localStream)localStream.getAudioTracks().forEach(function(t){t.enabled=false});
+    syncMyVoice();
+  }
+  updateVoiceStat();
+}
+function toggleHear(){
+  hearOn=!hearOn;
+  try{localStorage.setItem('leyou-room-hear',hearOn?'1':'0')}catch(e){}
+  Object.keys(remoteAudios).forEach(function(id){remoteAudios[id].muted=!hearOn});
+  log('耳機'+(hearOn?'開（聽得到朋友）':'關（聽不到朋友）'));
+  syncMyVoice();
 }
 
 /* ---------- 名單與訊息 ---------- */
@@ -416,7 +448,7 @@ function renderMembers(){
     html+='<div class="slot'+(m.host?' host':'')+'" data-id="'+escapeHtml(m.id)+'" style="background:linear-gradient(165deg,hsl('+hue+',55%,32%),hsl('+((hue+50)%360)+',60%,16%) 70%)">'+
       '<div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+kick+
       (m.host?'<div class="crown">👑</div>':'')+
-      '<div class="sava">'+ava+'<span class="smic">'+(m.mic?'🎙':'🔇')+'</span></div>'+stat+'</div>';
+      '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+(m.mic?'🎙':'🔇')+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="耳機'+(m.hear===false?'關':'開')+'">🎧</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
   Object.keys(activeExpr).forEach(function(id){
@@ -584,8 +616,10 @@ function applyState(msg,fromId){
     Object.keys(votes).forEach(function(id){if(!roster.some(function(r){return r.id===id}))delete votes[id]});
     if(pickMode==='vote'){var ld=leadingGame();if(ld)pickedGame=ld;renderModes();updateStartBtn()}
     renderMembers();meshVoice();updateVoiceStat()}
-  else if(msg.type==='mic'){
-    var m=roster.filter(function(r){return r.id===fromId})[0];if(m)m.mic=msg.mic;renderMembers();
+  else if(msg.type==='mic'||msg.type==='voice'){
+    var m=roster.filter(function(r){return r.id===fromId})[0];
+    if(m){if(typeof msg.mic==='boolean')m.mic=msg.mic;if(typeof msg.hear==='boolean')m.hear=msg.hear}
+    renderMembers();meshVoice();
   }
   else if(msg.type==='pick'){pickedGame=msg.game;renderModes();updateStartBtn();
     var g=GAMES.filter(function(x){return x.id===pickedGame})[0];chatSys('房主選了《'+(g?g.name:'')+'》')}
@@ -645,16 +679,16 @@ $('btnCreate').onclick=function(){
   var to=setTimeout(function(){err('建房逾時，連線服務沒回應，再試一次。')},12000);
   peer.on('open',function(id){
     clearTimeout(to);myId=id;
-    roster=[{id:myId,name:myName,host:true,mic:true,ready:true,ava:myAva}];
+    roster=[{id:myId,name:myName,host:true,mic:micOn,hear:hearOn,ready:true,ava:myAva}];
     enterRoomUI();log('房間建立，房號 '+roomCode);
-    getMic().then(function(){roster[0].mic=micOn&&!micDenied;hostSyncRoster()});
+    getMic().then(function(){roster[0].mic=micOn&&!micDenied;roster[0].hear=hearOn;hostSyncRoster()});
   });
   peer.on('connection',function(conn){
     conn.on('data',function(msg){
       if(msg.type==='hello'){
         guestConns[conn.peer]=conn;
         roster=roster.filter(function(r){return r.id!==conn.peer});
-        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false,ready:false,ava:(typeof msg.ava==='string'&&msg.ava.length<=240000)?msg.ava:''});
+        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false,hear:msg.hear!==false,ready:false,ava:(typeof msg.ava==='string'&&msg.ava.length<=240000)?msg.ava:''});
         chatSys((msg.name||'朋友')+' 進房間了');
         log((msg.name||'朋友')+' 進房間了');
         hostSyncRoster();
@@ -662,7 +696,7 @@ $('btnCreate').onclick=function(){
         conn.send({type:'pickMode',mode:pickMode,game:pickedGame});
         Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
+      }else if(msg.type==='mic'||msg.type==='voice'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -694,8 +728,8 @@ $('btnJoin').onclick=function(){
       hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
       hostConn.on('open',function(){
         joined=true;clearTimeout(to);
-        hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,ava:myAva});
-        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,ready:false,ava:myAva}];
+        hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,ava:myAva});
+        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,ready:false,ava:myAva}];
         enterRoomUI();log('已加入房間 '+roomCode+'，等房主選遊戲');
       });
       hostConn.on('data',function(msg){
@@ -728,6 +762,11 @@ $('btnLeaveRoom').onclick=leaveRoom;
 $('tbLeave').onclick=leaveRoom;
 $('btnMic').onclick=toggleMic;
 $('tbMic').onclick=toggleMic;
+$('homeMic').onclick=toggleMic;
+$('btnHear').onclick=toggleHear;
+$('tbHear').onclick=toggleHear;
+$('homeHear').onclick=toggleHear;
+updateVoiceStat();
 
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
 $('btnStart').onclick=function(){
@@ -941,7 +980,7 @@ function backToLobby(){
 }
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
-  voiceCalls:voiceCount(),micDenied:micDenied,curGame:curGame,gameCode:gameCodeSent,
+  voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
   frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
