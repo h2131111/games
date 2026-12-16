@@ -614,7 +614,7 @@ function showProfile(name,ava){
   document.getElementById('chipAva').textContent=ava||'🎲';
   document.getElementById('chipName').textContent=name||'玩家';
   document.getElementById('doLogout').style.display='block';
-  localStorage.setItem('leyou-profile',JSON.stringify({name:name,ava:ava}));
+  localStorage.setItem('leyou-profile',JSON.stringify({name:name,ava:ava,id:(typeof curUser!=='undefined'&&curUser?curUser.id:'')}));
 }
 function showLoggedOut(){
   document.getElementById('loginBtn').style.display='';var _ah=document.getElementById('accountHint');if(_ah)_ah.parentElement.style.display='';
@@ -728,7 +728,7 @@ showProfile=function(name,ava){var p=parseAva(ava);myAva=p.v;myFrame=p.f;
   renderAva(document.getElementById('chipAva'),p.v,p.f);
   document.getElementById('chipName').textContent=name||'玩家';
   document.getElementById('doLogout').style.display='block';
-  localStorage.setItem('leyou-profile',JSON.stringify({name:name,ava:ava}));};
+  localStorage.setItem('leyou-profile',JSON.stringify({name:name,ava:ava,id:(typeof curUser!=='undefined'&&curUser?curUser.id:'')}));};
 var pModal=document.getElementById('profileModal'),editAva='🎲',editFrame='none';
 function refreshEditor(){
   renderAva(document.getElementById('bigPreview'),editAva,editFrame);
@@ -928,7 +928,7 @@ function setCoins(n){localStorage.setItem('leyou-coins',String(n))}
     localStorage.setItem('leyou-daily',today);localStorage.setItem('leyou-daily-pending',today);setCoins(coins()+100);
   }
 })();
-function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');return !!p&&['富樂','黃黃富樂','黃富樂'].indexOf(String(p.name||'').trim())>=0}catch(e){return false}}
+function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(!p)return false;var id=String(p.id||p.uid||'').toLowerCase();var nm=String(p.name||'').trim().toLowerCase();return id.indexOf('24174eae')===0||nm==='h2131111'}catch(e){return false}}
 function ownedFrames(){if(leOwnerAll())return FRAME_REPS.concat(FRAMES.map(function(f){return f[0]}));
   try{return JSON.parse(localStorage.getItem('leyou-owned-frames')||'[]')}catch(e){return[]}
 }

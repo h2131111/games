@@ -2418,7 +2418,7 @@ function outfitState(){if(_outfitCache)return _outfitCache;var st={unlocked:{},s
 Object.keys(st.unlocked).forEach(function(k){if(st.unlocked[k]===1)st.unlocked[k]=2;});
 _outfitCache=st;return st;}
 function saveOutfitState(){try{localStorage.setItem("dnd-outfits",JSON.stringify(outfitState()));}catch(e){}}
-function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');return !!p&&['富樂','黃黃富樂','黃富樂'].indexOf(String(p.name||'').trim())>=0}catch(e){return false}}
+function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(!p)return false;var id=String(p.id||p.uid||'').toLowerCase();var nm=String(p.name||'').trim().toLowerCase();return id.indexOf('24174eae')===0||nm==='h2131111'}catch(e){return false}}
 function outfitUnlocked(id,o){o=clampOutfit(o);if(o===0||leOwnerAll())return true;return !!((outfitState().unlocked[id]||0)&(1<<o));}
 function selectedOutfit(id){var o=clampOutfit(outfitState().sel[id]);return outfitUnlocked(id,o)?o:0;}
 function platformCoins(){try{var v=localStorage.getItem("leyou-coins");return v==null?300:(parseInt(v,10)||0);}catch(e){return 0;}}

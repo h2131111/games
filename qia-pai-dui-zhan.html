@@ -3666,7 +3666,7 @@ $("overlay").addEventListener("click",function(e){if(e.target===$("overlay")&&(!
 function unlockedSkins(){try{var a=JSON.parse(localStorage.getItem("leyou-card-skins")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function skinSelMap(){try{var o=JSON.parse(localStorage.getItem("leyou-card-skin-sel")||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
 function isFemaleThreeOnly(key){return key==="cat"||key==="ghost"||key==="elf"||key==="dragon"||key==="element"||key==="robot"||key==="slime"}
-function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');return !!p&&['富樂','黃黃富樂','黃富樂'].indexOf(String(p.name||'').trim())>=0}catch(e){return false}}
+function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(!p)return false;var id=String(p.id||p.uid||'').toLowerCase();var nm=String(p.name||'').trim().toLowerCase();return id.indexOf('24174eae')===0||nm==='h2131111'}catch(e){return false}}
 function skinUnlocked(key,idx){if(!idx||leOwnerAll())return true;var un=unlockedSkins();if(un.indexOf(key+":"+idx)>=0||(idx===1&&un.indexOf(key)>=0))return true;if(isFemaleThreeOnly(key)&&idx===4&&(un.indexOf(key+":5")>=0||un.indexOf(key+":4")>=0))return true;return false}
 function mySkinFor(key){var idx=clampSkin(skinSelMap()[key]);if(isFemaleThreeOnly(key)&&idx===5)idx=4;if(CHARS[key]&&idx>=CHARS[key].skins.length)idx=0;return skinUnlocked(key,idx)?idx:0}
 function setSkinSel(key,idx){try{var o=skinSelMap();o[key]=clampSkin(idx);localStorage.setItem("leyou-card-skin-sel",JSON.stringify(o))}catch(e){}}
