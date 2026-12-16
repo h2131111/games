@@ -18,7 +18,8 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box}'
 +'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
 +'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.3);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
-+'#leNavSheet .row:active{opacity:.55}';
++'#leNavSheet .row:active{opacity:.55}'
+/*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
 nav.innerHTML='<button id="leNavHome"><span class="ic">🏠</span>首頁</button>'
