@@ -2660,7 +2660,7 @@ if(typeof Peer==="undefined"){hostResume=null;showScreen("scrHome");showErr("hom
 intentionalLeave=false;
 hostResume=resumeSave||null;
 pendingPick=(opts.restore&&opts.restore.G&&opts.restore.G.pick)?opts.restore.G.pick:(resumeSave?Object.assign({},resumeSave.pick,{name:resumeSave.advName}):currentPick());
-roomCode=opts.code||genCode();
+roomCode=opts.code||window.__lobbyRoom||genCode();
 setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…":"建立房間中…");
 var token=++connToken;
 try{peer=new Peer(PREFIX+roomCode);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
@@ -2690,7 +2690,7 @@ peer.on("error",function(err){
   /* 新房：換一個數字房號；重建舊房：等舊註冊釋放，用同房號重試 */
   setConn("wait",opts.restore?"舊連線釋放中，用同房號自動重試…":"房號 "+roomCode+" 被占用，自動換一個…");
   destroyPeerQuietly();
-  rejoinTimer=setTimeout(function(){if(!intentionalLeave)createRoom(resumeSave,{code:opts.restore?opts.code:genCode(),restore:opts.restore,attempt:(opts.attempt||0)+1});},opts.restore?2200:600);
+  rejoinTimer=setTimeout(function(){if(!intentionalLeave)createRoom(resumeSave,{code:(opts.restore||window.__lobbyRoom)?(opts.code||window.__lobbyRoom):genCode(),restore:opts.restore,attempt:(opts.attempt||0)+1});},(opts.restore||window.__lobbyRoom)?2200:600);
   return;
  }
  showErr(isHost?"lobbyErr":"homeErr",peerErrMsg(err));setConn("off","連線錯誤");
@@ -8528,6 +8528,17 @@ document.addEventListener("click",function(e){
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js" defer></script>
+<script>/*lobby-room-param*/
+(function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
+if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
+try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
+function go(){var ni=document.getElementById("nameInput");if(ni&&name)ni.value=name;
+ var ci=document.getElementById("codeInput");if(ci)ci.value=room;
+ if(host==="1"){var b=document.getElementById("btnCreate");if(b)b.click();}
+ else if(typeof joinRoom==="function"){joinRoom(room,{auto:true});}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,300)});
+else setTimeout(go,300);})();
+</script>
 </body>
 </html>
 
