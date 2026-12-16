@@ -14,6 +14,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'body.leNavCollapsed #leNavArrow{bottom:calc(10px + env(safe-area-inset-bottom))}'
 +'body.leNavOn{padding-bottom:calc(62px + env(safe-area-inset-bottom))}'
 +'body.leNavOn #frBtn,body.leNavOn #fbBtn,body.leNavOn #shopBtn,body.leNavOn #chatFab{display:none!important}'
++'body.leInGame #frBtn{display:none!important}'
 +'#leNavSheet{position:fixed;inset:0;z-index:9993;background:rgba(8,6,14,.6);display:none;align-items:flex-end;justify-content:center}'
 +'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box}'
 +'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
@@ -36,15 +37,17 @@ function visible(el){return el&&el.offsetParent!==null&&getComputedStyle(el).dis
 function inGame(){
  if(visible(document.getElementById('scrGame')))return true;
  if(visible(document.getElementById('screen-game')))return true;
- if(document.getElementById('hintBtn'))return true;
+ if(visible(document.getElementById('hintBtn')))return true;
  return false;}
 var fsBtn=null;
 function findFs(){if(fsBtn)return fsBtn;var bs=document.querySelectorAll('button');
  for(var i=0;i<bs.length;i++){if(/⤢ 全螢幕|⤡ 退出/.test(bs[i].textContent)){fsBtn=bs[i];break}}return fsBtn}
 function apply(){
- var show=!inGame()&&!collapsed();
+ var ig=inGame();
+ var show=!ig&&!collapsed();
  nav.classList.toggle('hide',!show);
- arrow.style.display=inGame()?'none':'block';
+ document.body.classList.toggle('leInGame',ig);
+ arrow.style.display=ig?'none':'block';
  document.body.classList.toggle('leNavOn',show);
  var f=findFs();if(f)f.style.display=show?'none':'';
  var badge=document.getElementById('frBadge'),mine=document.getElementById('leNavBadge');
