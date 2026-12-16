@@ -5,7 +5,7 @@
 var SB_URL='https://ymrephnutyrljqnpuutr.supabase.co';
 var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var GAMES={hub:{name:'樂遊戲平台',file:'index.html'},
-  dnd:{name:'D&D',file:'di-cheng-zui-pao-tuan.html'},
+  dnd:{name:'異界冒險團',file:'di-cheng-zui-pao-tuan.html'},
   escape:{name:'《鐘樓公館》',file:'he-zuo-tao-tuo.html'},
   card:{name:'《刃與契》',file:'qia-pai-dui-zhan.html'}};
 var path=location.pathname;
