@@ -152,6 +152,21 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .emojiRow::-webkit-scrollbar{display:none}
 .emojiRow button{flex:none;width:44px;height:44px;border-radius:13px;font-size:23px;background:rgba(43,37,66,.78);border:1px solid rgba(167,139,250,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .emojiRow button:active{transform:scale(.88);background:rgba(124,58,237,.75)}
+.chatBox .stickerImg{display:block;width:132px;max-width:55%;margin:4px 0 6px;animation:epop .35s;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.exprPanel{display:none;margin-top:8px;background:rgba(16,14,26,.82);border:1px solid rgba(167,139,250,.35);border-radius:16px;overflow:hidden;backdrop-filter:blur(10px)}
+.exprPanel.open{display:block}
+.exprTabs{display:flex;gap:4px;padding:8px 8px 0;overflow-x:auto;scrollbar-width:none}
+.exprTabs::-webkit-scrollbar{display:none}
+.exprTabs button{flex:none;padding:8px 13px;border-radius:99px;font-size:14px;font-weight:800;color:#b7b0d6;background:rgba(43,37,66,.65);border:1px solid transparent}
+.exprTabs button.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 4px 14px rgba(168,85,247,.45)}
+.exprGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:10px;max-height:228px;overflow-y:auto}
+.exprGrid button{aspect-ratio:1;border-radius:12px;font-size:27px;display:flex;align-items:center;justify-content:center;background:transparent}
+.exprGrid button:active{transform:scale(.85);background:rgba(124,58,237,.6)}
+.exprGrid.stickers{grid-template-columns:repeat(4,1fr);gap:6px}
+.exprGrid.stickers button{aspect-ratio:auto;padding:4px;background:rgba(43,37,66,.5);border:1px solid rgba(167,139,250,.22)}
+.exprGrid.stickers img{width:100%;height:auto;display:block}
+.exprEmpty{grid-column:1/-1;text-align:center;color:#8b85ad;padding:22px 0;font-size:13px}
+#btnExpr{flex:none;width:48px;padding:0;font-size:23px;background:rgba(43,37,66,.85);border:1px solid rgba(167,139,250,.45);box-shadow:none}
 .chatRow input{background:rgba(16,14,26,.78);border-color:rgba(167,139,250,.35);border-radius:13px}
 .chatRow button{background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:13px;box-shadow:0 6px 18px rgba(124,58,237,.5)}
 #invitePanel{background:rgba(29,25,48,.94);backdrop-filter:blur(12px)}
@@ -209,8 +224,12 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <button class="startBtn" id="btnStart">開始遊戲</button>
     <div class="sec">聊天</div>
     <div class="chatBox" id="chatBox"></div>
-    <div class="emojiRow" id="emojiRow"></div>
+    <div class="exprPanel" id="exprPanel">
+      <div class="exprTabs" id="exprTabs"></div>
+      <div class="exprGrid" id="exprGrid"></div>
+    </div>
     <div class="chatRow">
+      <button id="btnExpr" title="表情貼圖">😀</button>
       <input id="chatIn" maxlength="80" placeholder="打字聊天…">
       <button id="btnChat">送出</button>
     </div>
@@ -230,6 +249,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 </div>
 
 <script src="room-art.js"></script>
+<script src="stickers.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var GAMES=[
@@ -410,6 +430,13 @@ function chatAdd(who,text,sys){
   box.appendChild(div);box.scrollTop=box.scrollHeight;
 }
 function chatSys(text){chatAdd('',text,true)}
+function chatAddSticker(who,idx){
+  var box=$('chatBox');if(!box)return;
+  var st=(window.ROOM_STICKERS||[])[idx];if(!st)return;
+  var div=document.createElement('div');
+  div.innerHTML='<span class="who">'+escapeHtml(who)+'：</span><img class="stickerImg" alt="'+escapeHtml(st.label)+'" src="'+st.src+'">';
+  box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function broadcast(msg){Object.keys(guestConns).forEach(function(id){try{guestConns[id].send(msg)}catch(e){}})}
 function sendState(msg){ /* guest 經房主轉發；房主直接廣播 */
@@ -427,6 +454,7 @@ function applyState(msg,fromId){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
   else if(msg.type==='chat'){if(fromId!==myId)chatAdd(nameOf(fromId),msg.text)}
+  else if(msg.type==='sticker'){if(fromId!==myId)chatAddSticker(nameOf(fromId),msg.idx)}
   else if(msg.type==='game'){enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
   else if(msg.type==='lobby'){backToLobby()}
@@ -485,7 +513,7 @@ $('btnCreate').onclick=function(){
         hostSyncRoster();
         conn.send({type:'pick',game:pickedGame});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='bye'){
+      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -578,10 +606,66 @@ function sendChat(){
   sendChatText(t);
 }
 (function(){
-  var emojis=['😂','❤️','👍','👏','😱','🔥','🎲','👑','💀','🫡','😭','🎉'];
-  $('emojiRow').innerHTML=emojis.map(function(e){return '<button data-emoji="'+e+'" title="送出 '+e+'">'+e+'</button>'}).join('');
-  $('emojiRow').addEventListener('click',function(ev){
-    var b=ev.target.closest('[data-emoji]');if(b)sendChatText(b.dataset.emoji);
+  var CATS=[
+    {id:'sticker',label:'🎨 貼圖'},
+    {id:'recent',label:'🕘 最近'},
+    {id:'face',label:'😀 笑臉',items:'😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾'.split(' ')},
+    {id:'hand',label:'👋 手勢',items:'👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🩸'.split(' ')},
+    {id:'heart',label:'❤️ 愛心',items:'❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ✝️ ☪️ 🕉️ ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️ 🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ 🔅 🔆 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ 🈯 💹 ❇️ ✳️ ❎ 🌐 💠 Ⓜ️ 🌀 💤 🏧 🚾 ♿ 🅿️ 🈳 🈂️ 🛂 🛃 🛄 🛅 🚹 🚺 🚼 ⚧️ 🚻 🚮 🎦 📶 🈁 🔣 ℹ️ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣ *️⃣ ⏏️ ▶️ ⏸️ ⏯️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩ ⏪ ⏫ ⏬ ◀️ 🔼 🔽 ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ ↙️ ↖️ ↕️ ↔️ ↪️ ↩️ ⤴️ ⤵️ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖️ ♾️ 💲 💱 ™️ ©️ ®️ 〰️ ➰ ➿ 🔚 🔙 🔛 🔝 🔜 ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔳 🔲 ▪️ ▫️ ◾ ◽ ◼️ ◻️ ⬛ ⬜ 🟥 🟧 🟨 🟩 🟦 🟪 ⬜ ⬛ 🟫 🔈 🔇 🔉 🔊 🔔 🔕 📣 📢 💬 💭 🗯️ ♠️ ♣️ ♥️ ♦️ 🃏 🀄 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙 🕚 🕛 🕜 🕝 🕞 🕟 🕠 🕡 🕢 🕣 🕤 🕥 🕦 🕧'.split(' ')},
+    {id:'game',label:'🎲 遊戲',items:'🎲 🃏 🀄 🎴 ♟️ 🎯 🎳 🎮 🕹️ 🎰 🧩 🧸 🪀 🪁 🎈 🎉 🎊 🎁 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎭 🎨 🖼️ 🎪 🎤 🎧 🎼 🎹 🥁 🎷 🎺 🎸 🪕 🎻 🎲 👑 💎 🔥 ⚡ 💥 ✨ 🌟 ⭐ 💫 ☄️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 🌪️ 🌫️ 🌊 💧 💦 ☔ ☂️ 🌂 ⚡ 🔥 🌋 🏔️ ⛰️ 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🏘️ 🏚️ 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗼 🗽 ⛪ 🕌 🕍 ⛩️ 🕋 ⛲ ⛺ 🌁 🌃 🏙️ 🌄 🌅 🌆 🌇 🌉 ♨️ 🎠 🛝 🎡 🎢 💈 🎪 🚂 🚃 🚄 🚅 🚆 🚇 🚈 🚉 🚊 🚝 🚞 🚋 🚌 🚍 🚎 🚐 🚑 🚒 🚓 🚔 🚕 🚖 🚗 🚘 🚙 🛻 🚚 🚛 🚜 🏎️ 🏍️ 🛵 🦽 🦼 🛺 🚲 🛴 🛹 🛼 🚏 🛣️ 🛤️ 🛢️ ⛽ 🛞 🚨 🚥 🚦 🛑 🚧 ⚓ 🛟 ⛵ 🛶 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🛎️ 🧳 ⌛ ⏳ ⌚ ⏰ ⏱️ ⏲️ 🕰️ 🌡️ 🌂 ☂️ 🧭 🧱 🪨 🪵 🛖 🛻 🚙'.split(' ')}
+  ];
+  var curCat='sticker';
+  function recent(){try{return JSON.parse(localStorage.getItem('leyou-expr-recent')||'[]')}catch(e){return[]}}
+  function pushRecent(code){
+    var r=recent().filter(function(x){return x!==code});r.unshift(code);r=r.slice(0,32);
+    try{localStorage.setItem('leyou-expr-recent',JSON.stringify(r))}catch(e){}
+  }
+  function sendSticker(idx){
+    chatAddSticker(myName,idx);
+    sendState({type:'sticker',idx:idx});
+    pushRecent('s:'+idx);
+  }
+  function renderTabs(){
+    $('exprTabs').innerHTML=CATS.map(function(c){
+      return '<button data-cat="'+c.id+'" class="'+(c.id===curCat?'on':'')+'">'+c.label+'</button>';
+    }).join('');
+  }
+  function stickerBtn(idx){
+    var st=(window.ROOM_STICKERS||[])[idx];if(!st)return '';
+    return '<button data-sticker="'+idx+'" title="'+escapeHtml(st.label)+'"><img alt="'+escapeHtml(st.label)+'" src="'+st.src+'"></button>';
+  }
+  function renderGrid(){
+    var grid=$('exprGrid');var cat=CATS.filter(function(c){return c.id===curCat})[0];
+    if(curCat==='sticker'){
+      grid.className='exprGrid stickers';
+      grid.innerHTML=(window.ROOM_STICKERS||[]).map(function(st,i){return stickerBtn(i)}).join('')||'<div class="exprEmpty">貼圖載入失敗</div>';
+    }else if(curCat==='recent'){
+      var r=recent();
+      grid.className='exprGrid'+(r.some(function(x){return x.indexOf('s:')===0})?' stickers':'');
+      grid.innerHTML=r.length?r.map(function(code){
+        if(code.indexOf('s:')===0)return stickerBtn(+code.slice(2));
+        return '<button data-emoji="'+escapeHtml(code.slice(2))+'">'+escapeHtml(code.slice(2))+'</button>';
+      }).join(''):'<div class="exprEmpty">還沒用過表情，點一個試試</div>';
+    }else{
+      grid.className='exprGrid';
+      grid.innerHTML=(cat.items||[]).map(function(e){return '<button data-emoji="'+e+'">'+e+'</button>'}).join('');
+    }
+    grid.scrollTop=0;
+  }
+  function renderExpr(){renderTabs();renderGrid()}
+  $('btnExpr').addEventListener('click',function(){
+    var p=$('exprPanel');p.classList.toggle('open');
+    if(p.classList.contains('open')){renderExpr();setTimeout(function(){p.scrollIntoView({behavior:'smooth',block:'nearest'})},50)}
+  });
+  $('exprTabs').addEventListener('click',function(ev){
+    var b=ev.target.closest('[data-cat]');if(!b)return;
+    curCat=b.dataset.cat;renderExpr();
+  });
+  $('exprGrid').addEventListener('click',function(ev){
+    var sb=ev.target.closest('[data-sticker]');
+    if(sb){sendSticker(+sb.dataset.sticker);return}
+    var b=ev.target.closest('[data-emoji]');
+    if(b){sendChatText(b.dataset.emoji);pushRecent('e:'+b.dataset.emoji)}
   });
   $('slotGrid').addEventListener('click',function(ev){
     var k=ev.target.closest('[data-kick]');
