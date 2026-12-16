@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 var DATA={
-"di-cheng-zui-pao-tuan":{title:"異界冒險團",sub:"👥 6–8 人（少人也可）　⏱ 30 分–3 小時",pages:[
+"di-cheng-zui-pao-tuan":{title:"異界冒險團",sub:"👥 1–8 人　⏱ 30 分–3 小時",pages:[
  {t:"🎯 目標",rows:[["📖","跟隊友跑完一本劇本"],["🎭","選擇會被記住，結局跟著變"],["🏆","拚好結局，也可能苦結局"]]},
  {t:"🧰 準備",rows:[["💾","選儲存格（5 格，不同團分開）"],["🔢","房主建房，把房號給朋友"],["🗺️","選劇本 → 選英雄"],["👗","造型純外觀，不影響數值"]]},
  {t:"🔄 回合流程",rows:[["👀","先看這一幕的故事"],["✋","大家同時選行動，也可自由打字"],["🎲","擲骰判定，成功失敗都有戲"],["⚔️","戰鬥／探索 → 戰利品三選一"],["➡️","進下一幕，直到結局"]]},
@@ -23,12 +23,62 @@ var DATA={
  {t:"❓ 常見問題",rows:[["🛡️","護盾上限 15"],["🎯","寫「直接攻擊英雄」的牌可越過隨從"],["🧲","嘲諷隨從在場，必須先打它"],["📚","牌庫抽完會受疲勞傷害"],["👗","造型純外觀，不影響數值"]]}]},
 "kai-fang-tan-suo":{title:"遠岸旅人",sub:"👥 1–6 人合作探索",pages:[
  {t:"🎯 目標",rows:[["🧭","在異世界自由探索"],["🏆","完成任務／命運／史詩任一勝利"],["🌍","一層一世界，往下一層前進"]]},
- {t:"🧰 準備",rows:[["💾","選儲存格（5 格，不同團分開）"],["🔢","房主建房，把房號給朋友"],["🎭","選旅人（無造型，專心探索）"],["🤖","人不夠可加 AI 隊友"]]},
+ {t:"🧰 準備",rows:[["💾","自動存檔，主畫面「繼續遊戲」接續"],["🔢","房主建房，把房號給朋友"],["🎭","選旅人（無造型，專心探索）"],["🤖","人不夠可加 AI 隊友"]]},
  {t:"🔄 回合流程",rows:[["🖼️","看地點圖，點右邊 6 個行動"],["🧭","點羅盤 N／E／S／W 直接移動"],["🎲","挑戰骰放進影響格，隊友可幫忙"],["🃏","卡牌吸收骰子變強，可花增幅觸發技能"],["🎒","點左上數值開裝備頁"]]},
  {t:"🏆 勝利條件",rows:[["✅","任務勝利／命運勝利／史詩勝利"],["➡️","贏了可選：下一層／停留／結算"]]},
  {t:"❓ 常見問題",rows:[["🩸","血／士氣／時間歸零，女神先救一次"],["💀","第二次歸零還沒贏＝敗北"],["🌀","異界口袋全隊共用，隔空傳物資"],["❔","沒去過的城市只顯示「？？？」"],["⏸️","中途停？同格繼續，依 ID 接回角色"]]}]}
 };
-var cur=null,page=0;
+/* 詳細版說明書（一般桌遊規則書寫法）；簡約版在上方 DATA.pages，兩版按鈕切換 */
+DATA["zhuo-you-dian-zheng-ba"]={title:"桌遊店爭霸戰",sub:"👥 2–4 人　⏱ 8 週",pages:[
+ {t:"🎯 目標",rows:[["🏪","各開一家桌遊店，搶客人、搶首發、辦活動、匿名陷害"],["🏆","先達 💰190 或 ⭐36；8 週沒人達標比總分"]]},
+ {t:"🧰 準備",rows:[["💾","選儲存格 → 選店長（純外觀，先不用造型）"],["🤖","單人加 AI，或房號連線 2–4 人"],["💰","開局 💰40、⭐5、店員 3 名"]]},
+ {t:"🔄 回合流程",rows:[["🪑","秘密派滿店員：客人桌／首發／活動／陷害"],["👆","同桌再點加價 +2／+4，撞桌比人氣"],["📋","一起結算：活動→首發→客人→陷害→猜兇手"]]},
+ {t:"🏆 勝利條件",rows:[["🧮","總分＝💰＋⭐×3＋📦首發×4"],["👑","領先者收入八折、被陷害率更高"]]},
+ {t:"❓ 常見問題",rows:[["😈","陷害成功受害者猜兇手，猜中兇手賠錢"],["🪙","💰是本局貨幣，樂幣打完才領"]]}]};
+var DETAIL={
+"di-cheng-zui-pao-tuan":[
+ {t:"🎯目標配件",rows:[["👥","1–8 人合作，單人可玩；全隊共同推進劇本，沒有玩家排名"],["📖","劇本 21 本、9 類型：冒險5／恐怖2／懸疑2／遊樂園2／細思極恐2／異世界2／科幻2／武俠2／童話2"],["⏱","短路線 9 場起約 30–40 分；完整版 17–19 場約 2–3 小時，選岔路會加場"],["🎭","英雄 93 位，依劇本類型限專屬池（每池 10–11 位）；血量 18–36、初始金幣 15–90"],["👗","每位 4 套造型 0／300／600／1000 樂幣，純外觀不影響數值"],["🏁","每本 3 種結局：好結局／壞・苦結局／搞笑・隱藏結局"]]},
+ {t:"🛠設置",rows:[["1️⃣","輸入名字（上限 12 字），房主選儲存格、劇本類型／指定劇本／隨機、短或完整版"],["2️⃣","建房取得 4 位房號，朋友輸入名字＋房號加入（上限 8 人）"],["3️⃣","全員在酒館選英雄與造型（同房可重複選同一位），都選好房主才能開始"],["💾","5 個儲存格各存團名（16 字）、英雄等級／經驗／金幣／物品／裝備／技能點、劇本中途進度"],["🔁","每場自動存檔；下次選同格繼續，朋友依帳號 ID 優先接回角色，舊存檔才用名字"],["⚠️","已有進度的格開新團會先警告覆蓋，再按一次才覆蓋"]]},
+ {t:"🔄遊戲流程",rows:[["👀","先看本幕故事、線索與可探索點；商店幕可先買東西，不耗行動"],["✋","每位未倒下玩家同時提交 1 個行動：快速選項／探索點／英雄專屬行動／線索推演／自由打字（40 字）"],["🙈","別人只看得到你已行動，看不到內容；結算前可改行動"],["🎲","全員到齊同時揭曉逐人擲骰；房主可直接結算，沒行動者算發呆"],["🗺️","同地點最多探索 3 輪，第 2／3 輪 DC +1／+2；深挖點要先有線索"],["🔀","岔路 3 選 1 全員投票可改票，最高票走，選岔路插入該幕、另一條錯過"],["🕵️","指認幕全員投票指認 1 人，最高票為全隊答案，指對得戰利品"]]},
+ {t:"🎲判定詳解",rows:[["🎲","一般判定：d20＋屬性修正 ≥ DC 成功；場景 DC 約 10–14，2 人以上 DC +1（單人不加）"],["✨","英雄專屬行動合場景 +2；自由打字用到物品 +2、合技能關鍵字 +1、動詞＋目標 +1（合計上限 +2）"],["🔍","已有 2 條線索可線索推演，成功本幕後續 DC −1；轉折／終局有 3 條線索 DC −1"],["🌟","自然 20 大成功必成，額外金幣 2d10+4；自然 1 大失敗必敗，掉錢 1d10 並受傷"],["👥","成功人數達行動人數一半（向上取整）局面才打開：全隊經驗（一般 +15／終局 +25）＋金幣骰"],["💥","未達門檻依幕型賠錢或全隊受傷"]]},
+ {t:"⚔️戰鬥",rows:[["🃏","每人手牌 4 張：通用卡 8 種＋英雄專屬卡（Lv.1／3／6 各解鎖 1 張）＋場地互動卡"],["✋","每輪同時選 1 張可改牌，依速度結算；用過進冷卻（1–4 輪）並抽 1 補回 4 張"],["🎯","戰鬥判定 d20＋修正 ≥ 12（龜縮防禦免判定）；超出部分轉額外傷害上限 +6"],["🌟","自然 20 必中 +1d6；打中怪物弱點 +4（第三階段 +8），暴擊＋弱點上限 +10"],["👹","怪物意圖先顯示目標與招式；怪物可被打死、投降或逃跑"],["🔮","專屬卡耗 MP 2／3／4（治療類 −1、暈眩魅惑 +1）；每進新幕回復 4 MP，MP 不足也能硬擠出招"],["📈","怪物依人數縮放：人越多血越厚，4 人以上每輪追加攻擊 1 次、7 人以上 2 次"]]},
+ {t:"🎁戰利品商店",rows:[["🎁","戰鬥勝／寶藏／轉折終局成功／指認成功觸發戰利品三選一，每人選自己的 1 份"],["📦","選項含隨機裝備、金幣 2d10+9＋經驗 15、大回復 2d6+3（可復活）、藥水、40 金幣強化武器、收藏品"],["😈","18% 機率混入詛咒裝備，代價寫在說明裡，看清楚再拿"],["💎","品質灰普通／綠精良／藍稀有／紫史詩／橙傳說；傳說只出頭目或特殊來源"],["🏪","短路線至少 1 間商店、完整版至少 2 間；每人貨架 4 件：精良裝備 45、稀有 90、藥水 20、淨化聖水 45 金幣"],["🪙","金幣是遊戲內貨幣買裝備補給；樂幣是平台幣買造型，兩者不能互換"]]},
+ {t:"🏆計分範例",rows:[["📈","升級需目前等級×100 經驗；升級血上限 +4、回復約 1/4、技能點 +2（體魄／專注／財運）"],["💾","等級／金幣／裝備／收藏跨劇本保留在該儲存格；倒下不是永久死亡，全隊倒下回營地 1/4 血醒來"],["🏁","完成最後一幕才通關；房主提早結束只存檔，不發樂幣"],["🪙","樂幣：短路線基礎 90（保底 80 上限 150）、完整版 240（保底 200 上限 350）"],["➕","加成：好結局 +35／搞笑 +20、終局成功 +15、線索每條 +3 上限 15、表現分上限 +35"],["📝","範例：短路線好結局、終局成功、5 條線索、表現 +20 → 90+35+15+15+20＝175，套上限得 150 樂幣"]]},
+ {t:"❓FAQ",rows:[["👤","可以單人嗎？可以，1 人開房通關，DC 不加、怪物最弱"],["🔌","斷線怎麼辦？同帳號 ID 接回角色；房主同房號重建房間"],["✏️","行動／牌／票結算前都能改；有人不動房主可直接結算"],["⌨️","自由打字不用符合選項，寫越具體越可能吃到加成"],["👗","造型不變強；金幣不能買造型，造型用樂幣"],["🔁","劇本可重玩，完成次數有記錄，每次抽幕與遭遇重新隨機"],["💾","換儲存格英雄進度分開，不同團互不干擾"]]}],
+"he-zuo-tao-tuo":[
+ {t:"🎯目標配件",rows:[["👥","1–8 人合作逃脫，單人可玩；角色不可重複"],["🏰","4 房間：玄關大廳／溫室／書房／地下室，玄關溫室一開始可進"],["🧩","九段真相拼齊秘密，時間內全員逃出公館"],["🎭","8 位角色各有能力與代價，私人線索紙條全數發出（人少一人多張）"],["👗","造型 0／300／600／1000 樂幣，霧尾凜／賽菈另有泳裝 2000，純外觀"]]},
+ {t:"🛠設置難度",rows:[["🔢","房主選難度建房給 4 位房號，朋友加入選角色，房主開始"],["🎚️","入門 45 分／標準 60 分／專家 70 分；難度越高符號線越多、假線索越多、同步窗口越短"],["👥","少人補時：1 人 +15 分、2 人 +10 分、3 人 +5 分、4 人以上不補"],["💾","5 儲存格不同團分開；房主同格建房接續進度，離線不扣倒數"],["🔁","同帳號 ID 重新加入接回原角色／物品／私人筆條，改名沒關係"]]},
+ {t:"🎭角色能力",rows:[["🐱","鎖匠霧尾凜：巧手開鎖 1 次免鑰匙／齒輪，警報扣時"],["🧝","學者賽菈：解讀古文 1 次多一條書架約束，−20 秒"],["🕵️","偵探沈霧生：敏銳搜查 3 次免費拿下一級提示（只給本人要轉述）"],["🤖","工程師鉚釘七號：機關巧手 1 次，校準齒輪或穩定電箱二選一"],["🦌","醫師布菈：鎮定劑 1 次全隊 +3 分，之後 90 秒警報扣時 ×1.5"],["👻","靈媒幽璃：感應 2 次，各多一條密碼／接線約束，每次 −15 秒"],["🦁","運動員格魯姆：怪力推石像免剪刀扣時；最後同步窗口 +6 秒"],["🪽","音樂家芙音：絕對音感 1 次多一條接線約束，−20 秒"]]},
+ {t:"🔄搜查組合",rows:[["🔍","搜查點 26 處（17 拿物品／9 讀線索），每處全隊只能成功一次"],["🎒","物品進搜查者個人背包，隊友看不到，要說出來；可把物品交給隊友"],["🧩","組合只有 3 配方，同人持有兩件在背包點兩件，材料消耗：蠟燭＋打火機、齒輪＋小鐵罐、手電筒＋紫色玻璃"],["🗝️","書房要黃銅鑰匙或鎖匠；地下室要潤滑齒輪／工程師／鎖匠"],["⚙️","鐵齒輪三選一取得：剪藤、燒藤（消耗蠟燭）、推石像"],["🗑️","11 件廢道具撿得到但沒用，含 3 把廢鑰匙，插門只說轉不動不扣時"],["📝","物品描述只寫外觀，用途自己想，組合後才知道"]]},
+ {t:"🧩謎題真相",rows:[["🔵","藍墨水是假線索別信：入門 1 條／標準 2 條／專家 3 條；真線索是黑墨、刻字、鐘形火漆"],["🗣️","私人約束紙條要唸出來交叉排除，整組提交判定，不逐格告訴對錯"],["📚","流程：開書房→三張密碼卡拼齊開書架→拿鏡片保險絲→開地下室→顏色轉輪→接線＋保險絲通電"],["🔐","通電後解電磁鎖同步＋對稱拼圖＋守則鎖→輸入保險箱密碼→拿大門鑰匙"],["📖","九段真相解對應謎題全隊同步揭露，側欄真相頁看 n/9"]]},
+ {t:"🤝同步提示",rows:[["🤝","兩次三處同步：電磁鎖（溫室／書房／地下室）、最後大門（玄關左右拉桿／地下室供電）"],["👥","單人三處依序跑窗口 25 秒；2 人任兩處不同人；3 人以上三處不同人"],["⏱","多人窗口入門 12／標準 9／專家 7 秒，逾時重置不另扣時"],["💡","提示分 9 階段每階段 3 級，全隊共享等級，只給購買者要轉述"],["💸","提示扣時入門 15/30/60、標準 20/45/90、專家 45/90/180 秒"],["🚨","答錯警報扣時：子謎基準 −30 秒、密碼錯 −60 秒，專家倍率更高"]]},
+ {t:"🏆計分範例",rows:[["🚪","時間內完成最後同步逃出＝勝利；時間到沒逃出＝失敗，失敗 0 樂幣"],["🪙","樂幣＝難度基礎（入門 50／標準 70／專家 100）＋剩餘時間獎勵"],["⏰","剩餘每滿 30 秒 +1，上限 +70；單局最高入門 120／標準 140／專家 170"],["📝","範例：標準剩 20 分逃出 → 70＋40＝110 樂幣，每人各領一次不重複"]]},
+ {t:"❓FAQ",rows:[["👤","單人可以，補時最多、紙條全拿、同步依序跑"],["👥","2 人同步只需不同兩人各操作一處"],["🎒","組合前先把材料集中到同一人身上"],["🕯️","蠟燭先照暗角翻木箱看塗鴉再燒藤，燒藤會消耗"],["🔌","斷線同 ID 重新加入接回；新玩家不能中途加入已開始的局"],["👗","造型不影響能力與時間，純外觀"]]}],
+"qia-pai-dui-zhan":[
+ {t:"🎯目標配件",rows:[["👥","2–4 人卡牌對戰；混戰最後存活勝，2v2 滅對方全隊勝"],["🎭","11 位牌手各 26 張專屬牌（6 招牌＋1 傳說），五牌型：攻擊／防禦／法術／召喚／陷阱"],["❤️","HP 各異：烏魯克 24、妮亞／小啞／阿拓 28、波波 30、巴頓 31、賽恩 35、赫拉 37、瑟蘭 39、洛緹 42、九號 43"],["👗","造型 0／300／600／1000（部分含 1500／2000 泳裝）樂幣，純外觀不加數值"]]},
+ {t:"🛠設置",rows:[["💾","選儲存格（存牌手／AI 難度／模式設定，5 格）→ 選牌手"],["🤖","單人混戰加 1–3 AI；單人 2v2 你＋AI 隊友打 2 AI；AI 弱／中／強無數值加成"],["🔢","連線 4 位房號 2–4 人可補 AI；2v2 必須 4 人藍紅各 2，房間點「換隊」選隊"],["🃏","開局抽 4 張，先手護盾 2、非先手護盾 4"]]},
+ {t:"🔄回合流程",rows:[["🃏","自己回合開始抽 2 張（手牌上限 8，滿了抽到直接棄），能量上限 +1 回滿最高 8"],["⚡","先手第一回合能量 3，非先手 4（後手補償 +1）"],["👆","點手牌先放大預覽，按「打出」才出牌，取消不耗能量"],["🐺","召喚物下回合起可攻擊，每隻每回合 1 次，場上最多 3 隻"],["⏭️","出完牌、召喚物攻擊完，按「結束回合」換人"]]},
+ {t:"🔥連鎖詳解",rows:[["🔥","第 2 輪起，同回合第 3 張起連鎖共鳴：該牌傷害／護盾／治療 +2（第 1 輪不觸發）"],["🎨","同回合打出 3 種不同類型觸發異式連鎖，額外抽 1 張，每回合 1 次"],["🗡️","影襲類第 2 張起 +2 與共鳴不疊加；連鎖終結依先前出牌數每張 +2 可疊"],["📝","範例：第 3 輪一回合出攻擊→防禦→法術，第三張法術傷害 +2 並抽 1 張"]]},
+ {t:"🐺召喚陷阱",rows:[["🛡️","目標有召喚物時一般單體攻擊不能打英雄，先清召喚物；有嘲諷必須先打嘲諷"],["🎯","寫「直接攻擊英雄」可越過召喚與嘲諷；「穿透」是無視護盾，不等於直接打英雄"],["💥","全體傷害同時打所有敵方英雄與召喚物，不受擋英雄限制"],["⚔️","召喚打召喚雙方同時互傷，防守方反擊"],["🪤","陷阱最多蓋 2 張，受英雄傷害自動觸發 1 張；打召喚不觸發"],["🛡️","護盾上限 15 先擋傷害；中毒回合開始扣血無視護盾（一般 2 回合、小啞 3 回合）"]]},
+ {t:"✨技能場地",rows:[["✨","6 主動技能自己回合施放有冷卻，5 被動自動生效，選角頁看說明"],["🌋","場地 4 種系統抽取，每 3 輪換（第 4／7／10…輪），下一場先預告"],["🌫️","霧場打英雄本體 −2；熔岩召喚攻擊 +1 但回合開始召喚受 1 傷"],["🌙","月光回合開始回 2 HP 召喚回 1；雷嵐卡牌傷害 +1"],["📚","牌庫抽完疲勞：第一次扣 1 HP，之後每次扣 2，無視護盾陷阱"]]},
+ {t:"🤝混戰2v2",rows:[["👑","混戰自由選目標，倒下觀戰，最後存活勝；同時全倒平手"],["🤝","2v2 不能打隊友，全體傷害只打敵隊；隊友召喚一起擋英雄"],["💙","部分技能可幫隊友加盾／回復／再攻擊；一隊全倒另一隊勝"]]},
+ {t:"🏆計分範例",rows:[["🪙","勝利樂幣依敵人數：1 人 60／2 人 90／3 人 120；平手 20、落敗 10"],["🔥","連勝加碼：第 2 連勝 +5、第 3 +10、第 4 起 +15；平手不中斷連勝、落敗歸零"],["📝","範例：4 人混戰獲勝且 3 連勝 → 120＋10＝130 樂幣"]]},
+ {t:"❓FAQ",rows:[["🎯","穿透≠直接打英雄，要同時寫直接攻擊英雄才越過召喚"],["🛡️","護盾上限 15 不是無限疊"],["🔥","第 1 輪沒有連鎖共鳴，第 2 輪起第 3 張才 +2"],["🃏","手牌上限 8，超額抽牌直接棄掉"],["👗","造型不加 HP 不變強，純外觀"]]}],
+"kai-fang-tan-suo":[
+ {t:"🎯目標配件",rows:[["👥","1–6 人合作探索，可加 0–5 AI 隊友或 4 位房號連線，角色不可重複"],["🌍","10 座城，每城目前可玩至第 20 層，一層一世界；沒進過的城只顯示「？？？」"],["🏆","三種勝利：使命／宿命／史詩，達成後選下一層、停留或結算"],["🎭","6 位旅人無造型，專心探索；開局金幣 25、補給包 1"]]},
+ {t:"🛠設置旅人",rows:[["🧝","伊瑟琳精靈 生命14體力11士氣7，判斷／急救"],["👹","戈爾坦巨哥布林 生命23體力9士氣8，力量血厚"],["⛏️","布琳娜矮人 生命19體力10士氣7，技術機關強"],["😈","奧瑞恩魔族 生命17體力13士氣6，反應涉水快"],["🐱","小滿貓人 生命12體力15士氣8，行動點多血少"],["🤖","諾拾機器人 生命21體力7士氣7，不吃食物靠充電"],["☀️","白天行動點多數 4（小滿 5），夜晚減少最低 2"]]},
+ {t:"🔄地點行動",rows:[["🖼️","看地點圖點右邊 6 行動，點了直接執行沒有預覽確認"],["👀","查看 1 點體力−1 揭開最近未知地；已全揭開改士氣+1"],["💬","接觸聚落居民聊天不花點，同居民每人每天一次，首次好感+1"],["🤝","幫助居民 1 點擲挑戰骰得好感金幣士氣；野外扶隊友生命+3士氣+1"],["🧺","獲取野外 1 點體力−1 拿合地形物資；聚落採集、住處製作"],["⚔️","壓制野外 1 點體力−2，65% 得補給包失敗生命−2；聚落不可動武"],["🚫","查看／野外獲取／壓制／野外幫助同地點同類全隊只能做一次，不能刷"]]},
+ {t:"🧭羅盤移動",rows:[["🧭","點右上羅盤 N／E／S／W 往相鄰一格直接走，沒有移動預覽"],["✅","已知方向固定 1 行動點體力最多扣 1"],["＊","迷霧方向選了才知道地形與代價，山地水域等通常 2 點"],["🚫","封閉方向不能走；每地點有一個封閉方向，出界也封閉"]]},
+ {t:"🎲挑戰骰",rows:[["🎲","事件選項必定成功，挑戰骰是代價不是成功率"],["🎲","骰面：空白×2、愛心扣生命1、沙漏扣時間1、星星扣士氣1、挫折回骰池"],["➖","減骰：合地形解法 −1、專長合標籤 −1、同格隊友支援 −1、技能標記每枚 −1"],["🧩","擲後先指派骰進骰槽抵銷，剩下的才結算；挫折不能放槽"],["👥","全隊共用骰池 8＋2×人數；池不足時整池刷新回池"],["🤝","遠距隊友用衝擊槽吃骰；同格經同意任意空槽可吃（AI 自動同意）"]]},
+ {t:"🃏卡牌裝備",rows:[["⚡","角色／裝備／寵物卡吸收骰子得強化+1，技能花強化觸發不花行動點"],["🎒","裝備 4 槽：左手／右手／腰部／鞋子一雙，另有寵物區；點左上數值開裝備頁"],["🔁","換裝自己回合先預覽確認不花點，舊裝回背包要有空位"],["🌀","異界口袋全隊共用放物品金幣，隔空拿取；初始 6 格最高擴到 16 格"],["📦","背包一般 6 格（戈爾坦 8、布琳娜小滿 7），滿了自動進口袋"]]},
+ {t:"🏆救援勝利",rows:[["🩸","生命／士氣歸零或時間欠債，第一次女神救援：生命士氣回 3 或行動點回 1 清欠債"],["💀","同一人第二次歸零且未達成使命宿命＝敗北；已勝利後歸零只救援不敗"],["🎯","使命勝利完成本層主任務；宿命完成支線／史詩事件／蓋建築／裝備齊全加寵物"],["👑","使命＋宿命都完成＝史詩勝利；樂幣倍率使命×1、宿命×1.5、史詩×2.5"]]},
+ {t:"➡️下一層範例",rows:[["➡️","勝利後三選一：進入下一層／留在本層／結束結算"],["🧱","下一層須已完成使命，回住處備材料全員一致同意才傳送，否決不扣材料"],["🌍","傳送後分散到下一層，生命體力至少回一半，裝備物品金幣寵物保留"],["📝","範例：完成使命又完成 2 條支線＝史詩勝利，結算樂幣 ×2.5；或停留追更高再結算"],["💾","每行動自動存檔，主畫面繼續遊戲讀取；連線以房主存檔為準"]]},
+ {t:"❓FAQ",rows:[["❔","沒去過的城市只顯示？？？，進去才揭曉城名"],["🏙️","前一城達第 5 層解鎖下一城，前往新城要全員同意"],["🌀","口袋不是無限倉庫，每回合最多傳送 6 次"],["👗","旅人沒有造型，裝備外觀可隱藏但數值骰槽技能仍有效"],["🥚","世界裡有小驚喜，自己探索發現，說明書不劇透"]]}]
+};
+for(var _id in DETAIL){if(DATA[_id])DATA[_id].detail=DETAIL[_id]}
+
+var cur=null,page=0,mode='detail';
+function curPages(){return (mode==='detail'&&cur.detail)?cur.detail:cur.pages}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function css(){
  if(document.getElementById("rbCss"))return;
@@ -39,44 +89,46 @@ function css(){
  "#rbCard{background:#171423;color:#f2efff;border:1px solid #7c5cff;border-radius:18px;width:min(440px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}"+
  "#rbHead{padding:14px 16px 8px;position:relative}#rbHead h3{margin:0;font-size:21px}#rbHead p{margin:4px 0 0;color:#b9b0d9;font-size:14px}"+
  "#rbX{position:absolute;right:10px;top:10px;background:none;border:none;color:#cfc6ff;font-size:22px;cursor:pointer;padding:6px}"+
- "#rbTabs{display:flex;gap:6px;padding:6px 12px;flex-wrap:wrap}#rbTabs button{flex:1;background:#241e3d;color:#cfc6ff;border:1px solid #463a75;border-radius:10px;padding:8px 2px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}"+
+ "#rbMode{display:flex;gap:6px;padding:8px 12px 0}#rbMode button{flex:1;background:#241e3d;color:#cfc6ff;border:1px solid #463a75;border-radius:10px;padding:9px 2px;font-size:15px;font-weight:800;cursor:pointer}#rbMode button.on{background:#7c5cff;color:#fff;border-color:#7c5cff}"+
+ "#rbHead,#rbMode,#rbTabs,#rbFoot{flex:none}#rbTabs{display:flex;gap:6px;padding:6px 12px;flex-wrap:nowrap;overflow-x:auto}#rbTabs button{flex:0 0 auto;background:#241e3d;color:#cfc6ff;border:1px solid #463a75;border-radius:10px;padding:8px 2px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}"+
  "#rbTabs button.on{background:#7c5cff;color:#fff;border-color:#7c5cff}"+
- "#rbBody{padding:8px 16px 4px;overflow-y:auto}#rbBody h4{margin:4px 0 10px;font-size:18px}"+
+ "#rbBody{padding:8px 16px 4px;overflow-y:auto;min-height:0}#rbBody h4{margin:4px 0 10px;font-size:18px}"+
  ".rbRow{display:flex;gap:10px;align-items:flex-start;background:#201a36;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:16px;line-height:1.45}"+
  ".rbRow span:first-child{font-size:20px;line-height:1.2}"+
  "#rbFoot{display:flex;align-items:center;gap:10px;padding:10px 14px 14px}"+
- "#rbFoot button{background:#2a2247;color:#fff;border:1px solid #7c5cff;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:800;cursor:pointer}"+
+ "#rbFoot button{background:#2a2247;color:#fff;border:1px solid #7c5cff;border-radius:12px;padding:10px 14px;font-size:16px;white-space:nowrap;font-weight:800;cursor:pointer}"+
  "#rbFoot button:disabled{opacity:.35}#rbDots{flex:1;text-align:center;color:#8f84bd;letter-spacing:.35em;font-size:13px}";
  document.head.appendChild(st);
 }
 function render(){
  var m=document.getElementById("rbMask");if(!m||!cur)return;
- var p=cur.pages[page];
- m.querySelector("#rbTabs").innerHTML=cur.pages.map(function(x,i){
+ var pages=curPages();if(page>=pages.length)page=pages.length-1;var p=pages[page];
+ m.querySelector("#rbTabs").innerHTML=pages.map(function(x,i){
   return '<button data-rb-tab="'+i+'" class="'+(i===page?"on":"")+'">'+esc(x.t)+"</button>"}).join("");
  m.querySelector("#rbBody").innerHTML="<h4>"+esc(p.t)+"</h4>"+p.rows.map(function(r){
   return '<div class="rbRow"><span>'+esc(r[0])+"</span><span>"+esc(r[1])+"</span></div>"}).join("");
  m.querySelector("#rbPrev").disabled=page===0;
- m.querySelector("#rbNext").disabled=page===cur.pages.length-1;
- m.querySelector("#rbDots").textContent=cur.pages.map(function(_,i){return i===page?"●":"○"}).join("");
+ m.querySelector("#rbNext").disabled=page===pages.length-1;
+ m.querySelector("#rbDots").textContent=pages.map(function(_,i){return i===page?"●":"○"}).join("");
+ m.querySelectorAll("[data-rb-mode]").forEach(function(b){b.classList.toggle("on",b.dataset.rbMode===mode);b.onclick=function(){mode=b.dataset.rbMode;page=0;try{localStorage.setItem("le-rulebook-mode",mode)}catch(e){}render()}});
  m.querySelectorAll("[data-rb-tab]").forEach(function(b){b.onclick=function(){page=+b.dataset.rbTab;render()}});
 }
 function open(id){
- var d=DATA[id]||cur;if(!d)return;cur=d;page=0;css();
+ var d=DATA[id]||cur;if(!d)return;cur=d;page=0;try{mode=localStorage.getItem('le-rulebook-mode')||'detail'}catch(e){mode='detail'}if(!d.detail)mode='simple';css();
  close();
  var m=document.createElement("div");m.id="rbMask";
  m.innerHTML='<div id="rbCard"><div id="rbHead"><h3>📖 《'+esc(d.title)+'》規則書</h3><p>'+esc(d.sub||"")+'</p><button id="rbX" aria-label="關閉">✕</button></div>'+
- '<div id="rbTabs"></div><div id="rbBody"></div>'+
+ '<div id="rbMode"><button data-rb-mode="detail">📚 詳細版</button><button data-rb-mode="simple">⚡ 簡約版</button></div><div id="rbTabs"></div><div id="rbBody"></div>'+
  '<div id="rbFoot"><button id="rbPrev">‹ 上一頁</button><div id="rbDots"></div><button id="rbNext">下一頁 ›</button></div></div>';
  document.body.appendChild(m);
  m.querySelector("#rbX").onclick=close;
  m.onclick=function(e){if(e.target===m)close()};
  m.querySelector("#rbPrev").onclick=function(){if(page>0){page--;render()}};
- m.querySelector("#rbNext").onclick=function(){if(page<cur.pages.length-1){page++;render()}};
+ m.querySelector("#rbNext").onclick=function(){if(page<curPages().length-1){page++;render()}};
  var sx=null;
  m.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
  m.addEventListener("touchend",function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
-  if(dx<-45&&page<cur.pages.length-1){page++;render()}else if(dx>45&&page>0){page--;render()}},{passive:true});
+  if(dx<-45&&page<curPages().length-1){page++;render()}else if(dx>45&&page>0){page--;render()}},{passive:true});
  render();
 }
 function close(){var m=document.getElementById("rbMask");if(m)m.remove()}
@@ -87,7 +139,7 @@ function mount(id){
  b.onclick=function(){open(id)};
  document.body.appendChild(b);
 }
-window.LeRulebook={register:function(id,d){DATA[id]=d;mount(id)},open:open,close:close,data:DATA};
+window.LeRulebook={register:function(id,d){var old=DATA[id];if(old&&d.pages&&!d.detail&&!d.simplePages){d.detail=d.pages;d.pages=old.pages}if(d.simplePages){d.pages=d.simplePages}DATA[id]=d;mount(id)},open:open,close:close,data:DATA};
 function auto(){
  var f=(location.pathname.split("/").pop()||"").replace(/\.html$/,"");
  if(DATA[f])mount(f);

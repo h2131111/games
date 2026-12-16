@@ -20,6 +20,8 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
 +'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.3);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
 +'#leNavSheet .row:active{opacity:.55}'
++'#leNav.leNavRoom{background:rgba(22,20,28,.88)}#leNav.leNavRoom button{padding:5px 0 4px}#leNav.leNavRoom .ic{font-size:17px}'
++'body.leInRoom #frBtn{display:none!important}'
 /*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
@@ -34,21 +36,26 @@ function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0
  document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
 arrow.onclick=function(){setCollapsed(!collapsed())};
 function visible(el){return el&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
-function inGame(){
- if(window.parent!==window)return true; /* 房間殼 iframe 內不顯示底欄，殼已有頂欄 */
- if(visible(document.getElementById('scrGame')))return true;
- if(visible(document.getElementById('screen-game')))return true;
- if(visible(document.getElementById('hintBtn')))return true;
+var ROOM_IDS=['scrRoom','scrLobby','scrGame','scrEnd','screen-lobby','screen-game','scr-lobby','frameWrap','hintBtn','btnBackRoom','leaveRoomBtn','rlRoom'];
+function inRoom(){ /* 已進房間或遊戲中：底欄只能開覆蓋面板，不可跳走 */
+ if(window.__leInRoom===true)return true;
+ for(var i=0;i<ROOM_IDS.length;i++){if(visible(document.getElementById(ROOM_IDS[i])))return true}
  return false;}
+function inGame(){return inRoom()}
+window.LeNavGuard={inRoom:inRoom,
+ confirmLeave:function(msg){return !inRoom()||confirm(msg||'你還在房間裡，離開會斷掉語音。確定要離開房間嗎？')}};
 var fsBtn=null;
 function findFs(){var byId=document.getElementById('leFsBtn');if(byId)return byId;if(fsBtn)return fsBtn;var bs=document.querySelectorAll('button');
  for(var i=0;i<bs.length;i++){if(/⤢ 全螢幕|⤡ 退出/.test(bs[i].textContent)){fsBtn=bs[i];break}}return fsBtn}
 function apply(){
- var ig=inGame();
- var show=!ig&&!collapsed();
+ var ig=inRoom(),framed=window.parent!==window;
+ var show=!framed&&!collapsed();
  nav.classList.toggle('hide',!show);
+ nav.classList.toggle('leNavRoom',ig);
  document.body.classList.toggle('leInGame',ig);
- arrow.style.display=ig?'none':'block';
+ document.body.classList.toggle('leInRoom',ig);
+ window.__leProtectedRoom=ig;
+ arrow.style.display=framed?'none':'block';
  document.body.classList.toggle('leNavOn',show);
  var f=findFs();if(f)f.style.display=show?'none':'';
  var badge=document.getElementById('frBadge'),mine=document.getElementById('leNavBadge');
@@ -70,13 +77,17 @@ document.getElementById&&0;
 function init(){
  document.body.appendChild(nav);document.body.appendChild(arrow);document.body.appendChild(sheet);
  document.getElementById('leNavHome').onclick=function(){
+  if(inRoom()){openSheet('你還在房間裡',[['↩ 留在房間（語音不斷）',null],
+   ['🏠 離開房間，回平台首頁',function(){location.href='index.html'}]]);return;}
   if(/index\.html$|\/games\/?$/.test(location.pathname))window.scrollTo({top:0,behavior:'smooth'});
   else location.href='index.html';};
- document.getElementById('leNavFriends').onclick=function(){
+ document.getElementById('leNavFriends').onclick=function(){ /* 覆蓋面板，關閉回房間 */
   if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
  document.getElementById('leNavChat').onclick=function(){
+  if(clickVisible('chatBar'))return; /* 房間聊天覆蓋面板 */
   if(clickVisible('fbBtn')||clickVisible('chatFab')||clickVisible('chatBtn'))return;
-  openSheet('聊天',[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
+  openSheet('聊天',inRoom()?[['💬 房間聊天在房間畫面下方',null],['👥 打開好友',function(){clickId('frBtn')}]]
+   :[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
  document.getElementById('leNavSettings').onclick=function(){
   if(clickId('btnSettings'))return;
   var fsOn=window.LeFullscreen?LeFullscreen.isOn():(document.fullscreenElement||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
@@ -86,7 +97,8 @@ function init(){
    setTimeout(apply,300)}]];
   if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
   rows.push(['🔊 聲音',function(){if(window.LeSound)LeSound.openPanel();}]);
-  rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
+  if(inRoom())rows.push(['↩ 還在房間裡，關閉回房間（語音不斷）',null]);
+  else rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
   openSheet('設定',rows);};
  setCollapsed(collapsed());
  setInterval(apply,700);apply();

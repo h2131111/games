@@ -28,7 +28,7 @@ body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#2a214
 button{font:inherit;cursor:pointer;color:var(--tx)}
 input,select{font:inherit;color:var(--tx);background:rgba(0,0,0,.35);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .hidden{display:none!important}
-.wrap{max-width:980px;margin:0 auto;padding:12px 12px 84px}
+.wrap{max-width:1120px;margin:0 auto;padding:12px 12px 84px}
 h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
 .sub{color:var(--mut);font-size:13px;margin:0 0 10px}
 .cover{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:16px;border:1.5px solid var(--line);display:block;background:linear-gradient(135deg,#3a2a6e,#191625)}
@@ -59,32 +59,54 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
 .seat img{width:46px;height:58px;object-fit:cover;object-position:50% 15%;border-radius:9px}
 .seat .nm{font-weight:800}.seat .tg{color:var(--mut);font-size:12px}
 .roomcode{font-size:34px;font-weight:900;letter-spacing:.25em;text-align:center;color:#cdbfff}
-/* 對戰 */
-.topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.topbar .wk{font-size:19px;font-weight:900}
-.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
-.pcard{background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:14px;padding:8px 10px;display:flex;gap:9px;align-items:center}
-.pcard.me{border-color:var(--pur)}
+/* 對戰（乾淨版 2026-12-17 夜：三分區 左玩家/中客人桌/右行動＋底欄） */
+.topbar{display:flex;gap:10px;align-items:center;margin-bottom:10px;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:14px;padding:9px 14px}
+.topbar .wk{font-size:18px;font-weight:900;white-space:nowrap}
+.topbar .phase{flex:1;text-align:center;font-size:19px;font-weight:900;color:#cdbfff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .goal{color:#f2d492;font-weight:800;font-size:14px;white-space:nowrap}
+.battleGrid{display:grid;grid-template-columns:205px 1fr 225px;grid-template-areas:"players tables acts" "players bottom bottom";gap:10px;align-items:start}
+.zonePlayers{grid-area:players}.zoneTables{grid-area:tables}.zoneActs{grid-area:acts}
+.zoneT{color:var(--mut);font-weight:800;font-size:13.5px;margin:2px 2px 7px}
+.players{display:flex;flex-direction:column;gap:8px}
+.pcard{background:var(--panel);border:1.5px solid rgba(255,255,255,.13);border-radius:14px;padding:9px 11px;display:flex;gap:10px;align-items:center;min-width:0}
+.pcard.me{border-color:var(--pur);background:#241d42;box-shadow:0 0 0 1.5px rgba(139,108,255,.45)}
 .pcard.leader{border-color:var(--bad)}
-.pcard img{width:42px;height:54px;object-fit:cover;object-position:50% 15%;border-radius:8px;flex:0 0 auto}
-.pcard .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcard .st{font-size:12.5px;color:#d9d3f5;line-height:1.5}
-.hotline{background:linear-gradient(90deg,#2c1f57,#1d1b28);border:1.5px solid var(--pur);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-weight:700}
-.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin-bottom:10px}
-.tcard{background:var(--panel);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 10px;text-align:center;position:relative}
-.tcard .ic{font-size:30px}.tcard .cat{font-weight:900;font-size:16px;margin:2px 0}
-.tcard .pr{color:#cdbfff;font-weight:800}
-.tcard.picked{border-color:var(--pur);background:#2a2148;box-shadow:0 0 0 2px rgba(139,108,255,.45)}
-.tcard .bidtag{position:absolute;top:6px;right:6px;background:var(--pur2);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px}
-.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin-bottom:10px}
-.acard{background:var(--panel);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 10px;text-align:center;font-weight:800}
-.acard small{display:block;color:var(--mut);font-weight:600;margin-top:3px;font-size:12px}
-.acard.picked{border-color:var(--pur);background:#2a2148}
-.acard:disabled{opacity:.4}
-.queue{display:flex;gap:7px;flex-wrap:wrap;min-height:36px;align-items:center}
-.qchip{background:#2a2148;border:1.5px solid var(--pur);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700}
-.qchip b{color:var(--bad);margin-left:6px;cursor:pointer}
-.apdots{font-size:18px;letter-spacing:3px}
+.pcard img{width:44px;height:44px;object-fit:cover;object-position:50% 15%;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,255,255,.18)}
+.pcard .nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .st{font-size:13px;color:#f2d492;font-weight:700;white-space:nowrap}
+.pcard .st .dim{color:var(--mut);font-weight:600}
+.tables{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tcard{background:var(--panel);border:1.5px solid rgba(255,255,255,.13);border-radius:16px;padding:16px 8px 14px;text-align:center;position:relative}
+.tcard .ic{font-size:46px;line-height:1.15}
+.tcard .cat{font-weight:900;font-size:19px;margin:5px 0 2px}
+.tcard .pr{color:#f2d492;font-weight:800;font-size:15.5px}
+.tcard .pr .fam{color:#cdbfff;font-size:12.5px;font-weight:700}
+.tcard.picked{border-color:var(--pur);background:#2a2148;box-shadow:0 0 0 2px rgba(139,108,255,.5)}
+.tcard:disabled{opacity:.75}
+.stafftag{position:absolute;top:8px;right:8px;background:var(--pur2);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;z-index:2}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acard{background:var(--panel);border:1.5px solid rgba(255,255,255,.13);border-radius:14px;padding:10px 12px;display:flex;gap:11px;align-items:center;text-align:left;position:relative;width:100%}
+.acard .aic{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:22px;background:#332a5c}
+.acard .anm{display:block;font-weight:900;font-size:16px;white-space:nowrap}
+.acard .aval{display:block;color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap}
+.acard.picked{border-color:var(--pur);background:#2a2148;box-shadow:0 0 0 1.5px rgba(139,108,255,.45)}
+.acard:disabled{opacity:.75}
+.bottombar{grid-area:bottom;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:16px;padding:13px 15px;display:flex;gap:14px;align-items:center}
+.bbLeft{flex:1;min-width:0}
+.bbRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bbTitle{font-weight:900;font-size:16px;white-space:nowrap}
+.slots{display:flex;gap:8px}
+.slot{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:#17142a;font-size:19px;display:flex;align-items:center;justify-content:center;padding:0}
+.slot.filled{background:var(--pur2);border-color:var(--pur);color:#fff}
+.slot.empty{color:var(--mut);font-size:13px;font-weight:700}
+.bbSub{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.sentN{color:var(--mut);font-weight:700;font-size:14px;white-space:nowrap}
+.hotline{color:#cdbfff;font-weight:700;font-size:14px;min-width:0}
+.hotline .warn{color:var(--bad)}
+#btn-clear{padding:4px 10px;font-size:12.5px;border-radius:99px}
+#btn-confirm{flex:0 0 auto;min-width:230px;font-size:23px;font-weight:900;padding:20px 26px;border-radius:16px}
+#gameMsg{margin:7px 0 0}
+#gameMsg:empty{display:none}
 .log{font-size:14px;line-height:1.75}
 .log .bad{color:var(--bad)}.log .good{color:var(--good)}
 /* 彈窗 */
@@ -98,29 +120,58 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
 .rank img{width:48px;height:60px;object-fit:cover;object-position:50% 15%;border-radius:9px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2a2148;border:1.5px solid var(--pur);color:#fff;padding:10px 18px;border-radius:999px;z-index:9900;font-weight:700;max-width:92vw;text-align:center}
 .secT{font-weight:900;margin:12px 0 7px;font-size:15px}
-/* 橫屏：一屏看完主要操作 */
+/* 直屏：玩家橫列／客人桌 3 欄／行動 2 欄／底欄 */
+@media(max-width:860px) and (orientation:portrait){
+ .battleGrid{grid-template-columns:1fr;grid-template-areas:"players" "tables" "acts" "bottom";gap:9px}
+ .zoneT{font-size:12.5px;margin:0 2px 4px}
+ .players{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+ .pcard{flex-direction:column;gap:3px;padding:7px 3px;text-align:center}
+ .pcard img{width:34px;height:34px}
+ .pcard .nm{font-size:12.5px;max-width:100%}
+ .pcard .st{font-size:11px}
+ .tables{gap:8px}
+ .tcard{padding:8px 4px 7px}
+ .tcard .ic{font-size:30px}.tcard .cat{font-size:16px;margin:3px 0 1px}.tcard .pr{font-size:13.5px}
+ .stafftag{top:6px;right:6px;font-size:11px;padding:2px 8px}
+ .acts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .acard{padding:6px 9px;gap:8px}
+ .acard .aic{width:30px;height:30px;font-size:16px}
+ .acard .anm{font-size:14px}.acard .aval{font-size:11.5px}
+ .acard.sabWide{grid-column:span 2}
+ .bottombar{padding:9px 11px;gap:9px}
+ .bbSub{margin-top:6px;gap:9px}
+ #btn-confirm{min-width:138px;font-size:18px;padding:13px 10px}
+ .topbar{padding:7px 10px;gap:6px;margin-bottom:7px}
+ .topbar .wk{font-size:14.5px}.topbar .phase{font-size:15px}.topbar .goal{font-size:12px}
+ .slot{width:32px;height:32px;font-size:15px}
+ .bbTitle{font-size:13.5px}.sentN{font-size:12.5px}
+ .hotline{font-size:12.5px}
+}
+/* 橫屏矮螢幕：一屏看完主要操作 */
 @media(orientation:landscape) and (max-height:520px){
- .wrap{max-width:1180px;padding:8px 10px 70px}
+ .wrap{max-width:1180px;padding:6px 10px 66px}
  h1{font-size:22px}.cover{aspect-ratio:16/4}
- .players{grid-template-columns:repeat(4,1fr)}
- .pcard img{width:34px;height:44px}.pcard{padding:6px 8px}
- .battleGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:6px 12px;align-items:start}
- .tables{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
- .tcard{padding:6px 4px}.tcard .ic{font-size:18px}.tcard .cat{font-size:14px}.tcard .pr{font-size:12.5px}
- .acts{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}.acard{padding:7px 4px;font-size:13px}
- .acard small{font-size:11px;margin-top:1px}
- .hotline{padding:6px 10px;margin-bottom:6px;font-size:13px}.secT{margin:5px 0 4px;font-size:13px}
- .topbar{margin-bottom:5px}.topbar .wk{font-size:16px}
- .players{margin-bottom:6px;gap:6px}.pcard .st{font-size:11.5px}
- .queue{min-height:28px}.btn.big{padding:10px 16px;font-size:15px}
+ .topbar{margin-bottom:5px;padding:4px 12px}
+ .topbar .wk{font-size:15px}.topbar .phase{font-size:16px}.topbar .goal{font-size:12.5px}
+ .battleGrid{grid-template-columns:172px 1fr 196px;grid-template-areas:"players tables acts" "players bottom bottom";gap:7px}
+ .zoneT{font-size:12px;margin:0 2px 4px}
+ .players{gap:6px}
+ .pcard{padding:4px 8px;gap:8px;border-radius:11px}
+ .pcard img{width:28px;height:28px}
+ .pcard .nm{font-size:13.5px}.pcard .st{font-size:11.5px}
+ .tables{gap:7px}
+ .tcard{padding:6px 4px 5px;border-radius:13px}
+ .tcard .ic{font-size:24px}.tcard .cat{font-size:14px;margin:1px 0 0}.tcard .pr{font-size:12.5px}
+ .stafftag{top:5px;right:5px;font-size:10.5px;padding:2px 7px}
+ .acts{gap:5px}
+ .acard{padding:4px 8px;gap:7px;border-radius:11px}
+ .acard .aic{width:26px;height:26px;font-size:14px}
+ .acard .anm{display:inline;font-size:13px}.acard .aval{display:inline;margin-left:5px;font-size:11px}
+ .bottombar{padding:7px 12px;gap:10px;border-radius:13px}
+ .bbTitle{font-size:13.5px}.slot{width:30px;height:30px;font-size:14px}
+ .bbSub{margin-top:4px;gap:10px}.sentN{font-size:12px}.hotline{font-size:12px}
+ #btn-confirm{min-width:180px;font-size:18px;padding:10px 14px}
  .card{padding:9px 11px}
- .wrap{padding-top:5px}.pcard img{width:30px;height:38px}
- .tcard{padding:7px 4px}.tcard .ic{display:inline;font-size:17px;margin-right:4px}
- .tcard .cat{display:inline;font-size:14px}.tcard .pr{margin-top:2px}
- .acard{padding:6px 5px}.queue{min-height:22px}.secT{display:none}
- .pcard{padding:4px 7px}.pcard img{width:26px;height:34px}.pcard .nm{font-size:13px}
- .hotline{font-size:12px;padding:5px 9px}.chip{padding:4px 9px;font-size:12px}
- .btn{padding:7px 12px}#gameMsg{display:none}.btn.big{padding:8px 14px}.qchip{padding:4px 8px;font-size:12px}
 }
 </style>
 </head>
@@ -188,32 +239,35 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
  <!-- ===== 對戰 ===== -->
  <section id="screen-game" class="hidden">
   <div class="topbar">
-   <span class="wk" id="wkLabel">第 1 週</span>
-   <span class="chip" id="phaseLabel">派店員</span>
-   <span class="grow"></span>
-   <span class="chip">🎯 💰<span id="goalM2">190</span>／⭐<span id="goalF2">36</span></span>
-   <button class="btn" id="btn-quit" style="padding:7px 12px">離開</button>
+   <span class="wk" id="wkLabel">第 1 / 8 週</span>
+   <span class="phase" id="phaseLabel">派店員・搶客人</span>
+   <span class="goal">目標 錢<span id="goalM2">190</span>／星<span id="goalF2">36</span></span>
+   <button class="btn" id="btn-quit" style="padding:5px 10px;font-size:13px">離開</button>
   </div>
-  <div class="players" id="playerStrip"></div>
-  <div class="hotline" id="hotLine"></div>
   <div class="battleGrid">
-   <div>
-    <div class="secT">🪑 客人桌（點一下派店員，再點換加價）</div>
+   <div class="zonePlayers">
+    <div class="zoneT">玩家</div>
+    <div class="players" id="playerStrip"></div>
+   </div>
+   <div class="zoneTables">
+    <div class="zoneT">客人桌（點派店員，再點加價）</div>
     <div class="tables" id="tableGrid"></div>
    </div>
-   <div>
-    <div class="secT">🎪 其他行動</div>
+   <div class="zoneActs">
+    <div class="zoneT">其他行動</div>
     <div class="acts" id="actGrid"></div>
    </div>
-   <div>
-    <div class="card" style="margin:0">
-     <div class="row"><b>我的派出</b><span class="apdots" id="apDots"></span><span class="grow"></span>
-     <button class="btn" id="btn-clear" style="padding:7px 12px">清空</button></div>
-     <div class="queue" id="queue"></div>
-     <div style="height:8px"></div>
-     <button class="btn pri big" id="btn-confirm">確認派出</button>
-     <p class="sub" id="gameMsg" style="margin:8px 0 0"></p>
+   <div class="bottombar">
+    <div class="bbLeft">
+     <div class="bbRow"><span class="bbTitle">我的店員</span><div class="slots" id="queue"></div></div>
+     <div class="bbSub">
+      <span class="sentN" id="apDots">已派 0 / 3</span>
+      <span class="hotline" id="hotLine"></span>
+      <button class="btn" id="btn-clear">清空</button>
+     </div>
+     <p class="sub" id="gameMsg"></p>
     </div>
+    <button class="btn pri" id="btn-confirm">確認派出</button>
    </div>
   </div>
  </section>
@@ -859,49 +913,62 @@ function renderGame(){
  if(!view)return;
  var m=me();
  $("wkLabel").textContent="第 "+view.round+" / "+CFG.rounds+" 週";
- $("phaseLabel").textContent={plan:"🕵️ 秘密派店員",guess:"🔍 猜兇手",result:"📋 本週結算",over:"🏆 結束"}[view.phase]||"";
+ $("phaseLabel").textContent={plan:"派店員・搶客人",guess:"猜兇手",result:"本週結算",over:"結束"}[view.phase]||"";
  $("playerStrip").innerHTML=view.players.map(function(p){
   return '<div class="pcard'+(p.id===myId?" me":"")+(p.leader?" leader":"")+'">'+imgTag(p.char)
    +'<div style="min-width:0"><div class="nm">'+esc(p.name)+(p.leader?" 👑":"")+(p.isAI?" 🤖":"")+"</div>"
-   +'<div class="st">💰'+p.money+" ⭐"+p.fame+" 🧑‍🤝‍🧑"+p.staff
-   +(p.hot.length?" 📦×"+p.hot.length:"")+"</div></div></div>"}).join("");
+   +'<div class="st">錢 '+p.money+" 星 "+p.fame
+   +' <span class="dim">員'+p.staff+(p.hot.length?" 📦×"+p.hot.length:"")+"</span></div></div></div>"}).join("");
  var hot=view.market.hot;
- $("hotLine").innerHTML="🔥 本週首發 "+esc(hot.name)+"・進貨 💰"+hot.cost+"・限量 "+hot.stock
-  +" 盒（搶到：客人加成 +2／桌、⭐+1，熱潮 2 週）"
-  +(m&&m.leader?'　<span style="color:var(--bad)">👑 你領先：本週出價八折、易被陷害！</span>':"");
+ $("hotLine").innerHTML="本週首發 "+esc(hot.name)+"　限量"+hot.stock
+  +(m&&m.leader?'　<span class="warn">👑 你領先：出價八折、易被陷害</span>':"");
  var plan=view.phase==="plan";
  $("tableGrid").innerHTML=view.market.tables.map(function(t){
   var c=catOf(t.cat),q=myQueue.filter(function(a){return a.type==="table"&&a.slot===t.id})[0];
   return '<button class="tcard'+(q?" picked":"")+'" data-table="'+t.id+'" '+(plan?"":"disabled")+">"
-   +(q&&q.bid?'<span class="bidtag">加價 +'+q.bid+"</span>":"")
+   +(q?'<span class="stafftag">店員'+(q.bid?" +"+q.bid:"")+"</span>":"")
    +'<div class="ic">'+c.icon+'</div><div class="cat">'+c.name+'</div>'
-   +'<div class="pr">出價 💰'+t.price+(c.fame?"・⭐+"+c.fame:"")+"</div></button>"}).join("");
- var actBtns=[{k:"hot",html:'📦 進貨首發<small>💰'+hot.cost+"・限量 "+hot.stock+"</small>"}]
-  .concat(CFG.events.map(function(e){return{k:"event:"+e.key,
-   html:e.icon+" "+e.name+"<small>"+(e.cost?"花 💰"+e.cost+"・":"")+"⭐+"+e.fame+(e.money?"・💰+"+e.money:"")+"</small>"}}))
-  .concat([{k:"sab",html:"😈 匿名陷害<small>挖店員／搶首發／刷負評</small>"}]);
+   +'<div class="pr">錢 '+t.price+(c.fame?' <span class="fam">星+'+c.fame+"</span>":"")+"</div></button>"}).join("");
+ var actBtns=[{k:"hot",ic:"📦",nm:"進貨首發",val:"錢 "+hot.cost}]
+  .concat(CFG.events.map(function(e){return{k:"event:"+e.key,ic:e.icon,nm:e.name,
+   val:"星+"+e.fame+(e.money?" 錢+"+e.money:"")+(e.cost?"（錢"+e.cost+"）":"")}}))
+  .concat([{k:"sab",ic:"😈",nm:"匿名陷害",val:"猜兇手"}]);
  $("actGrid").innerHTML=actBtns.map(function(b){
   var picked=myQueue.some(function(a){
    return (b.k==="hot"&&a.type==="hot")||(b.k==="sab"&&a.type==="sab")
     ||(b.k.indexOf("event:")===0&&a.type==="event"&&a.ev===b.k.slice(6))});
-  return '<button class="acard'+(picked?" picked":"")+'" data-act="'+b.k+'" '+(plan?"":"disabled")+">"+b.html+"</button>"}).join("");
+  return '<button class="acard'+(picked?" picked":"")+(b.k==="sab"?" sabWide":"")+'" data-act="'+b.k+'" '+(plan?"":"disabled")+">"
+   +(picked?'<span class="stafftag">店員</span>':"")
+   +'<span class="aic">'+b.ic+'</span><span><span class="anm">'+b.nm+'</span><span class="aval">'+b.val+"</span></span></button>"}).join("");
  Array.prototype.forEach.call($("tableGrid").querySelectorAll("[data-table]"),function(b){
   b.onclick=function(){toggleTable(b.getAttribute("data-table"))}});
  Array.prototype.forEach.call($("actGrid").querySelectorAll("[data-act]"),function(b){
   b.onclick=function(){toggleAct(b.getAttribute("data-act"))}});
  renderQueue();
 }
+function slotIcon(a){
+ if(a.type==="table"){var t=view.market.tables.filter(function(x){return x.id===a.slot})[0];
+  return t?catOf(t.cat).icon:"🪑"}
+ if(a.type==="hot")return "📦";
+ if(a.type==="event")return evOf(a.ev).icon;
+ if(a.type==="sab")return "😈";
+ return "員";
+}
 function renderQueue(){
  var m=me();if(!m)return;
- $("apDots").textContent="●".repeat(myQueue.length)+"○".repeat(Math.max(0,m.staff-myQueue.length));
- $("queue").innerHTML=myQueue.length?myQueue.map(function(a,i){
-  return '<span class="qchip">'+esc(queueLabel(a))+'<b data-rm="'+i+'">✕</b></span>'}).join("")
-  :'<span class="sub" style="margin:0">點客人桌或其他行動派店員（共 '+m.staff+" 人）</span>";
+ $("apDots").textContent="已派 "+myQueue.length+" / "+m.staff;
+ var slots="";
+ for(var i=0;i<m.staff;i++){
+  var a=myQueue[i];
+  slots+=a?'<button class="slot filled" data-rm="'+i+'" title="'+esc(queueLabel(a))+'（點移除）">'+slotIcon(a)+"</button>"
+          :'<span class="slot empty">空</span>';
+ }
+ $("queue").innerHTML=slots;
  Array.prototype.forEach.call($("queue").querySelectorAll("[data-rm]"),function(b){
   b.onclick=function(){myQueue.splice(+b.getAttribute("data-rm"),1);renderGame()}});
  var plan=view.phase==="plan";
  $("btn-confirm").disabled=!plan||myQueue.length<m.staff;
- $("btn-confirm").textContent=plan?("確認派出（"+myQueue.length+"/"+m.staff+"）"):"結算中…";
+ $("btn-confirm").textContent=plan?"確認派出":"結算中…";
 }
 function toggleTable(slot){
  var i=myQueue.findIndex(function(a){return a.type==="table"&&a.slot===slot});
@@ -1080,7 +1147,7 @@ if(window.LeRulebook)LeRulebook.register("zhuo-you-dian-zheng-ba",{title:"桌遊
  {t:"🎯目標",rows:[["🏪","2–4 人各開一家桌遊店，秘密派店員搶客人、搶首發、辦活動、匿名陷害猜兇手"],["💰","先達 💰190 或 ⭐人氣 36 進入達標組；8 週沒人達標全員比總分"],["🧮","總分＝💰＋⭐×3＋📦首發×4，同分比金錢"],["👑","金錢領先會被集火，別太早露鋒芒"]]},
  {t:"🧩配件",rows:[["🎭","店長 ×8：緋野小鈴／灰尾阿圓／墨墨／森森／白凜／汐汐／梟教授／夜夜，純外觀先不用造型"],["🧑‍🤝‍🧑","店員：開局 3 名，每名每週 1 個行動；被挖角減少、挖到人增加（2～4 名）"],["💰","開局 💰40、⭐5。💰是本局貨幣，樂幣是平台幣打完才領"],["🪑","客人桌：新手／派對／策略／包廂，每週出價浮動"],["📦","熱門首發：每週一款限量新遊戲，搶到有客人加成"]]},
  {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選店長 → 輸入名字"],["🤖","單人：選人數 2／3／4 人、AI 弱／中／強，按「單人開店」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2～4 人按「開始營業」"],["🏁","全員 💰40 ⭐5 店員 3，從第 1 週開始共 8 週"]]},
- {t:"🖥界面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員→猜兇手→結算）、目標 💰190／⭐36、離開"],["2️⃣","玩家列：各店 💰 ⭐ 店員 📦；紫框＝你，紅框👑＝領先者，🤖＝AI"],["3️⃣","首發列：本週首發、進貨價、限量與加成"],["4️⃣","客人桌：點一下派店員，再點切換加價 +2／+4／取消，紫框＝已派"],["5️⃣","其他行動：進貨首發、辦活動、匿名陷害，點一下派人再點取消"],["6️⃣","我的派出：清單點 ✕ 移除、可清空，派滿按「確認派出」"]]},
+ {t:"🖥界面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員・搶客人→猜兇手→結算）、目標 💰190／⭐36、離開"],["2️⃣","左區玩家：各店 💰 ⭐ 店員，紫框＝你，👑＝領先者，🤖＝AI"],["3️⃣","中區客人桌：大圖示＋桌名＋出價，點一下派店員，再點切換加價 +2／+4／取消，卡右上標「店員／店員+2／+4」"],["4️⃣","右區行動：進貨首發、辦活動、匿名陷害，圓圖示＋名稱＋短值，點一下派人再點取消"],["5️⃣","底欄：本週首發《遊戲》限量與進貨價、店員格（點格移除該名派出）、已派 x／y，派滿按大顆「確認派出」"],["📱","直屏改上下排：玩家橫列→客人桌→行動→底欄，一屏看完"]]},
  {t:"🔄流程",rows:[["①","看市場：客人出價＋本週首發"],["②","秘密派店員：必須派滿全部店員才能確認；同桌／同活動／首發／陷害各最多 1 名"],["③","確認派出，等全員；大家同時秘密派出，沒有先後"],["④","一起結算，順序固定：活動→首發→客人桌→陷害→猜兇手→結算清單"],["⑤","房主按下一週；達標或第 8 週結束看結果"],["⚠️","活動先結算：本週衝高的人氣立刻影響搶首發與搶桌"]]},
  {t:"🪑客人桌",rows:[["🌱","新手桌 💰5～8，接下拿出價"],["🎉","派對桌 💰6～11，接下拿出價＋⭐1"],["🧠","策略桌 💰8～14，接下拿出價"],["👑","包廂 💰11～19，接下拿出價＋⭐1"],["🪑","桌數：2 人各 1 桌共 4；3 人新手 2 共 5；4 人新手 2 派對 2 共 6"],["⚔️","撞桌比：加價＋人氣×0.2＋首發權重 1＋少量運氣，最高接下"],["👆","加價再點同桌切換 +0／+2／+4；只有贏的人付加價，輸的不付也沒收入"],["🚶","沒人派的桌客人走了；領先者接桌收入打八折再扣加價"]]},
  {t:"📦首發活動",rows:[["📦","首發進貨 💰9～15，限量 2～3 人局 1～2 盒、4 人局 2～3 盒"],["⚔️","多家搶比人氣＋少量運氣，限量內且錢夠才買到；錢不夠名額照樣佔掉"],["🔥","搶到付進貨價、⭐+1，熱潮 2 週（本週＋下週）每接一桌額外 +💰2"],["📦","加成不疊加，多盒每桌仍 +2；每盒計分 4 分，熱潮結束下架"],["🏆","比賽之夜：花 💰5，⭐+5"],["📖","教學日：免費，⭐+2、💰+3"],["💜","新手友善週：花 💰2，⭐+4"],["🎪","每種活動每週最多派 1 名，結算最先執行"]]},
