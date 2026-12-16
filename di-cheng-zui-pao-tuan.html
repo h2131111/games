@@ -441,6 +441,19 @@ body.no-anim .bg-sparkles{display:none}
 .save-box{border:1.5px solid #6b5b95;background:rgba(58,51,80,.35);border-radius:14px;padding:14px;margin:14px 0;text-align:left}
 .save-box .save-title{font-weight:900;font-size:1.08rem;color:#d9cffb;margin-bottom:6px}
 .save-box .save-info{line-height:1.7;margin-bottom:12px}
+.slot-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+.slot-row{box-sizing:border-box;max-width:100%;display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;background:rgba(20,16,34,.45);border:1.5px solid #554a7a;border-radius:12px;padding:9px 11px}
+.slot-row.sel{border-color:#b79cff;background:rgba(139,92,246,.30);box-shadow:0 0 0 1px #b79cff inset}
+.slot-no{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#3a3350;color:#d9cffb;border:1.5px solid #6b5b95}
+.slot-row.sel .slot-no{background:#7c5cd6;color:#fff}
+.slot-main{flex:1;min-width:0}
+.slot-main b,.slot-main b{font-size:.98rem}
+.slot-main small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-main b{font-size:.98rem}
+.slot-main small{opacity:.78;margin-top:2px;font-size:.82rem}
+.slot-tag{flex:0 0 auto;font-size:.78rem;font-weight:800;color:#cdbcf5}
+.slot-actions{display:grid;gap:8px}
+@media(min-width:700px){.slot-list{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slot-row:last-child{grid-column:span 2}}
 .herogrid.clean{grid-template-columns:1fr 1fr 1fr;gap:10px}
 @media(min-width:560px){.herogrid.clean{grid-template-columns:repeat(4,1fr)}}
 .hero-tile{position:relative;border:2.5px solid var(--line);border-radius:16px;overflow:hidden;padding:0;background:#fff;width:100%;box-shadow:0 5px 16px rgba(90,120,150,.12);transition:transform .18s,border-color .18s,box-shadow .18s}
@@ -1362,7 +1375,7 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <div class="card">
 <h2>房號（傳給朋友）</h2>
 <div class="codebox"><div class="code" id="roomCodeBig">----</div><button class="copybtn" id="btnCopy">複製</button></div>
-<p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p>
+<p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p><p class="small" id="slotInfo"></p>
 <div class="err" id="lobbyErr"></div>
 <h3 style="margin-top:14px">玩家列表（即時）</h3>
 <div class="plist" id="playerList"></div>
@@ -2081,10 +2094,10 @@ function cardById(id){for(var i=0;i<CARDS.length;i++)if(CARDS[i].id===id)return 
 /* scene: t=title, x=text(可用{n}=隨機細節), type: story|combat|treasure, dc, mon{name,hp,atk}, quick[3], win{txt,gold,xp,hp}, lose{txt,gold,xp,hp} */
 var DETAIL=["空氣中飄著一股隔夜泡麵的味道","牆上有人刻了『救命』，字還寫錯","遠處傳來怪物打嗝的聲音","地上有一攤不知道是什麼的液體，最好不要踩","燭光搖晃，影子比你們還緊張","角落有一雙小小的腳印，走到一半就消失了","牆上貼著前人的留言：『看到這行字的人，加油』","不知道哪裡傳來水滴聲，節奏像在打拍子","空氣裡有淡淡的茶香，來源不明","地上有一枚生鏽的銅板，面額大得不合理","遠處有人哼歌，哼到一半突然停了"];
 var ADVENTURES=[
-{id:"goblin",genre:"adventure",name:"《霧》",tag:"霧起來的那天，路就變得不太一樣了。",prologue:"【怎麼聚在一起的】你們是在村口布告欄前『認識』的——同時伸手撕同一張委託單，撕成兩半，只好組隊。委託人是快被吵到崩潰的村長：山裡那戶人家最近半夜開趴，吵到全村失眠。你們的目標：讓他們安靜，手段不限，村長說他不想知道細節。",intro:"村長說洞窟裡的哥布林太吵，半夜開趴吵到全村睡不著。你們的任務：進去『溝通』一下。村長還補了一句：溝通不成，物理溝通也行。",scenes:[
-{t:"洞口與一塊告示牌",x:"洞口立著一塊木牌，上面寫著：『哥布林重地，閒人勿入，入者請繳過路費 5 金幣』，字跡歪歪扭扭，還畫了一張鬼臉。{n}",type:"story",dc:11,quick:["假裝是外送員混進去","把告示牌改成『免費吃到飽』騙牠們出來","大搖大擺走進去說我們是來收保護費的"],win:{txt:"你們的騷操作奏效，守門哥布林一臉懵地讓路，還跟你們揮手說謝謝光臨。",gold:10,xp:30,hp:0},lose:{txt:"哥布林識破了！牠們丟出三顆臭氣彈，你們被燻得眼淚直流，邊咳邊退。",gold:0,xp:15,hp:-3}},
-{t:"哥布林的深夜派對廳",x:"洞裡燈火通明，十幾隻哥布林正在開烤肉趴，音響大到地板在震。{n}桌上還擺著一頂看起來很貴的王冠——等等，那好像是村長上個月弄丟的。",type:"combat",dc:12,mon:{name:"派對哥布林群",hp:34,atk:5},quick:[],win:{txt:"派對被你們強制結束，哥布林四散逃竄，留下了王冠和一堆沒吃完的烤肉。",gold:25,xp:50,hp:0},lose:{txt:"你們被哥布林用人海和烤肉叉趕了出來，但混亂中還是順走了一些東西。",gold:8,xp:25,hp:-4}},
-{t:"哥布林里長辦公室",x:"最深處是一間小辦公室，哥布林里長戴著老花眼鏡在看報紙，桌上寫著『為民服務』。牠抬頭看你們：『年輕人，談判還是打架，先講好，我有保險。』{n}",type:"story",dc:13,quick:["跟里長談判：半夜音量減半，村里送宵夜","挑戰里長猜拳，三戰兩勝定勝負","直接掀桌（物理溝通）"],win:{txt:"協議達成！里長簽下『夜間安靜公約』，還送你們一袋『里長私房錢』當茶水費。村長超滿意，任務完成！",gold:40,xp:70,hp:0,item:true},lose:{txt:"談判破裂，里長按了警鈴，你們被客客氣氣地『護送』出洞。不過村長看你們這麼狼狽，還是付了一半酬勞。",gold:15,xp:35,hp:-2}}
+{id:"goblin",genre:"adventure",name:"《霧》",tag:"霧起來的那天，路就變得不太一樣了。",prologue:"【怎麼聚在一起的】你們是在村口布告欄前『認識』的——同時伸手撕同一張委託單，撕成兩半，只好組隊。委託寫得很簡單：『山裡那戶人家半夜吵鬧，令其安靜，酬金面議。』村長把你們拉到一邊，聲音壓得很低，像怕被誰聽見：『手段不限。我不想知道細節。……還有，山裡如果有人叫你們的名字，不要回答。』你們還沒來得及問為什麼，他已經轉身走了，走得很快，像在逃什麼。DM：『好，委託人跑了，酬金還沒講清楚，這種案子通常有鬼。不是那種鬼啦……大概。』委託單的夾層裡，還掉出半張舊戲票，票面褪色，只看得出一個『霧』字。先收著。",intro:"村長說洞窟裡的哥布林太吵，半夜開趴吵到全村睡不著，任務是進去『溝通』一下，溝通不成，物理溝通也行。霧是在你們踏上山路第三步時起來的——不是慢慢飄過來的那種，是有人把世界調成靜音的那種：鳥不叫了，風停了，連腳步聲都變得很遠。然後霧裡傳來鼓聲。一下。停很久。又一下。不像派對，派對的鼓不會敲得這麼……小心。",scenes:[
+{t:"洞口與一塊告示牌",x:"洞口立著一塊木牌：『哥布林重地，閒人勿入，入者請繳過路費 5 金幣』，字跡歪歪扭扭，還畫了一張鬼臉。{n}但你們湊近才看見，木牌背面刻滿了小字，密密麻麻，全是名字。最後一個名字，墨跡還沒乾透——是你們其中一個人的名字。DM：『……欸。這個我先講，我沒有安排這個。好啦我有安排。誰的名字被刻上去，誰自己決定要不要跟隊友講。』",type:"story",dc:11,quick:["假裝是外送員混進去","把告示牌改成『免費吃到飽』騙牠們出來","大搖大擺走進去說我們是來收保護費的"],opts:[{text:"假裝是外送員混進去",tag:"talk",flag:"wu_door_delivery",clue:"牠們在等一個人",xpWin:28,xpLose:8,win:{txt:"守門哥布林接過你們亂編的餐點，愣住，問：『……她點的？她還吃得下東西嗎？』牠沒收過路費，還側身讓路，像怕擋到誰回家。你們帶著一個疑問進洞：牠們在等一個人。進洞之後，鼓聲停了，整座山安靜得可怕——然後洞裡有人輕輕說了一句：『噓。她聽到了。』",gold:10,xp:30,hp:0},lose:{txt:"哥布林識破了，丟出三顆臭氣彈，你們被燻得眼淚直流。但牠們丟之前先把餐點小心放好，嘴裡念著：『別弄髒她的。』——她的，是誰的？",gold:0,xp:15,hp:-3}},{text:"把告示牌改成『免費吃到飽』騙牠們出來",tag:"funny",flag:"wu_door_buffet",clue:"她以前會煮飯給牠們吃",xpWin:28,xpLose:8,win:{txt:"洞裡衝出一群哥布林，衝到一半全停住，失望地說：『還以為是她回來煮飯了。』你們帶著一個疑問進洞：她以前，會煮飯給牠們吃。進洞之後，鼓聲停了，整座山安靜得可怕——然後洞裡有人輕輕說了一句：『噓。她聽到了。』",gold:10,xp:30,hp:0},lose:{txt:"哥布林識破了，丟出三顆臭氣彈，你們邊咳邊退。退的時候聽見牠們小聲說：『她煮的才好吃，這些人聞起來像外送。』",gold:0,xp:15,hp:-3}},{text:"大搖大擺走進去說我們是來收保護費的",tag:"talk",flag:"wu_door_fee",clue:"今晚是第七年",xpWin:28,xpLose:8,win:{txt:"守門的沒生氣，只是把錢袋推回來：『拿去買香吧。今晚是第七年了。』你們帶著一個疑問進洞：第七年，是什麼的第七年？進洞之後，鼓聲停了，整座山安靜得可怕——然後洞裡有人輕輕說了一句：『噓。她聽到了。』",gold:10,xp:30,hp:0},lose:{txt:"哥布林識破了，丟出三顆臭氣彈，你們被燻得眼淚直流。守門的邊丟邊說：『第七年了還有人來收錢，沒禮貌。』",gold:0,xp:15,hp:-3}}],win:{txt:"你們的騷操作奏效，守門哥布林一臉懵地讓路，還跟你們揮手說謝謝光臨。",gold:10,xp:30,hp:0},lose:{txt:"哥布林識破了！牠們丟出三顆臭氣彈，你們被燻得眼淚直流，邊咳邊退。",gold:0,xp:15,hp:-3}},
+{t:"哥布林的深夜派對廳",x:"洞裡燈火通明，但沒有人在派對。十幾隻哥布林圍著一面大鼓，輪流敲，一下，停很久，又一下，小心翼翼，像怕敲錯會吵醒誰。{n}桌上擺著一副沒人坐的碗筷，碗筷是新的，年年換新那種新。旁邊放著一頂看起來很貴的王冠——等等，那好像是村長上個月弄丟的。哥布林們看見你們，第一反應不是攻擊，是護住那面鼓：『別碰！今晚不能停！』",type:"combat",dc:12,mon:{name:"派對哥布林群",hp:34,atk:5},quick:[],win:{txt:"打到一半，一隻小哥布林哭了：『鼓停了，她就找不到回來的路了！』全場安靜下來，只剩那副沒人坐的碗筷。王冠你們拿到了，但拿在手裡，突然有點燙——這頂王冠，好像不是被偷的，是被埋的，又被挖出來的。",gold:25,xp:50,hp:0},lose:{txt:"你們被哥布林用人海和烤肉叉趕了出來，但牠們趕人的時候還不忘回頭敲鼓，一下都沒漏。混亂中你們順走了一些東西，還聽見牠們說：『村長又派人來了。每年都派。』",gold:8,xp:25,hp:-4}},
+{t:"哥布林里長辦公室",x:"最深處是一間小辦公室，哥布林里長戴著老花眼鏡在看報紙，桌上寫著『為民服務』。{n}報紙是七年前的，頭版是她失蹤那天。牠每天看同一版，怕自己也忘了。牠抬頭看你們：『年輕人，談判還是打架，先講好，我有保險。……你們是今年的。村長每年都派人來，今年派的，眼睛比較不一樣。』",type:"story",dc:13,quick:["陪里長把今晚的鼓敲完，再談","把那半張舊戲票放在里長桌上","直接掀桌（物理溝通）"],win:{txt:"里長把報紙慢慢折好，摘下老花眼鏡。『七年了。村裡的人連她的名字都不敢提，提了，村長就哭，哭完就裝沒事。我們敲鼓、刻名字、擺碗筷，都是在跟遺忘拔河——霧會帶走沒人再提起的人。』牠把一袋『里長私房錢』推給你們：『酬金照付。剩下的，看你們回去怎麼跟他說。』洞口方向，傳來村長的腳步聲——他自己上山了，站在霧裡，不敢進來。",gold:40,xp:70,hp:0,item:true},lose:{txt:"談判破裂，里長按了警鈴，你們被客客氣氣地『護送』出洞。護送的哥布林小聲說：『別怪里長，牠今晚還沒敲完。敲完之前，誰都不准讓山安靜。』村長看你們這麼狼狽，還是付了一半酬勞——付錢的時候，他一直看著山的方向。",gold:15,xp:35,hp:-2}}
 ]},
 {id:"tavern",genre:"mystery",name:"《回聲》",tag:"你說出去的話，最後都會回到你身上。",prologue:"【怎麼聚在一起的】你們本來互不相識，是被同一張『免費試喝券』騙進這間店的。券的背面有行小字：『喝完請順便解決本店的怪事，謝謝。』老闆笑得很心虛。你們的目標：查清楚這間店到底哪裡不對勁，然後活著把薯條吃完。",intro:"『醉倒的獨角獸』酒館最近怪事連連：啤酒會自己喝自己、椅子會換位置、老闆說半夜有人在廚房煮泡麵但沒人承認。你們受雇來查案，報酬是金幣加免費薯條。",scenes:[
 {t:"會自己動的吧台",x:"你們一進門，吧台的酒杯自己滑了過來，裡面還裝滿酒。老闆躲在櫃子後面發抖：『牠…牠又請客了，帳都算在我頭上！』{n}",type:"story",dc:11,quick:["把酒喝掉，看誰敢出來結帳","在吧台裝監視……呃，裝一面鏡子照它","對著空氣喊話：有種出來單挑喝酒"],win:{txt:"你們一喝，酒杯裡浮出一張小紙條：『廚房見。——餓鬼』原來搞鬼的傢伙還留了字條，囂張喔。",gold:8,xp:30,hp:0},lose:{txt:"酒一下肚，你們全員臉紅打嗝——這酒後勁超強，判斷力直接歸零，還被老闆笑。",gold:0,xp:15,hp:-2}},
@@ -2174,11 +2187,11 @@ encounter:["隨機遭遇！不是我安排的，是命運，命運今天手很�
  shop:["商店到了！商人眼睛都亮了——你們的錢包，他隔著三條街就聞到了。精良、稀有、藥水、淨化道具都有，傳說買不到，那個要靠命。","補給時間。商人笑得很專業，專業到你們的金幣自己想往外跳。買之前先想清楚要留多少金幣決戰用，別在這裡把家底掏空——除非你想。"]};
 var EXPAND={
 goblin:[
-scn("explore","bridge","霧裡的吊橋","洞窟側邊有一座搖搖晃晃的吊橋，橋頭擺著哥布林的攤位，賣『過橋保險』和『壯膽糖』。{n}橋下霧深不見底，攤主熱情招呼：『買保險的，掉下去我們負責撈，沒買的……我們負責看。』",11,["買最便宜的保險，壯膽過橋","先檢查繩索，壞的自己修","全隊手牽手唱歌壯膽，一起過"], ["你們穩穩過了橋，攤主還退了你們一半保費，說：『你們是我見過最不怕死的，佩服。』",8,35,0],["橋晃得像在跳舞，你們連滾帶爬才過完，壯膽糖撒了一地，哥布林在橋頭笑到拍桌。",0,18,-3]),
-scn("trap","trap-corridor","泡水的機關走廊","走廊積了半腳踝的水，水面下隱約看得到壓力板。牆上刻著哥布林的字：『踩到紅色的，算你倒楣；踩到藍色的，也算你倒楣。』{n}",12,["丟石頭一塊一塊試探","貼著牆邊慢慢挪過去","讓最輕的人先探路，其他人跟腳印"], ["你們摸清了機關規律，安全通過，還順手拆下一塊壓力板當紀念品（賣了點錢）。",10,38,0],["喀噠一聲，牆洞噴出臭水，你們全員『入味』，哥布林的笑聲從走廊那頭傳來。",0,20,-4]),
-scn("npc","merchant-cart","哥布林小販阿貨","一輛推車堵在路邊，哥布林小販阿貨賣的東西很齊全：勇氣糖、防吵耳塞、還有『里長的秘密』——標價面議。{n}他壓低聲音：『情報這種東西，越新鮮越貴，你們懂的。』",11,["買耳塞，順便打聽里長的弱點","殺價殺到他懷疑人生","請他喝飲料，交個朋友慢慢聊"], ["阿貨被你們聊開了，情報全招，還塞給你們一包『試吃裝』勇氣糖。里長的弱點到手！",12,35,0],["阿貨的嘴比保險箱還緊，你們買了一堆沒用的東西，他笑著揮手：『歡迎下次光臨，情報下次再說。』",-5,18,0]),
-scn("treasure","vault","兩個寶箱","儲藏室裡並排兩個寶箱，一個裝滿金幣開著口，另一個關得緊緊的，還在輕輕打呼。{n}牆上貼著紙條：『左邊是真的，右邊是假的——寫這張紙條的人留。』紙條有兩張，寫的相反。",12,["敲敲看，聽哪個有回音","丟一塊烤肉引開會咬人的那個","兩個一起搬走，賭運氣"], ["你們選對了！真寶箱金光閃閃，假寶箱睡得正香，還翻了個身。",32,50,0,1],["假寶箱一口咬住你們的包，拖著跑了半圈才鬆口。真寶箱的金幣撒了一地，只撿回一部分。",8,25,-3]),
-scn("miniboss","goblin-mech","發明家阿凸與木頭機甲","洞窟的工坊區傳來蒸汽聲，哥布林發明家阿凸駕著一台木頭機甲衝出來，機甲的喇叭大喊：『外來者！嚐嚐我最新發明的厲害——說明書還沒寫完，所以我也不知道會發生什麼事！』{n}",12,[],["打贏了！機甲散架，阿凸舉手投降，交出他的『發明基金』當賠償，還送你們一個會自己走路的鬧鐘。",34,65,0,1],["機甲失控亂噴蒸汽，你們被逼退到工坊外。阿凸在裡面大喊：『這是測試！測試成功！』",10,32,-4],{name:"哥布林發明家阿凸",hp:46,atk:6})
+scn("explore","bridge","霧裡的吊橋","洞窟側邊有一座搖搖晃晃的吊橋，橋頭擺著哥布林的攤位，賣『過橋保險』和『壯膽糖』。{n}橋下霧深不見底，攤主熱情招呼：『買保險的，掉下去我們負責撈，沒買的……我們負責看。』橋欄上綁滿褪色的紅繩，一年一條，剛好七條。",11,["買最便宜的保險，壯膽過橋","先檢查繩索，壞的自己修","全隊手牽手唱歌壯膽，一起過"], ["你們穩穩過了橋，攤主還退了你們一半保費，說：『你們是我見過最不怕死的，佩服。』他順手在橋欄上多綁了一條紅繩，沒說是替誰綁的。",8,35,0],["橋晃得像在跳舞，你們連滾帶爬才過完，壯膽糖撒了一地，哥布林在橋頭笑到拍桌。",0,18,-3]),
+scn("trap","trap-corridor","泡水的機關走廊","走廊積了半腳踝的水，水面下隱約看得到壓力板。牆上刻著哥布林的字：『踩到紅色的，算你倒楣；踩到藍色的，也算你倒楣。』{n}字下面還有一行小小的、人的字跡：『走這裡，鞋子不會濕。——霧』",12,["丟石頭一塊一塊試探","貼著牆邊慢慢挪過去","讓最輕的人先探路，其他人跟腳印"], ["你們摸清了機關規律，安全通過，還順手拆下一塊壓力板當紀念品（賣了點錢）。",10,38,0],["喀噠一聲，牆洞噴出臭水，你們全員『入味』，哥布林的笑聲從走廊那頭傳來。",0,20,-4]),
+scn("npc","merchant-cart","哥布林小販阿貨","一輛推車堵在路邊，哥布林小販阿貨賣的東西很齊全：勇氣糖、防吵耳塞、還有『里長的秘密』——標價面議。{n}他壓低聲音：『情報這種東西，越新鮮越貴，你們懂的。』推車最底層壓著一本舊帳，封面寫著『不賣』，阿貨的手一直按在上面。",11,["買耳塞，順便打聽里長的弱點","殺價殺到他懷疑人生","請他喝飲料，交個朋友慢慢聊"], ["阿貨被你們聊開了，情報全招，還塞給你們一包『試吃裝』勇氣糖：『里長的弱點？牠怕忘。村長的弱點？他怕想起來。這兩條，算我送的——有些情報，我不賣，只送給眼睛不一樣的人。』",12,35,0],["阿貨的嘴比保險箱還緊，你們買了一堆沒用的東西，他笑著揮手：『歡迎下次光臨，情報下次再說。』",-5,18,0]),
+scn("treasure","vault","兩個寶箱","儲藏室裡並排兩個寶箱，一個裝滿金幣開著口，另一個關得緊緊的，還在輕輕打呼。{n}牆上貼著紙條：『左邊是真的，右邊是假的——寫這張紙條的人留。』紙條有兩張，寫的相反。兩張紙條的角落，都畫了同一個小小的鼓。",12,["敲敲看，聽哪個有回音","丟一塊烤肉引開會咬人的那個","兩個一起搬走，賭運氣"], ["你們選對了！真寶箱金光閃閃，假寶箱睡得正香，還翻了個身。",32,50,0,1],["假寶箱一口咬住你們的包，拖著跑了半圈才鬆口。真寶箱的金幣撒了一地，只撿回一部分。",8,25,-3]),
+scn("miniboss","goblin-mech","發明家阿凸與木頭機甲","洞窟的工坊區傳來蒸汽聲，哥布林發明家阿凸駕著一台木頭機甲衝出來，機甲的喇叭大喊：『外來者！嚐嚐我最新發明的厲害——說明書還沒寫完，所以我也不知道會發生什麼事！』{n}機甲的胸口焊著一面小鼓，阿凸邊衝邊喊：『這台是備用的！萬一哪天我們敲不動了，它要接著敲！』",12,[],["打贏了！機甲散架，阿凸舉手投降，交出他的『發明基金』當賠償，還送你們一個會自己走路的鬧鐘。鬧鐘的鈴聲是鼓聲，一下，停很久，又一下。阿凸小聲說：『別調掉它。』",34,65,0,1],["機甲失控亂噴蒸汽，你們被逼退到工坊外。阿凸在裡面大喊：『這是測試！測試成功！』",10,32,-4],{name:"哥布林發明家阿凸",hp:46,atk:6})
 ],
 tavern:[
 scn("puzzle","library","會飛的帳本","酒館後面有間小藏書室，帳本自己在空中飛，飛得最慌的那本，封面寫著『欠債名單』。{n}老闆在門口小聲說：『怪事就是從帳本開始飛的那天開始的，拜託你們查清楚。』",12,["抓住欠債最多的那本帳","把欠債名字唸出聲，讓它害羞自己掉下來","用薯條排成陷阱引它降落"], ["帳本被你們逮住，翻開一看：欠債最多的名字，根本不是活人。線索 +1，老闆還給了你們一筆『查案費』。",14,40,0],["帳本群起圍攻，用書頁拍你們的臉。你們狼狽撤退，只搶到一張散頁，上面寫著半個名字。",0,20,-2]),
@@ -2293,10 +2306,26 @@ scn("encounter","skeleton-captain","遭遇戰：霧海骷髏船長","霧裡傳�
 
 
 /* ================= 存檔（localStorage） ================= */
-var SAVE_KEY="dczpt_save_v1";
-function loadSaves(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{};}catch(e){return{};}}
+var SAVE_KEY="dczpt_save_v1"; var HERO_SLOTS_KEY="dczpt_hero_slots_v1"; var CAMPAIGN_SLOTS_KEY="dczpt_campaign_slots_v1"; var ACTIVE_SLOT_KEY="dczpt_active_slot_v1"; var SLOT_META_KEY="dczpt_slot_meta_v1"; var SLOT_COUNT=5;
+/* 帳號 ID 永遠不變（名字可改）：登入用帳號 ID，訪客用本機固定 ID，角色依 ID 接回 */
+function accountId(){try{var pr=JSON.parse(localStorage.getItem("leyou-profile")||"null");var id=pr&&String(pr.id||pr.uid||"").trim();if(id)return id;}catch(e){}
+ try{var g=localStorage.getItem("leyou-guest-id");if(!g){g="guest-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem("leyou-guest-id",g);}return g;}catch(e){return "guest-anon";}}
+function loadSlotMeta(){try{var o=JSON.parse(localStorage.getItem(SLOT_META_KEY));if(o&&typeof o==="object")return o;}catch(e){}return{};}
+function slotMeta(slot){return loadSlotMeta()[String(normSlot(slot))]||{};}
+function setSlotMeta(slot,patch){try{var m=loadSlotMeta(),k=String(normSlot(slot));m[k]=Object.assign({},m[k]||{},patch);localStorage.setItem(SLOT_META_KEY,JSON.stringify(m));}catch(e){}}
+function slotTeamName(slot,sv){return (sv&&sv.teamName)||slotMeta(slot).teamName||"";}
+function touchSlotPlayed(slot){setSlotMeta(slot,{lastPlayed:Date.now()});}
+function normSlot(n){n=parseInt(n,10);return (n>=1&&n<=SLOT_COUNT)?n:1;}
+function activeSlot(){try{return normSlot(localStorage.getItem(ACTIVE_SLOT_KEY));}catch(e){return 1;}}
+function setActiveSlot(n){n=normSlot(n);try{localStorage.setItem(ACTIVE_SLOT_KEY,String(n));}catch(e){}return n;}
+function currentSlot(){if(typeof G!=="undefined"&&G&&G.saveSlot)return normSlot(G.saveSlot);if(typeof hostResume!=="undefined"&&hostResume&&hostResume.slot)return normSlot(hostResume.slot);return activeSlot();}
+function loadHeroSlots(){var slots={};try{var o=JSON.parse(localStorage.getItem(HERO_SLOTS_KEY));if(o&&typeof o==="object")slots=o;}catch(e){}
+ if(!slots["1"]||!Object.keys(slots["1"]).length){try{var old=JSON.parse(localStorage.getItem(SAVE_KEY));if(old&&Object.keys(old).length){slots["1"]=old;localStorage.setItem(HERO_SLOTS_KEY,JSON.stringify(slots));}}catch(e){}}
+ return slots;}
+function loadSaves(slot){var slots=loadHeroSlots();return slots[String(normSlot(slot||currentSlot()))]||{};}
 function getSave(heroId){var s=loadSaves();return s[heroId]||null;}
-function writeSave(heroId,data){try{var s=loadSaves();s[heroId]=data;localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
+function writeSave(heroId,data){try{var slot=currentSlot(),slots=loadHeroSlots(),key=String(slot);if(!slots[key])slots[key]={};slots[key][heroId]=data;localStorage.setItem(HERO_SLOTS_KEY,JSON.stringify(slots));if(slot===1)localStorage.setItem(SAVE_KEY,JSON.stringify(slots[key]));}catch(e){}}
+function heroSlotSummary(slot){var s=loadSaves(slot),ids=Object.keys(s),mx=0;ids.forEach(function(id){var lv=parseInt(s[id]&&s[id].level,10)||1;if(lv>mx)mx=lv;});return{count:ids.length,maxLevel:mx};}
 function xpNeed(level){return level*100;}
 function heroProgress(heroId){
 var h=heroById(heroId),sv=getSave(heroId);var gd=gearDefault(heroId);
@@ -2312,41 +2341,51 @@ return{level:1,xp:0,gold:h.gold,items:[],wins:0,bag:gd.bag,equip:gd.equip,alloc:
    下次誰當房主都能從連線頁「繼續上次進度」。完成過的劇本只記次數，永遠可重玩。 */
 var CAMPAIGN_KEY="dczpt_campaign_v1";
 var CLEARED_KEY="dczpt_cleared_v1";
-var hostResume=null; /* 房主本次要接續的存檔（只存房主本機，不廣播全文） */
-function loadCampaignSave(){
-try{var s=JSON.parse(localStorage.getItem(CAMPAIGN_KEY));
-if(s&&s.scenes&&s.scenes.length&&typeof s.resumeIdx==="number"&&s.resumeIdx>=0&&s.resumeIdx<s.scenes.length)return s;}catch(e){}
-return null;}
-function clearCampaignSave(){try{localStorage.removeItem(CAMPAIGN_KEY);}catch(e){}renderSaveBox();}
+var hostResume=null; var createArmSlot=0; /* 房主本次要接續的存檔（只存房主本機，不廣播全文） */
+function validCampaignSave(s){return !!(s&&s.scenes&&s.scenes.length&&typeof s.resumeIdx==="number"&&s.resumeIdx>=0&&s.resumeIdx<s.scenes.length);}
+function loadCampaignSlots(){var slots={};try{var o=JSON.parse(localStorage.getItem(CAMPAIGN_SLOTS_KEY));if(o&&typeof o==="object")slots=o;}catch(e){}
+ if(!validCampaignSave(slots["1"])){try{var old=JSON.parse(localStorage.getItem(CAMPAIGN_KEY));if(validCampaignSave(old)){old.slot=1;slots["1"]=old;localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));}}catch(e){}}
+ return slots;}
+function loadCampaignSave(slot){var s=loadCampaignSlots()[String(normSlot(slot||currentSlot()))];return validCampaignSave(s)?s:null;}
+function storeCampaignSlot(slot,snap){try{var n=normSlot(slot),slots=loadCampaignSlots();snap.slot=n;slots[String(n)]=snap;localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));if(n===1)localStorage.setItem(CAMPAIGN_KEY,JSON.stringify(snap));}catch(e){}}
+function clearCampaignSave(slot){var n=normSlot(slot||currentSlot());try{var slots=loadCampaignSlots();delete slots[String(n)];localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));if(n===1)localStorage.removeItem(CAMPAIGN_KEY);}catch(e){}renderSaveBox();}
 function fmtSaveTime(ts){var d=new Date(ts||Date.now());function p(n){return (n<10?"0":"")+n;}
 return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
-function renderSaveBox(){
-var box=$("saveBox");if(!box)return;
-var sv=loadCampaignSave();
-if(!sv){box.classList.add("hidden");box.innerHTML="";return;}
-var party=(sv.players||[]).map(function(p){return esc(p.name);}).join("、");
-box.innerHTML='<div class="save-title">💾 上次進度</div>'
-+'<div class="save-info"><b>'+esc(sv.advName||"冒險")+'</b> · 場景 '+(sv.resumeIdx+1)+' / '+sv.scenes.length+'<br>隊伍：'+party+'<br>存檔時間：'+fmtSaveTime(sv.savedAt)+'（每個場景結束自動存檔）</div>'
-+'<button class="btn" id="btnContinue">▶ 繼續上次進度（當房主）</button>'
-+'<button class="btn secondary" id="btnDeleteSave" style="margin-top:8px">🗑 刪除存檔，開新劇本</button>'
-+'<p class="small" style="margin:8px 0 0">朋友用同一個名字進房，會自動接回角色、血量與進度。開新劇本並開始冒險後，會覆蓋這份存檔。</p>';
-box.classList.remove("hidden");
-$("btnContinue").onclick=continueCampaign;
-var delArm=false;
-$("btnDeleteSave").onclick=function(){
- if(!delArm){delArm=true;this.textContent="⚠️ 再按一次，真的刪除存檔";var b=this;
-  setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除存檔，開新劇本";},3000);return;}
- clearCampaignSave();toast("存檔已刪除，可以開新劇本了");};
+function renderSaveBox(){ var box=$("saveBox");if(!box)return; var slots=loadCampaignSlots(),sel=activeSlot();
+ var html='<div class="save-title">💾 儲存槽</div><div class="slot-list">';
+ for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);var mt=slotMeta(i);
+  var last=(sv&&sv.savedAt)||mt.lastPlayed||0;
+  var title=slotTeamName(i,sv)||(sv?(sv.advName||"冒險"):"空格");
+  var sub=sv?("場景 "+(sv.resumeIdx+1)+"/"+sv.scenes.length+(last?" · 上次 "+fmtSaveTime(last):""))
+        :(hs.count?("英雄 Lv."+hs.maxLevel+(last?" · 上次 "+fmtSaveTime(last):"")):"開新團");
+  html+='<button type="button" class="slot-row'+(i===sel?" sel":"")+'" data-slot="'+i+'" aria-label="儲存槽第 '+i+' 格">'
+   +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+esc(title)+'</b><small>'+sub+'</small></span>'
+   +'<span class="slot-tag">'+(i===sel?"✓":"")+'</span></button>';}
+ html+='</div>';
+ var cur=loadCampaignSave(sel);
+ html+='<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:0 0 auto;opacity:.85">✎ 團名</span><input id="teamNameInput" maxlength="16" placeholder="選填" value="'+esc(slotTeamName(sel,cur))+'" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid #554a7a;background:rgba(20,16,34,.45);color:inherit;font:inherit"></div>';
+ if(cur){html+='<div class="slot-actions"><button class="btn" id="btnContinue">▶ 繼續第 '+sel+' 格</button>'
+  +'<button class="btn secondary" id="btnDeleteSave">🗑 刪除第 '+sel+' 格</button></div>';}
+ box.innerHTML=html;box.classList.remove("hidden");
+ var bc=$("btnCreate");if(bc)bc.textContent=cur?("🎲 用第 "+sel+" 格開新團（覆蓋）"):("🎲 用第 "+sel+" 格建立房間");
+ box.querySelectorAll("[data-slot]").forEach(function(b){b.onclick=function(){setActiveSlot(b.getAttribute("data-slot"));createArmSlot=0;showErr("homeErr","");renderSaveBox();};});
+ var tn=$("teamNameInput");if(tn)tn.onchange=function(){var v=tn.value.trim().slice(0,16);setSlotMeta(sel,{teamName:v});
+  var sv2=loadCampaignSave(sel);if(sv2){sv2.teamName=v;storeCampaignSlot(sel,sv2);}toast(v?("團名："+v):"團名已清除");renderSaveBox();};
+ if(cur){$("btnContinue").onclick=function(){continueCampaign(sel);};
+  var delArm=false;$("btnDeleteSave").onclick=function(){
+   if(!delArm){delArm=true;this.textContent="⚠️ 再按一次刪除";var b=this;
+    setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除第 "+sel+" 格";},3000);return;}
+   clearCampaignSave(sel);toast("第 "+sel+" 格已刪除");};}
 }
 function saveCampaignSnapshot(resumeIdx){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
-var snap={v:1,savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
+var snap={v:1,slot:currentSlot(),teamName:(G.teamName||slotTeamName(currentSlot(),null)||""),savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
 genre:G.genre,pick:G.pick,scenes:G.scenes,branchPool:G.branchPool||[],sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
 log:(G.log||[]).slice(-20),
-players:G.players.map(function(p){return{name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
+players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
 gold:p.gold,items:p.items,bag:p.bag,equip:p.equip,alloc:allocOf(p),wins:p.wins||0};})};
-try{localStorage.setItem(CAMPAIGN_KEY,JSON.stringify(snap));}catch(e){}
+storeCampaignSlot(snap.slot,snap);setSlotMeta(snap.slot,{lastPlayed:snap.savedAt,teamName:snap.teamName});
 }
 /* 場景進行中存「本場景開頭」，場景結束（結果畫面）存「下一個場景」 */
 function autosaveCampaign(){
@@ -2366,9 +2405,11 @@ if(lastClearedRun===key)return;lastClearedRun=key;
 var c=loadCleared();c[G.advId]=(c[G.advId]||0)+1;
 try{localStorage.setItem(CLEARED_KEY,JSON.stringify(c));}catch(e){}
 }
-function resumeSavedPlayer(name){
-if(!hostResume)return null;var found=null;
-(hostResume.players||[]).forEach(function(p){if(p.name===name)found=p;});
+function resumeSavedPlayer(name,acct){
+if(!hostResume)return null;var list=hostResume.players||[],found=null;
+if(acct){list.forEach(function(p){if(p.acct&&p.acct===acct)found=p;});if(found)return found;
+ if(list.some(function(p){return p.acct;}))return null; /* 存檔有 ID 就只認 ID，改名/同名都不會接錯 */}
+list.forEach(function(p){if(!p.acct&&p.name===name)found=p;}); /* 舊存檔無 ID 才退回名字 */
 return found;}
 function applyResumeToPlayer(p,sv){
 if(!p||!sv)return;
@@ -2377,11 +2418,10 @@ p.items=(sv.items||[]).slice();p.bag=(sv.bag||[]).slice();p.equip=sv.equip||null
 p.alloc=allocOf(sv);p.wins=sv.wins||0;
 recalcMaxHp(p);p.hp=Math.max(1,Math.min(p.maxHp,sv.hp!=null?sv.hp:p.maxHp));
 }
-function continueCampaign(){
+function continueCampaign(slot){touchSlotPlayed(slot||activeSlot());
 myName=$("nameInput").value.trim();showErr("homeErr","");
 if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要把哪個角色還給你。");return;}
-var sv=loadCampaignSave();
-if(!sv){renderSaveBox();toast("存檔不見了，請開新劇本");return;}
+var slotN=normSlot(slot||activeSlot());setActiveSlot(slotN);var sv=loadCampaignSave(slotN); if(!sv){renderSaveBox();toast("第 "+slotN+" 格存檔不見了，請開新劇本");return;} sv.slot=slotN;
 try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();sfx("pop");
 createRoom(sv);
@@ -2644,10 +2684,10 @@ if(t==="browser-incompatible")return "這個瀏覽器不支援即時連線，請
 return "連線發生問題（"+t+"）。請檢查網路後再試一次。";
 }
 var pendingPick=null;
-$("btnCreate").onclick=function(){
-myName=$("nameInput").value.trim();showErr("homeErr","");
-if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要怎麼叫你（跟嘴砲你）。");return;}
-try{localStorage.setItem("dczpt_name",myName);}catch(e){}
+$("btnCreate").onclick=function(){ myName=$("nameInput").value.trim();showErr("homeErr",""); if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要怎麼叫你（跟嘴砲你）。");return;}
+ var _slot=activeSlot(),_sv=loadCampaignSave(_slot);
+ if(_sv&&createArmSlot!==_slot){createArmSlot=_slot;showErr("homeErr","第 "+_slot+" 格已有「"+(_sv.advName||"冒險")+"」進度，開新團會覆蓋這格。想保留這一團請選空格開 B 團；確定覆蓋就再按一次建立房間。");return;}
+ createArmSlot=0; try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();unlockAllAudio();sfx("pop");
 hostResume=null;pickState.repick=false;renderPick();showScreen("scrPick");
 };
@@ -2698,8 +2738,7 @@ peer.on("error",function(err){
 });
 peer.on("disconnected",function(){if(token!==connToken)return;setConn("off","與連線服務斷線");try{peer.reconnect();}catch(e){}});
 }
-function restoreHostState(sv){
-G=sv.G;
+function restoreHostState(sv){ G=sv.G; if(!G.saveSlot)G.saveSlot=activeSlot(); setActiveSlot(G.saveSlot);
 var oldHostId=G.hostId;
 G.hostId=myId;
 G.proposals=G.proposals||[];G.votes=G.votes||{};G.combatPicks=G.combatPicks||{};G.accuseVotes=G.accuseVotes||{};G.log=G.log||[];G.lootPicks=G.lootPicks||{};if(G.phase==="vote")G.phase="propose";if(G.phase==="loot"&&!G.lootOffers)G.phase="propose";
@@ -2764,7 +2803,7 @@ peer.on("disconnected",function(){if(token===connToken)setConn("off","連線中�
 }
 $("btnJoin").onclick=function(){ensureAudio();unlockAllAudio();joinRoom($("codeInput").value);};
 var hostConn=null;
-function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
+function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",acct:accountId(),name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
 function connectToHost(token){
 hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
 hostConn.on("open",function(){
@@ -2947,10 +2986,13 @@ if(msg.type==="join"){
 if(!G)initHostState();
 var name=normName(msg.name)||"無名冒險者";
 hostSweepOffline();
-var sameName=G.players.filter(function(pl){return pl.id!==G.hostId&&normName(pl.name)===name;});
+var acct=msg.acct?String(msg.acct):null;
+var sameAcct=acct?G.players.filter(function(pl){return pl.acct&&pl.acct===acct;}):[];
+var sameName=G.players.filter(function(pl){return pl.id!==G.hostId&&normName(pl.name)===name&&(!acct||!pl.acct||pl.acct===acct);});
 var byId=playerById(c.peer);
 var keeper=null;
-if(byId&&byId.id!==G.hostId)keeper=byId;
+if(sameAcct.length&&sameAcct[0].id!==G.hostId)keeper=sameAcct[0];
+else if(byId&&byId.id!==G.hostId)keeper=byId;
 else if(sameName.length){
  /* 優先保留有英雄/最近活動的那筆，其餘同名舊條目全部清掉 */
  keeper=sameName.slice().sort(function(a,b){return ((b.hero?1:0)-(a.hero?1:0))||((b.lastSeen||0)-(a.lastSeen||0));})[0];
@@ -2961,20 +3003,20 @@ if(keeper){
  G.players=G.players.filter(function(pl){return pl===keeper||pl.id===G.hostId||normName(pl.name)!==name;});
  sameName.forEach(function(pl){if(pl!==keeper){remapPlayerId(pl.id,c.peer);closeStaleConn(pl.id);}});
  if(replaced){remapPlayerId(keeper.id,c.peer);closeStaleConn(keeper.id);keeper.id=c.peer;}
- keeper.name=name;keeper.connected=true;keeper.latency=null;keeper.lastSeen=Date.now();
+ keeper.name=name;if(acct)keeper.acct=acct;keeper.connected=true;keeper.latency=null;keeper.lastSeen=Date.now();
  delete keeper.offlineAt;delete keeper.keepUntil;
  keeper.voice=msg.voice||"off";keeper.muted=!!msg.muted;
  if(replaced)log("↩ "+name+" 重新加入了，已接回原本的角色（不會重複出現）。");
 }else{
  var connectedCount=G.players.filter(function(pl){return pl.connected;}).length;
  if(connectedCount>=8){c.send({type:"full"});return;}
- keeper={id:c.peer,name:name,hero:null,connected:true,latency:null,lastSeen:Date.now(),hp:10,maxHp:10,level:1,xp:0,gold:0,items:[],bag:[],equip:null,ready:false,voice:msg.voice||"off",muted:!!msg.muted,alloc:{vit:0,foc:0,luk:0}};
+ keeper={id:c.peer,acct:acct,name:name,hero:null,connected:true,latency:null,lastSeen:Date.now(),hp:10,maxHp:10,level:1,xp:0,gold:0,items:[],bag:[],equip:null,ready:false,voice:msg.voice||"off",muted:!!msg.muted,alloc:{vit:0,foc:0,luk:0}};
  G.players.push(keeper);log("👋 "+name+" 加入了房間！");
 }
 dedupePlayers();
 var midGame=G.phase!=="lobby";
 if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.progress,true,msg.outfit);
-var rsv=resumeSavedPlayer(name);
+var rsv=resumeSavedPlayer(name,acct);
 if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer),rsv);log("💾 "+name+" 回來了，接回上次的角色、血量與進度。");}
 if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
 if(G.shopOffers&&!G.shopOffers[c.peer]){var _so=makeShopOffers();G.shopOffers[c.peer]=_so[c.peer];}
@@ -3009,7 +3051,7 @@ var pr=progress||heroProgress(heroId);
 p.level=pr.level||1;p.xp=pr.xp||0;p.gold=(pr.gold!=null?pr.gold:h.gold);p.items=(pr.items||[]).slice();
 p.bag=(pr.bag||[]).slice();p.equip=pr.equip||gearDefault(heroId).equip;p.alloc=allocOf(pr);normalizePlayerGear(p);
 recalcMaxHp(p);if(G.phase==="lobby")p.hp=p.maxHp;
-if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
+if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name,p.acct);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
 if(dup&&!silent)log("⚠️ "+p.name+" 跟別人選了同一位英雄 "+h.name+"，地城表示：分身術？算了，照玩。");
 }
 function playerById(id){if(!G)return null;for(var i=0;i<G.players.length;i++)if(G.players[i].id===id)return G.players[i];return null;}
@@ -3017,11 +3059,11 @@ function me(){return playerById(myId);}
 
 /* ================= 訪客：收狀態 ================= */
 function guestOnData(msg){
-if(window.__backToRoom)window.__backToRoom(msg);
 if(!msg)return;
 if(msg.type==="pong"){var ms=Date.now()-msg.t;if(hostConn&&hostConn.open)hostConn.send({type:"latency",ms:ms});return;}
 if(msg.type==="rejoin"){sendJoin();return;}
-if(msg.type==="state"){G=msg.state;var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
+if(window.__backToRoom)window.__backToRoom(msg);
+if(msg.type==="state"){G=msg.state;if(G&&G.saveSlot){setActiveSlot(G.saveSlot);setSlotMeta(G.saveSlot,{lastPlayed:Date.now(),teamName:G.teamName||slotMeta(G.saveSlot).teamName||""});}var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
 if(msg.type==="chat"){appendChatMsg(msg.msg);return;}
 if(msg.type==="chatHistory"&&Array.isArray(msg.msgs)){msg.msgs.forEach(function(m){appendChatMsg(m,{history:true});});return;}
 if(msg.type==="full"){showErr("lobbyErr","房間滿了（最多 8 人），請房主開新房或等有人離開。");setConn("off","房間已滿");return;}
@@ -3031,15 +3073,15 @@ if(msg.type==="kicked"){leaveRoom();showErr("homeErr","你已被房主移出房�
 
 /* ================= 遊戲狀態（房主） ================= */
 function initHostState(){
-G={phase:"lobby",hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
+G={phase:"lobby",saveSlot:(hostResume?normSlot(hostResume.slot||activeSlot()):activeSlot()),teamName:slotTeamName(hostResume?hostResume.slot:activeSlot(),hostResume),hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
 resumeInfo:hostResume?{advId:hostResume.advId||null,advName:hostResume.advName,resumeIdx:hostResume.resumeIdx,sceneTotal:hostResume.scenes.length,savedAt:hostResume.savedAt,players:(hostResume.players||[]).map(function(p){return{name:p.name,hero:p.hero};})}:null};
 var pr=myHero?heroProgress(myHero):null;var h=myHero?heroById(myHero):null;
-G.players.push({id:myId,name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
+G.players.push({id:myId,acct:accountId(),name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
 if(myHero)recalcMaxHp(G.players[0]);
-var hostSv=resumeSavedPlayer(myName);
+var hostSv=resumeSavedPlayer(myName,accountId());
 if(hostSv&&hostSv.hero){myHero=hostSv.hero;applyResumeToPlayer(G.players[0],hostSv);}
 log("🏰 房間建立！房主 "+myName+" 正在等大家進來嘴砲。");
-if(hostResume)log("💾 本房間將接續上次進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友用同一個名字進房即可接回角色。");
+log("💾 本房間進度存第 "+G.saveSlot+" 格。"); if(hostResume)log("💾 本房間將接續第 "+G.saveSlot+" 格進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友進房依帳號 ID 接回角色（改名也沒關係）。");
 }
 function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>180)G.log.shift();}
 /* 金幣帳本：每次廣播前比對每位玩家金幣變化，依當下場景/動作標來源，
@@ -3116,16 +3158,16 @@ echo:echo,endings:{good:{title:endings[0],txt:endings[1]},bad:{title:endings[2],
 }
 var STORY={
 goblin:storyDef("哥布林小販阿貨","情報要趁新鮮，過期不退喔",
-"村長的委託單被你們撕成兩半——另一半上，有一行村長沒唸出來的小字。先記著。",
-"轉折：里長的討債派對",
-"阿貨把你們拉到角落，壓低聲音：「情報趁新鮮——半夜開趴不是哥布林愛吵，是里長在討債！村長去年借了里長的錢修村口的路，抵押品就是那頂王冠，結果村長裝死不還，里長才每晚開趴吵到他還錢。喏，借據影本，情報費算你們便宜點。」借據上村長的簽名，筆跡跟洞口告示牌一樣歪——原來告示牌也是村長寫的，他早就來過了。",
-[["拿著借據回去找村長對質，逼他還錢","talk","confront","村長被借據堵到沒話說，乖乖還錢還加付利息，里長當晚就宣布派對改成『敦親睦鄰之夜』，還邀全村參加。阿貨在旁邊鼓掌：「情報新鮮吧！」",30,"村長死不認帳，還反咬你們跟哥布林串通，扣了你們一半酬勞。阿貨小聲說：「這情報……算過期的，我退你一半。」",-2],
-["幫里長把討債派對辦得更大聲，吵到村長自己來還","funny","party","那一晚，派對音量突破天際，村長半夜穿著睡衣衝進洞裡，邊哭邊還錢。里長感動地把王冠還給他，還送你們『榮譽里民』獎牌——是烤肉叉做的。",26,"派對辦得太成功，哥布林們玩嗨了，連你們都被拉進舞池跳到天亮。村長沒來，你們的腿先投降了。",-3],
-["兩邊都收錢，假裝什麼都不知道","greed","both","你們跟里長收了封口費，又跟村長收了委託費，兩邊都以為自己贏了。阿貨看著你們，肅然起敬：「情報業的未來，是你們的了。」",38,"兩邊同時發現你們兩頭收錢，村長和里長第一次聯手——把你們一起轟出村子。阿貨在遠處揮手：「情報過期啦，跑快一點！」",-4]],
-"終局前，阿貨又出現了，塞給你們一包勇氣糖：「情報最後一條，免費的——里長辦公室的門，記得先敲，他最討厭沒禮貌的人。還有，村長那半張委託單，你們還留著吧？那是你們的護身符。」",
-["好結局：敦親睦鄰之夜","村子恢復了安靜，哥布林的派對改成每月一次的敦親睦鄰之夜，村長親自烤肉。阿貨在村口開了情報站，招牌寫著：『情報要趁新鮮』。你們的名字被刻在村口的路牌上——就是村長借錢修的那條路。",
-"壞結局：兩邊不是人","村長和里長的恩怨沒解開，派對越開越大聲，村民集體搬家。村口只剩阿貨的攤位，他對著空村喊：「情報要趁新鮮——有人嗎？」你們的酬勞，村長用『下次一定』結清了。",
-"搞笑結局：榮譽里民","你們被哥布林里長聘為『派對顧問』，村長被聘為『烤肉師傅』，仇人變同事。阿貨把這段故事賣給了說書人，版稅分了你們一份——用烤肉結算的。"]),
+"DM 小聲提醒：村長那句『有人叫你們的名字，不要回答』，先記著。還有那半張舊戲票——沒用處的東西，在故事裡通常有用。",
+"轉折：第七年的鼓聲",
+"阿貨把你們拉到角落，壓低聲音：「情報趁新鮮——最後一條，我不賣，送你們。半夜的鼓不是派對，是守夜。七年前，村長的妹妹阿霧，村子第一個跟哥布林做朋友的人，被霧帶走了。霧的規則是：沒人再提起的人，就會被帶走。村長不敢提她——那天他沒去救她，他到現在都沒原諒自己。所以他每年派人來叫山裡安靜，鼓聲一停，他就不用想起來。王冠也不是偷的，是他當年親手埋給妹妹的，里長挖出來擺著，提醒自己別忘。」阿貨把舊帳合上：「今晚是第七年。怎麼辦，你們選。這次我不收情報費。」",
+[["請村長上山，親口叫出妹妹的名字","talk","wu_name","你們把村長半推半請帶上山。他站在洞口，站了很久，久到哥布林們都停下鼓等他。然後他喊了——『阿霧！』聲音啞得不像話，喊完就蹲在地上哭。霧裡有什麼輕輕動了一下，像有人在很遠的地方，停下腳步，回頭看。",30,"村長死不肯上山，站在村口喊：『我派你們去是讓山安靜的！』他喊完轉身就走，走得很快，像七年前那天一樣。阿貨小聲說：「他還沒準備好。……情報費我退你一半。」",-2],
+["照委託辦：讓山裡安靜下來，領酬金走人","force","wu_quiet","你們把鼓收走，把碗筷撤下，把木牌背面的名字一個個刮掉。哥布林們沒有反抗，只是站著看。山裡安靜了，村子今晚睡得很好。村長付酬金時手很穩，穩得像在簽一份他等了七年的文件。",26,"哥布林們抱著鼓不放，小的那隻哭著說：『再敲一晚就好，第七年了，就今晚。』你們下不了手，酬金也沒領到。阿貨在旁邊嘆氣：「情報業最怕的，就是客人心軟。」",-3],
+["兩邊都安撫：鼓小聲一點，村長也別哭了","greed","wu_both","你們跟里長談好鼓聲減半，又跟村長保證山裡『處理好了』，兩邊都收了錢，兩邊都以為自己贏了。阿貨看著你們，肅然起敬：「情報業的未來，是你們的了。……不過霧那邊，我可沒幫你們談。」",38,"兩邊同時發現你們兩頭安撫，村長和里長第一次聯手——把你們一起轟出村子。阿貨在遠處揮手：「情報過期啦，跑快一點！」霧在你們身後，慢慢合攏。",-4]],
+"終局前，阿貨又出現了，塞給你們一包勇氣糖：「里長辦公室的門，記得先敲，他最討厭沒禮貌的人。還有那半張舊戲票——那是阿霧的，她以前每週帶哥布林去村口看戲，村長不准，她就半夜帶。拿給里長看，牠會哭。哭完，就好談了。」",
+["好結局：鼓聲繼續","村長親口叫出妹妹的名字之後，霧退了。木牌背面的名字一個個消失——因為不用刻了，有人記得。鼓聲還在，但變了味道：不再是守夜，是村裡每月一次的『阿霧之夜』，哥布林敲鼓，村長烤肉，空位子還留著，碗筷還擺著，這次村長會先夾一筷子放進去。酬金他多給了一倍，說：『吵一點，沒關係。』離開村子時，霧裡傳來一句話，用的是你們隊友的聲音——但那個人明明站在你旁邊。DM：『……這句我真的沒有安排。』",
+"苦結局：安靜了","山裡最後還是安靜了——不管是照委託辦的，還是最後一刻，話沒能說完。酬金照領，村子睡得很好，村長說謝謝，笑得很標準。只是從那天起，村口布告欄上多了一張沒人撕的委託，委託人欄空白，字跡……很像你們其中一個人的。委託寫著：『山裡如果有人叫你們的名字，不要回答。』離開村子時，霧裡傳來一句話，用的是你們隊友的聲音——但那個人明明站在你旁邊。",
+"隱藏結局：兩邊不是人","想兩邊都討好、誰都不肯得罪，霧把你們也算進『沒人提起』的那一邊。回村時，村長看著你們，客氣地問：『幾位是……來玩的嗎？』阿貨的攤位還在，他看著你們，張了張嘴，最後什麼都沒說——情報業的規矩：沒人記得的人，不賣情報。離開村子時，霧裡傳來一句話，用的是你們隊友的聲音——但那個人明明站在你旁邊。至少，你覺得他站在你旁邊。"]),
 tavern:storyDef("幽靈服務生阿茶","客官，茶來了——啊，你看不到我，抱歉抱歉",
 "試喝券背面那行小字，筆跡工整得不像活人寫的。先記著。",
 "轉折：欠債名單上的名字",
@@ -3448,8 +3490,8 @@ return{id:"hero",name:c.name,stat:c.stat,tags:c.tags,kind:c.kind,desc:c.desc,her
 /* 每本戰役再擴充 2 個主線場景（場景池變大、重玩組合更多） */
 var EXPAND2={
 goblin:[
-scn("npc","merchant-cart","哥布林的夜市","洞窟深處居然有一條哥布林夜市街，攤位賣烤蘑菇、發光飲料和『人類眼淚（仿的）』。{n}攤主們對你們的到來見怪不怪，還有人問你們要不要辦會員卡，說集滿十點送一次免費派對入場。阿貨的攤位在街尾，他遠遠對你們眨眼，手指比了個『情報』的手勢。",11,["逛夜市，買點吃的打聽消息","跟攤主殺價，順便問里長的事","辦會員卡，入境隨俗"], ["夜市的烤蘑菇意外地好吃，攤主們聊開了，里長的八卦聽了一籮筐，還有人塞給你們一張派對邀請函。",14,40,3],["你們被夜市的熱情淹沒，買了一堆用不到的東西，會員卡集點還差九點。哥布林們笑著揮手：『常來喔！』",-6,20,0]),
-scn("explore","bridge","村長的秘密菜園","回村的路上，你們發現一片藏在霧裡的菜園，牌子寫著『村長的退休夢，勿踩』。{n}菜園裡種滿了會發光的蔬菜，澆水壺上刻著里長的名字——原來這片菜園，是村長和里長年輕時一起種的，借錢修路之前，他們是很好的朋友。",11,["幫菜園澆水，整理一下","摘一顆發光蔬菜當證據","在菜園邊坐下，聽阿貨講古"], ["你們把菜園整理得整整齊齊，還發現澆水壺底下壓著一張老照片：年輕的村長和里長，勾肩搭背。線索到手。",10,42,0],["發光蔬菜被你們摘下來之後，整片菜園的光都暗了一點，像在抗議。你們趕緊把它種回去。",0,20,-1])],
+scn("npc","merchant-cart","哥布林的夜市","洞窟深處居然有一條哥布林夜市街，攤位賣烤蘑菇、發光飲料和『人類眼淚（仿的）』。{n}攤主們對你們的到來見怪不怪，還有人問你們要不要辦會員卡，說集滿十點送一次免費派對入場。阿貨的攤位在街尾，他遠遠對你們眨眼，手指比了個『情報』的手勢。夜市最熱鬧的那桌，永遠空著一個位子，碗筷擺好，沒人去坐，也沒人解釋。",11,["逛夜市，買點吃的打聽消息","跟攤主殺價，順便問里長的事","辦會員卡，入境隨俗"], ["夜市的烤蘑菇意外地好吃，攤主們聊開了，里長的八卦聽了一籮筐，還有人塞給你們一張派對邀請函。",14,40,3],["你們被夜市的熱情淹沒，買了一堆用不到的東西，會員卡集點還差九點。哥布林們笑著揮手：『常來喔！』",-6,20,0]),
+scn("explore","bridge","村長的秘密菜園","回村的路上，你們發現一片藏在霧裡的菜園，牌子寫著『村長的退休夢，勿踩』。{n}菜園裡種滿了會發光的蔬菜，澆水壺上刻著里長的名字，壺身另一面刻著一個『霧』字——原來這片菜園，是村長、他妹妹和里長年輕時一起種的。她失蹤之後，村長再也沒來過，里長一個人澆了七年。",11,["幫菜園澆水，整理一下","摘一顆發光蔬菜當證據","在菜園邊坐下，聽阿貨講古"], ["你們把菜園整理得整整齊齊，還發現澆水壺底下壓著一張老照片：年輕的村長、里長，和中間笑得最開心的她，勾肩搭背。照片背面寫著：『霧的菜園，收成要分哥布林一半。』線索到手。",10,42,0],["發光蔬菜被你們摘下來之後，整片菜園的光都暗了一點，像在抗議。你們趕緊把它種回去。",0,20,-1])],
 tavern:[
 scn("explore","library","酒館的留言牆","酒館角落有一面留言牆，貼滿歷年客人的紙條：『酒很好，椅子會動，推。』『半夜有人煮泡麵，記得留一碗。』{n}最新的一張紙條，字跡工整得不像活人寫的：『謝謝你們來。茶，趁熱喝。』落款是一個小小的茶杯圖案。",11,["仔細讀留言牆，找線索","在牆上留一張自己的紙條","問阿茶，最新那張是誰寫的"], ["留言牆裡藏著關鍵線索：怪事開始的那年，有位客人把『房租』忘在了店裡。阿茶在旁邊小聲說：『那位客人，就是我。』",12,42,0],["留言牆的紙條自己翻了個面，背面全是『小心廚房』。你們決定今天不吃宵夜了。",0,20,-1]),
 scn("npc","teahouse","老闆的深夜食堂","打烊後的酒館，老闆一個人在吧台後煮麵，煮了兩碗，一碗推到空位前。{n}他說這是他家的規矩：每天留一碗給『還沒下班的人』。蒸氣裡，他的表情比白天柔和很多，像個普通的、累了的年輕人。",11,["陪老闆吃麵，聊聊這間店","問他那碗麵是留給誰的","幫忙洗碗，順便套話"], ["老闆聊開了，說起曾祖父、說起這間店、說起他其實不想賣掉它。麵很好吃，情報也很好吃。",12,44,4],["老闆被問到痛處，默默把麵吃完，說『打烊了』。空位前的那碗麵，蒸氣還在冒。",0,22,0])],
@@ -3516,7 +3558,7 @@ r[0],r[1],r[2],r[3],[r[4][0],r[4][1],r[4][2],r[4][3]],[r[5][0],r[5][1],r[5][2],r
 function makeShopScene(avoidTitles){return makeRhythmScene("shop",null,avoidTitles||{});}
 /* 傳聞與世界觀細節（加厚描述文字量） */
 var RUMORS={
-goblin:["村裡傳聞：哥布林的派對音量跟里長的心情成正比，心情越差，鼓打得越響。","阿貨的情報站據說什麼都賣，連『村長的弱點』都有標價，只是沒人買得起。","老一輩說，霧裡的洞窟以前是礦坑，挖到一半挖出了哥布林的祖先，雙方就這樣做了鄰居。"],
+goblin:["村裡傳聞：半夜的鼓聲不是派對，是守夜。敲給誰聽，老一輩不說，說了村長會哭。","阿貨的情報站據說什麼都賣，連『村長的弱點』都有標價——只有一條情報他從來不賣，問他，他就笑。","老一輩說，霧會帶走沒人再提起的人。所以村裡每年這個時候，家家戶戶門口都多擺一副碗筷，問就是『習俗』。"],
 tavern:["鎮上傳聞：醉倒的獨角獸的薯條全鎮第一，但半夜千萬不要去廚房，會聽到有人在哼歌。","老闆的曾祖父據說是個傳奇人物，欠的債比賺的錢還多，債主名單能寫滿一面牆。","有人說酒館的椅子會自己排整齊，是因為有位認真的員工，死了都還在上班。"],
 treasure:["市集傳聞：那張過期藏寶圖賣了六十年，買過的人都說『差一點就找到了』。","守橋的魔像據說年輕時是寶藏主人的保鑣，退休後還在守，守的不是寶藏，是約定。","尋寶者之間流傳一句話：走到最後的人，不是運氣最好的，是沒把隊友丟下的。"],
 dragon:["山下傳聞：老龍三百年沒下過山，但每年的同學會邀請函都寄得到，寄件人不明。","龍穴的登記簿據說寫滿了小偷的名字，後面都標著『已處理』，處理方式不明。","有人說小火龍抱著的金蛋其實是空的，是老龍做給牠的玩具，牠寶貝得不得了。"],
@@ -3901,21 +3943,22 @@ function sceneTextFill(x){return String(x||"")
 .replace(/（[^）]*(d100|經驗\s*[+-]?\d+|金幣\s*[+-]?\d+|gold\s*[:=]|xp\s*[:=])[^）]*）/g,"")
 .replace(/\b(gold|xp|hp)\s*[:=]\s*-?\d+/gi,"")
 .replace(/。。/g,"。").replace(/\s{2,}/g," ").trim();}
-/* 敵人強度依人數縮放：1 人血量 58%・攻擊 -2，2 人血量 80%・攻擊 -1，
-   3 人以上維持原本多人公式（每多 1 人血量 +45%）。標示與實際都走這裡算。 */
+/* 敵人強度依人數縮放：1 人血量 58%・攻擊 -2，2 人血量 80%・攻擊 -1；
+   3 人以上每多 1 人血量 +70%，3 人攻擊 +1、4 人起 +2、6 人起 +3（多人不再白打）。
+   標示與實際都走這裡算。 */
 function partyCount(){return G?G.players.filter(function(p){return p.connected;}).length:1;}
 function scaledMonStats(mon,pc){
  pc=pc||partyCount();
  var hpMul,atkDelta;
  if(pc<=1){hpMul=0.58;atkDelta=-2;}
  else if(pc===2){hpMul=0.8;atkDelta=-1;}
- else{hpMul=1+(pc-2)*0.45;atkDelta=0;}
+ else{hpMul=1+(pc-2)*0.70;atkDelta=(pc>=6?3:(pc>=4?2:1));}
  return{pc:pc,rawHp:mon.hp,rawAtk:mon.atk,
   hp:Math.max(pc<=1?12:16,Math.round(mon.hp*hpMul)),
   atk:Math.max(3,mon.atk+atkDelta),scaled:pc<=2};
 }
 function monAtkTxt(atk){
- return "攻擊力 "+atk+"（普通反擊 "+diceSpec(1,4,atk-1)+"＝"+atk+"～"+(atk+3)+"，減傷前）";
+ return "攻擊力 "+atk+"（普通反擊 "+diceSpec(1,4,atk-1)+"＝"+atk+"～"+(atk+3)+"，減傷前"+(partyCount()>=4?"；多人戰鬥每輪再追加 "+(partyCount()>=7?2:1)+" 次攻擊":"")+"）";
 }
 function atkBonusOf(p){return Math.max(0,Math.floor((heroAttrs(p).derived.atk-8)/4));}
 function loadScene(idx,isFirst){
@@ -3929,6 +3972,7 @@ if(sc.mon){var _ss=scaledMonStats(sc.mon);_scaleInfo=_ss;
   boss:(sc.kind==="miniboss"||sc.mon.hp>=44||_isFinale)};}
 var _x=sceneTextFill(sc.x);
 if(_isFinale&&STORY[G.advId])_x+="\n\n"+STORY[G.advId].echo;
+if(G.advId==="goblin"&&(sc.twist||_isFinale)){var _wf=(_st.flags||{});var _wc=_wf.wu_door_delivery?"洞口那句『她還吃得下東西嗎』":(_wf.wu_door_buffet?"洞口那句『還以為是她回來煮飯了』":(_wf.wu_door_fee?"洞口那句『今晚是第七年了』":""));if(_wc)_x+="\n\n你們想起"+_wc+"——原來從第一幕開始，答案就一直在那裡，只是你們那時候還不知道問題是什麼。";}
 G.scene={t:sc.t,x:_x,type:sc.type,kind:sc.kind||(sc.type==="combat"?"combat":(sc.type==="accuse"?"accuse":"story")),dc:sc.dc,dcEff:(sc.dc||11),round:1,clueBuff:false,mon:_mon,quick:sc.quick||[],img:sc.img||SIDE_IMG[sc.t]||(sc.mon?(MON_IMG[sc.mon.name]||"mon-mimic"):null),win:sc.win?Object.assign({},sc.win,{txt:sceneTextFill(sc.win.txt)}):sc.win,lose:sc.lose?Object.assign({},sc.lose,{txt:sceneTextFill(sc.lose.txt)}):sc.lose,suspects:sc.suspects||null,answer:(sc.answer!=null?sc.answer:null),opts:sc.opts||null,twist:!!sc.twist,finale:_isFinale,points:makePoints(sc,G.advId)};
 G.proposals=[];G.votes={};G.dice=null;G.result=null;G.combatPicks={};G.combatLog=[];G.pendingLoot=false;G.lootOffers=null;G.lootPicks={};
 G.combatDice=[];G.combatResult=null;G.accuseResult=null;G.routeOptions=null;G.routeVotes={};G.accuseVotes={};G.combat=null;G.lootNext=null;
@@ -3997,7 +4041,8 @@ log("📣 房主不等了，沒行動的人原地發呆，已行動的先結算�
 resolveAllActions();
 }
 function sceneDC(){
-var dc=(G.scene.dcEff||(G.scene.dc||11))+Math.max(0,(G.scene.round||1)-1);
+/* 2 人以上判定 DC +1：人多本來就容易湊滿成功人數，單人維持原難度不懲罰 */
+var dc=(G.scene.dcEff||(G.scene.dc||11))+(partyCount()>=2?1:0)+Math.max(0,(G.scene.round||1)-1);
 if(G.scene.clueBuff)dc-=1;
 if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
 return dc;
@@ -4096,7 +4141,7 @@ txt=success?actor.name+" 把線索一條條串起來，全隊突然看懂局面�
 if(success)G.scene.clueBuff=true;
 }else if(opt){
 var base=success?opt.win:opt.lose;
-out={gold:Math.round((base.gold||0)*0.6),xp:success?30:8,hp:base.hp||0,item:base.item};
+out={gold:Math.round((base.gold||0)*0.6),xp:success?(opt.xpWin!=null?opt.xpWin:30):(opt.xpLose!=null?opt.xpLose:8),hp:base.hp||0,item:base.item};
 if(!optNarrativeUsed[opt.flag]){optNarrativeUsed[opt.flag]=1;txt=base.txt;}
 else txt=actor.name+" 也選了這條路：「"+prop.text+"」"+(success?"——跟隊友一起把這條路走通了。":"——但執行時翻了車。");
 optVotes[opt.flag]=(optVotes[opt.flag]||0)+1;
@@ -4124,7 +4169,8 @@ if(parsed.verb==="steal"||choiceTag(prop.text)==="greed")out.gold=-Math.min(acto
 else if(out.gold>0)out.gold=0;
 var softKind=["npc","choice","rest","side","explore","puzzle","story"].indexOf(G.scene.kind)>=0;
 if(softKind&&nat!=="nat1"&&parsed.verb!=="attack"&&parsed.verb!=="steal"&&parsed.verb!=="seduce"){
-out.hp=0;out.failCost="gold";
+/* 軟性場景失敗主要賠錢，但一半機會也跌一跤受傷，失敗不能完全沒感覺 */
+out.hp=(Math.random()<0.5?-2:0);out.failCost="gold";
 }
 }
 /* 金幣/回復/受傷全部擲骰決定，平均值與原本固定值相同 */
@@ -4228,17 +4274,17 @@ if(G.scene.win.item||G.scene.kind==="treasure"||G.scene.twist)G.pendingLoot=true
 }else{
 var hardKind=["trap","miniboss","combat","encounter"].indexOf(G.scene.kind)>=0;
 if(hardKind){
-var vhr=hurtDiceFor(2);verdictDice.push({label:"局面失控受傷",roll:vhr});
+var vhr=hurtDiceFor(3);verdictDice.push({label:"局面失控受傷",roll:vhr});
 G.players.forEach(function(p){if(!p.connected||p.hp<=0)return;var d=vhr.total;if(p.hero==="druid"||p.hero==="shiba")d=Math.max(0,d-1);p.hp=clampHp(p,p.hp-d);});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功）：全隊受傷骰 "+diceText(vhr)+"，故事往壞的方向滑。");
 }else{
 var vcr=rollDie(100);verdictDice.push({label:"失控代價 d100",roll:{n:1,sides:100,rolls:[vcr],flat:0,total:vcr}});
-if(vcr<=50){
+if(vcr<=40){
 var vgr=rollDice(1,6,2);verdictDice.push({label:"失控賠錢",roll:vgr});
 G.players.forEach(function(p){if(!p.connected)return;var _tg0=p.gold;p.gold=Math.max(0,p.gold-vgr.total);teamGoldParts[p.id]=[{label:"失控賠錢",amt:p.gold-_tg0}];});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：沒受傷，但全隊賠錢骰 "+diceText(vgr)+"，故事往壞的方向滑。");
 }else{
-var vhr2=rollDice(1,4,0);verdictDice.push({label:"失控受傷",roll:vhr2});
+var vhr2=rollDice(1,6,0);verdictDice.push({label:"失控受傷",roll:vhr2});
 G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-vhr2.total);});
 effects.push("💥 局面失控（只有 "+successes+"/"+actors+" 成功，代價骰 d100="+vcr+"）：全隊受傷骰 "+diceText(vhr2)+"，故事往壞的方向滑。");
 }
@@ -4260,15 +4306,19 @@ optFlags.forEach(function(f){if(optVotes[f]>optVotes[bestFlag])bestFlag=f;});
 var bopt=optByFlag[bestFlag];
 var boptSuccess=(optSuccess[bestFlag]||0)*2>=optVotes[bestFlag];
 st.flags[bestFlag]=boptSuccess?"win":"lose";
+if(G.scene.twist){
 st.twistFlag=bestFlag;st.twistTag=bopt.tag;st.twistSuccess=boptSuccess;
 st.mood+=(bopt.tag==="mercy"||bopt.tag==="talk"||bopt.tag==="seduce")?(boptSuccess?2:0):((bopt.tag==="greed"||bopt.tag==="force")?(boptSuccess?-1:-2):1);
 st.score+=boptSuccess?3:-2;
 effects.push("🔀 抉擇定案：「"+tagName(bopt.tag)+"」路線（"+optVotes[bestFlag]+"/"+actors+" 人選了這條）"+(boptSuccess?"，而且執行成功":"，但執行翻車")+"。"+(STORY[G.advId]?STORY[G.advId].npc:"NPC")+" 的態度與結局，從這一刻開始改變了。");
+}else if(bopt.clue){
+effects.push("🧩 你們帶著一個疑問往前走：「"+bopt.clue+"」。這個選擇被記住了，後面會回收。");
+}
 }
 pendingSums.forEach(function(s){
 var dg=s.actor.gold-s.gold0,dh=s.actor.hp-s.hp0;
 s.eff.unshift(s.actor.name+"：經驗 +"+s.xpGain+"、金幣 "+(dg>=0?"+":"")+dg+"、血量 "+(dh>=0?"+":"")+dh
-+(s.hp0<=0&&s.actor.hp>0?"、💚 復活":"")+(s.leveled?"、🎉 升級到 Lv."+num(s.actor.level,1)+"（血量回滿）":""));
++(s.hp0<=0&&s.actor.hp>0?"、💚 復活":"")+(s.leveled?"、🎉 升級到 Lv."+num(s.actor.level,1)+"（血量回復 1/4）":""));
 var _bd=goldBreakdownText((s.goldParts||[]).concat(s.extraParts||[],teamGoldParts[s.actor.id]||[]),dg);
 if(_bd)s.eff.splice(1,0,_bd);
 s.entry.eff=s.eff.join("；");
@@ -4361,7 +4411,7 @@ var leveled=false;
 while(p.xp>=xpNeed(num(p.level,1))){p.xp-=xpNeed(num(p.level,1));p.level++;p.maxHp+=4;
 var unlocks=skillsUnlockedAt(p.hero,p.level);
 unlocks.forEach(function(u){if(u[2]==="goldOnce")p.gold+=u[3];if(u[2]==="itemOnce")p.items.push(u[3]);if(u[2]==="slot")p.maxHp+=3;});
-p.hp=p.maxHp;leveled=true;
+p.hp=Math.min(p.maxHp,(p.hp||0)+Math.ceil(p.maxHp/4));leveled=true;
 var dmLine=pick(DM.levelup);log("🎉 "+p.name+" 升級到 Lv."+p.level+"！"+dmLine);
 if(!G.lastLevelUps)G.lastLevelUps=[];
 G.lastLevelUps.push({name:p.name,hero:p.hero,level:p.level,skills:unlocks,dm:dmLine,points:2});}
@@ -4911,6 +4961,23 @@ if(victim.tauntFail&&mdmg>0){mdmg+=2;mdWhy+="，嘴砲失敗被盯上 +2";}
 if(victim.guarding&&mdmg>0){mdmg=Math.ceil(mdmg/2);mdWhy+="，防禦減半（俗辣救了他）";}
 if(mdmg>0)counterHurt(victim,mdmg,mdWhy+"，合計 "+mdmg+" 點傷害");
 }
+/* 多人追加攻擊：4 人以上怪物每輪多打 1 人、7 人以上多打 2 人，
+   不然六個人圍毆、怪物一輪只摸到一個人，完全沒有壓力 */
+var _extraHits=(partyCount()>=7?2:(partyCount()>=4?1:0));
+for(var _eh=0;_eh<_extraHits&&mon.hp>0;_eh++){
+var _pool=targets.filter(function(q){return q.hp>0&&q.id!==victim.id;});
+var _v2=_pool.length?pick(_pool):victim;
+if(_v2.hp<=0)break;
+var _er=rollDice(1,4,mon.atk-3);tray(mon.name,"追加攻擊",_er);
+var _ed=Math.max(1,_er.total-fearDebuff);
+var _eva2=heroAttrs(_v2).derived.eva;var _evaRoll2=rollDie(100);
+tray(_v2.name,"閃避判定",{n:1,sides:100,rolls:[_evaRoll2],flat:0,total:_evaRoll2});
+if(_evaRoll2<=_eva2){logs.push("🌀 "+_v2.name+" 閃掉追加攻擊（閃避骰 d100="+_evaRoll2+"≤"+_eva2+"）！DM：反應很快嘛。");}
+else{
+if(_v2.guarding)_ed=Math.ceil(_ed/2);
+counterHurt(_v2,_ed,"追加攻擊骰 "+diceText(_er)+(_v2.guarding?"，防禦減半":"")+"，合計 "+_ed+" 點傷害");
+}
+}
 }
 }
 }
@@ -4963,7 +5030,7 @@ if(first.length>46)first=first.slice(0,46)+"…";
 var bits=[first];
 if(sc.mon){var _rs=scaledMonStats(sc.mon);
  bits.push("⚔️ 有怪物："+sc.mon.name+"（依目前 "+_rs.pc+" 人縮放：血量 "+_rs.hp+"、"+monAtkTxt(_rs.atk)+"）");}
-else bits.push("🎲 判定難度 DC "+(sc.dc||11));
+else bits.push("🎲 判定難度 DC "+((sc.dc||11)+(partyCount()>=2?1:0)));
 if(sc.kind==="treasure")bits.push("💎 有寶箱，金幣擲骰決定");
 if(sc.kind==="rest")bits.push("🔥 可以喘口氣回復");
 if(sc.kind==="shop"||String(sc.t).indexOf("商店補給")===0)bits.push("🛒 商店：精良 45／稀有 90／藥水 20／淨化 45 金幣");
@@ -5117,14 +5184,16 @@ var routeKinds=(st3.routes||[]).map(function(r){return typeof r==="string"?r:r.k
 st3.score+=Math.min(2,routeKinds.filter(function(k){return k==="combat"||k==="miniboss"||k==="encounter";}).length);
 st3.mood+=routeKinds.filter(function(k){return k==="rest"||k==="npc";}).length;
 var avgHp=G.players.length?G.players.reduce(function(a,p){return a+(p.maxHp?p.hp/p.maxHp:0);},0)/G.players.length:1;
-if(st3.finaleSuccess&&st3.score>=35&&st3.mood>=0&&st3.comedy<7)type="good";
+if(st3.finaleSuccess&&st3.score>=40&&st3.mood>=0&&st3.comedy<7)type="good";
 else if(st3.comedy>=7||st3.nat1>=5)type="funny";
 else if(!st3.finaleSuccess&&st3.score<25)type="bad";
-else if(st3.score>=48&&avgHp>0.35)type="good";
+else if(st3.score>=54&&avgHp>0.35)type="good";
 else if(st3.score<0||avgHp<=0.2)type="bad";
 else type=st3.mood>=2?"good":(st3.comedy>=5?"funny":"bad");
+if(G.advId==="goblin"&&st3.twistSuccess){if(st3.twistFlag==="wu_name"&&st3.finaleSuccess)type="good";else if(st3.twistFlag==="wu_quiet")type="bad";else if(st3.twistFlag==="wu_both")type="funny";}else if(G.advId==="goblin"&&st3.twistFlag==="wu_name"&&st3.twistSuccess===false&&type==="good")type="bad";
 var epi=[];
 if(st3.twistTag)epi.push("🔀 你們在轉折點選了「"+tagName(st3.twistTag)+"」路線"+(st3.twistSuccess?"，而且執行成功":"，但執行翻車")+"——這個選擇，直接決定了結局的走向。");
+if(G.advId==="goblin"){var _df=(st3.flags||{});var _dc=_df.wu_door_delivery?"牠們在等一個人":(_df.wu_door_buffet?"她以前會煮飯給牠們吃":(_df.wu_door_fee?"今晚是第七年":""));if(_dc)epi.push("🧩 第一幕你們帶進洞的疑問——「"+_dc+"」——到最後，都有了答案。");}
 if((st3.routes||[]).length)epi.push("🧭 這趟路你們走過："+st3.routes.map(routeLabel).join(" → ")+"。沒選的岔路，永遠是個謎。");
 if((st3.clues||[]).length>=3)epi.push("🔍 你們收集了 "+st3.clues.length+" 條線索，真相拼圖幾乎完整。");
 else if(!(st3.clues||[]).length)epi.push("🔍 你們一條線索都沒收集，靠的是運氣和臉皮。DM 佩服。");
@@ -5302,7 +5371,7 @@ var upPrice=40;
 var opts=[
 {kind:"equip",name:"🗡️ 裝備「"+eq.name+"」",q:eq.q,desc:equipDesc(eq)+"（品質骰 d100="+qr.roll+"，"+lootSourceLabel()+"），放進背包，背包頁換上",data:eq},
 {kind:"goldxp",name:"💰 金幣與經驗",desc:"金幣骰 2d10+9（擲多少拿多少）、+15 經驗，穩穩變強"},
-{kind:"heal",name:"💚 大回復",desc:"回復骰 2d8+5，活著才有輸出"},
+{kind:"heal",name:"💚 大回復",desc:"回復骰 2d6+3，活著才有輸出"},
 {kind:"bag",name:"🎒 補給「治療藥水」",q:0,desc:"\u3010普通\u3011背包道具：使用擲治療 1d8+3 回復（所有治療藥水效果相同）",data:["治療藥水","heal"]},
 {kind:"upgrade",name:"🔨 強化武器（-"+upPrice+" 金）",q:Math.min(4,(w.q||0)+1),
 desc:(w.curse?"詛咒武器「"+w.name+"」強化：傷害骰 +1，詛咒代價照舊，不會消失":(w.q>=4?"目前武器已是傳說，強化改為傷害 +1":"目前武器「"+w.name+"」品質 "+qualityName(w.q)+" → "+qualityName(Math.min(4,(w.q||0)+1))+"，傷害骰升級"))+"。金幣就是要這樣花",
@@ -5352,7 +5421,7 @@ if(opt.kind==="equip"){var eq=normalizeEquip(Object.assign({},opt.data));p.bag.p
 log("🎁 "+p.name+" 選了"+(eq.curse?"☠️ 詛咒":"")+"裝備「"+eq.name+"」（"+equipDesc(eq)+"）。🎒 背包 +1："+eq.name);}
 else if(opt.kind==="goldxp"){var gr=rollDice(2,10,9);p.gold+=gr.total;p.xp+=15;levelUpCheck(p);
 log("🎁 "+p.name+" 選了金幣與經驗：金幣骰 "+diceText(gr)+"、+15 經驗（現有 "+p.gold+" 金幣）。");}
-else if(opt.kind==="heal"){var hr=rollDice(2,8,5);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);
+else if(opt.kind==="heal"){var hr=rollDice(2,6,3);var h0=p.hp;p.hp=clampHp(p,p.hp+hr.total);
 log("🎁 "+p.name+" 選了大回復：回復骰 "+diceText(hr)+"，血量 "+h0+"→"+p.hp+(h0<=0&&p.hp>0?"（倒下復活！）":"")+"。");}
 else if(opt.kind==="bag"){p.bag.push({name:opt.data[0],use:opt.data[1],q:opt.q||0});
 log("🎁 "+p.name+" 選了補給「"+opt.data[0]+"」。🎒 背包 +1："+opt.data[0]);}
@@ -5448,9 +5517,7 @@ var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
  var el=document.querySelector('[data-lat="'+CSS.escape(String(pid))+'"]');if(el)el.textContent=num(ms)+" ms";}
-function renderLobby(){
-if(!G)return;
-setText("roomCodeBig",roomCode||"----");
+function renderLobby(){ if(!G)return; setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
 var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0].join("|");}).join(";")
@@ -5819,7 +5886,7 @@ if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(ablePlayers().length/2));
-setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢，陷阱/戰鬥類才受傷）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢、偶爾也受傷，陷阱/戰鬥類受傷較重）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
 var chips="";
 var _mePlay=me()?heroPlay(me().hero):null;
 if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
@@ -6243,7 +6310,7 @@ $("rgSfxVol").addEventListener("input",function(){SET.sfxVol=this.value/100;$("s
 $("rgVoiceVol").addEventListener("input",function(){SET.voiceVol=this.value/100;$("voiceVolTxt").textContent=this.value+"%";applyVoiceVolumes();queueSettingsSave();});
 $("swVoice").onclick=function(){if(SET.voiceOn){disableVoice();}else{enableVoice();}};
 var wipeBtn=$("btnWipe");
-if(wipeBtn)wipeBtn.onclick=function(){if(confirmWipe()){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(CLEARED_KEY);}catch(e){}clearCampaignSave();renderHeroGrid();toast("進度已清除，英雄們重新投胎了");}};
+if(wipeBtn)wipeBtn.onclick=function(){if(confirmWipe()){try{[SAVE_KEY,HERO_SLOTS_KEY,CAMPAIGN_SLOTS_KEY,CAMPAIGN_KEY,ACTIVE_SLOT_KEY,CLEARED_KEY].forEach(function(k){localStorage.removeItem(k);});}catch(e){}renderSaveBox();renderHeroGrid();toast("進度已清除，英雄們重新投胎了");}};
 }
 
 /* ================= 音訊引擎：生成式背景音樂 + 音效 ================= */
@@ -8499,6 +8566,7 @@ if(lastSession){
  if(!$("nameInput").value)$("nameInput").value=lastSession.name;
  if(/^[0-9]{4}$/.test(lastSession.code))$("codeInput").value=lastSession.code;
 }
+window.addEventListener("leyou-save-synced",function(){loadCampaignSlots();loadHeroSlots();renderSaveBox();});
 renderSaveBox();renderRejoinBox();
 if(lastSession&&(Date.now()-(lastSession.ts||0))<2*3600000){
  /* 剛重新整理/斷線不久：自動回到同一個房間 */
@@ -8540,7 +8608,6 @@ function go(){var ni=document.getElementById("nameInput");if(ni&&name)ni.value=n
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,300)});
 else setTimeout(go,300);})();
 </script>
-
 <script>/*back-to-room*/
 (function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host")==="1";
 if(!/^\d{4}$/.test(room||""))return;
