@@ -26,6 +26,7 @@
 <meta name="color-scheme" content="dark">
 <title>合作逃脫・《鐘樓公館》</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="save-slots.js"></script>
 <style>
 :root{
   --bg:#0d0c12; --bg2:#15131d; --panel:#1b1826; --panel2:#221e31;
@@ -527,17 +528,17 @@ var ROLES=[
 var ITEMS={
  brassKey:{name:"黃銅鑰匙",icon:"🗝️",desc:"疑似某個房間的鑰匙，握把刻著小小的鐘。"},
  oil:{name:"小鐵罐",icon:"🛢️",desc:"搖起來有液體聲，標籤被撕掉了。"},
- candle:{name:"蠟燭",icon:"🕯️",desc:"跟打火機組合點燃，照暗角、燒藤蔓。"},
+ candle:{name:"蠟燭",icon:"🕯️",desc:"半截白蠟燭，燭芯燒得發黑。"},
  shears:{name:"園藝剪",icon:"✂️",desc:"刃口有綠色汁液痕。"},
  lighter:{name:"打火機",icon:"🔥",desc:"還能點火。"},
  gear:{name:"鐵齒輪",icon:"⚙️",desc:"沉甸甸的鐵輪，齒縫有鏽。"},
  oiledGear:{name:"潤滑齒輪",icon:"⚙️",desc:"上好油了，可以裝進機關。"},
- diary:{name:"日記殘頁",icon:"📜",desc:"寫著書架與密碼的線索，內容已記在紀錄裡。"},
+ diary:{name:"日記殘頁",icon:"📜",desc:"幾頁殘紙，字跡潦草，邊角有燒痕。"},
  flashlight:{name:"手電筒",icon:"🔦",desc:"光很弱，照不遠。"},
  lens:{name:"紫色玻璃",icon:"🔮",desc:"邊緣磨得很光滑，不像裝飾品。"},
  uvLight:{name:"紫光手電筒",icon:"🔦",desc:"能照出肉眼看不見的字跡。"},
  litCandle:{name:"燃燒的蠟燭",icon:"🕯️",desc:"照亮地下室木箱與玄關樓梯下暗角，也能燒開溫室藤蔓（會燒完）。"},
- mainKey:{name:"大門鑰匙",icon:"🔑",desc:"公館大門的鑰匙，逃出去就靠它。"},
+ mainKey:{name:"大門鑰匙",icon:"🔑",desc:"沉甸甸的大鑰匙，握把刻成鐘形。"},
  fuse:{name:"小玻璃管",icon:"🧯",desc:"裡面一根細絲，兩頭金屬帽。"},
  watchChain:{name:"斷掉的懷錶鏈",icon:"⛓️",desc:"鏈節磨得發亮，斷口很新。"},
  glassBead:{name:"藍色玻璃珠",icon:"🔵",desc:"裡面有小氣泡，像小孩子玩的。"},
@@ -799,11 +800,11 @@ window.addEventListener("pageshow",function(){if(!document.hidden)_voiceToForegr
    假線索條數、同步窗口、提示價格與錯誤懲罰倍率。 */
 var DIFFS={
  easy:{name:"入門",minutes:45,symbols:4,wires:4,codeLen:4,fakes:1,hintCosts:[15,30,60],window:12,penaltyMul:0.8,coinBase:50,
-       desc:"45 分鐘・4 符號／4 條線・子謎題簡化・假線索 1 條・提示便宜"},
- normal:{name:"標準",minutes:60,symbols:6,wires:6,codeLen:4,fakes:2,hintCosts:[30,60,120],window:9,penaltyMul:1,coinBase:70,
-       desc:"60 分鐘・6 符號／6 條線・每道主謎約 5–10 分鐘紙筆推理・假線索 2 條"},
+       desc:"45 分鐘・4 符號／4 線"},
+ normal:{name:"標準",minutes:60,symbols:6,wires:6,codeLen:4,fakes:2,hintCosts:[20,45,90],window:9,penaltyMul:1,coinBase:70,
+       desc:"60 分鐘・6 符號／6 線"},
  expert:{name:"專家",minutes:70,symbols:7,wires:7,codeLen:5,fakes:3,hintCosts:[45,90,180],window:7,penaltyMul:1.5,coinBase:100,
-       desc:"70 分鐘・7 符號／7 條線／5 位密碼・子謎題加難・假線索 3 條・錯誤懲罰 ×1.5"}
+       desc:"70 分鐘・7 符號／7 線"}
 };
 function diffOf(k){return DIFFS[k]||DIFFS.normal;}
 function wireName(id){for(var i=0;i<WIRES.length;i++)if(WIRES[i].id===id)return WIRES[i].name;return id;}
@@ -1459,7 +1460,7 @@ function addPlayer(id,name,role,skin){
     var free=ROLES.filter(function(r){return taken.indexOf(r.id)<0;});
     if(free.length){role=free[0].id;skin=0;note="你選的角色已被隊友選走，改為「"+free[0].name+"」。";}
   }
-  var p={id:id,name:name||"玩家",role:role,skin:validSkin(skin),items:[],abilityLeft:roleById(role).uses,
+  var p={id:id,acct:(arguments[4]||null),name:name||"玩家",role:role,skin:validSkin(skin),items:[],abilityLeft:roleById(role).uses,
          privateNotes:[],connected:true};
   G.players.push(p);
   return {player:p,note:note};
@@ -1736,8 +1737,34 @@ function snapshotFor(pid){
     solo:onlineCount()<=1
   };
 }
+var slotSaveAt=0;
+function escapeSlotSave(){
+  if(!window.LeSlots||!me.isHost||!G||G.phase!=="playing")return;
+  var now=Date.now();if(now-slotSaveAt<800)return;slotSaveAt=now;
+  var n=LeSlots.active('escape'),story=G.story?Object.keys(G.story).length:0;
+  LeSlots.update('escape',n,{lastPlayed:now,
+    summary:'進行中 · 真相 '+story+'/9 · '+G.players.map(function(p){return p.name}).join('、'),
+    players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,char:p.role}}),
+    data:JSON.parse(JSON.stringify(G))});
+}
+function escapeSlotRestore(){
+  if(!window.LeSlots)return false;
+  var m=LeSlots.slot('escape',LeSlots.active('escape'));
+  if(!m.data||m.data.phase!=="playing")return false;
+  G=JSON.parse(JSON.stringify(m.data));
+  var myAcct=LeSlots.accountId(),hostP=null;
+  G.players.forEach(function(p){p.connected=false;if(myAcct&&p.acct===myAcct)hostP=p});
+  if(!hostP)hostP=G.players[0];
+  if(hostP){hostP.id=me.id;hostP.acct=myAcct||hostP.acct;hostP.name=me.name;hostP.connected=true;me.role=hostP.role}
+  /* 接續時把剩餘時間接回來（存檔當下剩多少就剩多少，不因離線扣光） */
+  if(m.lastPlayed&&G.endsAt)G.endsAt+=Math.max(0,Date.now()-m.lastPlayed);
+  ui.screen="game";startHostLoop();
+  logMsg("💾 接續第 "+LeSlots.active('escape')+" 格"+(m.teamName?"「"+esc(m.teamName)+"」":"")+"，朋友進房依帳號 ID 接回角色。","good");
+  broadcast();return true;
+}
 function broadcast(){
   if(!G)return;
+  escapeSlotSave();
   S=snapshotFor(me.id);onSnapshot();
   Object.keys(guestConns).forEach(function(pid){
     try{guestConns[pid].send({type:"state",state:snapshotFor(pid)});}catch(e){}
@@ -2246,6 +2273,9 @@ function startGame(){
   if(!G||G.phase!=="lobby")return;
   G.phase="playing";G.startedAt=Date.now();
   G.players.forEach(function(p){p.abilityLeft=roleById(p.role).uses;});
+  /* 少人補時：子謎題沒人分工、同步機關要自己跑，1人+15分/2人+10分/3人+5分，4人以上照原限時 */
+  var _bonusMin=G.players.length===1?15:G.players.length===2?10:G.players.length===3?5:0;
+  if(_bonusMin){G.durationMin+=_bonusMin;G.durationSec+=_bonusMin*60;}
   G.endsAt=G.startedAt+G.durationSec*1000;
   assignPrivateClues();
   G.players.forEach(function(p){
@@ -2358,19 +2388,32 @@ function createRoom(retry){
   peer.on("open",function(id){
     me.id=id;
     withGenLoading(function(){
+      if(escapeSlotRestore())return;
       G=newGame(ui.difficulty);
-      addPlayer(me.id,me.name,me.role,skinSel(me.role));
+      var _rc=window.LeSlots?LeSlots.charFor('escape',LeSlots.active('escape'),LeSlots.accountId(),me.name):null;
+      if(_rc&&ROLES.some(function(r){return r.id===_rc}))me.role=_rc;
+      addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
       ui.screen="lobby";broadcast();
     });
   });
   peer.on("connection",function(conn){
     conn.on("data",function(msg){
       if(msg.type==="hello"){
-        if(G.phase!=="lobby"){conn.send({type:"reject",text:"遊戲已經開始了，等下一局吧。"});return;}
-        if(G.players.length>=8){conn.send({type:"reject",text:"房間滿了（最多 8 人）。"});return;}
+        var _acct=msg.acct?String(msg.acct):null;
+        var _back=_acct?G.players.filter(function(p){return p.acct&&p.acct===_acct})[0]:null;
+        if(G.phase!=="lobby"&&!_back){conn.send({type:"reject",text:"遊戲已經開始了，等下一局吧。"});return;}
+        if(!_back&&G.players.length>=8){conn.send({type:"reject",text:"房間滿了（最多 8 人）。"});return;}
         guestConns[conn.peer]=conn;
-        var r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),msg.role,msg.skin);
-        logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
+        var r;
+        if(_back){_back.id=conn.peer;_back.name=String(msg.name||_back.name).slice(0,12);_back.connected=true;
+          r={player:_back};logMsg("<b>"+esc(_back.name)+"</b> 回來了，接回上次的角色。");}
+        else{
+          var _role=msg.role;
+          if(window.LeSlots){var _cr=LeSlots.charFor('escape',LeSlots.active('escape'),_acct,String(msg.name||""));
+            if(_cr)_role=_cr;}
+          r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),_role,msg.skin,_acct);
+          logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
+        }
         conn.send({type:"welcome",roomCode:me.roomCode});
         if(r.note)conn.send({type:"toast",text:r.note});
         broadcast();
@@ -2402,7 +2445,7 @@ function joinRoom(code){
       if(ui.joining){ui.joining=false;ui.err="連線逾時，確認房號與網路後再試。";render();}
     },12000);
     hostConn.on("open",function(){
-      hostConn.send({type:"hello",name:me.name,role:me.role,skin:skinSel(me.role)});
+      hostConn.send({type:"hello",acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role)});
     });
     hostConn.on("data",function(msg){
       if(window.__backToRoom)window.__backToRoom(msg);
@@ -2419,8 +2462,9 @@ function joinRoom(code){
 function startSolo(){
   me.isHost=true;me.solo=true;me.id="solo";me.roomCode="單人";
   withGenLoading(function(){
+    if(escapeSlotRestore())return;
     G=newGame(ui.difficulty);
-    addPlayer(me.id,me.name,me.role,skinSel(me.role));
+    addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
     ui.screen="lobby";broadcast();
     startGame();
   });
@@ -2610,16 +2654,16 @@ function renderHome(){
   app.innerHTML='<div class="wrap">'+
   '<div class="hero cover"><img src="__IMG36__" alt="《鐘樓公館》主視覺：偵探背影面朝月夜下陰森的鐘樓公館，濃霧、枯樹與半開鐵門" width="2048" height="1152">'+
   '<div class="cap"><a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">合作逃脫・《鐘樓公館》</h1></a>'+
-  '<p>2–8 人各自在家連線，45–70 分鐘逃出這座公館。謎題對標紙筆推理等級：圖形規律、藏頭字謎、找不同、顏色轉輪、對稱拼圖、橫向思考，加上圖騰密碼、顏色暗語與邏輯約束——標準難度每道主謎約 5–10 分鐘思考量，線索足夠、不用硬猜，但答案絕不白給。多道題可同時分工，通電後還要同時操作三處機關。單人也能試玩。每解開一道謎題，就揭露一段公館的真相——這座公館為什麼鎖住你們，答案藏在謎題裡。</p></div></div>'+
+  '<p>2–8 人連線，45–70 分鐘逃出公館。謎題要動腦、答案不白給；解開一道，揭露一段真相。單人也能玩。</p></div></div>'+
 
-  '<div class="card"><h2>選你的角色<span class="sub">八個種族、八種能力，一隊最好不要重複・🪙 樂幣 '+getCoins()+'，點角色進詳情，左右滑造型大圖（便宜到貴），按「穿戴」套用；造型純外觀</span></h2>'+
+  '<div class="card"><h2>選你的角色<span class="sub">八種族・八能力・🪙 樂幣 '+getCoins()+'・造型純外觀</span></h2>'+
   '<div class="row" style="margin-bottom:12px"><div class="field"><label class="lab">名字</label>'+
   '<input type="text" id="nameIn" maxlength="12" placeholder="例如：阿樂" value="'+esc(ui.nameDraft)+'"></div>'+
-  '<div class="field"><label class="lab">難度（建房／單人時生效，決定限時與謎題規模）</label><select id="diffSel">'+
+  '<div class="field"><label class="lab">難度（建房／單人時生效）</label><select id="diffSel">'+
 Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'+(ui.difficulty===k?" selected":"")+'>'+d.name+'・'+d.desc+'</option>';}).join("")+
 '</select></div></div>'+roleGrid(me.role,null)+'</div>'+
 
-  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div class="row">'+
+  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div id="slotBar" style="margin-bottom:12px"></div><div class="row">'+
   '<button class="btn primary big" id="createBtn">建房（產生 4 位房號）</button>'+
   '<button class="btn big" id="soloBtn">單人試玩</button></div>'+
   '<div class="row" style="margin-top:14px"><div class="field"><label class="lab">加入朋友的房間：輸入 4 位房號</label>'+
@@ -2629,7 +2673,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
 
   '<details class="how"><summary>怎麼玩</summary><div>'+
   '房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
-  '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。<br>'+
+  '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。人少自動補時：1 人 +15 分、2 人 +10 分、3 人 +5 分。<br>'+
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
   '每位角色共有 4 套造型（原造型＋3 套主題造型，霧尾凜與賽菈另有蕾絲三點式泳裝），點造型可放大預覽，用樂幣分級解鎖（300／600／1000／泳裝 2000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
@@ -2644,6 +2688,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
     me.name=(ui.nameDraft||"").trim()||"玩家"+Math.floor(10+Math.random()*90);
     ui.nameDraft=me.name;audio();
   }
+  if(window.LeSlots)LeSlots.mountBar(document.getElementById("slotBar"),"escape");
   document.getElementById("createBtn").addEventListener("click",function(){readyName();ui.err="";createRoom();});
   document.getElementById("soloBtn").addEventListener("click",function(){readyName();startSolo();});
   document.getElementById("joinBtn").addEventListener("click",function(){
