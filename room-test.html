@@ -473,6 +473,7 @@ function showGameUI(){
   updateVoiceStat();
 }
 function enterGame(gameId){
+  if(window.LeMusic)LeMusic.stop(); /* 進遊戲停房間休閒曲，遊戲播自己的 */
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
   curGame=gameId;gameCodeSent='';
   showGameUI();
@@ -563,6 +564,7 @@ function backToLobby(){
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('waitOverlay').style.display='none';
+  if(window.LeMusic)LeMusic.play('casual');
   log('回到房間大廳，語音通話 '+voiceCount()+' 人仍在線');
   updateVoiceStat();
 }
@@ -571,5 +573,6 @@ window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,ro
   voiceCalls:voiceCount(),micDenied:micDenied,curGame:curGame,gameCode:gameCodeSent,
   frameSrc:$('gameFrame').src,log:$('logBox').textContent}};
 </script>
+<script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 </body>
 </html>

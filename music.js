@@ -1,12 +1,13 @@
 /* 樂遊戲平台共用背景音樂：Scott Buckley 三首（CC-BY 4.0，署名見聲音設定面板）
-   大廳 Escape Velocity / 選角 Vanguard / 戰鬥 Ignis，72 秒無縫循環、交叉淡化切換。
+   大廳/房間休閒 Wallpaper（Kevin MacLeod CC-BY 4.0）/ 遊戲大廳 Escape Velocity / 選角 Vanguard / 戰鬥 Ignis，72 秒無縫循環、交叉淡化切換。
    結算 LeMusic.settle(win)：先停音樂播輸贏音效（勝利凱旋號角+歡呼／失敗沉重鋼琴低音，CC0），
    音效播完才進結算曲（勝利 Ignis／失敗大廳曲），不疊音；音效音量跟聲音細項（LeSound sfx）。
    音量跟聲音細項（LeSound music），切背景暫停、回前景續播；首次觸碰才解鎖播放。 */
 (function(){
 "use strict";
 if(window.LeMusic)return;
-var TRACKS={lobby:{file:'music-lobby.js',title:'Escape Velocity'},
+var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.45},
+ lobby:{file:'music-lobby.js',title:'Escape Velocity'},
  select:{file:'music-select.js',title:'Vanguard'},
  battle:{file:'music-battle.js',title:'Ignis'}};
 var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
@@ -16,7 +17,7 @@ var cur=null,curEl=null,els={},loading={},unlocked=false,wantPlay=false,fadeTime
 var settleSt=null,sfxEl=null,sfxTimer=null,sfxLoading={};
 function eff(){return window.LeSound?LeSound.eff('music'):0.8;}
 function sfxEff(){return window.LeSound?LeSound.eff('sfx'):0.8;}
-function targetVol(){return Math.min(1,BASE_VOL*eff());}
+function targetVol(){var f=(cur&&TRACKS[cur]&&TRACKS[cur].vol)||BASE_VOL;return Math.min(1,f*eff());}
 function makeEl(key){
  var el=document.createElement('audio');
  el.loop=true;el.preload='auto';el.volume=0;

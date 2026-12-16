@@ -76,7 +76,7 @@ function buildPanel(){
    +'<button class="tgl" data-cat="'+c[0]+'" aria-label="'+c[1]+'開關"></button></div>';});
  panel.innerHTML='<div class="sheet"><h3>🔊 聲音</h3>'
   +'<p class="note">音樂、音效、語音各自開關與音量；切到背景會暫停音樂，回來自動續播。</p>'
-  +rows+'<p class="note" style="margin:12px 0 0">背景音樂：Scott Buckley — Escape Velocity／Vanguard／Ignis（CC-BY 4.0，scottbuckley.com.au）</p>'
+  +rows+'<p class="note" style="margin:12px 0 0">背景音樂：Scott Buckley — Escape Velocity／Vanguard／Ignis（CC-BY 4.0，scottbuckley.com.au）；大廳／房間：Kevin MacLeod — Wallpaper（CC-BY 4.0，incompetech.com）</p>'
   +'<button class="close">關閉</button></div>';
  document.body.appendChild(panel);
  panel.addEventListener('click',function(e){if(e.target===panel)closePanel()});
