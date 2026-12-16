@@ -51,6 +51,7 @@ function apply(){
   mine.textContent=t;mine.style.display=(t&&badge.style.display!=='none')?'block':'none';}
 }
 function clickId(id){var el=document.getElementById(id);if(el){el.click();return true}return false}
+function clickVisible(id){var el=document.getElementById(id);if(el&&visible(el)&&!el.classList.contains('hidden')){el.click();return true}return false}
 function openSheet(title,rows){
  sheet.innerHTML='<div class="sheet" style="position:relative"><button aria-label="關閉" onclick="this.closest(\'#leNavSheet\').style.display=\'none\'" style="position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:rgba(0,0,0,.45);color:#e9d5ff;font-size:16px;cursor:pointer;line-height:1">✕</button><h3>'+title+'</h3>'+rows.map(function(r,i){
   return '<button class="row" data-i="'+i+'">'+r[0]+'</button>'}).join('')
@@ -69,7 +70,7 @@ function init(){
  document.getElementById('leNavFriends').onclick=function(){
   if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
  document.getElementById('leNavChat').onclick=function(){
-  if(clickId('fbBtn')||clickId('chatFab')||clickId('chatBtn'))return;
+  if(clickVisible('fbBtn')||clickVisible('chatFab')||clickVisible('chatBtn'))return;
   openSheet('聊天',[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
  document.getElementById('leNavSettings').onclick=function(){
   if(clickId('btnSettings'))return;
