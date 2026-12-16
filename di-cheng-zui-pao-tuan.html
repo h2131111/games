@@ -441,6 +441,19 @@ body.no-anim .bg-sparkles{display:none}
 .save-box{border:1.5px solid #6b5b95;background:rgba(58,51,80,.35);border-radius:14px;padding:14px;margin:14px 0;text-align:left}
 .save-box .save-title{font-weight:900;font-size:1.08rem;color:#d9cffb;margin-bottom:6px}
 .save-box .save-info{line-height:1.7;margin-bottom:12px}
+.slot-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+.slot-row{box-sizing:border-box;max-width:100%;display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;background:rgba(20,16,34,.45);border:1.5px solid #554a7a;border-radius:12px;padding:9px 11px}
+.slot-row.sel{border-color:#b79cff;background:rgba(139,92,246,.30);box-shadow:0 0 0 1px #b79cff inset}
+.slot-no{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#3a3350;color:#d9cffb;border:1.5px solid #6b5b95}
+.slot-row.sel .slot-no{background:#7c5cd6;color:#fff}
+.slot-main{flex:1;min-width:0}
+.slot-main b,.slot-main b{font-size:.98rem}
+.slot-main small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-main b{font-size:.98rem}
+.slot-main small{opacity:.78;margin-top:2px;font-size:.82rem}
+.slot-tag{flex:0 0 auto;font-size:.78rem;font-weight:800;color:#cdbcf5}
+.slot-actions{display:grid;gap:8px}
+@media(min-width:700px){.slot-list{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slot-row:last-child{grid-column:span 2}}
 .herogrid.clean{grid-template-columns:1fr 1fr 1fr;gap:10px}
 @media(min-width:560px){.herogrid.clean{grid-template-columns:repeat(4,1fr)}}
 .hero-tile{position:relative;border:2.5px solid var(--line);border-radius:16px;overflow:hidden;padding:0;background:#fff;width:100%;box-shadow:0 5px 16px rgba(90,120,150,.12);transition:transform .18s,border-color .18s,box-shadow .18s}
@@ -1362,7 +1375,7 @@ img.form3{filter:saturate(1.55) contrast(1.22) brightness(1.1) hue-rotate(-12deg
 <div class="card">
 <h2>房號（傳給朋友）</h2>
 <div class="codebox"><div class="code" id="roomCodeBig">----</div><button class="copybtn" id="btnCopy">複製</button></div>
-<p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p>
+<p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p><p class="small" id="slotInfo"></p>
 <div class="err" id="lobbyErr"></div>
 <h3 style="margin-top:14px">玩家列表（即時）</h3>
 <div class="plist" id="playerList"></div>
@@ -2293,10 +2306,18 @@ scn("encounter","skeleton-captain","遭遇戰：霧海骷髏船長","霧裡傳�
 
 
 /* ================= 存檔（localStorage） ================= */
-var SAVE_KEY="dczpt_save_v1";
-function loadSaves(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{};}catch(e){return{};}}
+var SAVE_KEY="dczpt_save_v1"; var HERO_SLOTS_KEY="dczpt_hero_slots_v1"; var CAMPAIGN_SLOTS_KEY="dczpt_campaign_slots_v1"; var ACTIVE_SLOT_KEY="dczpt_active_slot_v1"; var SLOT_COUNT=5;
+function normSlot(n){n=parseInt(n,10);return (n>=1&&n<=SLOT_COUNT)?n:1;}
+function activeSlot(){try{return normSlot(localStorage.getItem(ACTIVE_SLOT_KEY));}catch(e){return 1;}}
+function setActiveSlot(n){n=normSlot(n);try{localStorage.setItem(ACTIVE_SLOT_KEY,String(n));}catch(e){}return n;}
+function currentSlot(){if(typeof G!=="undefined"&&G&&G.saveSlot)return normSlot(G.saveSlot);if(typeof hostResume!=="undefined"&&hostResume&&hostResume.slot)return normSlot(hostResume.slot);return activeSlot();}
+function loadHeroSlots(){var slots={};try{var o=JSON.parse(localStorage.getItem(HERO_SLOTS_KEY));if(o&&typeof o==="object")slots=o;}catch(e){}
+ if(!slots["1"]||!Object.keys(slots["1"]).length){try{var old=JSON.parse(localStorage.getItem(SAVE_KEY));if(old&&Object.keys(old).length){slots["1"]=old;localStorage.setItem(HERO_SLOTS_KEY,JSON.stringify(slots));}}catch(e){}}
+ return slots;}
+function loadSaves(slot){var slots=loadHeroSlots();return slots[String(normSlot(slot||currentSlot()))]||{};}
 function getSave(heroId){var s=loadSaves();return s[heroId]||null;}
-function writeSave(heroId,data){try{var s=loadSaves();s[heroId]=data;localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
+function writeSave(heroId,data){try{var slot=currentSlot(),slots=loadHeroSlots(),key=String(slot);if(!slots[key])slots[key]={};slots[key][heroId]=data;localStorage.setItem(HERO_SLOTS_KEY,JSON.stringify(slots));if(slot===1)localStorage.setItem(SAVE_KEY,JSON.stringify(slots[key]));}catch(e){}}
+function heroSlotSummary(slot){var s=loadSaves(slot),ids=Object.keys(s),mx=0;ids.forEach(function(id){var lv=parseInt(s[id]&&s[id].level,10)||1;if(lv>mx)mx=lv;});return{count:ids.length,maxLevel:mx};}
 function xpNeed(level){return level*100;}
 function heroProgress(heroId){
 var h=heroById(heroId),sv=getSave(heroId);var gd=gearDefault(heroId);
@@ -2312,41 +2333,50 @@ return{level:1,xp:0,gold:h.gold,items:[],wins:0,bag:gd.bag,equip:gd.equip,alloc:
    下次誰當房主都能從連線頁「繼續上次進度」。完成過的劇本只記次數，永遠可重玩。 */
 var CAMPAIGN_KEY="dczpt_campaign_v1";
 var CLEARED_KEY="dczpt_cleared_v1";
-var hostResume=null; /* 房主本次要接續的存檔（只存房主本機，不廣播全文） */
-function loadCampaignSave(){
-try{var s=JSON.parse(localStorage.getItem(CAMPAIGN_KEY));
-if(s&&s.scenes&&s.scenes.length&&typeof s.resumeIdx==="number"&&s.resumeIdx>=0&&s.resumeIdx<s.scenes.length)return s;}catch(e){}
-return null;}
-function clearCampaignSave(){try{localStorage.removeItem(CAMPAIGN_KEY);}catch(e){}renderSaveBox();}
+var hostResume=null; var createArmSlot=0; /* 房主本次要接續的存檔（只存房主本機，不廣播全文） */
+function validCampaignSave(s){return !!(s&&s.scenes&&s.scenes.length&&typeof s.resumeIdx==="number"&&s.resumeIdx>=0&&s.resumeIdx<s.scenes.length);}
+function loadCampaignSlots(){var slots={};try{var o=JSON.parse(localStorage.getItem(CAMPAIGN_SLOTS_KEY));if(o&&typeof o==="object")slots=o;}catch(e){}
+ if(!validCampaignSave(slots["1"])){try{var old=JSON.parse(localStorage.getItem(CAMPAIGN_KEY));if(validCampaignSave(old)){old.slot=1;slots["1"]=old;localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));}}catch(e){}}
+ return slots;}
+function loadCampaignSave(slot){var s=loadCampaignSlots()[String(normSlot(slot||currentSlot()))];return validCampaignSave(s)?s:null;}
+function storeCampaignSlot(slot,snap){try{var n=normSlot(slot),slots=loadCampaignSlots();snap.slot=n;slots[String(n)]=snap;localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));if(n===1)localStorage.setItem(CAMPAIGN_KEY,JSON.stringify(snap));}catch(e){}}
+function clearCampaignSave(slot){var n=normSlot(slot||currentSlot());try{var slots=loadCampaignSlots();delete slots[String(n)];localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));if(n===1)localStorage.removeItem(CAMPAIGN_KEY);}catch(e){}renderSaveBox();}
 function fmtSaveTime(ts){var d=new Date(ts||Date.now());function p(n){return (n<10?"0":"")+n;}
 return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
-function renderSaveBox(){
-var box=$("saveBox");if(!box)return;
-var sv=loadCampaignSave();
-if(!sv){box.classList.add("hidden");box.innerHTML="";return;}
-var party=(sv.players||[]).map(function(p){return esc(p.name);}).join("、");
-box.innerHTML='<div class="save-title">💾 上次進度</div>'
-+'<div class="save-info"><b>'+esc(sv.advName||"冒險")+'</b> · 場景 '+(sv.resumeIdx+1)+' / '+sv.scenes.length+'<br>隊伍：'+party+'<br>存檔時間：'+fmtSaveTime(sv.savedAt)+'（每個場景結束自動存檔）</div>'
-+'<button class="btn" id="btnContinue">▶ 繼續上次進度（當房主）</button>'
-+'<button class="btn secondary" id="btnDeleteSave" style="margin-top:8px">🗑 刪除存檔，開新劇本</button>'
-+'<p class="small" style="margin:8px 0 0">朋友用同一個名字進房，會自動接回角色、血量與進度。開新劇本並開始冒險後，會覆蓋這份存檔。</p>';
-box.classList.remove("hidden");
-$("btnContinue").onclick=continueCampaign;
-var delArm=false;
-$("btnDeleteSave").onclick=function(){
- if(!delArm){delArm=true;this.textContent="⚠️ 再按一次，真的刪除存檔";var b=this;
-  setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除存檔，開新劇本";},3000);return;}
- clearCampaignSave();toast("存檔已刪除，可以開新劇本了");};
+function renderSaveBox(){ var box=$("saveBox");if(!box)return; var slots=loadCampaignSlots(),sel=activeSlot();
+ var html='<div class="save-title">💾 儲存槽（5 格）</div>'
+ +'<p class="small" style="margin:0">A 團玩到一半先放著，B 團選空格開新團。每格的劇本進度、英雄等級／金幣／裝備分開存，不會互相覆蓋。</p><div class="slot-list">';
+ for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);
+  var party=sv?(sv.players||[]).map(function(p){return esc(p.name);}).join("、"):"";
+  html+='<button type="button" class="slot-row'+(i===sel?" sel":"")+'" data-slot="'+i+'" aria-label="儲存槽第 '+i+' 格">'
+   +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+(sv?esc(sv.advName||"冒險")+" · 場景 "+(sv.resumeIdx+1)+" / "+sv.scenes.length:"空格")+'</b>'
+   +'<small>'+(sv?("隊伍："+party+(hs.count?" · 英雄 Lv."+hs.maxLevel:"")+" · "+fmtSaveTime(sv.savedAt).slice(5,10)):(hs.count?("尚無劇本進度 · 英雄進度 "+hs.count+" 位 · 最高 Lv."+hs.maxLevel):"尚無進度，選這格開新團"))
+   +'</small></span>'
+   +'<span class="slot-tag">'+(i===sel?"✓ 已選":"選這格")+'</span></button>';}
+ html+='</div>';
+ var cur=loadCampaignSave(sel);
+ if(cur){html+='<div class="slot-actions"><button class="btn" id="btnContinue">▶ 繼續第 '+sel+' 格（當房主）</button>'
+  +'<button class="btn secondary" id="btnDeleteSave">🗑 刪除第 '+sel+' 格劇本進度</button></div>'
+  +'<p class="small" style="margin:8px 0 0">朋友用同一個名字進房，會自動接回角色、血量與進度。想開 B 團就選空格，再按下面建立房間。</p>';}
+ else{html+='<p class="small" style="margin:0">第 '+sel+' 格是空的，按下面「建立房間」就用這格開新團。</p>';}
+ box.innerHTML=html;box.classList.remove("hidden");
+ var bc=$("btnCreate");if(bc)bc.textContent=cur?("🎲 用第 "+sel+" 格開新團（會覆蓋這格）"):("🎲 用第 "+sel+" 格建立房間（當房主）");
+ box.querySelectorAll("[data-slot]").forEach(function(b){b.onclick=function(){setActiveSlot(b.getAttribute("data-slot"));createArmSlot=0;showErr("homeErr","");renderSaveBox();};});
+ if(cur){$("btnContinue").onclick=function(){continueCampaign(sel);};
+  var delArm=false;$("btnDeleteSave").onclick=function(){
+   if(!delArm){delArm=true;this.textContent="⚠️ 再按一次，真的刪除第 "+sel+" 格劇本進度";var b=this;
+    setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除第 "+sel+" 格劇本進度";},3000);return;}
+   clearCampaignSave(sel);toast("第 "+sel+" 格劇本進度已刪除，英雄進度還在這格");};}
 }
 function saveCampaignSnapshot(resumeIdx){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
-var snap={v:1,savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
+var snap={v:1,slot:currentSlot(),savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
 genre:G.genre,pick:G.pick,scenes:G.scenes,branchPool:G.branchPool||[],sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
 log:(G.log||[]).slice(-20),
 players:G.players.map(function(p){return{name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
 gold:p.gold,items:p.items,bag:p.bag,equip:p.equip,alloc:allocOf(p),wins:p.wins||0};})};
-try{localStorage.setItem(CAMPAIGN_KEY,JSON.stringify(snap));}catch(e){}
+storeCampaignSlot(snap.slot,snap);
 }
 /* 場景進行中存「本場景開頭」，場景結束（結果畫面）存「下一個場景」 */
 function autosaveCampaign(){
@@ -2377,11 +2407,10 @@ p.items=(sv.items||[]).slice();p.bag=(sv.bag||[]).slice();p.equip=sv.equip||null
 p.alloc=allocOf(sv);p.wins=sv.wins||0;
 recalcMaxHp(p);p.hp=Math.max(1,Math.min(p.maxHp,sv.hp!=null?sv.hp:p.maxHp));
 }
-function continueCampaign(){
+function continueCampaign(slot){
 myName=$("nameInput").value.trim();showErr("homeErr","");
 if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要把哪個角色還給你。");return;}
-var sv=loadCampaignSave();
-if(!sv){renderSaveBox();toast("存檔不見了，請開新劇本");return;}
+var slotN=normSlot(slot||activeSlot());setActiveSlot(slotN);var sv=loadCampaignSave(slotN); if(!sv){renderSaveBox();toast("第 "+slotN+" 格存檔不見了，請開新劇本");return;} sv.slot=slotN;
 try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();sfx("pop");
 createRoom(sv);
@@ -2644,10 +2673,10 @@ if(t==="browser-incompatible")return "這個瀏覽器不支援即時連線，請
 return "連線發生問題（"+t+"）。請檢查網路後再試一次。";
 }
 var pendingPick=null;
-$("btnCreate").onclick=function(){
-myName=$("nameInput").value.trim();showErr("homeErr","");
-if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要怎麼叫你（跟嘴砲你）。");return;}
-try{localStorage.setItem("dczpt_name",myName);}catch(e){}
+$("btnCreate").onclick=function(){ myName=$("nameInput").value.trim();showErr("homeErr",""); if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要怎麼叫你（跟嘴砲你）。");return;}
+ var _slot=activeSlot(),_sv=loadCampaignSave(_slot);
+ if(_sv&&createArmSlot!==_slot){createArmSlot=_slot;showErr("homeErr","第 "+_slot+" 格已有「"+(_sv.advName||"冒險")+"」進度，開新團會覆蓋這格。想保留這一團請選空格開 B 團；確定覆蓋就再按一次建立房間。");return;}
+ createArmSlot=0; try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();unlockAllAudio();sfx("pop");
 hostResume=null;pickState.repick=false;renderPick();showScreen("scrPick");
 };
@@ -2660,7 +2689,7 @@ if(typeof Peer==="undefined"){hostResume=null;showScreen("scrHome");showErr("hom
 intentionalLeave=false;
 hostResume=resumeSave||null;
 pendingPick=(opts.restore&&opts.restore.G&&opts.restore.G.pick)?opts.restore.G.pick:(resumeSave?Object.assign({},resumeSave.pick,{name:resumeSave.advName}):currentPick());
-roomCode=opts.code||window.__lobbyRoom||genCode();
+roomCode=opts.code||genCode();
 setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…":"建立房間中…");
 var token=++connToken;
 try{peer=new Peer(PREFIX+roomCode);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
@@ -2690,7 +2719,7 @@ peer.on("error",function(err){
   /* 新房：換一個數字房號；重建舊房：等舊註冊釋放，用同房號重試 */
   setConn("wait",opts.restore?"舊連線釋放中，用同房號自動重試…":"房號 "+roomCode+" 被占用，自動換一個…");
   destroyPeerQuietly();
-  rejoinTimer=setTimeout(function(){if(!intentionalLeave)createRoom(resumeSave,{code:(opts.restore||window.__lobbyRoom)?(opts.code||window.__lobbyRoom):genCode(),restore:opts.restore,attempt:(opts.attempt||0)+1});},(opts.restore||window.__lobbyRoom)?2200:600);
+  rejoinTimer=setTimeout(function(){if(!intentionalLeave)createRoom(resumeSave,{code:opts.restore?opts.code:genCode(),restore:opts.restore,attempt:(opts.attempt||0)+1});},opts.restore?2200:600);
   return;
  }
  showErr(isHost?"lobbyErr":"homeErr",peerErrMsg(err));setConn("off","連線錯誤");
@@ -2698,8 +2727,7 @@ peer.on("error",function(err){
 });
 peer.on("disconnected",function(){if(token!==connToken)return;setConn("off","與連線服務斷線");try{peer.reconnect();}catch(e){}});
 }
-function restoreHostState(sv){
-G=sv.G;
+function restoreHostState(sv){ G=sv.G; if(!G.saveSlot)G.saveSlot=activeSlot(); setActiveSlot(G.saveSlot);
 var oldHostId=G.hostId;
 G.hostId=myId;
 G.proposals=G.proposals||[];G.votes=G.votes||{};G.combatPicks=G.combatPicks||{};G.accuseVotes=G.accuseVotes||{};G.log=G.log||[];G.lootPicks=G.lootPicks||{};if(G.phase==="vote")G.phase="propose";if(G.phase==="loot"&&!G.lootOffers)G.phase="propose";
@@ -3020,7 +3048,7 @@ function guestOnData(msg){
 if(!msg)return;
 if(msg.type==="pong"){var ms=Date.now()-msg.t;if(hostConn&&hostConn.open)hostConn.send({type:"latency",ms:ms});return;}
 if(msg.type==="rejoin"){sendJoin();return;}
-if(msg.type==="state"){G=msg.state;var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
+if(msg.type==="state"){G=msg.state;if(G&&G.saveSlot)setActiveSlot(G.saveSlot);var mp=me();if(mp&&mp.hero)myHero=mp.hero;queueSaves();saveSessionSnapshot();renderAll();return;}
 if(msg.type==="chat"){appendChatMsg(msg.msg);return;}
 if(msg.type==="chatHistory"&&Array.isArray(msg.msgs)){msg.msgs.forEach(function(m){appendChatMsg(m,{history:true});});return;}
 if(msg.type==="full"){showErr("lobbyErr","房間滿了（最多 8 人），請房主開新房或等有人離開。");setConn("off","房間已滿");return;}
@@ -3030,7 +3058,7 @@ if(msg.type==="kicked"){leaveRoom();showErr("homeErr","你已被房主移出房�
 
 /* ================= 遊戲狀態（房主） ================= */
 function initHostState(){
-G={phase:"lobby",hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
+G={phase:"lobby",saveSlot:(hostResume?normSlot(hostResume.slot||activeSlot()):activeSlot()),hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
 resumeInfo:hostResume?{advId:hostResume.advId||null,advName:hostResume.advName,resumeIdx:hostResume.resumeIdx,sceneTotal:hostResume.scenes.length,savedAt:hostResume.savedAt,players:(hostResume.players||[]).map(function(p){return{name:p.name,hero:p.hero};})}:null};
 var pr=myHero?heroProgress(myHero):null;var h=myHero?heroById(myHero):null;
 G.players.push({id:myId,name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
@@ -3038,7 +3066,7 @@ if(myHero)recalcMaxHp(G.players[0]);
 var hostSv=resumeSavedPlayer(myName);
 if(hostSv&&hostSv.hero){myHero=hostSv.hero;applyResumeToPlayer(G.players[0],hostSv);}
 log("🏰 房間建立！房主 "+myName+" 正在等大家進來嘴砲。");
-if(hostResume)log("💾 本房間將接續上次進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友用同一個名字進房即可接回角色。");
+log("💾 本房間進度存第 "+G.saveSlot+" 格。"); if(hostResume)log("💾 本房間將接續第 "+G.saveSlot+" 格進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友用同一個名字進房即可接回角色。");
 }
 function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>180)G.log.shift();}
 /* 金幣帳本：每次廣播前比對每位玩家金幣變化，依當下場景/動作標來源，
@@ -5447,9 +5475,7 @@ var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
  var el=document.querySelector('[data-lat="'+CSS.escape(String(pid))+'"]');if(el)el.textContent=num(ms)+" ms";}
-function renderLobby(){
-if(!G)return;
-setText("roomCodeBig",roomCode||"----");
+function renderLobby(){ if(!G)return; setText("slotInfo","💾 儲存槽：第 "+normSlot(G.saveSlot||activeSlot())+" 格（這一團的進度存這格，朋友也存同一格）"); setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
 var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0].join("|");}).join(";")
@@ -6242,7 +6268,7 @@ $("rgSfxVol").addEventListener("input",function(){SET.sfxVol=this.value/100;$("s
 $("rgVoiceVol").addEventListener("input",function(){SET.voiceVol=this.value/100;$("voiceVolTxt").textContent=this.value+"%";applyVoiceVolumes();queueSettingsSave();});
 $("swVoice").onclick=function(){if(SET.voiceOn){disableVoice();}else{enableVoice();}};
 var wipeBtn=$("btnWipe");
-if(wipeBtn)wipeBtn.onclick=function(){if(confirmWipe()){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(CLEARED_KEY);}catch(e){}clearCampaignSave();renderHeroGrid();toast("進度已清除，英雄們重新投胎了");}};
+if(wipeBtn)wipeBtn.onclick=function(){if(confirmWipe()){try{[SAVE_KEY,HERO_SLOTS_KEY,CAMPAIGN_SLOTS_KEY,CAMPAIGN_KEY,ACTIVE_SLOT_KEY,CLEARED_KEY].forEach(function(k){localStorage.removeItem(k);});}catch(e){}renderSaveBox();renderHeroGrid();toast("進度已清除，英雄們重新投胎了");}};
 }
 
 /* ================= 音訊引擎：生成式背景音樂 + 音效 ================= */
@@ -8498,6 +8524,7 @@ if(lastSession){
  if(!$("nameInput").value)$("nameInput").value=lastSession.name;
  if(/^[0-9]{4}$/.test(lastSession.code))$("codeInput").value=lastSession.code;
 }
+window.addEventListener("leyou-save-synced",function(){loadCampaignSlots();loadHeroSlots();renderSaveBox();});
 renderSaveBox();renderRejoinBox();
 if(lastSession&&(Date.now()-(lastSession.ts||0))<2*3600000){
  /* 剛重新整理/斷線不久：自動回到同一個房間 */
@@ -8528,17 +8555,6 @@ document.addEventListener("click",function(e){
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js" defer></script>
-<script>/*lobby-room-param*/
-(function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
-if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
-try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
-function go(){var ni=document.getElementById("nameInput");if(ni&&name)ni.value=name;
- var ci=document.getElementById("codeInput");if(ci)ci.value=room;
- if(host==="1"){var b=document.getElementById("btnCreate");if(b)b.click();}
- else if(typeof joinRoom==="function"){joinRoom(room,{auto:true});}}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,300)});
-else setTimeout(go,300);})();
-</script>
 </body>
 </html>
 

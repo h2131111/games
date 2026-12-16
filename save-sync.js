@@ -14,6 +14,7 @@ var KEYS=[
  'dnd-outfits','leyou-skins-hezuo','leyou-skin-sel-hezuo','leyou-card-skins','leyou-card-skin-sel',
  /* 異界冒險團存檔/進度/通關 */
  'dczpt_save_v1','dczpt_campaign_v1','dczpt_cleared_v1',
+ 'dczpt_hero_slots_v1','dczpt_campaign_slots_v1','dczpt_active_slot_v1',
  /* 刃與契戰績/連勝/AI難度 */
  'leyou-card-hero-stats','leyou-card-streak','leyou-card-ai-diff',
  /* 每日登入/遊玩/獎勵去重（防換裝置重領） */
