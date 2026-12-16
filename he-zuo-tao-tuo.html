@@ -2521,9 +2521,20 @@ function closeSkinPreview(){
   m.classList.add("hidden");m.innerHTML="";
   if(from&&document.contains(from))from.focus();
 }
+var _escVoiceAudio=null;
+function playEscapeSkinVoice(rid,val){
+  try{
+    var f=((window.LE_ESCAPE_VOICE||{})[rid]||{})[val]; if(!f)return;
+    var eff=window.LeSound?LeSound.eff("voice"):1; if(!eff)return;
+    if(_escVoiceAudio){_escVoiceAudio.pause();_escVoiceAudio=null;}
+    _escVoiceAudio=new Audio(f); _escVoiceAudio.setAttribute("data-le-pause","1"); _escVoiceAudio.volume=Math.min(1,0.95*eff);
+    var pr=_escVoiceAudio.play(); if(pr&&pr.catch)pr.catch(function(){});
+  }catch(e){}
+}
 function renderSkinModal(){
   var pv=ui.skinPreview;if(!pv)return;
   var r=roleById(pv.rid),sk=roleSkins(r)[pv.val];
+  playEscapeSkinVoice(pv.rid,pv.val);
   var owned=skinOwned(pv.rid,pv.val),on=skinSel(pv.rid)===pv.val,coins=getCoins();
   var meta,act;
   if(on){
@@ -3309,6 +3320,7 @@ setInterval(function(){
 render();
 </script>
 <script src="fullscreen.js"></script>
+<script src="voice-escape-1.js"></script>
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
