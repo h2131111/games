@@ -28,6 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="save-slots.js"></script>
 <style>
 :root{
   --bg:#0d0c12; --bg2:#15131d; --panel:#1b1926; --panel2:#232033; --line:#37324d;
@@ -986,6 +987,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
     <div class="mode">
       <h3>朋友連線（4 位房號）</h3>
       <p>建立房間後把 4 位數字房號告訴朋友，他們各自在家輸入房號就能加入，2–4 人開局，也可補 AI。湊滿 4 人時房主可選自由混戰或 2v2 組隊（座位 1、3 一隊，2、4 一隊）。</p>
+      <div id="slotBar" style="margin-bottom:12px"></div>
       <button class="bigbtn" id="btn-create" style="margin-bottom:12px">建立房間</button>
       <div class="join-row">
         <input class="textin" id="inp-code" inputmode="numeric" maxlength="4" placeholder="房號" autocomplete="off">
@@ -2649,11 +2651,29 @@ function cleanupPeer(){
   if(peer){try{peer.destroy()}catch(e){} peer=null}
   hostConn=null; guestConns={};
 }
+function cardSlotApply(){
+  if(!window.LeSlots)return;
+  var m=LeSlots.slot('card',LeSlots.active('card')),d=m.data||{};
+  var ch=LeSlots.charFor('card',LeSlots.active('card'),LeSlots.accountId(),myName)||d.myChar;
+  if(ch&&CHARS[ch]){myChar=ch;myProf=CHARS[ch].prof}
+  if(d.aiDiff){aiDiff=d.aiDiff;try{localStorage.setItem("leyou-card-ai-diff",aiDiff)}catch(e){}}
+}
+function cardSlotSave(summary){
+  if(!window.LeSlots)return;
+  var players=[];
+  if(lobby&&lobby.players)players=lobby.players.filter(function(p){return !p.isAI}).map(function(p){
+    return{acct:p.acct||(p.host?LeSlots.accountId():null),name:p.name,char:p.char}});
+  LeSlots.update('card',LeSlots.active('card'),{lastPlayed:Date.now(),
+    summary:summary||('團設定 · '+(CHARS[myChar]?CHARS[myChar].name:myChar)),
+    players:players.length?players:LeSlots.slot('card',LeSlots.active('card')).players||[],
+    data:{myChar:myChar,aiDiff:aiDiff,teamMode:!!(lobby&&lobby.teamMode)}});
+}
 function createRoom(){
   if(!peerAvailable()){toast("連線元件載入失敗，請檢查網路後重新整理");return}
+  cardSlotApply();
   cleanupPeer(); mode="host"; myId="host";
   roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
-  lobby={code:roomCode,teamMode:false,players:[{id:"host",name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true}]};
+  lobby={code:roomCode,teamMode:!!((window.LeSlots?LeSlots.slot('card',LeSlots.active('card')).data:{}||{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true}]};cardSlotSave();
   showLobby(); toast("正在建立房間…");
   peer=new Peer("le-card-duel-"+roomCode);
   peer.on("open",function(){renderLobby()});
@@ -2677,7 +2697,10 @@ function hostOnData(pid,conn,msg){
     if(!lobby)return;
     if(lobby.players.length>=4){conn.send({t:"full"});return}
     var jchar=CHARS[msg.char]?msg.char:"cat";
-    lobby.players.push({id:pid,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:clampSkin(msg.skin),isAI:false,host:false});
+    if(window.LeSlots){var _cc=LeSlots.charFor('card',LeSlots.active('card'),msg.acct?String(msg.acct):null,String(msg.name||""));
+      if(_cc&&CHARS[_cc]&&!lobby.players.some(function(p){return p.char===_cc}))jchar=_cc;}
+    lobby.players.push({id:pid,acct:msg.acct?String(msg.acct):null,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:clampSkin(msg.skin),isAI:false,host:false});
+    cardSlotSave();
     conn.send({t:"joined",yourId:pid,code:roomCode});
     broadcastLobby(); renderLobby();
   }else if(msg.t==="prof"&&lobby){
@@ -2723,7 +2746,7 @@ function joinRoom(code){
     var opened=false;
     hostConn.on("open",function(){
       opened=true;
-      hostConn.send({t:"join",name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar)});
+      hostConn.send({t:"join",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar)});
     });
     hostConn.on("data",guestOnData);
     hostConn.on("close",function(){
@@ -4055,8 +4078,9 @@ for(var i=0;i<aiCount;i++)defs.push(aiDef(i,null));
 $("screen-home").classList.add("hidden");
 $("screen-game").classList.remove("hidden");
 selCard=-1;targeting=null;window.scrollTo(0,0);
-startGame(defs,{teamMode:soloMode==="team"});
+cardSlotSave("單人 · "+(CHARS[myChar]?CHARS[myChar].name:myChar));startGame(defs,{teamMode:soloMode==="team"});
 };
+if(window.LeSlots)LeSlots.mountBar($("slotBar"),"card",{onPick:function(){cardSlotApply();if(typeof renderCharGrid==="function")renderCharGrid()}});
 $("btn-create").onclick=function(){readName();audio();startMusic();createRoom()};
 $("btn-join").onclick=function(){readName();audio();startMusic();joinRoom($("inp-code").value.trim())};
 $("inp-code").addEventListener("keydown",function(e){if(e.key==="Enter")$("btn-join").click()});

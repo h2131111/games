@@ -356,6 +356,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 
 <script src="room-art.js"></script>
 <script src="stickers.js"></script>
+<script src="save-slots.js"></script>
 <script src="sfx-expr.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
@@ -665,11 +666,7 @@ function renderModes(){
     b.onclick=function(){
       if(pickMode==='vote'){castVote(b.dataset.game);return}
       if(!isHost){log('只有房主能選遊戲');return}
-      pickedGame=b.dataset.game;renderModes();updateStartBtn();
-      var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
-      log('房主選了《'+g.name+'》（還沒開始）');
-      broadcast({type:'pick',game:pickedGame});
-      chatSys('房主選了《'+g.name+'》');
+      pickGameWithSlot(b.dataset.game,false);
     };
   });
 }
@@ -792,7 +789,8 @@ function applyState(msg,fromId){
     renderMembers();meshVoice();
   }
   else if(msg.type==='pick'){pickedGame=msg.game;renderModes();updateStartBtn();
-    var g=GAMES.filter(function(x){return x.id===pickedGame})[0];chatSys('房主選了《'+(g?g.name:'')+'》')}
+    var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+    chatSys('房主選了《'+(g?g.name:'')+'》'+(msg.slot?'第 '+msg.slot+' 格'+(msg.team?'「'+msg.team+'」':''):''))}
   else if(msg.type==='pickMode'){var prevMode=pickMode;pickMode=msg.mode;if(msg.game)pickedGame=msg.game;
     if(prevMode!==pickMode){votes={};myVote='';
       chatSys(pickMode==='vote'?'房主開啟投票：每人投一款，最高票開始':'房主改為直接選遊戲')}
@@ -807,7 +805,10 @@ function applyState(msg,fromId){
   else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
   else if(msg.type==='chat'){setTyping(fromId,false);showMsgBubble(fromId,msg.text);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
-  else if(msg.type==='game'){enterGame(msg.game)}
+  else if(msg.type==='game'){pickedGame=msg.game;
+    try{localStorage.setItem('leyou-slot-choice',JSON.stringify({game:msg.game,slot:msg.slot||1,team:msg.team||'',at:Date.now()}))}catch(e){}
+    if(window.LeSlots&&msg.slot)LeSlots.setActive(msg.game,msg.slot);
+    enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
   else if(msg.type==='lobby'){backToLobby()}
   else if(msg.type==='bye'){log(nameOf(fromId)+' 離開了')}
@@ -948,13 +949,35 @@ $('tbHear').onclick=toggleHear;
 updateVoiceStat();
 
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
+var slotPickedFor='';
+function slotLabel(game){if(!window.LeSlots)return '';var n=LeSlots.active(game),m=LeSlots.slot(game,n);
+  return '第 '+n+' 格'+(m.teamName?'「'+m.teamName+'」':'')}
+function pickGameWithSlot(gameId,thenStart){
+  var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
+  function apply(){
+    pickedGame=gameId;slotPickedFor=gameId;renderModes();updateStartBtn();
+    log('房主選了《'+g.name+'》'+slotLabel(gameId));
+    broadcast({type:'pick',game:pickedGame,slot:window.LeSlots?LeSlots.active(gameId):1,
+      team:window.LeSlots?(LeSlots.slot(gameId,LeSlots.active(gameId)).teamName||''):''});
+    chatSys('房主選了《'+g.name+'》'+slotLabel(gameId));
+    if(thenStart)startPickedGame();
+  }
+  if(window.LeSlots)LeSlots.openPicker(gameId,{onPick:apply});
+  else apply();
+}
+function startPickedGame(){
+  var g=GAMES.filter(function(x){return x.id===pickedGame})[0];if(!g)return;
+  log('房主開始《'+g.name+'》'+slotLabel(g.id)+'，全員進遊戲');
+  broadcast({type:'game',game:g.id,slot:window.LeSlots?LeSlots.active(g.id):1,
+    team:window.LeSlots?(LeSlots.slot(g.id,LeSlots.active(g.id)).teamName||''):''});
+  enterGame(g.id);
+}
 $('btnStart').onclick=function(){
   if(isHost){
-    if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}pickedGame=lead}
-    var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
-    log('房主開始《'+g.name+'》，全員進遊戲');
-    broadcast({type:'game',game:g.id});
-    enterGame(g.id);
+    if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}
+      pickGameWithSlot(lead,true);return}
+    if(slotPickedFor!==pickedGame){pickGameWithSlot(pickedGame,true);return}
+    startPickedGame();
   }else{
     myReady=!myReady;
     var me=roster.filter(function(r){return r.id===myId})[0];if(me)me.ready=myReady;
@@ -1188,7 +1211,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>

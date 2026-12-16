@@ -26,6 +26,7 @@
 <meta name="color-scheme" content="dark">
 <title>合作逃脫・《鐘樓公館》</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="save-slots.js"></script>
 <style>
 :root{
   --bg:#0d0c12; --bg2:#15131d; --panel:#1b1826; --panel2:#221e31;
@@ -1459,7 +1460,7 @@ function addPlayer(id,name,role,skin){
     var free=ROLES.filter(function(r){return taken.indexOf(r.id)<0;});
     if(free.length){role=free[0].id;skin=0;note="你選的角色已被隊友選走，改為「"+free[0].name+"」。";}
   }
-  var p={id:id,name:name||"玩家",role:role,skin:validSkin(skin),items:[],abilityLeft:roleById(role).uses,
+  var p={id:id,acct:(arguments[4]||null),name:name||"玩家",role:role,skin:validSkin(skin),items:[],abilityLeft:roleById(role).uses,
          privateNotes:[],connected:true};
   G.players.push(p);
   return {player:p,note:note};
@@ -1736,8 +1737,34 @@ function snapshotFor(pid){
     solo:onlineCount()<=1
   };
 }
+var slotSaveAt=0;
+function escapeSlotSave(){
+  if(!window.LeSlots||!me.isHost||!G||G.phase!=="playing")return;
+  var now=Date.now();if(now-slotSaveAt<800)return;slotSaveAt=now;
+  var n=LeSlots.active('escape'),story=G.story?Object.keys(G.story).length:0;
+  LeSlots.update('escape',n,{lastPlayed:now,
+    summary:'進行中 · 真相 '+story+'/9 · '+G.players.map(function(p){return p.name}).join('、'),
+    players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,char:p.role}}),
+    data:JSON.parse(JSON.stringify(G))});
+}
+function escapeSlotRestore(){
+  if(!window.LeSlots)return false;
+  var m=LeSlots.slot('escape',LeSlots.active('escape'));
+  if(!m.data||m.data.phase!=="playing")return false;
+  G=JSON.parse(JSON.stringify(m.data));
+  var myAcct=LeSlots.accountId(),hostP=null;
+  G.players.forEach(function(p){p.connected=false;if(myAcct&&p.acct===myAcct)hostP=p});
+  if(!hostP)hostP=G.players[0];
+  if(hostP){hostP.id=me.id;hostP.acct=myAcct||hostP.acct;hostP.name=me.name;hostP.connected=true;me.role=hostP.role}
+  /* 接續時把剩餘時間接回來（存檔當下剩多少就剩多少，不因離線扣光） */
+  if(m.lastPlayed&&G.endsAt)G.endsAt+=Math.max(0,Date.now()-m.lastPlayed);
+  ui.screen="game";startHostLoop();
+  logMsg("💾 接續第 "+LeSlots.active('escape')+" 格"+(m.teamName?"「"+esc(m.teamName)+"」":"")+"，朋友進房依帳號 ID 接回角色。","good");
+  broadcast();return true;
+}
 function broadcast(){
   if(!G)return;
+  escapeSlotSave();
   S=snapshotFor(me.id);onSnapshot();
   Object.keys(guestConns).forEach(function(pid){
     try{guestConns[pid].send({type:"state",state:snapshotFor(pid)});}catch(e){}
@@ -2358,19 +2385,32 @@ function createRoom(retry){
   peer.on("open",function(id){
     me.id=id;
     withGenLoading(function(){
+      if(escapeSlotRestore())return;
       G=newGame(ui.difficulty);
-      addPlayer(me.id,me.name,me.role,skinSel(me.role));
+      var _rc=window.LeSlots?LeSlots.charFor('escape',LeSlots.active('escape'),LeSlots.accountId(),me.name):null;
+      if(_rc&&ROLES.some(function(r){return r.id===_rc}))me.role=_rc;
+      addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
       ui.screen="lobby";broadcast();
     });
   });
   peer.on("connection",function(conn){
     conn.on("data",function(msg){
       if(msg.type==="hello"){
-        if(G.phase!=="lobby"){conn.send({type:"reject",text:"遊戲已經開始了，等下一局吧。"});return;}
-        if(G.players.length>=8){conn.send({type:"reject",text:"房間滿了（最多 8 人）。"});return;}
+        var _acct=msg.acct?String(msg.acct):null;
+        var _back=_acct?G.players.filter(function(p){return p.acct&&p.acct===_acct})[0]:null;
+        if(G.phase!=="lobby"&&!_back){conn.send({type:"reject",text:"遊戲已經開始了，等下一局吧。"});return;}
+        if(!_back&&G.players.length>=8){conn.send({type:"reject",text:"房間滿了（最多 8 人）。"});return;}
         guestConns[conn.peer]=conn;
-        var r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),msg.role,msg.skin);
-        logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
+        var r;
+        if(_back){_back.id=conn.peer;_back.name=String(msg.name||_back.name).slice(0,12);_back.connected=true;
+          r={player:_back};logMsg("<b>"+esc(_back.name)+"</b> 回來了，接回上次的角色。");}
+        else{
+          var _role=msg.role;
+          if(window.LeSlots){var _cr=LeSlots.charFor('escape',LeSlots.active('escape'),_acct,String(msg.name||""));
+            if(_cr)_role=_cr;}
+          r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),_role,msg.skin,_acct);
+          logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
+        }
         conn.send({type:"welcome",roomCode:me.roomCode});
         if(r.note)conn.send({type:"toast",text:r.note});
         broadcast();
@@ -2402,7 +2442,7 @@ function joinRoom(code){
       if(ui.joining){ui.joining=false;ui.err="連線逾時，確認房號與網路後再試。";render();}
     },12000);
     hostConn.on("open",function(){
-      hostConn.send({type:"hello",name:me.name,role:me.role,skin:skinSel(me.role)});
+      hostConn.send({type:"hello",acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role)});
     });
     hostConn.on("data",function(msg){
       if(msg.type==="state"){ui.joining=false;clearTimeout(timeout);S=msg.state;onSnapshot();}
@@ -2418,8 +2458,9 @@ function joinRoom(code){
 function startSolo(){
   me.isHost=true;me.solo=true;me.id="solo";me.roomCode="單人";
   withGenLoading(function(){
+    if(escapeSlotRestore())return;
     G=newGame(ui.difficulty);
-    addPlayer(me.id,me.name,me.role,skinSel(me.role));
+    addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
     ui.screen="lobby";broadcast();
     startGame();
   });
@@ -2618,7 +2659,7 @@ function renderHome(){
 Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'+(ui.difficulty===k?" selected":"")+'>'+d.name+'・'+d.desc+'</option>';}).join("")+
 '</select></div></div>'+roleGrid(me.role,null)+'</div>'+
 
-  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div class="row">'+
+  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div id="slotBar" style="margin-bottom:12px"></div><div class="row">'+
   '<button class="btn primary big" id="createBtn">建房（產生 4 位房號）</button>'+
   '<button class="btn big" id="soloBtn">單人試玩</button></div>'+
   '<div class="row" style="margin-top:14px"><div class="field"><label class="lab">加入朋友的房間：輸入 4 位房號</label>'+
@@ -2643,6 +2684,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
     me.name=(ui.nameDraft||"").trim()||"玩家"+Math.floor(10+Math.random()*90);
     ui.nameDraft=me.name;audio();
   }
+  if(window.LeSlots)LeSlots.mountBar(document.getElementById("slotBar"),"escape");
   document.getElementById("createBtn").addEventListener("click",function(){readyName();ui.err="";createRoom();});
   document.getElementById("soloBtn").addEventListener("click",function(){readyName();startSolo();});
   document.getElementById("joinBtn").addEventListener("click",function(){
