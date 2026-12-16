@@ -149,6 +149,12 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .mode .minfo{color:#cfc9e8;font-size:12.5px}
 .mode .mpick{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7);padding:3px 10px;border-radius:99px;box-shadow:0 0 16px rgba(168,85,247,.7);min-height:0}
 .mode .mpick:empty{display:none}
+.pickToggle{display:flex;gap:8px;margin:2px 0 10px}
+.pickToggle button{flex:1;padding:10px;border-radius:12px;border:2px solid rgba(167,139,250,.35);background:rgba(20,16,34,.72);color:#cfc9e8;font-weight:900;font-size:15px}
+.pickToggle button.on{border-color:#c084fc;color:#fff;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:0 0 18px rgba(168,85,247,.55)}
+.pickToggle .ptLabel{flex:1;text-align:center;padding:10px;color:#cfc9e8;font-weight:800;font-size:14px}
+.mode .voteBadge{position:absolute;z-index:3;top:10px;right:10px;background:rgba(10,8,18,.82);border:1.5px solid #c084fc;color:#fff;font-weight:900;font-size:14px;padding:4px 12px;border-radius:99px}
+.mode .voteNames{font-size:11.5px;color:#e9d5ff;margin-top:5px;text-shadow:0 2px 8px #000}
 .startBtn{padding:19px;border-radius:18px;font-size:21px;letter-spacing:2px;background:linear-gradient(135deg,#7c3aed,#c026d3);box-shadow:0 12px 34px rgba(168,85,247,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:sglow 2.2s infinite}
 @keyframes sglow{50%{box-shadow:0 12px 44px rgba(192,38,211,.75),inset 0 1px 0 rgba(255,255,255,.35)}}
 .startBtn.readyOn{background:linear-gradient(135deg,#059669,#34d399);animation:none;box-shadow:0 12px 34px rgba(16,185,129,.5)}
@@ -231,6 +237,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">🎙 語音準備中…</div>
     <div class="grid" id="slotGrid"></div>
     <div class="sec" id="modeTitle">選遊戲（左右滑）</div>
+    <div class="pickToggle" id="pickToggle"></div>
     <div class="modes" id="modeList"></div>
     <button class="startBtn" id="btnStart">開始遊戲</button>
     <div class="sec">聊天</div>
@@ -279,6 +286,7 @@ var localStream=null,micOn=true,micDenied=false;
 var calls={};                    // peerId -> MediaConnection
 var remoteAudios={};
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
+var pickMode='direct',votes={},myVote=''; /* direct=房主直接選 vote=投票 */
 var kicked=false;
 var myAva='';try{var _pf=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(_pf&&_pf.ava)myAva=String(_pf.ava)}catch(e){}
 if(myAva.indexOf('data:')===0&&myAva.length>60000)myAva='';
@@ -396,7 +404,7 @@ function kickPlayer(id){
   if(!confirm('剔除 '+m.name+'？對方會回到首頁。'))return;
   var conn=guestConns[id];
   if(conn){try{conn.send({type:'kick'})}catch(e){}}
-  roster=roster.filter(function(r){return r.id!==id});
+  roster=roster.filter(function(r){return r.id!==id});delete votes[id];
   if(calls[id]){try{calls[id].close()}catch(e){}delete calls[id]}
   delete analysers[id];
   chatSys(m.name+' 被房主剔除了');
@@ -404,18 +412,66 @@ function kickPlayer(id){
   setTimeout(function(){if(conn){try{conn.close()}catch(e){}}delete guestConns[id]},400);
   hostSyncRoster();
 }
+function voteCounts(){var c={};GAMES.forEach(function(g){c[g.id]=0});
+  Object.keys(votes).forEach(function(id){if(c[votes[id]]!==undefined)c[votes[id]]++});return c}
+function leadingGame(){var c=voteCounts(),best=null,bestN=0;
+  GAMES.forEach(function(g){if(c[g.id]>bestN){bestN=c[g.id];best=g.id}});
+  if(!best)return null;
+  if(c[pickedGame]===bestN)return pickedGame; /* 平票維持目前領先 */
+  return best}
+function renderPickToggle(){
+  var el=$('pickToggle');if(!el)return;
+  if(isHost){
+    el.innerHTML='<button data-pm="direct" class="'+(pickMode==='direct'?'on':'')+'">👑 房主直接選</button>'+
+      '<button data-pm="vote" class="'+(pickMode==='vote'?'on':'')+'">🗳 投票決定</button>';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-pm]'),function(b){
+      b.onclick=function(){setPickMode(b.dataset.pm)};
+    });
+  }else{
+    el.innerHTML='<div class="ptLabel">'+(pickMode==='vote'?'🗳 投票決定：點一款投一票（可改票）':'👑 房主直接選遊戲')+'</div>';
+  }
+  $('modeTitle').textContent=pickMode==='vote'?'投票選遊戲（左右滑，點卡投票）'
+    :(isHost?'選遊戲（左右滑，選好按開始）':'房主選的遊戲');
+}
+function setPickMode(mode){
+  if(!isHost||mode===pickMode)return;
+  pickMode=mode;
+  if(mode==='vote'){votes={};myVote='';chatSys('房主開啟投票：每人投一款，最高票開始')}
+  else{var lead=leadingGame();if(lead)pickedGame=lead;votes={};myVote='';chatSys('房主改為直接選遊戲')}
+  log('選遊戲模式：'+(mode==='vote'?'投票':'房主直接選'));
+  broadcast({type:'pickMode',mode:pickMode,game:pickedGame});
+  renderPickToggle();renderModes();updateStartBtn();
+}
+function castVote(gameId){
+  myVote=gameId;votes[myId]=gameId;
+  var lead=leadingGame();if(lead)pickedGame=lead;
+  var g=GAMES.filter(function(x){return x.id===gameId})[0];
+  log('我投《'+g.name+'》');
+  sendState({type:'vote',game:gameId});
+  renderModes();updateStartBtn();
+}
 function renderModes(){
+  var counts=voteCounts(),lead=pickMode==='vote'?leadingGame():null;
   $('modeList').innerHTML=GAMES.map(function(g){
     var art=(window.ROOM_ART&&ROOM_ART[g.id])?'<img class="cover" src="'+ROOM_ART[g.id]+'">':'';
-    return '<button class="mode'+(pickedGame===g.id?' sel':'')+'" data-game="'+g.id+'" style="background:'+g.bg+'">'+art+
+    var sel=pickMode==='vote'?(myVote===g.id):(pickedGame===g.id);
+    var badge='',pick='',names='';
+    if(pickMode==='vote'){
+      badge='<span class="voteBadge">🗳 '+counts[g.id]+' 票</span>';
+      var who=Object.keys(votes).filter(function(id){return votes[id]===g.id}).map(nameOf);
+      if(who.length)names='<div class="voteNames">'+escapeHtml(who.join('、'))+'</div>';
+      pick=(lead===g.id?'👑 目前最高票':'')+(myVote===g.id?(lead===g.id?'・':'')+'✓ 你投的':'');
+    }else if(pickedGame===g.id)pick='● 已選';
+    return '<button class="mode'+(sel?' sel':'')+'" data-game="'+g.id+'" style="background:'+g.bg+'">'+art+badge+
       '<div class="mtxt"><div class="mname">'+g.icon+' '+g.name+'</div>'+
-      '<div class="minfo">'+g.info+'</div>'+
-      '<span class="mpick">'+(pickedGame===g.id?'● 已選':'')+'</span></div></button>';
+      '<div class="minfo">'+g.info+'</div>'+names+
+      '<span class="mpick">'+pick+'</span></div></button>';
   }).join('');
   var sel=document.querySelector('.mode.sel');
   if(sel&&sel.scrollIntoView)sel.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
   Array.prototype.forEach.call(document.querySelectorAll('.mode'),function(b){
     b.onclick=function(){
+      if(pickMode==='vote'){castVote(b.dataset.game);return}
       if(!isHost){log('只有房主能選遊戲');return}
       pickedGame=b.dataset.game;renderModes();updateStartBtn();
       var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
@@ -430,7 +486,11 @@ function updateStartBtn(){
   var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
   if(isHost){
     var notReady=roster.filter(function(r){return !r.host&&!r.ready}).length;
-    b.textContent='▶ 開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');
+    if(pickMode==='vote'){
+      var lead=leadingGame(),lg=GAMES.filter(function(x){return x.id===lead})[0];
+      b.textContent=lead?'▶ 開始最高票《'+lg.name+'》（'+voteCounts()[lead]+' 票）'+(notReady?'（'+notReady+' 人未準備）':'')
+        :'🗳 等大家投票…';
+    }else b.textContent='▶ 開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');
     b.classList.remove('readyOn');
   }else{
     b.textContent=myReady?'✓ 已準備（點我取消）':'準備';
@@ -493,12 +553,23 @@ function sendState(msg){ /* guest 經房主轉發；房主直接廣播 */
   else if(hostConn&&hostConn.open)hostConn.send(msg);
 }
 function applyState(msg,fromId){
-  if(msg.type==='roster'){roster=msg.roster;renderMembers();meshVoice();updateVoiceStat()}
+  if(msg.type==='roster'){roster=msg.roster;
+    Object.keys(votes).forEach(function(id){if(!roster.some(function(r){return r.id===id}))delete votes[id]});
+    if(pickMode==='vote'){var ld=leadingGame();if(ld)pickedGame=ld;renderModes();updateStartBtn()}
+    renderMembers();meshVoice();updateVoiceStat()}
   else if(msg.type==='mic'){
     var m=roster.filter(function(r){return r.id===fromId})[0];if(m)m.mic=msg.mic;renderMembers();
   }
   else if(msg.type==='pick'){pickedGame=msg.game;renderModes();updateStartBtn();
     var g=GAMES.filter(function(x){return x.id===pickedGame})[0];chatSys('房主選了《'+(g?g.name:'')+'》')}
+  else if(msg.type==='pickMode'){var prevMode=pickMode;pickMode=msg.mode;if(msg.game)pickedGame=msg.game;
+    if(prevMode!==pickMode){votes={};myVote='';
+      chatSys(pickMode==='vote'?'房主開啟投票：每人投一款，最高票開始':'房主改為直接選遊戲')}
+    renderPickToggle();renderModes();updateStartBtn()}
+  else if(msg.type==='vote'){votes[fromId]=msg.game;
+    var ld2=leadingGame();if(ld2)pickedGame=ld2;
+    log(nameOf(fromId)+' 投了《'+(GAMES.filter(function(x){return x.id===msg.game})[0]||{}).name+'》');
+    renderModes();updateStartBtn()}
   else if(msg.type==='ready'){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
@@ -533,7 +604,7 @@ function enterRoomUI(){
   $('scrHome').classList.add('hidden');$('scrRoom').classList.remove('hidden');
   $('roomCodeShow').textContent=roomCode;
   $('inviteCode').textContent=roomCode;
-  $('modeTitle').textContent=isHost?'選遊戲（左右滑，選好按開始）':'房主選的遊戲';
+  renderPickToggle();
   renderModes();
   $('tbCode').textContent='房號 '+roomCode;
   $('tbLobby').style.display=isHost?'':'none';
@@ -561,8 +632,10 @@ $('btnCreate').onclick=function(){
         log((msg.name||'朋友')+' 進房間了');
         hostSyncRoster();
         conn.send({type:'pick',game:pickedGame});
+        conn.send({type:'pickMode',mode:pickMode,game:pickedGame});
+        Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'){
+      }else if(msg.type==='mic'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -618,7 +691,7 @@ function leaveRoom(){
   Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
   if(peer){try{peer.destroy()}catch(e){}peer=null}
-  roster=[];curGame=null;gameCodeSent='';hostConn=null;guestConns={};analysers={};
+  roster=[];curGame=null;gameCodeSent='';hostConn=null;guestConns={};analysers={};pickMode='direct';votes={};myVote='';
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('scrRoom').classList.add('hidden');$('scrHome').classList.remove('hidden');
@@ -632,6 +705,7 @@ $('tbMic').onclick=toggleMic;
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
 $('btnStart').onclick=function(){
   if(isHost){
+    if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}pickedGame=lead}
     var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
     log('房主開始《'+g.name+'》，全員進遊戲');
     broadcast({type:'game',game:g.id});
@@ -841,7 +915,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 </body>
