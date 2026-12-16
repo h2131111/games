@@ -1859,8 +1859,7 @@ function speakVoice(charId,event,force,skinIdx){
 if(!voiceOn||!CHARS[charId])return;
 if(event!=="select"&&event!=="enter")return;
 var voiceFile=null;
-if(charId==="element")voiceFile=ELEMENT_REAL_VOICE;
-else{var rv=(window.LE_BLADE_VOICE||{})[charId]||{};var si=(skinIdx==null?mySkinFor(charId):clampSkin(skinIdx));voiceFile=rv[si]||rv[0]||null}
+var rv=(window.LE_BLADE_VOICE||{})[charId]||{};var si=(skinIdx==null?mySkinFor(charId):clampSkin(skinIdx));voiceFile=rv[si]||(charId==="element"?ELEMENT_REAL_VOICE:(rv[0]||null))
 if(!voiceFile)return;
 var now=Date.now();
 if(!force){
@@ -3709,6 +3708,7 @@ function showSkinPreview(key,idx,focusId){
 var ch=CHARS[key]; if(!ch)return;
 idx=Math.min(clampSkin(idx),ch.skins.length-1);
 updateSkinPreview(key,idx,false);
+try{speakVoice(key,"select",true,idx)}catch(e){}
 var sDef=ch.skins[idx], unlocked=skinUnlocked(key,idx), current=mySkinFor(key)===idx, bal=getPlatformCoins();
 var meta,action;
 var effectLine='';
@@ -4175,6 +4175,8 @@ preloadArt();
 <script src="fullscreen.js"></script>
 <script src="voice-blade-1.js"></script>
 <script src="voice-blade-2.js"></script>
+<script src="voice-blade-3.js"></script>
+<script src="voice-blade-4.js"></script>
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
