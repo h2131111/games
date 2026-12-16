@@ -151,7 +151,6 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .vbtn.off .slash{opacity:1}
 .micCount{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:99px;background:#7c3aed;color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid rgba(255,255,255,.65);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .tbtn.vbtn{width:36px;height:36px;padding:7px!important}
-.voiceRow{display:flex;gap:10px;margin-top:12px}.voiceRow button{flex:1;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px}.voiceRow button svg{width:22px;height:22px;flex:none}.voiceRow button .slash{opacity:0}.voiceRow button.off .slash{opacity:1}.voiceRow button{border-radius:14px;font-size:15px;font-weight:800;background:#2b2542;color:#e9e4ff;border:1px solid #453d66}.voiceRow button.off{color:#fb7185;border-color:rgba(251,113,133,.55)}
 .slot .sstat{position:relative;z-index:2;font-weight:900;padding:6px 2px;letter-spacing:1px;background:rgba(30,27,48,.92)}
 .slot .sstat.hostst{background:linear-gradient(90deg,#6d28d9,#a855f7);box-shadow:0 -4px 18px rgba(168,85,247,.55)}
 .slot .sstat.ready{background:linear-gradient(90deg,#047857,#10b981);color:#ecfdf5}
@@ -284,7 +283,6 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <div class="card">
       <label>你的名字</label>
       <input class="inp" id="nameIn" maxlength="12" placeholder="例如：富樂">
-      <div class="voiceRow"><button id="homeMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>麥克風開</span></button><button id="homeHear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5a3.6 3.6 0 0 1 0 5M18.4 7a7 7 0 0 1 0 10"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>喇叭開</span></button></div>
       <button class="big" id="btnCreate">建立房間（當房主）</button>
     </div>
     <div class="card">
@@ -473,8 +471,6 @@ function updateVoiceStat(){
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
   ['btnMic','tbMic'].forEach(function(id){var b=$(id);b.classList.toggle('off',!micOn||micDenied);b.title='麥克風'+(micDenied?'未授權':(micOn?'開':'關'))});
   ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='喇叭'+(hearOn?'開':'關')});
-  $('homeMic').querySelector('span').textContent=micOn?'麥克風開':'麥克風關';$('homeMic').classList.toggle('off',!micOn);
-  $('homeHear').querySelector('span').textContent=hearOn?'喇叭開':'喇叭關';$('homeHear').classList.toggle('off',!hearOn);
   updateMicCount();
 }
 function toggleMic(){
@@ -886,10 +882,8 @@ $('btnLeaveRoom').onclick=leaveRoom;
 $('tbLeave').onclick=leaveRoom;
 $('btnMic').onclick=toggleMic;
 $('tbMic').onclick=toggleMic;
-$('homeMic').onclick=toggleMic;
 $('btnHear').onclick=toggleHear;
 $('tbHear').onclick=toggleHear;
-$('homeHear').onclick=toggleHear;
 updateVoiceStat();
 
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
