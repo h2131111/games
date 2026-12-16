@@ -33,8 +33,9 @@ function collapsed(){try{return localStorage.getItem('leyou-nav-collapsed')==='1
 function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0')}catch(e){}
  document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
 arrow.onclick=function(){setCollapsed(!collapsed())};
-function visible(el){return el&&el.offsetParent!==null&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
+function visible(el){return el&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
 function inGame(){
+ if(window.parent!==window)return true; /* 房間殼 iframe 內不顯示底欄，殼已有頂欄 */
  if(visible(document.getElementById('scrGame')))return true;
  if(visible(document.getElementById('screen-game')))return true;
  if(visible(document.getElementById('hintBtn')))return true;
