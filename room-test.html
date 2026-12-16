@@ -171,6 +171,10 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .chatRow button{background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:13px;box-shadow:0 6px 18px rgba(124,58,237,.5)}
 #invitePanel{background:rgba(29,25,48,.94);backdrop-filter:blur(12px)}
 @media (orientation:landscape) and (max-height:500px){.mode{flex-basis:38%;height:132px}.chatBox{height:84px}}
+/* 表情彈在發送者格子裡 */
+.slot .exprPop{position:absolute;z-index:6;left:50%;top:42%;width:88%;max-width:104px;text-align:center;transform:translate(-50%,-50%);pointer-events:none;font-size:52px;line-height:1;animation:exprPop 2.6s ease forwards;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65))}
+.slot .exprPop img{width:100%;height:auto;display:block}
+@keyframes exprPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-56%) scale(1.18) rotate(3deg)}22%{transform:translate(-50%,-54%) scale(1)}78%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-78%) scale(.94)}}
 </style>
 </head>
 <body>
@@ -250,6 +254,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 
 <script src="room-art.js"></script>
 <script src="stickers.js"></script>
+<script src="sfx-expr.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var GAMES=[
@@ -372,6 +377,10 @@ function renderMembers(){
       '<div class="sava">'+ava+'<span class="smic">'+(m.mic?'🎙':'🔇')+'</span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
+  Object.keys(activeExpr).forEach(function(id){
+    if(activeExpr[id].until>Date.now())attachExprBubble(id,activeExpr[id].html);
+    else delete activeExpr[id];
+  });
   updateStartBtn();
 }
 function kickPlayer(id){
@@ -421,6 +430,39 @@ function updateStartBtn(){
     b.classList.toggle('readyOn',myReady);
   }
 }
+var activeExpr={},exprSfxPlays=0;
+function isEmojiOnly(t){return t.length<=8&&/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2764}\u{2B50}]+$/u.test(t)}
+function playExprSfx(kind){
+  var src=window.ROOM_EXPR_SFX&&ROOM_EXPR_SFX[kind];if(!src)return;
+  var vol=window.LeSound?LeSound.eff('sfx'):0.8;
+  if(vol<=0)return;
+  try{var a=new Audio(src);a.volume=Math.min(1,vol*0.9);exprSfxPlays++;
+    var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
+  }catch(e){}
+}
+function attachExprBubble(id,html){
+  var slot=document.querySelector('.slot[data-id="'+id+'"]');if(!slot)return false;
+  var old=slot.querySelector('.exprPop');if(old)old.remove();
+  var d=document.createElement('div');d.className='exprPop';d.innerHTML=html;slot.appendChild(d);
+  return true;
+}
+function showExprOnSlot(id,html,kind){
+  activeExpr[id]={html:html,until:Date.now()+2600};
+  attachExprBubble(id,html);
+  playExprSfx(kind);
+  setTimeout(function(){
+    if(activeExpr[id]&&activeExpr[id].until<=Date.now()+50){
+      delete activeExpr[id];
+      var slot=document.querySelector('.slot[data-id="'+id+'"]');
+      var el=slot&&slot.querySelector('.exprPop');if(el)el.remove();
+    }
+  },2650);
+}
+function showEmojiOnSlot(id,emoji){showExprOnSlot(id,escapeHtml(emoji),'emoji')}
+function showStickerOnSlot(id,idx){
+  var st=(window.ROOM_STICKERS||[])[idx];if(!st)return;
+  showExprOnSlot(id,'<img alt="'+escapeHtml(st.label)+'" src="'+st.src+'">','sticker');
+}
 function chatAdd(who,text,sys){
   var box=$('chatBox');if(!box)return;
   var div=document.createElement('div');
@@ -453,8 +495,8 @@ function applyState(msg,fromId){
   else if(msg.type==='ready'){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
-  else if(msg.type==='chat'){if(fromId!==myId)chatAdd(nameOf(fromId),msg.text)}
-  else if(msg.type==='sticker'){if(fromId!==myId)chatAddSticker(nameOf(fromId),msg.idx)}
+  else if(msg.type==='chat'){if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
+  else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
   else if(msg.type==='game'){enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
   else if(msg.type==='lobby'){backToLobby()}
@@ -598,6 +640,7 @@ $('btnStart').onclick=function(){
 function sendChatText(t){
   if(!t)return;
   chatAdd(myName,t);
+  if(isEmojiOnly(t))showEmojiOnSlot(myId,t);
   sendState({type:'chat',text:t});
 }
 function sendChat(){
@@ -622,6 +665,7 @@ function sendChat(){
   }
   function sendSticker(idx){
     chatAddSticker(myName,idx);
+    showStickerOnSlot(myId,idx);
     sendState({type:'sticker',idx:idx});
     pushRecent('s:'+idx);
   }
@@ -790,7 +834,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 </body>
