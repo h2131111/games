@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>樂遊戲平台｜房間大廳（原型）</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#14101f;color:#f2eefc;min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:28px;margin:12px 0 4px;text-align:center}
+  .slogan{text-align:center;color:#c9b8ff;font-size:17px;margin:0 0 24px}
+  .card{background:#211a38;border:1px solid #372c5c;border-radius:18px;padding:18px;margin-bottom:16px}
+  label{display:block;font-size:14px;color:#c9b8ff;margin-bottom:8px}
+  input{width:100%;font-size:20px;padding:14px;border-radius:12px;border:1px solid #4a3d7a;background:#171228;color:#fff;outline:none}
+  input:focus{border-color:#8b6cff}
+  button{width:100%;font-size:19px;font-weight:700;padding:16px;border:0;border-radius:14px;background:#7c4dff;color:#fff;cursor:pointer;margin-top:12px}
+  button:active{transform:scale(.98)}
+  button:disabled{background:#453a6b;color:#a99ccf;cursor:default;transform:none}
+  button.ghost{background:#2c2350;color:#d9cfff}
+  .or{text-align:center;color:#8f81bd;margin:4px 0}
+  #msg{text-align:center;color:#ffb4b4;min-height:22px;font-size:15px;margin-top:10px}
+  .roomcode{text-align:center;font-size:15px;color:#c9b8ff}
+  .roomcode b{display:block;font-size:52px;letter-spacing:10px;color:#fff;margin:2px 0 6px}
+  .players{display:flex;flex-wrap:wrap;gap:8px}
+  .player{background:#2c2350;border-radius:999px;padding:8px 14px;font-size:16px}
+  .player .host{color:#ffd166;font-size:13px;margin-left:6px}
+  .games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .game{border:2px solid #372c5c;border-radius:16px;overflow:hidden;background:#211a38;cursor:pointer;padding:0;text-align:left;margin:0;width:auto;font-weight:400}
+  .game .cover{height:104px;display:flex;align-items:center;justify-content:center;font-size:44px;background-size:cover;background-position:center}
+  .game .body{padding:10px 12px 12px}
+  .game .title{font-size:18px;font-weight:700;color:#fff}
+  .game .meta{font-size:13px;color:#c9b8ff;margin-top:2px}
+  .game .warn{font-size:13px;color:#ffd166;margin-top:6px;line-height:1.4}
+  .game.selected{border-color:#8b6cff;box-shadow:0 0 0 2px #8b6cff inset}
+  .game .badge{display:none;background:#7c4dff;color:#fff;font-size:12px;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px}
+  .game.selected .badge{display:inline-block}
+  .game.locked{cursor:default}
+  .hint{text-align:center;color:#c9b8ff;font-size:15px;margin:14px 0 0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 大廳：先進房 -->
+  <section id="lobby">
+    <h1>樂遊戲平台</h1>
+    <p class="slogan">你想體驗不同的人生嗎？</p>
+    <div class="card">
+      <label for="name">你的名字</label>
+      <input id="name" maxlength="12" placeholder="輸入名字" autocomplete="off">
+      <button id="btnCreate">建立房間</button>
+      <p class="or">— 或 —</p>
+      <label for="code">輸入房號加入朋友的房間</label>
+      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 位房號" autocomplete="off">
+      <button id="btnJoin" class="ghost">加入房間</button>
+      <button id="btnSolo" class="ghost">單人進房</button>
+      <div id="msg"></div>
+    </div>
+  </section>
+
+  <!-- 房內：再選遊戲 -->
+  <section id="room" class="hidden">
+    <div class="card">
+      <div class="roomcode">房號<b id="roomCode">----</b>把房號告訴朋友，一起進房選遊戲</div>
+    </div>
+    <div class="card">
+      <label>房裡的玩家</label>
+      <div class="players" id="players"></div>
+    </div>
+    <label style="font-size:16px">選一款遊戲</label>
+    <div class="games" id="games"></div>
+    <p class="hint" id="roomHint"></p>
+    <button id="btnStart" disabled>開始遊戲</button>
+    <button id="btnLeave" class="ghost">離開房間</button>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var PEER_PREFIX = "leyou-room-";
+  var GAMES = [
+    {id:"dnd",      title:"D&D 異界冒險團",   min:6, max:8, icon:"🐉", bg:"linear-gradient(135deg,#5b2a86,#2a4d8f)", url:"https://h2131111.github.io/games/di-cheng-zui-pao-tuan.html"},
+    {id:"clock",    title:"鐘樓公館",         min:2, max:8, icon:"🕰️", bg:"linear-gradient(135deg,#6b3a2a,#33254d)", url:"https://h2131111.github.io/games/he-zuo-tao-tuo.html"},
+    {id:"blade",    title:"刃與契",           min:2, max:4, icon:"🃏", bg:"linear-gradient(135deg,#8f2a4d,#4d2a86)", url:"https://h2131111.github.io/games/qia-pai-dui-zhan.html", canAI:true},
+    {id:"yuanan",   title:"遠岸旅人",         min:1, max:6, icon:"🌊", img:"img/cover.jpg", url:"kai-fang-tan-suo.html", canAI:true}
+  ];
+  var state = {
+    peer:null, conns:{}, hostConn:null,
+    room:null, myName:"", isHost:false, solo:false,
+    players:[], selectedGame:null, lastUrl:null, retries:0
+  };
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function msg(t){ $("msg").textContent = t || ""; }
+  function myName(){ var n = $("name").value.trim(); return n || "玩家"; }
+  function gameById(id){ for(var i=0;i<GAMES.length;i++) if(GAMES[i].id===id) return GAMES[i]; return null; }
+  function buildGameUrl(game, room, name, host){
+    return game.url + "?room=" + encodeURIComponent(room) + "&name=" + encodeURIComponent(name) + "&host=" + (host?1:0);
+  }
+  function navigate(url){
+    state.lastUrl = url;
+    if(window.__ROOM_LOBBY_NAV__){ window.__ROOM_LOBBY_NAV__(url); return; }
+    location.href = url;
+  }
+
+  /* ---------- 畫面 ---------- */
+  function render(){
+    var inRoom = !!state.room;
+    $("lobby").classList.toggle("hidden", inRoom);
+    $("room").classList.toggle("hidden", !inRoom);
+    if(!inRoom) return;
+    $("roomCode").textContent = state.room;
+    $("players").innerHTML = state.players.map(function(p){
+      return '<span class="player">' + esc(p.name) + (p.host ? '<span class="host">👑 房主</span>' : '') + '</span>';
+    }).join("");
+    var n = state.players.length;
+    $("games").innerHTML = GAMES.map(function(g){
+      var warn = "";
+      if(n < g.min) warn = "⚠️ 現在 " + n + " 人，建議 " + g.min + "–" + g.max + " 人" + (g.canAI ? "（可補 AI）" : "");
+      else if(n > g.max) warn = "⚠️ 現在 " + n + " 人，超過上限 " + g.max + " 人";
+      var cover = g.img
+        ? '<div class="cover" style="background-image:url(' + g.img + ')"></div>'
+        : '<div class="cover" style="background:' + g.bg + '">' + g.icon + '</div>';
+      return '<button class="game' + (state.selectedGame===g.id ? " selected" : "") + (state.isHost ? "" : " locked") + '" data-game="' + g.id + '">'
+        + cover
+        + '<div class="body"><span class="title">' + esc(g.title) + '</span><span class="badge">已選</span>'
+        + '<div class="meta">' + g.min + "–" + g.max + " 人</div>"
+        + (warn ? '<div class="warn">' + warn + '</div>' : '')
+        + '</div></button>';
+    }).join("");
+    var cards = $("games").querySelectorAll(".game");
+    for(var i=0;i<cards.length;i++){
+      cards[i].addEventListener("click", function(){ selectGame(this.getAttribute("data-game")); });
+    }
+    var sel = gameById(state.selectedGame);
+    if(state.isHost){
+      $("roomHint").textContent = sel ? "已選《" + sel.title + "》，按開始大家一起進去" : "點一款遊戲，大家會一起進去";
+      $("btnStart").classList.remove("hidden");
+      $("btnStart").disabled = !sel;
+    }else{
+      $("roomHint").textContent = sel ? "房主選了《" + sel.title + "》，等房主開始" : "等房主選遊戲…";
+      $("btnStart").classList.add("hidden");
+    }
+  }
+
+  /* ---------- 房主權威廣播 ---------- */
+  function broadcast(obj){
+    for(var id in state.conns){
+      var c = state.conns[id];
+      if(c && c.open) c.send(obj);
+    }
+  }
+  function broadcastState(){
+    broadcast({t:"state", room:state.room, players:state.players, selectedGame:state.selectedGame});
+  }
+
+  /* ---------- 進房 ---------- */
+  function enterRoom(room, isHost, solo){
+    state.room = room; state.isHost = isHost; state.solo = !!solo;
+    if(isHost) state.players = [{id:"host", name:state.myName, host:true}];
+    msg(""); render();
+  }
+  function newCode(){ return String(Math.floor(1000 + Math.random()*9000)); }
+
+  function createRoom(){
+    state.myName = myName(); state.retries = 0;
+    if(!window.Peer){ msg("連線元件載入失敗，請重新整理"); return; }
+    tryCreate(newCode());
+  }
+  function tryCreate(code){
+    var peer = new window.Peer(PEER_PREFIX + code);
+    state.peer = peer;
+    peer.on("open", function(){ enterRoom(code, true, false); });
+    peer.on("connection", function(conn){
+      conn.on("data", function(d){
+        if(d && d.t === "join"){
+          state.conns[conn.peer] = conn;
+          state.players = state.players.filter(function(p){ return p.id !== conn.peer; });
+          state.players.push({id:conn.peer, name:String(d.name||"玩家").slice(0,12), host:false});
+          render(); broadcastState();
+        }
+      });
+      conn.on("close", function(){
+        delete state.conns[conn.peer];
+        state.players = state.players.filter(function(p){ return p.id !== conn.peer; });
+        render(); broadcastState();
+      });
+    });
+    peer.on("error", function(err){
+      if(err && err.type === "unavailable-id" && state.retries < 5){
+        state.retries++; tryCreate(newCode());
+      }else if(!state.room){
+        msg("建立房間失敗，請再試一次");
+      }
+    });
+  }
+
+  function joinRoom(){
+    state.myName = myName();
+    var code = $("code").value.trim();
+    if(!/^\d{4}$/.test(code)){ msg("請輸入 4 位數字房號"); return; }
+    if(!window.Peer){ msg("連線元件載入失敗，請重新整理"); return; }
+    msg("加入中…");
+    var peer = new window.Peer();
+    state.peer = peer;
+    peer.on("open", function(){
+      var conn = peer.connect(PEER_PREFIX + code, {reliable:true});
+      state.hostConn = conn;
+      var joined = false;
+      conn.on("open", function(){ conn.send({t:"join", name:state.myName}); });
+      conn.on("data", function(d){
+        if(!d) return;
+        if(d.t === "state"){
+          joined = true;
+          state.room = d.room; state.isHost = false;
+          state.players = d.players || []; state.selectedGame = d.selectedGame || null;
+          msg(""); render();
+        }else if(d.t === "start"){
+          var g = gameById(d.game);
+          if(g) navigate(buildGameUrl(g, state.room, state.myName, false));
+        }
+      });
+      conn.on("close", function(){
+        if(state.room){ leaveRoom(); msg("房主已離開房間"); }
+      });
+      setTimeout(function(){
+        if(!joined && !state.room) msg("找不到這個房號，請確認房主已建立房間");
+      }, 8000);
+    });
+    peer.on("error", function(){
+      if(!state.room) msg("加入失敗，請確認房號再試一次");
+    });
+  }
+
+  function soloRoom(){
+    state.myName = myName();
+    enterRoom(newCode(), true, true);
+  }
+
+  /* ---------- 選遊戲 / 開始 / 離開 ---------- */
+  function selectGame(id){
+    if(!state.isHost) return;               // 客人不能改選
+    if(!gameById(id)) return;
+    state.selectedGame = id;
+    render(); broadcastState();
+  }
+  function startGame(){
+    if(!state.isHost) return;
+    var g = gameById(state.selectedGame);
+    if(!g) return;
+    broadcast({t:"start", game:g.id});
+    var url = buildGameUrl(g, state.room, state.myName, true);
+    setTimeout(function(){ navigate(url); }, state.solo ? 0 : 300);
+  }
+  function leaveRoom(){
+    try{ if(state.hostConn) state.hostConn.close(); }catch(e){}
+    for(var id in state.conns){ try{ state.conns[id].close(); }catch(e){} }
+    try{ if(state.peer) state.peer.destroy(); }catch(e){}
+    state.peer = null; state.conns = {}; state.hostConn = null;
+    state.room = null; state.isHost = false; state.solo = false;
+    state.players = []; state.selectedGame = null;
+    render();
+  }
+
+  $("btnCreate").addEventListener("click", createRoom);
+  $("btnJoin").addEventListener("click", joinRoom);
+  $("btnSolo").addEventListener("click", soloRoom);
+  $("btnStart").addEventListener("click", startGame);
+  $("btnLeave").addEventListener("click", leaveRoom);
+  $("code").addEventListener("input", function(){ this.value = this.value.replace(/\D/g,"").slice(0,4); });
+  render();
+
+  window.RoomLobby = {
+    state:state, GAMES:GAMES,
+    createRoom:createRoom, joinRoom:joinRoom, soloRoom:soloRoom,
+    selectGame:selectGame, startGame:startGame, leaveRoom:leaveRoom,
+    buildGameUrl:buildGameUrl
+  };
+})();
+</script>
+</body>
+</html>
