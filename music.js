@@ -9,7 +9,9 @@ if(window.LeMusic)return;
 var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.45},
  lobby:{file:'music-lobby.js',title:'Escape Velocity'},
  select:{file:'music-select.js',title:'Vanguard'},
- battle:{file:'music-battle.js',title:'Ignis'}};
+ battle:{file:'music-battle.js',title:'Ignis'},
+ jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.45},
+ jazz2:{file:'music-jazz2.js',title:'Backbay Lounge',vol:0.45}};
 var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
  lose:{file:'sfx-lose.js',fallbackMs:11000}};
 var BASE_VOL=0.55; /* 三首已 loudnorm -16 LUFS 平衡，這裡只做整體壓低不蓋音效/語音 */
