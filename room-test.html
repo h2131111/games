@@ -144,11 +144,12 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .slot .smic.off{opacity:.55;filter:grayscale(1)}
 .slot .svoice .smic{position:static;flex:none}
 .hbtn.off,.tbtn.off{color:#fb7185;border-color:rgba(251,113,133,.55)}
-.vbtn{width:42px;height:42px;border-radius:50%!important;padding:9px!important;display:inline-flex;align-items:center;justify-content:center;color:#e9e4ff}
+.vbtn{position:relative;width:42px;height:42px;border-radius:50%!important;padding:9px!important;display:inline-flex;align-items:center;justify-content:center;color:#e9e4ff}
 .vbtn svg{width:100%;height:100%}
 .vbtn .slash{opacity:0}
 .vbtn.off{color:#8b85ad}
 .vbtn.off .slash{opacity:1}
+.micCount{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:99px;background:#7c3aed;color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid rgba(255,255,255,.65);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .tbtn.vbtn{width:36px;height:36px;padding:7px!important}
 .voiceRow{display:flex;gap:10px;margin-top:12px}.voiceRow button{flex:1;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px}.voiceRow button svg{width:22px;height:22px;flex:none}.voiceRow button .slash{opacity:0}.voiceRow button.off .slash{opacity:1}.voiceRow button{border-radius:14px;font-size:15px;font-weight:800;background:#2b2542;color:#e9e4ff;border:1px solid #453d66}.voiceRow button.off{color:#fb7185;border-color:rgba(251,113,133,.55)}
 .slot .sstat{position:relative;z-index:2;font-weight:900;padding:6px 2px;letter-spacing:1px;background:rgba(30,27,48,.92)}
@@ -209,6 +210,14 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 #invitePanel{background:rgba(29,25,48,.94);backdrop-filter:blur(12px)}
 @media (orientation:landscape) and (max-height:500px){.mode{flex-basis:38%;height:132px}.chatBox{height:84px}}
 /* 表情彈在發送者格子裡 */
+
+/* 格子以頭像為主（2026-12-16 參考截圖）：頭像滿版、名字與狀態壓下方 */
+.slot:not(.empty) .sava{position:absolute;inset:0}
+.slot:not(.empty) .sava img.avaImg{object-position:center 22%}
+.slot:not(.empty) .sname{position:absolute;left:0;right:0;bottom:27px;padding:14px 4px 3px;background:linear-gradient(180deg,transparent,rgba(10,8,18,.82))}
+.slot:not(.empty) .sstat{position:absolute;left:0;right:0;bottom:0}
+.slot:not(.empty) .svoice{bottom:58px}
+.slot:not(.empty) .crown{top:6px}
 .slot .exprPop{position:absolute;z-index:6;left:50%;top:42%;width:88%;max-width:104px;text-align:center;transform:translate(-50%,-50%);pointer-events:none;font-size:52px;line-height:1;animation:exprPop 2.6s ease forwards;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65))}
 .slot .exprPop img{width:100%;height:auto;display:block}
 @keyframes exprPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-56%) scale(1.18) rotate(3deg)}22%{transform:translate(-50%,-54%) scale(1)}78%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-78%) scale(.94)}}
@@ -221,8 +230,8 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
   <span class="tcode" id="tbCode"></span>
   <span id="voiceStat">🎙 語音連線中…</span>
   <span style="flex:1"></span>
-  <button class="tbtn vbtn" id="tbMic" title="麥克風"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
-  <button class="tbtn vbtn" id="tbHear" title="耳機"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15"/><rect x="3" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><rect x="16.5" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><path d="M19.5 21h-4"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
+  <button class="tbtn vbtn" id="tbMic" title="麥克風"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span class="micCount">0</span></button>
+  <button class="tbtn vbtn" id="tbHear" title="喇叭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5a3.6 3.6 0 0 1 0 5M18.4 7a7 7 0 0 1 0 10"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
   <button class="tbtn" id="tbLobby" style="display:none">換遊戲</button>
   <button class="tbtn" id="tbLeave">離開</button>
 </div>
@@ -240,7 +249,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     <div class="card">
       <label>你的名字</label>
       <input class="inp" id="nameIn" maxlength="12" placeholder="例如：富樂">
-      <div class="voiceRow"><button id="homeMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>麥克風開</span></button><button id="homeHear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15"/><rect x="3" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><rect x="16.5" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><path d="M19.5 21h-4"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>耳機開</span></button></div>
+      <div class="voiceRow"><button id="homeMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>麥克風開</span></button><button id="homeHear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5a3.6 3.6 0 0 1 0 5M18.4 7a7 7 0 0 1 0 10"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span>喇叭開</span></button></div>
       <button class="big" id="btnCreate">建立房間（當房主）</button>
     </div>
     <div class="card">
@@ -257,8 +266,8 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
       <div><div class="rcode" id="roomCodeShow">----</div><div class="rsub">房號・唸給朋友聽</div></div>
       <span style="flex:1"></span>
       <button class="hbtn" id="btnInvite">👥 邀請</button>
-      <button class="hbtn vbtn" id="btnMic" title="麥克風"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
-      <button class="hbtn vbtn" id="btnHear" title="耳機"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 15v-2.5a7.5 7.5 0 0 1 15 0V15"/><rect x="3" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><rect x="16.5" y="14" width="4.5" height="7" rx="2" fill="currentColor" stroke="none"/><path d="M19.5 21h-4"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
+      <button class="hbtn vbtn" id="btnMic" title="麥克風"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg><span class="micCount">0</span></button>
+      <button class="hbtn vbtn" id="btnHear" title="喇叭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5a3.6 3.6 0 0 1 0 5M18.4 7a7 7 0 0 1 0 10"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
       <button class="hbtn" id="btnLeaveRoom">離開</button>
     </div>
     <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">🎙 語音準備中…</div>
@@ -310,7 +319,7 @@ var hostConn=null;               // guest -> host data
 var guestConns={};               // host: peerId -> data conn
 var roster=[];                   // [{id,name,host,mic}]
 var localStream=null,micDenied=false;
-var micOn=true,hearOn=true; /* 麥克風與耳機分開兩鍵：不想說話關麥、耳機開著照樣聽 */
+var micOn=true,hearOn=true; /* 麥克風與喇叭分開兩鍵：不想說話關麥、喇叭開著照樣聽 */
 try{micOn=localStorage.getItem('leyou-room-mic')!=='0';hearOn=localStorage.getItem('leyou-room-hear')!=='0'}catch(e){}
 var calls={};                    // peerId -> MediaConnection
 var remoteAudios={};
@@ -350,7 +359,7 @@ function getMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micDenied=true;return Promise.resolve(null)}
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
    .then(function(s){localStream=s;s.getAudioTracks().forEach(function(t){t.enabled=micOn});log('麥克風取得');if(myId)watchSpeaking(myId,s);meshVoice();updateVoiceStat();return s})
-   .catch(function(e){micDenied=true;log('麥克風被拒：'+e.name+'（耳機開著仍可聽朋友說話）');updateVoiceStat();renderMembers();return null});
+   .catch(function(e){micDenied=true;log('麥克風被拒：'+e.name+'（喇叭開著仍可聽朋友說話）');updateVoiceStat();renderMembers();return null});
 }
 function playRemote(id,stream){
   var a=remoteAudios[id];
@@ -408,14 +417,19 @@ function syncMyVoice(){
   if(myId)sendState({type:'voice',mic:micOn&&!micDenied,hear:hearOn});
   updateVoiceStat();renderMembers();
 }
+function updateMicCount(){
+  var n=roster.filter(function(r){return r.mic}).length;
+  document.querySelectorAll('.micCount').forEach(function(el){el.textContent=n;el.style.display=roster.length?'flex':'none'});
+}
 function updateVoiceStat(){
   var n=voiceCount(),others=Math.max(0,roster.length-1);
-  var txt=(micDenied?'🎙 麥克風未授權':'🎙 語音通話 '+n+'/'+others+' 人')+(hearOn?'':'・🎧 耳機關閉');
+  var txt=(micDenied?'🎙 麥克風未授權':'🎙 語音通話 '+n+'/'+others+' 人')+(hearOn?'':'・🔊 喇叭關閉');
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
   ['btnMic','tbMic'].forEach(function(id){var b=$(id);b.classList.toggle('off',!micOn||micDenied);b.title='麥克風'+(micDenied?'未授權':(micOn?'開':'關'))});
-  ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='耳機'+(hearOn?'開':'關')});
+  ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='喇叭'+(hearOn?'開':'關')});
   $('homeMic').querySelector('span').textContent=micOn?'麥克風開':'麥克風關';$('homeMic').classList.toggle('off',!micOn);
-  $('homeHear').querySelector('span').textContent=hearOn?'耳機開':'耳機關';$('homeHear').classList.toggle('off',!hearOn);
+  $('homeHear').querySelector('span').textContent=hearOn?'喇叭開':'喇叭關';$('homeHear').classList.toggle('off',!hearOn);
+  updateMicCount();
 }
 function toggleMic(){
   micOn=!micOn;micDenied=false;
@@ -432,7 +446,7 @@ function toggleHear(){
   hearOn=!hearOn;
   try{localStorage.setItem('leyou-room-hear',hearOn?'1':'0')}catch(e){}
   Object.keys(remoteAudios).forEach(function(id){remoteAudios[id].muted=!hearOn});
-  log('耳機'+(hearOn?'開（聽得到朋友）':'關（聽不到朋友）'));
+  log('喇叭'+(hearOn?'開（聽得到朋友）':'關（聽不到朋友）'));
   syncMyVoice();
 }
 
@@ -452,14 +466,14 @@ function renderMembers(){
     html+='<div class="slot'+(m.host?' host':'')+'" data-id="'+escapeHtml(m.id)+'" style="background:linear-gradient(165deg,hsl('+hue+',55%,32%),hsl('+((hue+50)%360)+',60%,16%) 70%)">'+
       '<div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+kick+
       (m.host?'<div class="crown">👑</div>':'')+
-      '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+(m.mic?'🎙':'🔇')+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="耳機'+(m.hear===false?'關':'開')+'">🎧</span></span></div>'+stat+'</div>';
+      '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+(m.mic?'🎙':'🔇')+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="喇叭'+(m.hear===false?'關':'開')+'">🔊</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
   Object.keys(activeExpr).forEach(function(id){
     if(activeExpr[id].until>Date.now())attachExprBubble(id,activeExpr[id].html);
     else delete activeExpr[id];
   });
-  updateStartBtn();
+  updateStartBtn();updateMicCount();
 }
 function kickPlayer(id){
   if(!isHost)return;
