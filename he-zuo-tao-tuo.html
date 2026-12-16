@@ -736,10 +736,43 @@ function toggleVoice(){
   if(!peer){toast("單人模式不需要語音");return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("這個瀏覽器不支援麥克風");return;}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    if(document.hidden){st.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});return;}
     micStream=st;voiceOn=true;renderTop();toast("語音開啟，隊友聽得到你了");
     if(S)S.players.forEach(function(p){callPeer(p.id);});
   }).catch(function(){toast("麥克風權限被拒絕，可以改用聊天");});
 }
+
+/* 切到背景：停軌道釋放麥克風（其他程式語音打字才用得到）+ 隊友語音全停；回前景重新取得接回通話 */
+var _voiceBg=false;
+function _swapVoiceTrack(track){
+  var dead=[];
+  Object.keys(voiceCalls).forEach(function(id){
+    var pc=voiceCalls[id]&&voiceCalls[id].peerConnection,ok=false;
+    if(pc&&pc.getSenders){var sd=pc.getSenders().filter(function(x){return !x.track||x.track.kind==="audio";})[0];
+      if(sd&&sd.replaceTrack){try{var pr=sd.replaceTrack(track);if(pr&&pr.catch)pr.catch(function(){});ok=true;}catch(e){}}}
+    if(!ok)dead.push(id);
+  });
+  dead.forEach(function(id){try{voiceCalls[id].close();}catch(e){}delete voiceCalls[id];});
+  if(dead.length&&micStream&&typeof S!=="undefined"&&S)S.players.forEach(function(pl){callPeer(pl.id);});
+}
+function _voiceToBackground(){
+  if(_voiceBg)return;_voiceBg=true;
+  if(micStream){micStream.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});micStream=null;}
+  document.querySelectorAll('audio[id^="aud-"]').forEach(function(el){try{el.pause();}catch(e){}});
+}
+function _voiceToForeground(){
+  if(!_voiceBg)return;_voiceBg=false;
+  document.querySelectorAll('audio[id^="aud-"]').forEach(function(el){if(el.srcObject&&el.play)el.play().catch(function(){});});
+  if(!voiceOn||micStream)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    if(document.hidden||!voiceOn){st.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});return;}
+    micStream=st;_swapVoiceTrack(st.getAudioTracks()[0]||null);renderTop();
+  }).catch(function(){voiceOn=false;renderTop();toast("麥克風權限被拒絕，可以改用聊天");});
+}
+document.addEventListener("visibilitychange",function(){if(document.hidden)_voiceToBackground();else _voiceToForeground();});
+window.addEventListener("pagehide",_voiceToBackground);
+window.addEventListener("pageshow",function(){if(!document.hidden)_voiceToForeground();});
 
 /* ================= 房主：遊戲狀態 ================= */
 /* 難度分級（對標《逃脫檔案》紙筆推理量）：標準每道主謎約 5–10 分鐘，

@@ -6985,6 +6985,7 @@ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
 }
 navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
 .then(function(stream){
+ if(document.hidden){stream.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});voice.starting=false;updateVoiceUI();return;}
  voice.micStream=stream;
  stream.getAudioTracks().forEach(function(tr){tr.enabled=!voice.muted;});
  joinMesh("on","");
@@ -7250,6 +7251,43 @@ if(voice.micStream){voice.micStream.getTracks().forEach(function(tr){tr.stop();}
 voice.enabled=false;voice.mode="off";voice.localAnalyser=null;voice.playBlocked=false;updateAudioUnlockBtn();
 updateVoiceUI();
 }
+/* 切到背景：停軌道釋放麥克風（其他程式語音打字才用得到）+ 朋友語音全停；回前景重新取得麥克風接回通話 */
+var _voiceBg=false;
+function _swapVoiceTrack(track){
+ var dead=[];
+ Object.keys(voice.calls).forEach(function(id){
+  var pc=voice.calls[id]&&voice.calls[id].peerConnection,ok=false;
+  if(pc&&pc.getSenders){var sd=pc.getSenders().filter(function(x){return !x.track||x.track.kind==="audio";})[0];
+   if(sd&&sd.replaceTrack){try{var pr=sd.replaceTrack(track);if(pr&&pr.catch)pr.catch(function(){});ok=true;}catch(e){}}}
+  if(!ok)dead.push(id);
+ });
+ dead.forEach(function(id){closeVoiceCall(id);});
+}
+function _voiceToBackground(){
+ if(_voiceBg)return;_voiceBg=true;
+ if(voice.micStream){voice.micStream.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});voice.micStream=null;}
+ voice.localAnalyser=null;
+ Object.keys(voice.audios).forEach(function(id){try{voice.audios[id].pause();}catch(e){}});
+}
+function _voiceToForeground(){
+ if(!_voiceBg)return;_voiceBg=false;
+ Object.keys(voice.audios).forEach(function(id){var el=voice.audios[id];if(el.srcObject){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});}});
+ if(!voice.enabled||voice.mode!=="on"||voice.micStream)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+ .then(function(stream){
+  if(document.hidden||!voice.enabled){stream.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}});return;}
+  voice.micStream=stream;
+  stream.getAudioTracks().forEach(function(tr){tr.enabled=!voice.muted;});
+  setupLocalAnalyser();
+  _swapVoiceTrack(stream.getAudioTracks()[0]||null);
+  broadcastVoiceState();syncVoiceCalls();updateVoiceUI();
+ })
+ .catch(function(){voice.mode="listen";broadcastVoiceState();updateVoiceUI();});
+}
+document.addEventListener("visibilitychange",function(){if(document.hidden)_voiceToBackground();else _voiceToForeground();});
+window.addEventListener("pagehide",_voiceToBackground);
+window.addEventListener("pageshow",function(){if(!document.hidden)_voiceToForeground();});
 /* ================= 圖片對應 ================= */
 var MON_IMG={
 "派對哥布林群":"mon-goblin-party","深夜餓鬼":"mon-hungry-ghost","退休魔像":"mon-golem",

@@ -1,5 +1,5 @@
 /* 樂遊戲平台共用聲音設定：聲音總開關 + 音樂/音效/語音（各自開關+音量），
-   首頁與三款遊戲共用同一份 localStorage；切到背景暫停、回前景續播。 */
+   首頁與三款遊戲共用同一份 localStorage；切到背景麥克風釋放、所有聲音全停，回前景恢復。 */
 (function(){
 "use strict";
 if(window.LeSound)return;
@@ -31,21 +31,31 @@ function set(patch){
  return clone(state);
 }
 /* ---- 背景暫停 / 前景續播：標記 data-le-pause 的 <audio> 與各遊戲 WebAudio（監聽事件） ---- */
-var pausedAudios=[];
+var pausedAudios=[],bgHidden=false;
 function onHidden(){
+ if(bgHidden)return;bgHidden=true;
  pausedAudios=[];
- document.querySelectorAll('audio[data-le-pause]').forEach(function(el){
+ /* 後台所有聲音全停：音樂/結算音效由 music.js 自己管，其餘（朋友語音、角色台詞、音效）
+    全部暫停並記下，回前景才續播使用者原本聽著的。 */
+ document.querySelectorAll('audio').forEach(function(el){
+  if(el.hasAttribute('data-le-music')||el.hasAttribute('data-le-sfx'))return;
   if(!el.paused){try{el.pause();pausedAudios.push(el)}catch(e){}}});
+ try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.pause();}catch(e){}
  try{document.dispatchEvent(new CustomEvent('le-sound-hidden'))}catch(e){}
 }
 function onVisible(){
- pausedAudios.forEach(function(el){try{var p=el.play();if(p&&p.catch)p.catch(function(){})}catch(e){}});
+ if(!bgHidden)return;bgHidden=false;
+ pausedAudios.forEach(function(el){
+  if(!el.isConnected)return;
+  try{var p=el.play();if(p&&p.catch)p.catch(function(){})}catch(e){}});
  pausedAudios=[];
+ try{if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
  try{document.dispatchEvent(new CustomEvent('le-sound-visible'))}catch(e){}
 }
 document.addEventListener('visibilitychange',function(){
  if(document.hidden)onHidden();else onVisible();});
 window.addEventListener('pagehide',function(){onHidden()});
+window.addEventListener('pageshow',function(){if(!document.hidden)onVisible()});
 /* ---- 設定面板 ---- */
 var panel=null;
 var CATS=[['music','🎵 音樂'],['sfx','🔔 音效'],['voice','🎙️ 語音']];
@@ -75,7 +85,7 @@ function buildPanel(){
    +'<span class="pct" data-pct="'+c[0]+'"></span>'
    +'<button class="tgl" data-cat="'+c[0]+'" aria-label="'+c[1]+'開關"></button></div>';});
  panel.innerHTML='<div class="sheet"><h3>🔊 聲音</h3>'
-  +'<p class="note">音樂、音效、語音各自開關與音量；切到背景會暫停音樂，回來自動續播。</p>'
+  +'<p class="note">音樂、音效、語音各自開關與音量；切到背景麥克風與所有聲音全停，回來自動恢復。</p>'
   +rows+'<p class="note" style="margin:12px 0 0">背景音樂：Scott Buckley — Escape Velocity／Vanguard／Ignis（CC-BY 4.0，scottbuckley.com.au）；大廳／房間：Kevin MacLeod — Wallpaper（CC-BY 4.0，incompetech.com）</p>'
   +'<button class="close">關閉</button></div>';
  document.body.appendChild(panel);
