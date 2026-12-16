@@ -218,6 +218,15 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .slot:not(.empty) .sstat{position:absolute;left:0;right:0;bottom:0}
 .slot:not(.empty) .svoice{bottom:58px}
 .slot:not(.empty) .crown{top:6px}
+.slot{overflow:visible}
+.slot:not(.empty) .sava{border-radius:16px;overflow:hidden}
+.slot:not(.empty) .sstat{border-radius:0 0 15px 15px}
+.typingBubble{position:absolute;z-index:8;top:-12px;right:-8px;background:#fff;color:#4c1d95;font-weight:900;font-size:13px;line-height:1;padding:7px 10px 8px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:typingPop .25s ease}
+.typingBubble::after{content:"";position:absolute;left:12px;bottom:-5px;width:10px;height:10px;background:#fff;transform:rotate(45deg);border-radius:2px}
+.typingBubble i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#7c3aed;margin:0 1.5px;animation:typingDot 1s infinite}
+.typingBubble i:nth-child(2){animation-delay:.18s}.typingBubble i:nth-child(3){animation-delay:.36s}
+@keyframes typingDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
+@keyframes typingPop{from{transform:scale(.5) translateY(6px);opacity:0}}
 .slot .exprPop{position:absolute;z-index:6;left:50%;top:42%;width:88%;max-width:104px;text-align:center;transform:translate(-50%,-50%);pointer-events:none;font-size:52px;line-height:1;animation:exprPop 2.6s ease forwards;filter:drop-shadow(0 6px 14px rgba(0,0,0,.65))}
 .slot .exprPop img{width:100%;height:auto;display:block}
 @keyframes exprPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-56%) scale(1.18) rotate(3deg)}22%{transform:translate(-50%,-54%) scale(1)}78%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-78%) scale(.94)}}
@@ -452,6 +461,20 @@ function toggleHear(){
 
 /* ---------- 名單與訊息 ---------- */
 function slotHue(name){var h=0;for(var i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))%360;return h}
+var typingUsers={}; /* id -> until */
+function attachTypingBubble(id){
+  var el=document.querySelector('.slot[data-id="'+id+'"]');if(!el)return;
+  if(el.querySelector('.typingBubble'))return;
+  var b=document.createElement('div');b.className='typingBubble';b.innerHTML='<i></i><i></i><i></i>';
+  el.appendChild(b);
+}
+function setTyping(id,on){
+  if(on){typingUsers[id]=Date.now()+3000;attachTypingBubble(id);
+    setTimeout(function(){if(typingUsers[id]&&typingUsers[id]<=Date.now()){delete typingUsers[id];
+      var el=document.querySelector('.slot[data-id="'+id+'"] .typingBubble');if(el)el.remove()}},3100);
+  }else{delete typingUsers[id];
+    var el2=document.querySelector('.slot[data-id="'+id+'"] .typingBubble');if(el2)el2.remove()}
+}
 function renderMembers(){
   var html='';
   for(var i=0;i<8;i++){
@@ -469,6 +492,9 @@ function renderMembers(){
       '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+(m.mic?'🎙':'🔇')+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="喇叭'+(m.hear===false?'關':'開')+'">🔊</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
+  Object.keys(typingUsers).forEach(function(id){
+    if(typingUsers[id]>Date.now())attachTypingBubble(id);else delete typingUsers[id];
+  });
   Object.keys(activeExpr).forEach(function(id){
     if(activeExpr[id].until>Date.now())attachExprBubble(id,activeExpr[id].html);
     else delete activeExpr[id];
@@ -652,7 +678,8 @@ function applyState(msg,fromId){
   else if(msg.type==='ready'){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
-  else if(msg.type==='chat'){if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
+  else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
+  else if(msg.type==='chat'){setTyping(fromId,false);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
   else if(msg.type==='game'){enterGame(msg.game)}
   else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
@@ -714,7 +741,7 @@ $('btnCreate').onclick=function(){
         conn.send({type:'pickMode',mode:pickMode,game:pickedGame});
         Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='voice'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
+      }else if(msg.type==='mic'||msg.type==='voice'||msg.type==='typing'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -811,6 +838,7 @@ function sendChatText(t){
 function sendChat(){
   var t=$('chatIn').value.trim();if(!t)return;
   $('chatIn').value='';
+  if(typeof sendTyping==='function')sendTyping(false);
   sendChatText(t);
 }
 (function(){
@@ -884,6 +912,15 @@ function sendChat(){
 })();
 $('btnChat').onclick=sendChat;
 $('chatIn').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat()});
+var _typingSent=0,_typingOn=false;
+function sendTyping(on){
+  if(on===_typingOn&&on&&Date.now()-_typingSent<1500)return;
+  _typingOn=on;_typingSent=Date.now();
+  setTyping(myId,on);
+  if(myId)sendState({type:'typing',on:on});
+}
+$('chatIn').addEventListener('input',function(){sendTyping(!!$('chatIn').value.trim())});
+$('chatIn').addEventListener('blur',function(){if(!$('chatIn').value.trim())sendTyping(false)});
 $('btnInvite').onclick=function(){$('invitePanel').classList.add('open')};
 $('btnInviteClose').onclick=function(){$('invitePanel').classList.remove('open')};
 function copyText(t,label){
@@ -999,7 +1036,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,pickMode:pickMode,pickedGame:pickedGame,myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 </body>
