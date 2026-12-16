@@ -526,19 +526,25 @@ var ROLES=[
 ];
 var ITEMS={
  brassKey:{name:"黃銅鑰匙",icon:"🗝️",desc:"書房門的鑰匙。"},
- oil:{name:"潤滑油",icon:"🛢️",desc:"讓生鏽的齒輪轉得動。"},
+ oil:{name:"小鐵罐",icon:"🛢️",desc:"搖起來有液體聲，標籤被撕掉了。"},
  candle:{name:"蠟燭",icon:"🕯️",desc:"跟打火機組合點燃，照暗角、燒藤蔓。"},
- shears:{name:"園藝剪",icon:"✂️",desc:"剪得斷粗藤蔓。"},
+ shears:{name:"園藝剪",icon:"✂️",desc:"刃口有綠色汁液痕。"},
  lighter:{name:"打火機",icon:"🔥",desc:"還能點火。"},
- gear:{name:"鐵齒輪",icon:"⚙️",desc:"地下室機關缺的零件，有點生鏽。"},
+ gear:{name:"鐵齒輪",icon:"⚙️",desc:"沉甸甸的鐵輪，齒縫有鏽。"},
  oiledGear:{name:"潤滑齒輪",icon:"⚙️",desc:"上好油了，可以裝進機關。"},
  diary:{name:"日記殘頁",icon:"📜",desc:"寫著書架與密碼的線索，內容已記在紀錄裡。"},
  flashlight:{name:"手電筒",icon:"🔦",desc:"光很弱，照不遠。"},
- lens:{name:"紫水晶鏡片",icon:"🔮",desc:"裝在手電筒前，或許能照出隱藏的東西。"},
+ lens:{name:"紫色玻璃",icon:"🔮",desc:"邊緣磨得很光滑，不像裝飾品。"},
  uvLight:{name:"紫光手電筒",icon:"🔦",desc:"能照出肉眼看不見的字跡。"},
  litCandle:{name:"燃燒的蠟燭",icon:"🕯️",desc:"照亮地下室木箱與玄關樓梯下暗角，也能燒開溫室藤蔓（會燒完）。"},
  mainKey:{name:"大門鑰匙",icon:"🔑",desc:"公館大門的鑰匙，逃出去就靠它。"},
- fuse:{name:"保險絲",icon:"🧯",desc:"書架暗格裡的保險絲，裝進地下室電箱才能真正通電。交給去地下室的隊友。"}
+ fuse:{name:"小玻璃管",icon:"🧯",desc:"裡面一根細絲，兩頭金屬帽。"},
+ watchChain:{name:"斷掉的懷錶鏈",icon:"⛓️",desc:"鏈節磨得發亮，斷口很新。"},
+ glassBead:{name:"藍色玻璃珠",icon:"🔵",desc:"裡面有小氣泡，像小孩子玩的。"},
+ ticket:{name:"舊戲票半張",icon:"🎟️",desc:"日期被撕掉一半，只剩劇名。"},
+ copperBell:{name:"小銅鈴",icon:"🔔",desc:"搖了沒聲，裡面塞了棉花。"},
+ quillTip:{name:"羽毛筆尖",icon:"🪶",desc:"尖端沾著藍墨，早就乾了。"},
+ dryFlowers:{name:"乾枯小花束",icon:"💐",desc:"綁得很仔細，花瓣一碰就碎。"}
 };
 var ROOMS={
  hall:{name:"玄關大廳",img:"__IMG8__",desc:"大門被鐵鍊鎖死，兩側各有一支拉桿。衣帽架與傘架還留著前住客的東西，牆上掛著一幅褪色的畫。"},
@@ -1732,10 +1738,16 @@ function handleLocalMsg(msg){if(msg.type==="toast")toast(msg.text);}
 /* ================= 房主：動作處理 ================= */
 var SEARCHES={
   coat:{room:"hall",item:"brassKey",text:"在衣帽架的外套口袋裡摸到一把黃銅鑰匙"},
-  umbrella:{room:"hall",item:"oil",text:"傘架深處藏著一小罐潤滑油"},
+  umbrella:{room:"hall",item:"oil",text:"傘架深處藏著一小鐵罐，標籤被撕掉了"},
   sconce:{room:"hall",item:"candle",text:"從牆上燭台取下一根還能用的蠟燭"},
   plants:{room:"greenhouse",item:"shears",text:"花叢裡躺著一把園藝剪"},
   bench:{room:"greenhouse",item:"lighter",text:"石凳下壓著一個打火機"},
+  chainSpot:{room:"hall",item:"watchChain",text:"衣帽架下撿到一條斷掉的懷錶鏈"},
+  beadSpot:{room:"greenhouse",item:"glassBead",text:"花叢深處有一顆藍色玻璃珠"},
+  ticketSpot:{room:"hall",item:"ticket",text:"信件匣旁壓著舊戲票半張"},
+  bellSpot:{room:"basement",item:"copperBell",text:"木箱邊有一顆小銅鈴，搖了沒聲"},
+  quillSpot:{room:"library",item:"quillTip",text:"書桌筆筒裡有一支沾藍墨的羽毛筆尖"},
+  flowersSpot:{room:"greenhouse",item:"dryFlowers",text:"石像手裡捧著乾枯小花束"},
   desk:{room:"library",item:"flashlight",text:"書桌抽屜裡有一支手電筒"}
 };
 function deny(pid,text){sendTo(pid,{type:"toast",text:text});}
@@ -2669,6 +2681,8 @@ out.push(actBtn({a:"search",spot:"coat"},"搜查衣帽架","外套口袋裡好�
 out.push(actBtn({a:"search",spot:"umbrella"},"搜查傘架","深處黑黑的","",!!S.searched.umbrella));
 out.push(actBtn({a:"search",spot:"sconce"},"牆上燭台","取下蠟燭","",!!S.searched.sconce));
 out.push(actBtn({a:"search",spot:"painting"},"查看褪色的畫","畫框內側好像有字","",f.paintingRead));
+out.push(actBtn({a:"search",spot:"chainSpot"},"搜查衣帽架下","有東西閃了一下","",!!S.searched.chainSpot));
+out.push(actBtn({a:"search",spot:"ticketSpot"},"信件匣旁","壓著一張紙","",!!S.searched.ticketSpot));
 out.push(actBtn({a:"search",spot:"letter"},"玄關信件匣","一封沒有火漆的信","",f.letterRead));
 out.push(actBtn({a:"search",spot:"corner"},"查看樓梯下暗角",
 f.cornerRead?"刻字已看過，內容在紀錄裡":(has("litCandle")||has("flashlight")||has("uvLight"))?"照亮刻字（蠟燭或手電筒）":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）或手電筒","",f.cornerRead));
@@ -2681,6 +2695,8 @@ has("mainKey")?"就是現在":"鑰匙不在你身上，請隊友交給你或自�
 }
 if(room==="greenhouse"){
 out.push(actBtn({a:"search",spot:"plants"},"搜查花叢","撥開枝葉","",!!S.searched.plants));
+out.push(actBtn({a:"search",spot:"beadSpot"},"花叢深處","有個小圓點","",!!S.searched.beadSpot));
+out.push(actBtn({a:"search",spot:"flowersSpot"},"石像手裡","捧著什麼","",!!S.searched.flowersSpot));
 out.push(actBtn({a:"search",spot:"bench"},"搜查石凳","凳子底下","",!!S.searched.bench));
 out.push(actBtn({a:"search",spot:"fountain"},"查看乾涸噴泉","底部好像有刻字","",f.fountainRead));
 out.push(actBtn({a:"search",spot:"stele"},"查看藤蔓石碑",
@@ -2692,12 +2708,14 @@ out.push(actBtn({a:"pushStatue"},"推開石像",S.yourRole==="athlete"?"你推�
 }
 }
 if(room==="library"){
+out.push(actBtn({a:"search",spot:"quillSpot"},"書桌筆筒","","",!!S.searched.quillSpot));
 out.push(actBtn({a:"search",spot:"desk"},"搜查書桌抽屜","","",!!S.searched.desk));
 out.push(actBtn({a:"search",spot:"diary"},"讀日記殘頁","黑墨、帶鐘形火漆","",f.diaryRead));
 if(!f.uvUsed)out.push(actBtn({a:"uvWall"},"用紫光照牆面",
 has("uvLight")?"照出隱藏字跡":"需要紫光手電筒（鏡片＋手電筒）","key"));
 }
 if(room==="basement"){
+out.push(actBtn({a:"search",spot:"bellSpot"},"木箱邊","","",!!S.searched.bellSpot));
 out.push(actBtn({a:"search",spot:"wirenote"},"電箱旁的維修單","黑墨字跡","",f.wireNoteRead));
 out.push(actBtn({a:"search",spot:"crate"},"翻找木箱",
 has("litCandle")?"用燃燒的蠟燭照亮箱底":f.power?"燈亮了，看看箱底":"太暗了，需要燃燒的蠟燭或先通電","",f.crateSearched));
@@ -3291,7 +3309,7 @@ render();
 })();
 </script>
 <script src="moba-select.js"></script>
-<script src="coins-sync.js"></script><script src="friends.js" defer></script>
+<script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script>
 <script src="sound.js"></script><script src="music.js"></script><script src="bottomnav.js" defer></script>
 </body>
 </html>
