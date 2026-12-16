@@ -4171,29 +4171,7 @@ renderProfs();
 renderHomeCoins();
 preloadArt();
 </script>
-<script>
-/* 全螢幕切換（低調小按鈕，左下角）：平常「⤢ 全螢幕」，全螢幕/standalone 時「⤡ 退出」 */
-(function(){
- var btn=document.createElement('button');btn.id='leFsBtn';
- btn.style.cssText='position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:rgba(20,18,28,.55);color:#ddd6fe;border:1px solid rgba(167,139,250,.4);border-radius:999px;padding:6px 12px;font-size:.78rem;opacity:.75;cursor:pointer;backdrop-filter:blur(4px)';
- document.body.appendChild(btn);
- function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone}
- function sync(){var fs=document.fullscreenElement||standalone();btn.textContent=fs?'⤡ 退出':'⤢ 全螢幕';btn.setAttribute('aria-label',fs?'退出全螢幕':'進入全螢幕')}
- document.addEventListener('fullscreenchange',sync);sync();
- btn.onclick=function(){
-  if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen();return}
-  if(standalone()){
-   /* PWA standalone 無法用程式切回瀏覽器，提示關閉方式；遊戲頁先回首頁 */
-   if(!/index\.html$|\/games\/?$/.test(location.pathname)){location.href='index.html';return}
-   alert('已是 App 全螢幕模式：從螢幕底部上滑（或按主畫面鍵）即可離開，圖標還在桌面上。');return;
-  }
-  var el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
-  function fail(){alert('這個瀏覽器不支援全螢幕：把平台「加到主畫面」，點桌面圖標就是全螢幕。')}
-  if(!req){fail();return}
-  try{var p=req.call(el);if(p&&p.catch)p.catch(fail)}catch(e){fail()}
- };
-})();
-</script>
+<script src="fullscreen.js"></script>
 <script src="voice-blade-1.js"></script>
 <script src="voice-blade-2.js"></script>
 <script src="moba-select.js"></script>
