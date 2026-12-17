@@ -68,6 +68,30 @@ var css=[
 "#lmToast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:#241f3d;border:1px solid #8b6cff;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:9986;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}",
 "#lmToast.show{opacity:1;transform:translateX(-50%)}",
 "@media(max-height:560px){#lmDetail .lm-slide img{height:min(35dvh,420px)}#lmDetail .lm-slide{gap:5px}#lmDetail .lm-sname{font-size:16px}#lmDetail .lm-sstat{font-size:12.5px}#lmDetail .lm-dots{padding:3px}#lmDetail .lm-dact{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#lmDetail .lm-wear{padding:11px 22px}}",
+
+"#lmDetail .lm-titlebox{min-width:0;flex:1 1 auto}",
+"#lmDetail .lm-spacer{flex:1 1 0;min-width:0}",
+"#lmDetail .lm-role{overflow-wrap:anywhere}",
+"body:has(#lmDetail.open) #frBtn{display:none!important}",
+"@media(max-width:640px){"
++"#lmDetail{height:100dvh;overflow:hidden}"
++"#lmDetail .lm-dtop{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:'back spacer coin' 'title title title';gap:6px 10px;padding:calc(10px + env(safe-area-inset-top)) 12px 6px}"
++"#lmDetail .lm-back{grid-area:back}"
++"#lmDetail .lm-spacer{grid-area:spacer}"
++"#lmDetail .lm-dtop .lm-coin{grid-area:coin;justify-self:end;white-space:nowrap}"
++"#lmDetail .lm-titlebox{grid-area:title;min-width:0}"
++"#lmDetail h2{font-size:20px}"
++"#lmDetail .lm-role{font-size:12.5px;line-height:1.5;white-space:normal}"
++"#lmDetail .lm-stage{padding:0 8px 0 52px;gap:6px}"
++"#lmDetail .lm-arrow{width:38px;height:58px;flex:none}"
++"#lmDetail .lm-slide{padding:2px 4px;gap:7px}"
++"#lmDetail .lm-slide img{height:min(44dvh,520px);max-width:100%}"
++"#lmDetail .lm-sname{font-size:18px}"
++"#lmDetail .lm-sstat{font-size:13px;padding:0 4px;overflow-wrap:anywhere}"
++"#lmDetail .lm-dots{padding:5px}"
++"#lmDetail .lm-dact{padding:6px 12px calc(88px + env(safe-area-inset-bottom))}"
++"#lmDetail .lm-wear{min-width:min(340px,86vw);padding:14px 20px}"
++"}",
 /* 稱號組合 */
 ".lm-title-preview{text-align:center;margin:4px 0 12px}",
 ".lm-title-pill{display:inline-block;padding:7px 18px;border-radius:999px;background:rgba(167,139,250,.22);border:1px solid #a78bfa;color:#e9d5ff;font-size:17px;font-weight:800}",
@@ -96,12 +120,12 @@ var cur=null,curSkin=0,detailEl=null,lastFocus=null;
 function buildDetail(){
  if(detailEl)return detailEl;
  detailEl=document.createElement("section");
- detailEl.id="lmDetail";detailEl.setAttribute("role","dialog");
+ detailEl.id="lmDetail";detailEl.dataset.ab="1";detailEl.setAttribute("role","dialog");
  detailEl.setAttribute("aria-modal","true");detailEl.setAttribute("aria-label","角色造型");
  detailEl.innerHTML=
   '<div class="lm-dtop"><button class="lm-back" id="lmBack">← 返回</button>'
-  +'<div style="min-width:0"><h2 id="lmName"></h2><div class="lm-role" id="lmRole"></div></div>'
-  +'<div style="flex:1"></div><div class="lm-coin">◉ <span id="lmCoins">0</span> 樂幣</div></div>'
+  +'<div class="lm-titlebox"><h2 id="lmName"></h2><div class="lm-role" id="lmRole"></div></div>'
+  +'<div class="lm-spacer"></div><div class="lm-coin">◉ <span id="lmCoins">0</span> 樂幣</div></div>'
   +'<div class="lm-stage"><button class="lm-arrow" id="lmPrev" aria-label="上一套造型">‹</button>'
   +'<div class="lm-carousel" id="lmCarousel"></div>'
   +'<button class="lm-arrow" id="lmNext" aria-label="下一套造型">›</button></div>'
@@ -112,7 +136,7 @@ function buildDetail(){
  car.addEventListener("scroll",function(){
   if(!cur||!car.clientWidth)return;
   var i=Math.round(car.scrollLeft/car.clientWidth);
-  if(i!==curSkin&&i>=0&&i<state().skins.length){curSkin=i;sync();}
+  if(i!==curSkin&&i>=0&&i<state().skins.length){curSkin=i;sync();if(cur.onSkinChange)cur.onSkinChange(curSkin);}
  },{passive:true});
  detailEl.querySelector("#lmPrev").onclick=function(){go(curSkin-1,true);};
  detailEl.querySelector("#lmNext").onclick=function(){go(curSkin+1,true);};
@@ -152,11 +176,12 @@ function sync(){
  else{w.textContent="購買 "+s.price+" 樂幣";w.className="lm-wear buy";w.dataset.state="buy";}
 }
 function go(i,smooth){
- var g=state();
+ var g=state(),oldSkin=curSkin;
  curSkin=Math.max(0,Math.min(g.skins.length-1,i));
  var car=detailEl.querySelector("#lmCarousel");
  car.scrollTo({left:curSkin*car.clientWidth,behavior:smooth?"smooth":"auto"});
  sync();
+ if(smooth&&curSkin!==oldSkin&&cur.onSkinChange)cur.onSkinChange(curSkin);
 }
 function onWearClick(){
  if(!cur)return;
