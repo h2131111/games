@@ -3943,18 +3943,18 @@ function sceneTextFill(x){return String(x||"")
 .replace(/（[^）]*(d100|經驗\s*[+-]?\d+|金幣\s*[+-]?\d+|gold\s*[:=]|xp\s*[:=])[^）]*）/g,"")
 .replace(/\b(gold|xp|hp)\s*[:=]\s*-?\d+/gi,"")
 .replace(/。。/g,"。").replace(/\s{2,}/g," ").trim();}
-/* 敵人強度依人數縮放：1 人血量 58%・攻擊 -2，2 人血量 80%・攻擊 -1；
+/* 敵人強度依人數縮放：1 人血量 45%・攻擊 -3（單人所有攻擊只打一人，原 58%/-2 偏硬），2 人血量 80%・攻擊 -1；
    3 人以上每多 1 人血量 +70%，3 人攻擊 +1、4 人起 +2、6 人起 +3（多人不再白打）。
    標示與實際都走這裡算。 */
 function partyCount(){return G?G.players.filter(function(p){return p.connected;}).length:1;}
 function scaledMonStats(mon,pc){
  pc=pc||partyCount();
  var hpMul,atkDelta;
- if(pc<=1){hpMul=0.58;atkDelta=-2;}
+ if(pc<=1){hpMul=0.45;atkDelta=-3;}
  else if(pc===2){hpMul=0.8;atkDelta=-1;}
  else{hpMul=1+(pc-2)*0.70;atkDelta=(pc>=6?3:(pc>=4?2:1));}
  return{pc:pc,rawHp:mon.hp,rawAtk:mon.atk,
-  hp:Math.max(pc<=1?12:16,Math.round(mon.hp*hpMul)),
+  hp:Math.max(pc<=1?10:16,Math.round(mon.hp*hpMul)),
   atk:Math.max(3,mon.atk+atkDelta),scaled:pc<=2};
 }
 function monAtkTxt(atk){
@@ -4058,8 +4058,8 @@ log("📣 房主不等了，沒行動的人原地發呆，已行動的先結算�
 resolveAllActions();
 }
 function sceneDC(){
-/* 2 人以上判定 DC +1：人多本來就容易湊滿成功人數，單人維持原難度不懲罰 */
-var dc=(G.scene.dcEff||(G.scene.dc||11))+(partyCount()>=2?1:0)+Math.max(0,(G.scene.round||1)-1);
+/* 判定 DC 依人數：2 人以上 +1（人多容易湊滿成功人數）；單人 -1（所有判定與攻擊只靠一人，原難度偏硬） */
+var dc=(G.scene.dcEff||(G.scene.dc||11))+(partyCount()>=2?1:-1)+Math.max(0,(G.scene.round||1)-1);
 if(G.scene.clueBuff)dc-=1;
 if((G.scene.finale||G.scene.twist)&&storyState().clues.length>=3)dc-=1;
 return dc;
@@ -4274,7 +4274,11 @@ log("🎲 "+actor.name+"「"+prop.text+"」"+parsed.verbName+"判定 d20=["+roll
 });
 var actors=entries.length;
 var need=Math.max(1,Math.ceil(actors/2));
-var verdict=successes>=need;
+/* 比例門檻：奇數人數成功需嚴格過半（2/3、3/5、4/7）先天吃虧。
+   差 1 人成功時改看全隊擲骰總和比例——平均判定值差 DC 不到 1（總和超出量 >= -人數）視同局面險勝打開。單人不套用。 */
+var marginSum=entries.reduce(function(a,e){return a+(e.total-e.dc);},0);
+var closeWin=(actors>=3&&actors%2===1&&successes===need-1&&marginSum>=-actors);
+var verdict=successes>=need||closeWin;
 var exploreRound=(G.scene.round||1)>1,teamGoldParts={};
 var verdictTxt="";
 if(!exploreRound){
@@ -4283,8 +4287,8 @@ var bx=G.scene.finale?25:15,bg=G.scene.finale?15:6;
 var bgr=goldDiceFor(bg);verdictDice.push({label:"全隊金幣",roll:bgr});
 G.players.forEach(function(p){if(!p.connected)return;var _tg0=p.gold;p.xp+=bx;p.gold+=bgr.total;levelUpCheck(p);teamGoldParts[p.id]=[{label:"全隊獎勵",amt:bgr.total}];if(p.gold-_tg0!==bgr.total)teamGoldParts[p.id].push({label:"升級獎勵",amt:p.gold-_tg0-bgr.total});});
 pendingSums.forEach(function(s){s.xpGain+=bx;if(s.actor.level&&levelUpCheck(s.actor))s.leveled=true;});
-effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功）：全隊 +"+bx+" 經驗、金幣骰 "+diceText(bgr)+"（每人 +"+bgr.total+" 金幣）。");
-verdictTxt="局面打開了，你們佔了上風，這個地點被你們拿下了。";
+effects.push("🏆 局面打開（"+successes+"/"+actors+" 成功"+(closeWin?"，奇數比例險勝：全隊擲骰總和達標":"")+"）：全隊 +"+bx+" 經驗、金幣骰 "+diceText(bgr)+"（每人 +"+bgr.total+" 金幣）。");
+verdictTxt=closeWin?"局面險勝打開！成功人數差一個，但全隊擲骰總和夠硬，硬是把局面扳了回來。":"局面打開了，你們佔了上風，這個地點被你們拿下了。";
 st.score+=2;st.mood+=1;
 if(G.scene.finale)st.finaleSuccess=true;
 if(G.scene.win.item||G.scene.kind==="treasure"||G.scene.twist)G.pendingLoot=true;
@@ -4350,7 +4354,7 @@ if(adultActor)dmLine=adultDmLine(adultActor.name)+" "+dmLine;
 var remain=G.scene.points?G.scene.points.filter(function(pt){return!pt.done;}).length:0;
 if(remain>0)effects.push("🧭 這個地點還有 "+remain+" 個可探索的點（深挖點要線索解鎖）。房主可以繼續探索（難度+1），或前往下一地點。");
 G.dice={rolling:false,value:successes,mod:0,total:successes,dc:need,nat:nat20s?"nat20":(nat1s?"nat1":""),actorName:"全員",actionText:actors+" 個行動同時結算",statName:"",success:verdict,successes:successes,actors:actors};
-G.result={txt:verdictTxt,dm:dmLine,effects:effects,success:verdict,remain:remain,entries:entries,successes:successes,actors:actors,dice:verdictDice};
+G.result={txt:verdictTxt,dm:dmLine,effects:effects,success:verdict,closeWin:closeWin,remain:remain,entries:entries,successes:successes,actors:actors,dice:verdictDice};
 G.dmSay=dmLine;armLootInline();
 checkLowHp();
 broadcastState();
@@ -5201,13 +5205,31 @@ var routeKinds=(st3.routes||[]).map(function(r){return typeof r==="string"?r:r.k
 st3.score+=Math.min(2,routeKinds.filter(function(k){return k==="combat"||k==="miniboss"||k==="encounter";}).length);
 st3.mood+=routeKinds.filter(function(k){return k==="rest"||k==="npc";}).length;
 var avgHp=G.players.length?G.players.reduce(function(a,p){return a+(p.maxHp?p.hp/p.maxHp:0);},0)/G.players.length:1;
-if(st3.finaleSuccess&&st3.score>=40&&st3.mood>=0&&st3.comedy<7)type="good";
-else if(st3.comedy>=7||st3.nat1>=5)type="funny";
-else if(!st3.finaleSuccess&&st3.score<25)type="bad";
-else if(st3.score>=54&&avgHp>0.35)type="good";
+/* 結局門檻依路線長短縮放（原固定劇情分 40/54，短路線幾乎走不通、好結局只剩轉折覆寫）：
+   短路線好結局劇情分 >=20、高分 >=28；完整路線 >=32／>=42。搞笑門檻完整版提高（場景多自然累積），
+   自然1門檻隨人數微調（人多擲骰多）。單人劇情分累積慢，門檻 -6。 */
+var _fullEnd=(G.pick&&G.pick.len)?(G.pick.len==="long"):((G.sceneTotal||0)>=13);
+var _pcEnd=partyCount();
+var _needScore=(_fullEnd?32:20)+(_pcEnd<=1?-6:0);
+var _highScore=(_fullEnd?42:28)+(_pcEnd<=1?-6:0);
+var _comedyNeed=_fullEnd?9:7;
+var _nat1Need=(_fullEnd?7:5)+(_pcEnd>=7?2:0);
+var _badScore=(_fullEnd?22:12)+(_pcEnd<=1?-6:0);
+if(st3.finaleSuccess&&st3.score>=_needScore&&st3.mood>=0&&st3.comedy<_comedyNeed)type="good";
+else if(st3.comedy>=_comedyNeed||st3.nat1>=_nat1Need)type="funny";
+else if(!st3.finaleSuccess&&st3.score<_badScore)type="bad";
+else if(st3.score>=_highScore&&avgHp>0.35)type="good";
 else if(st3.score<0||avgHp<=0.2)type="bad";
-else type=st3.mood>=2?"good":(st3.comedy>=5?"funny":"bad");
-var _de=DEPTH[G.advId];if(_de&&st3.twistSuccess){if(st3.twistFlag===_de.good&&st3.finaleSuccess)type="good";else if(st3.twistFlag===_de.bad)type="bad";else if(st3.twistFlag===_de.funny)type="funny";}else if(_de&&st3.twistFlag===_de.good&&st3.twistSuccess===false&&type==="good")type="bad";
+else type=st3.mood>=2?"good":(st3.comedy>=4?"funny":"bad");
+/* 轉折抉擇改軟性覆寫：選對並成功＋終局成功必好結局；選壞路線成功不再一票否決整局表現——
+   劇情分達高分且終局成功仍可扳回好結局；搞笑路線成功除非高分低搞笑，否則搞笑結局；
+   選對但執行翻車，劇情分達高分仍可好結局。 */
+var _de=DEPTH[G.advId];
+if(_de&&st3.twistSuccess){
+if(st3.twistFlag===_de.good&&st3.finaleSuccess)type="good";
+else if(st3.twistFlag===_de.bad)type=(st3.score>=_highScore&&st3.finaleSuccess)?"good":"bad";
+else if(st3.twistFlag===_de.funny)type=(st3.comedy>=2||st3.score<_highScore)?"funny":(st3.finaleSuccess?"good":"bad");
+}else if(_de&&st3.twistFlag===_de.good&&st3.twistSuccess===false&&type==="good"&&st3.score<_highScore)type="bad";
 var epi=[];
 if(st3.twistTag)epi.push("🔀 你們在轉折點選了「"+tagName(st3.twistTag)+"」路線"+(st3.twistSuccess?"，而且執行成功":"，但執行翻車")+"——這個選擇，直接決定了結局的走向。");
 if(DEPTH[G.advId]){var _df=(st3.flags||{});var _dc="";for(var _dk in DEPTH[G.advId].clue){if(_df[_dk]){_dc=DEPTH[G.advId].clue[_dk];break;}}if(_dc)epi.push(DEPTH[G.advId].epiHead+_dc+"」——到最後，都有了答案。");}
@@ -5217,7 +5239,7 @@ else if(!(st3.clues||[]).length)epi.push("🔍 你們一條線索都沒收集，
 ending={type:type,title:ends[type].title,txt:ends[type].txt+(epi.length?"\n\n"+epi.join("\n"):""),score:st3.score,mood:st3.mood};
 if(type==="good"){G.goldSrc="🎭 結局獎勵（好結局）";G.players.forEach(function(p){p.gold+=25;});}
 if(type==="funny"){G.goldSrc="🎭 結局獎勵（搞笑結局）";G.players.forEach(function(p){p.gold+=10;});}
-log("🎭 結局判定："+ending.title+"（劇情分 "+st3.score+"、NPC好感 "+st3.mood+"、搞笑值 "+st3.comedy+"）");
+log("🎭 結局判定："+ending.title+"（劇情分 "+st3.score+"／好結局門檻 "+_needScore+"、NPC好感 "+st3.mood+"、搞笑值 "+st3.comedy+"）");
 }
 var _stE=storyState();
 var _tagCount={};(_stE.choices||[]).forEach(function(c){_tagCount[c.tag]=(_tagCount[c.tag]||0)+1;});
@@ -5903,7 +5925,7 @@ if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(ablePlayers().length/2));
-setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎；失敗付代價（社交/謎題類多半賠錢、偶爾也受傷，陷阱/戰鬥類受傷較重）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎'+(ablePlayers().length>=3&&ablePlayers().length%2===1?'；奇數人數差 1 人成功時，全隊擲骰總和平均差 DC 不到 1 也算比例險勝打開':'')+(ablePlayers().length<=1?'；單人判定 DC 已 -1、敵人血量/攻擊已縮放':'')+'；失敗付代價（社交/謎題類多半賠錢、偶爾也受傷，陷阱/戰鬥類受傷較重）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
 var chips="";
 var _mePlay=me()?heroPlay(me().hero):null;
 if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
@@ -6006,7 +6028,7 @@ box.textContent=num(d.successes)+"/"+num(d.actors);box.className="dice"+(d.nat==
 setHtml("diceTray",G.result?diceTrayHtml((G.result.entries||[]).map(function(e){
 return{label:e.name+" 判定",roll:{n:1,sides:20,rolls:[e.roll],flat:e.mod,total:e.total}};
 }).concat(G.result.dice||[])):"");
-setHtml("rollMath","成功 <b>"+num(d.successes)+"</b> / "+num(d.actors)+" 人（需要 ≥ "+num(d.dc)+" 人）→ "+(d.success?'<span style="color:var(--good)">局面打開！</span>':'<span style="color:var(--bad)">局面失控…</span>'));
+setHtml("rollMath","成功 <b>"+num(d.successes)+"</b> / "+num(d.actors)+" 人（需要 ≥ "+num(d.dc)+" 人"+(G.result&&G.result.closeWin?"，奇數比例險勝：全隊擲骰總和達標":"")+"）→ "+(d.success?'<span style="color:var(--good)">局面打開！</span>':'<span style="color:var(--bad)">局面失控…</span>'));
 $("diceRays").classList.toggle("hidden",d.nat!=="nat20");
 setHtml("rollBanner",d.success?'<div class="result-banner win">🏆 局面打開！</div>':'<div class="result-banner lose">💥 局面失控…</div>');
 if(G.result){

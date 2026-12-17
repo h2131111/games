@@ -181,7 +181,7 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
  <section id="scr-home">
   <img class="cover" id="coverImg" alt="桌遊店爭霸戰封面">
   <h1>🏪 桌遊店爭霸戰</h1>
-  <p class="sub">2–4 人・8 週・搶客人／搶首發／辦活動／匿名陷害猜兇手。先達 💰<span id="goalM">190</span> 或 ⭐<span id="goalF">36</span> 即勝。</p>
+  <p class="sub">2–4 人・8 週・搶客人／搶首發／辦活動／匿名陷害猜兇手。先達 💰<span id="goalM">135</span> 或 ⭐<span id="goalF">40</span> 即勝。</p>
   <div id="slotBar"></div>
   <div class="card mechar">
    <img id="meImg" alt="我的店長">
@@ -241,7 +241,7 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
   <div class="topbar">
    <span class="wk" id="wkLabel">第 1 / 8 週</span>
    <span class="phase" id="phaseLabel">派店員・搶客人</span>
-   <span class="goal">目標 錢<span id="goalM2">190</span>／星<span id="goalF2">36</span></span>
+   <span class="goal">目標 錢<span id="goalM2">135</span>／星<span id="goalF2">40</span></span>
    <button class="btn" id="btn-quit" style="padding:5px 10px;font-size:13px">離開</button>
   </div>
   <div class="battleGrid">
@@ -254,7 +254,7 @@ h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
     <div class="tables" id="tableGrid"></div>
    </div>
    <div class="zoneActs">
-    <div class="zoneT">其他行動</div>
+    <div class="zoneT">其他行動（活動每週限辦 1 種）</div>
     <div class="acts" id="actGrid"></div>
    </div>
    <div class="bottombar">
@@ -332,7 +332,7 @@ function imgTag(key,alt){
 }
 
 /* ---------- 引擎常數 ---------- */
-var CFG={rounds:8,startMoney:40,startFame:5,startStaff:3,goalMoney:190,goalFame:36,
+var CFG={rounds:8,startMoney:40,startFame:5,startStaff:3,goalMoney:135,goalFame:40,
  cats:[
   {key:"newbie",name:"新手桌",icon:"🌱",base:6,fame:0},
   {key:"party", name:"派對桌",icon:"🎉",base:8,fame:1},
@@ -389,7 +389,7 @@ function validActions(st,p,list){
   if(a.type==="table"&&!seenT[a.slot]&&st.market.tables.some(function(t){return t.id===a.slot})){
    seenT[a.slot]=1;out.push({type:"table",slot:a.slot,bid:[0,2,4].indexOf(a.bid)>=0?a.bid:0});}
   else if(a.type==="hot"&&!hot){hot=1;out.push({type:"hot"});}
-  else if(a.type==="event"&&evOf(a.ev)&&!seenE[a.ev]){seenE[a.ev]=1;out.push({type:"event",ev:a.ev});}
+  else if(a.type==="event"&&evOf(a.ev)&&!Object.keys(seenE).length){seenE[a.ev]=1;out.push({type:"event",ev:a.ev});}
   else if(a.type==="sab"&&!sab&&sabOf(a.sab)&&a.target!==p.id&&st.players.some(function(x){return x.id===a.target})){
    sab=1;out.push({type:"sab",sab:a.sab,target:a.target});}
  });
@@ -423,7 +423,7 @@ function resolveRound(st,actionsMap,rng){
   if(!cont.length){log.push({t:c.icon+" "+c.name+" 沒人接，客人走了",k:""});return}
   cont.forEach(function(p){
    var bid=acts[p.id].filter(function(x){return x.slot===t.id})[0].bid;
-   p._roll=bid+p.fame*0.2+hotBoost(p)*0.5+rng()*0.6});
+   p._roll=bid*0.4+p.fame*0.2+hotBoost(p)*0.5+rng()*0.6});
   cont.sort(function(a,b){return b._roll-a._roll});
   var w=cont[0],bid=acts[w.id].filter(function(x){return x.slot===t.id})[0].bid;
   var earn=t.price+hotBoost(w);
@@ -495,12 +495,12 @@ function aiActions(st,p,rng){
  var cand=[];
  st.market.tables.forEach(function(t){
   var c=catOf(t.cat),bid=0;
-  if(diff==="strong"&&t.price>=13)bid=2;
-  if(diff==="medium"&&t.price>=13)bid=2;
-  var v=t.price-bid+c.fame*3+hotBoost(p)+(diff==="weak"?rng()*16:rng()*5);
+  if(diff!=="weak"&&t.price>=16)bid=4;
+  else if(diff!=="weak"&&t.price>=13)bid=2;
+  var v=t.price-bid+c.fame*3+hotBoost(p)+(rng()-0.5)*(diff==="weak"?16:diff==="medium"?9:7);
   cand.push({a:{type:"table",slot:t.id,bid:bid},v:v});
  });
- var hotV=(st.market.hot.stock>0? (p.hot.length?2:11)-st.market.hot.cost*0.55 : -99)+(diff==="weak"?rng()*14:rng()*2);
+ var hotV=(st.market.hot.stock>0? (p.hot.length?2:13)-st.market.hot.cost*0.55 : -99)+(diff==="weak"?rng()*14:rng()*2);
  cand.push({a:{type:"hot"},v:hotV});
  CFG.events.forEach(function(e){
   cand.push({a:{type:"event",ev:e.key},v:e.fame*3.4+e.money-e.cost+(p.fame>CFG.goalFame-8?4:0)+(diff==="weak"?rng()*14:rng()*2)});
@@ -509,7 +509,7 @@ function aiActions(st,p,rng){
  var sabTarget=diff==="weak"?others[Math.floor(rng()*others.length)]
    :(diff==="strong"||rng()<0.6)?leader:others[Math.floor(rng()*others.length)];
  var sabType=sabTarget.hot.length&&diff!=="weak"?"steal":(sabTarget.staff>2?"poach":"smear");
- var sabV=(diff==="weak"?2:diff==="medium"?6.5:8)+(sabTarget.leader?3:0)+rng()*2;
+ var sabV=(diff==="weak"?3:diff==="medium"?8:9.5)+(sabTarget.leader?3:0)+rng()*2;
  cand.push({a:{type:"sab",sab:sabType,target:sabTarget.id},v:sabV});
  cand.sort(function(a,b){return b.v-a.v});
  return validActions(st,p,cand.map(function(c){return c.a})).slice(0,p.staff);
@@ -987,6 +987,7 @@ function toggleAct(k){
   return (k==="hot"&&a.type==="hot")||(k.indexOf("event:")===0&&a.type==="event"&&a.ev===k.slice(6))});
  if(i>=0)myQueue.splice(i,1);
  else{
+  if(k.indexOf("event:")===0&&myQueue.some(function(a){return a.type==="event"})){toast("每週只能辦一種活動");return}
   if(myQueue.length>=me().staff){toast("店員派滿了");return}
   if(k==="hot")myQueue.push({type:"hot"});
   else myQueue.push({type:"event",ev:k.slice(6)});
@@ -1144,17 +1145,17 @@ else setTimeout(go,400);})();
 </script>
 <script>/* 規則書（共用 rulebook.js） */
 if(window.LeRulebook)LeRulebook.register("zhuo-you-dian-zheng-ba",{title:"桌遊店爭霸戰",sub:"👥 2–4 人　⏱ 8 週　完整規則書",pages:[
- {t:"🎯目標",rows:[["🏪","2–4 人各開一家桌遊店，秘密派店員搶客人、搶首發、辦活動、匿名陷害猜兇手"],["💰","先達 💰190 或 ⭐人氣 36 進入達標組；8 週沒人達標全員比總分"],["🧮","總分＝💰＋⭐×3＋📦首發×4，同分比金錢"],["👑","金錢領先會被集火，別太早露鋒芒"]]},
+ {t:"🎯目標",rows:[["🏪","2–4 人各開一家桌遊店，秘密派店員搶客人、搶首發、辦活動、匿名陷害猜兇手"],["💰","先達 💰135 或 ⭐人氣 40 進入達標組；8 週沒人達標全員比總分"],["🧮","總分＝💰＋⭐×3＋📦首發×4，同分比金錢"],["👑","金錢領先會被集火，別太早露鋒芒"]]},
  {t:"🧩配件",rows:[["🎭","店長 ×8：緋野小鈴／灰尾阿圓／墨墨／森森／白凜／汐汐／梟教授／夜夜，純外觀先不用造型"],["🧑‍🤝‍🧑","店員：開局 3 名，每名每週 1 個行動；被挖角減少、挖到人增加（2～4 名）"],["💰","開局 💰40、⭐5。💰是本局貨幣，樂幣是平台幣打完才領"],["🪑","客人桌：新手／派對／策略／包廂，每週出價浮動"],["📦","熱門首發：每週一款限量新遊戲，搶到有客人加成"]]},
  {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選店長 → 輸入名字"],["🤖","單人：選人數 2／3／4 人、AI 弱／中／強，按「單人開店」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2～4 人按「開始營業」"],["🏁","全員 💰40 ⭐5 店員 3，從第 1 週開始共 8 週"]]},
- {t:"🖥界面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員・搶客人→猜兇手→結算）、目標 💰190／⭐36、離開"],["2️⃣","左區玩家：各店 💰 ⭐ 店員，紫框＝你，👑＝領先者，🤖＝AI"],["3️⃣","中區客人桌：大圖示＋桌名＋出價，點一下派店員，再點切換加價 +2／+4／取消，卡右上標「店員／店員+2／+4」"],["4️⃣","右區行動：進貨首發、辦活動、匿名陷害，圓圖示＋名稱＋短值，點一下派人再點取消"],["5️⃣","底欄：本週首發《遊戲》限量與進貨價、店員格（點格移除該名派出）、已派 x／y，派滿按大顆「確認派出」"],["📱","直屏改上下排：玩家橫列→客人桌→行動→底欄，一屏看完"]]},
- {t:"🔄流程",rows:[["①","看市場：客人出價＋本週首發"],["②","秘密派店員：必須派滿全部店員才能確認；同桌／同活動／首發／陷害各最多 1 名"],["③","確認派出，等全員；大家同時秘密派出，沒有先後"],["④","一起結算，順序固定：活動→首發→客人桌→陷害→猜兇手→結算清單"],["⑤","房主按下一週；達標或第 8 週結束看結果"],["⚠️","活動先結算：本週衝高的人氣立刻影響搶首發與搶桌"]]},
- {t:"🪑客人桌",rows:[["🌱","新手桌 💰5～8，接下拿出價"],["🎉","派對桌 💰6～11，接下拿出價＋⭐1"],["🧠","策略桌 💰8～14，接下拿出價"],["👑","包廂 💰11～19，接下拿出價＋⭐1"],["🪑","桌數：2 人各 1 桌共 4；3 人新手 2 共 5；4 人新手 2 派對 2 共 6"],["⚔️","撞桌比：加價＋人氣×0.2＋首發權重 1＋少量運氣，最高接下"],["👆","加價再點同桌切換 +0／+2／+4；只有贏的人付加價，輸的不付也沒收入"],["🚶","沒人派的桌客人走了；領先者接桌收入打八折再扣加價"]]},
- {t:"📦首發活動",rows:[["📦","首發進貨 💰9～15，限量 2～3 人局 1～2 盒、4 人局 2～3 盒"],["⚔️","多家搶比人氣＋少量運氣，限量內且錢夠才買到；錢不夠名額照樣佔掉"],["🔥","搶到付進貨價、⭐+1，熱潮 2 週（本週＋下週）每接一桌額外 +💰2"],["📦","加成不疊加，多盒每桌仍 +2；每盒計分 4 分，熱潮結束下架"],["🏆","比賽之夜：花 💰5，⭐+5"],["📖","教學日：免費，⭐+2、💰+3"],["💜","新手友善週：花 💰2，⭐+4"],["🎪","每種活動每週最多派 1 名，結算最先執行"]]},
+ {t:"🖥界面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員・搶客人→猜兇手→結算）、目標 💰135／⭐40、離開"],["2️⃣","左區玩家：各店 💰 ⭐ 店員，紫框＝你，👑＝領先者，🤖＝AI"],["3️⃣","中區客人桌：大圖示＋桌名＋出價，點一下派店員，再點切換加價 +2／+4／取消，卡右上標「店員／店員+2／+4」"],["4️⃣","右區行動：進貨首發、辦活動、匿名陷害，圓圖示＋名稱＋短值，點一下派人再點取消"],["5️⃣","底欄：本週首發《遊戲》限量與進貨價、店員格（點格移除該名派出）、已派 x／y，派滿按大顆「確認派出」"],["📱","直屏改上下排：玩家橫列→客人桌→行動→底欄，一屏看完"]]},
+ {t:"🔄流程",rows:[["①","看市場：客人出價＋本週首發"],["②","秘密派店員：必須派滿全部店員才能確認；同桌／首發／陷害各最多 1 名，活動每週限辦 1 種"],["③","確認派出，等全員；大家同時秘密派出，沒有先後"],["④","一起結算，順序固定：活動→首發→客人桌→陷害→猜兇手→結算清單"],["⑤","房主按下一週；達標或第 8 週結束看結果"],["⚠️","活動先結算：本週衝高的人氣立刻影響搶首發與搶桌"]]},
+ {t:"🪑客人桌",rows:[["🌱","新手桌 💰5～8，接下拿出價"],["🎉","派對桌 💰6～11，接下拿出價＋⭐1"],["🧠","策略桌 💰8～14，接下拿出價"],["👑","包廂 💰11～19，接下拿出價＋⭐1"],["🪑","桌數：2 人各 1 桌共 4；3 人新手 2 共 5；4 人新手 2 派對 2 共 6"],["⚔️","撞桌比：加價×0.4＋人氣×0.2＋首發權重 1＋少量運氣，最高接下"],["👆","加價再點同桌切換 +0／+2／+4；只有贏的人付加價，輸的不付也沒收入"],["🚶","沒人派的桌客人走了；領先者接桌收入打八折再扣加價"]]},
+ {t:"📦首發活動",rows:[["📦","首發進貨 💰9～15，限量 2～3 人局 1～2 盒、4 人局 2～3 盒"],["⚔️","多家搶比人氣＋少量運氣，限量內且錢夠才買到；錢不夠名額照樣佔掉"],["🔥","搶到付進貨價、⭐+1，熱潮 2 週（本週＋下週）每接一桌額外 +💰2"],["📦","加成不疊加，多盒每桌仍 +2；每盒計分 4 分，熱潮結束下架"],["🏆","比賽之夜：花 💰5，⭐+5"],["📖","教學日：免費，⭐+2、💰+3"],["💜","新手友善週：花 💰2，⭐+4"],["🎪","每週限辦 1 種活動（派 1 名），結算最先執行；想換活動先點掉已選的"]]},
  {t:"😈陷害",rows:[["😈","每週最多派 1 名陷害 1 家，只公布有人對誰下手，不公布兇手"],["🧲","挖店員：對方 −1（最低 2），你 +1（最高 4）；對方剩 2 挖不動"],["📦","搶首發：拿走對方一盒；對方沒有改摸走 💰6"],["💩","刷負評：對方 ⭐−4（最低 0）"],["🎲","成功率 75%，目標是領先者 90%；失敗什麼都不發生不用猜"],["🔍","成功受害者必須逐件猜兇手：猜中兇手賠 💰10、⭐−3；猜錯自己 ⭐−2真兇保密"],["⚠️","2 人局兇手一定是對方，陷害必被猜中賠錢"]]},
  {t:"👑結算",rows:[["👑","第 2 週起週開始金錢唯一最高是領先者，平手沒有，第 1 週沒有"],["📉","領先者接桌收入八折、被陷害成功率 90%，全場集火"],["🔒","領先身分以週開始為準，中途被超車不解除，下週重判"],["📋","結算清單綠字好事紅字壞事，逐行寫誰接哪桌賺多少擠掉誰"],["⏸️","客人斷線中 AI 接手；房主離開本局結束，儲存格不存中途對局"]]},
  {t:"🏆計分範例",rows:[["🏁","有人達標：達標者之間比總分，沒達標分數再高不算；8 週沒人達標全員比"],["🧮","總分＝💰＋⭐×3＋📦×4，同分比金錢"],["🪙","樂幣：贏對手 1／2／3 家得 60／90／120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：💰40⭐5 派包廂15加價+2、首發12、新手友善週"],["📝","活動花2 ⭐→9；首發付12 ⭐→10；包廂 15+加成2−加價2=+15 ⭐→11"],["📝","本週結束 💰41 ⭐11 📦×1，下週加成還在"]]},
- {t:"❓FAQ",rows:[["🧑‍🤝‍🧑","店員一定要派滿，沒事派教學日或便宜新手桌"],["👆","加價輸了不用付錢，只有贏桌的人扣"],["📦","首發加成不疊加，多盒價值在計分與備份"],["⭐","人氣還影響搶桌、搶首發與計分，是隱藏戰力"],["🤖","弱 AI 亂派、中 AI 算價值集火、強 AI 估價更準陷害更針對"],["💾","儲存格存團名／時間／店長（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房"],["🎭","店長無能力差別，純外觀先不用造型"]]}]});
+ {t:"❓FAQ",rows:[["🧑‍🤝‍🧑","店員一定要派滿，沒事派便宜新手桌（活動每週限 1 種）"],["👆","加價輸了不用付錢，只有贏桌的人扣"],["📦","首發加成不疊加，多盒價值在計分與備份"],["⭐","人氣還影響搶桌、搶首發與計分，是隱藏戰力"],["🤖","弱 AI 亂派、中 AI 算價值集火、強 AI 估價更準陷害更針對"],["💾","儲存格存團名／時間／店長（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房"],["🎭","店長無能力差別，純外觀先不用造型"]]}]});
 </script>
 </body>
 </html>

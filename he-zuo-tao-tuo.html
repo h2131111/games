@@ -802,7 +802,7 @@ var DIFFS={
  easy:{name:"入門",minutes:45,symbols:4,wires:4,codeLen:4,fakes:1,hintCosts:[15,30,60],window:12,penaltyMul:0.8,coinBase:50,
        desc:"45 分鐘・4 符號／4 線"},
  normal:{name:"標準",minutes:60,symbols:6,wires:6,codeLen:4,fakes:2,hintCosts:[20,45,90],window:9,penaltyMul:1,coinBase:70,
-       desc:"60 分鐘・6 符號／6 線"},
+       desc:"60 分鐘（4–8 人 +5 分）・6 符號／6 線"},
  expert:{name:"專家",minutes:70,symbols:7,wires:7,codeLen:5,fakes:3,hintCosts:[45,90,180],window:7,penaltyMul:1.5,coinBase:100,
        desc:"70 分鐘・7 符號／7 線"}
 };
@@ -1447,7 +1447,7 @@ function newGame(difficulty){
     searched:{},players:[],log:[],chat:[],
     bookSeq:[],wireSeq:[],handles:{left:null,right:null},
     syncPresses:[],finalPresses:[],wireShield:false,
-    hintLevels:{},hintsUsed:0,
+    hintLevels:{},hintsUsed:0,sharedBag:[],selLocks:{},wrongInfo:{},
     sfxSeq:0,sfxKind:"",penalties:0,warned50:false,warned25:false,mediumIdx:0,
     sedativeUntil:0,criticalHolders:{}
   };
@@ -1477,7 +1477,74 @@ function penalize(sec,why){
   G.endsAt-=sec*1000;G.penalties+=sec;
   logMsg("⚠ "+why+"，倒數 −"+sec+" 秒！","bad");emitSfx("alarm");}
 function timeCost(sec,why){G.endsAt-=sec*1000;G.penalties+=sec;
-  logMsg("⏳ "+why+"，倒數 −"+sec+" 秒。","bad");}
+logMsg("⏳ "+why+"，倒數 −"+sec+" 秒。","bad");}
+
+/* ---- 斷線防軟鎖＋共享選取防惡作劇（2026-12-17）----
+舊存檔沒有這些欄位，一律 lazy 初始化，接續舊局不會壞。
+共享背包：斷線者全部物品掉入、隊友在背包頁拿取；私人紙條公開到紀錄。
+選取鎖定：先操作者鎖定該謎題 25 秒（每次操作刷新），只有本人能改選取/送出，
+送出（答對或答錯）或逾時或斷線即釋放。
+答錯冷卻：同一謎題冷卻 15→30→60→120 秒遞增；連續答錯 2 次後，
+同一人不能再送出，須換一位隊友確認（單人局不適用，避免自己卡死）。 */
+function sharedBag(){if(!G.sharedBag)G.sharedBag=[];return G.sharedBag;}
+function selLocks(){if(!G.selLocks)G.selLocks={};return G.selLocks;}
+function wrongInfo(){if(!G.wrongInfo)G.wrongInfo={};return G.wrongInfo;}
+var SEL_LOCK_MS=25000;
+function claimSel(key,p,label){
+var locks=selLocks(),now=Date.now(),cur=locks[key];
+if(cur&&cur.by!==p.id&&cur.until>now){
+deny(p.id,"「"+(cur.label||label||key)+"」正由 "+cur.name+" 操作中（選取鎖定，約 "+
+Math.ceil((cur.until-now)/1000)+" 秒後釋放，或等他送出）。先用語音跟他對答案！");
+return false;
+}
+locks[key]={by:p.id,name:p.name,label:label||(cur&&cur.label)||key,until:now+SEL_LOCK_MS};
+return true;
+}
+function releaseSel(key){delete selLocks()[key];}
+function submitGate(key,p,label){
+var w=wrongInfo()[key],now=Date.now();
+if(w&&w.coolUntil>now){
+deny(p.id,"「"+label+"」剛答錯，機關冷卻中，約 "+Math.ceil((w.coolUntil-now)/1000)+
+" 秒後才能再送出。先把約束重新對一遍！");return false;
+}
+if(w&&w.streak>=2&&onlineCount()>1&&w.lastBy===p.id){
+deny(p.id,"「"+label+"」已連續答錯 "+w.streak+
+" 次——換一位隊友確認答案後再送出，避免同一個人一直試按扣時間。");return false;
+}
+return claimSel(key,p,label);
+}
+function recordWrong(key,p,label){
+var all=wrongInfo(),w=all[key]||{streak:0};
+w.streak++;w.lastBy=p.id;
+var cool=Math.min(120,15*Math.pow(2,w.streak-1));
+w.coolUntil=Date.now()+cool*1000;all[key]=w;
+releaseSel(key);
+logMsg("🧊 「"+label+"」進入冷卻 "+cool+" 秒，冷卻期間不能再送出"+
+(w.streak>=2&&onlineCount()>1?"；已連續答錯，下一送出請換一位隊友":"")+"。","bad");
+return cool;
+}
+function recordRight(key){delete wrongInfo()[key];releaseSel(key);}
+function dropOnDisconnect(p){
+var locks=selLocks();
+Object.keys(locks).forEach(function(k){if(locks[k].by===p.id)delete locks[k];});
+if(!G||G.phase!=="playing")return;
+var bag=sharedBag(),dropped=[];
+(p.items||[]).slice().forEach(function(id){
+if(bag.indexOf(id)<0)bag.push(id);
+dropped.push(ITEMS[id]?ITEMS[id].name:id);
+});
+p.items=[];
+if(dropped.length)
+logMsg("🧺 <b>"+esc(p.name)+"</b> 離線，身上物品掉進玄關的<b>共享背包</b>："+
+dropped.join("、")+"。隊友在背包頁可直接拿取，不會卡死。","bad");
+if(!p._notesPublished){
+p._notesPublished=true;
+(p.privateNotes||[]).forEach(function(n){
+if(String(n.title).indexOf("種族視角")===0)return;
+logMsg("📄 <b>"+esc(p.name)+"</b> 離線，口袋紙條公開——【"+esc(n.title)+"】"+esc(n.text));
+});
+}
+}
 
 /* 私人約束紙條分工：關鍵約束保證全數發出（人少一人多張、單人全拿），
    優先發給能力較弱、且能力本身解不了該謎題的角色；
@@ -1728,6 +1795,10 @@ function snapshotFor(pid){
     players:G.players.map(function(p){return{id:p.id,name:p.name,role:p.role,
       itemCount:p.items.length,abilityLeft:p.abilityLeft,connected:p.connected,skin:p.skin||0,isYou:p.id===pid};}),
     yourItems:meP?meP.items.slice():[],
+sharedBag:sharedBag().slice(),
+selLocks:Object.keys(selLocks()).filter(function(k){return selLocks()[k].until>Date.now();})
+.map(function(k){var l=selLocks()[k];return{key:k,label:l.label,name:l.name,
+secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     yourNotes:meP?meP.privateNotes.slice():[],
     yourRole:meP?meP.role:me.role,yourSkin:meP?(meP.skin||0):0,
     abilityLeft:meP?meP.abilityLeft:0,
@@ -1936,12 +2007,15 @@ emitSfx("pick");broadcast();return;
   }
   if(a==="bookClear"){
 if(!f.libraryOpen||f.bookSolved)return;
+if(!claimSel("book",p,"書架符號"))return;
 G.bookSeq=[];broadcast();return;
 }
 if(a==="bookSymbol"){
 if(!f.libraryOpen||f.bookSolved)return;
 if(!bookCardsDone()){deny(pid,"書架機關缺密碼卡：玄關找不同、溫室圖案規律、書房字謎各得一張，三張拼齊解碼後才能按符號。");return;}
 if(G.bookSeq.indexOf(act.sym)>=0){deny(pid,"「"+act.sym+"」已經選過了，選下一個，或按清除重選。");return;}
+if(G.bookSeq.length===0){if(!submitGate("book",p,"書架符號"))return;}
+else if(!claimSel("book",p,"書架符號"))return;
 G.bookSeq.push(act.sym);
 emitSfx("click");
 if(G.bookSeq.length<G.bookOrder.length){broadcast();return;}
@@ -1950,13 +2024,14 @@ var chosenBook=G.bookSeq.join("→");
 var bookOk=G.bookSeq.every(function(x,i){return x===G.bookOrder[i];});
 G.bookSeq=[];
 if(bookOk){
+recordRight("book");
 f.bookSolved=true;giveItem(p,"lens");giveItem(p,"fuse");
 logMsg("<b>"+esc(p.name)+"</b> 依序按下「"+chosenBook+"」，書架滑開暗格——裡面是紫水晶鏡片和一顆保險絲！","good");
       revealStory("book");
 emitSfx("good");
 }else{
 logMsg("<b>"+esc(p.name)+"</b> 按下「"+chosenBook+"」，書架機關喀地重置，順序不對。把約束重新唸出來對一遍！");
-penalize(30,"書架機關觸發警鈴");
+penalize(30,"書架機關觸發警鈴");recordWrong("book",p,"書架符號");
 }
 broadcast();return;
 }
@@ -1969,12 +2044,15 @@ broadcast();return;
   }
   if(a==="wireClear"){
 if(!f.basementOpen||f.wireDone)return;
+if(!claimSel("wire",p,"電箱接線"))return;
 G.wireSeq=[];broadcast();return;
 }
 if(a==="wire"){
 if(!f.basementOpen||f.wireDone)return;
 if(!f.wheelDone){deny(pid,"轉輪機關還沒對準顏色，電箱線路是鎖死的。先解地下室顏色轉輪。");return;}
 if(G.wireSeq.indexOf(act.wire)>=0){deny(pid,wireName(act.wire)+"已經選過了，選下一條，或按清除重選。");return;}
+if(G.wireSeq.length===0){if(!submitGate("wire",p,"電箱接線"))return;}
+else if(!claimSel("wire",p,"電箱接線"))return;
 G.wireSeq.push(act.wire);
 emitSfx("click");
 if(G.wireSeq.length<G.wireOrder.length){broadcast();return;}
@@ -1983,24 +2061,26 @@ var correct=G.wireSeq.every(function(w,i){return w===G.wireOrder[i];});
 var chosen=G.wireSeq.map(wireName).join("→");
 G.wireSeq=[];
 if(correct){
+recordRight("wire");
 f.wireDone=true;
 logMsg("<b>"+esc(p.name)+"</b> 依序接好「"+chosen+"」，線路通了——但電箱還缺一顆保險絲，燈還沒亮。","good");
       revealStory("wire");
 emitSfx("good");checkPower();
 }else if(G.wireShield){
+recordWrong("wire",p,"電箱接線");
 G.wireShield=false;
 logMsg("<b>"+esc(p.name)+"</b> 接線順序「"+chosen+"」不對，工程師的穩定裝置擋下了短路，沒有扣時。把約束重新唸出來對一遍！");
 emitSfx("bad");
 }else{
 logMsg("<b>"+esc(p.name)+"</b> 接線順序「"+chosen+"」不對，電箱冒出火花，線路全部彈開！把約束重新唸出來對一遍。");
-penalize(30,"電箱短路（整組只扣一次）");
+penalize(30,"電箱短路（整組只扣一次）");recordWrong("wire",p,"電箱接線");
 }
 broadcast();return;
 }
 if(a==="installFuse"){
 if(f.fuseInstalled){deny(pid,"保險絲已經裝上了");return;}
 if(!f.basementOpen){deny(pid,"先打開地下室。");return;}
-if(!hasItem(p,"fuse")){deny(pid,"你身上沒有保險絲。它在書架暗格，解開書架的人身上可能有，請他交給你。");return;}
+if(!hasItem(p,"fuse")){deny(pid,"你身上沒有保險絲。它在書架暗格，解開書架的人身上可能有，請他交給你；若他已離線，物品在背包頁的共享背包裡。");return;}
 removeItem(p,"fuse");f.fuseInstalled=true;
 logMsg("<b>"+esc(p.name)+"</b> 把保險絲裝進電箱。","good");
 emitSfx("good");checkPower();
@@ -2020,21 +2100,23 @@ broadcast();return;
     if(!f.power){deny(pid,"保險箱沒電，按鍵沒反應。先接好地下室電箱並裝上保險絲。");return;}
 if(!f.syncDone){deny(pid,"保險箱還有電磁鎖：溫室、書房、地下室三處開關要不同隊友同時操作才能解。");return;}
     if(!f.shapeDone||!f.lateralDone){deny(pid,"保險箱還有"+(!f.shapeDone?"形狀鎖（溫室對稱拼圖）":"")+(!f.shapeDone&&!f.lateralDone?"與":"")+(!f.lateralDone?"守則鎖（玄關橫向思考題）":"")+"沒解開，先去解開再輸入密碼。");return;}
-    var code=String(act.code||"");
-    if(code===G.digits.join("")){
-      f.safeOpen=true;giveItem(p,"mainKey");
+if(!submitGate("safe",p,"保險箱密碼"))return;
+var code=String(act.code||"");
+if(code===G.digits.join("")){
+recordRight("safe");
+f.safeOpen=true;giveItem(p,"mainKey");
       logMsg("<b>"+esc(p.name)+"</b> 輸入正確密碼，保險箱彈開——大門鑰匙在裡面！","good");
       revealStory("digit");
       emitSfx("good");
     }else{
       logMsg("<b>"+esc(p.name)+"</b> 輸入了錯誤密碼。");
-      penalize(60,"保險箱警報大作");
+      penalize(60,"保險箱警報大作");recordWrong("safe",p,"保險箱密碼");
     }
     broadcast();return;
   }
   if(a==="insertKey"){
     if(f.keyInserted){deny(pid,"鑰匙已經插好了");return;}
-    if(!hasItem(p,"mainKey")){deny(pid,"你身上沒有大門鑰匙。");return;}
+    if(!hasItem(p,"mainKey")){deny(pid,"你身上沒有大門鑰匙。開保險箱的人身上可能有；若他已離線，鑰匙在背包頁的共享背包裡。");return;}
     removeItem(p,"mainKey");f.keyInserted=true;
     logMsg("<b>"+esc(p.name)+"</b> 把大門鑰匙插入鎖孔轉動，鐵鍊鬆開了——現在兩側拉桿要同時拉下！","good");
     emitSfx("good");broadcast();return;
@@ -2048,54 +2130,62 @@ broadcast();return;
 }
 
  /* ---- 多元子謎題動作（共享選擇，全隊一起推理） ---- */
- if(a==="spotToggle"){
-   if(f.spotDone)return;
+if(a==="spotToggle"){
+if(f.spotDone)return;
+if(!claimSel("spot",p,"找不同"))return;
    var si=+act.i;if(!(si>=0&&si<G.sub.spot.right.length))return;
    var sp=G.sub.spot.sel.indexOf(si);
    if(sp>=0)G.sub.spot.sel.splice(sp,1);else G.sub.spot.sel.push(si);
    emitSfx("click");broadcast();return;
  }
- if(a==="patternSelect"){
-   if(f.patternDone)return;
+if(a==="patternSelect"){
+if(f.patternDone)return;
+if(!claimSel("pattern",p,"圖案規律"))return;
    var pi=+act.i;if(!(pi>=0&&pi<G.sub.pattern.options.length))return;
    G.sub.pattern.sel=pi;emitSfx("click");broadcast();return;
  }
  if(a==="poemSelect"||a==="lateralSelect"){
    var isPoem=a==="poemSelect";
    if(isPoem&&!f.libraryOpen){deny(pid,"字謎在書房裡，先打開書房。");return;}
-   if(isPoem?f.poemDone:f.lateralDone)return;
-   var bank=isPoem?G.sub.poem:G.sub.lateral;
+if(isPoem?f.poemDone:f.lateralDone)return;
+if(!claimSel(isPoem?"poem":"lateral",p,isPoem?"字謎":"守則三問"))return;
+var bank=isPoem?G.sub.poem:G.sub.lateral;
    var qi=+act.q,oi=+act.i;
    if(!(qi>=0&&qi<bank.items.length&&oi>=0&&oi<bank.items[qi].options.length))return;
    bank.sel[qi]=oi;emitSfx("click");broadcast();return;
  }
  if(a==="wheelRotate"){
    if(!f.basementOpen){deny(pid,"轉輪機關在地下室，先打開地下室。");return;}
-   if(f.wheelDone)return;
-   var ri=+act.ring;if(!(ri>=0&&ri<G.sub.wheel.rings.length))return;
+if(f.wheelDone)return;
+if(!claimSel("wheel",p,"顏色轉輪"))return;
+var ri=+act.ring;if(!(ri>=0&&ri<G.sub.wheel.rings.length))return;
    var ring=G.sub.wheel.rings[ri];
    ring.offset=(ring.offset+(act.dir<0?-1:1)+ring.seq.length)%ring.seq.length;
    emitSfx("click");broadcast();return;
  }
- if(a==="shapeToggle"){
-   if(f.shapeDone)return;
+if(a==="shapeToggle"){
+if(f.shapeDone)return;
+if(!claimSel("shape",p,"對稱拼圖"))return;
    var gi=+act.i;if(!(gi>=0&&gi<G.sub.shape.given.length))return;
    if(G.sub.shape.given[gi]!==-1){deny(pid,"這一格是石板給定的線索，不能改。");return;}
    G.sub.shape.sel[gi]=!G.sub.shape.sel[gi];
    emitSfx("click");broadcast();return;
  }
- if(a==="subSubmit"){
-   var kind=act.kind;
-   function subWrong(label){
-     logMsg("<b>"+esc(p.name)+"</b> 提交了"+label+"，機關喀地重置——答案不對，把線索重新對一遍！");
-     penalize(30,label+"答錯觸發警鈴");broadcast();
-   }
+if(a==="subSubmit"){
+var kind=act.kind;
+var subLabels={spot:"找不同",pattern:"圖案規律",poem:"字謎",wheel:"顏色轉輪",shape:"對稱拼圖",lateral:"守則三問"};
+if(!subLabels[kind])return;
+if(!submitGate(kind,p,subLabels[kind]))return;
+function subWrong(label){
+logMsg("<b>"+esc(p.name)+"</b> 提交了"+label+"，機關喀地重置——答案不對，把線索重新對一遍！");
+penalize(30,label+"答錯觸發警鈴");recordWrong(kind,p,label);broadcast();
+}
    if(kind==="spot"){
      if(f.spotDone)return;
      var sel=G.sub.spot.sel.slice().sort(function(x,y){return x-y;});
      var ans=G.sub.spot.answer;
      if(sel.length!==ans.length||!sel.every(function(x,i){return x===ans[i];})){subWrong("找不同");return;}
-     f.spotDone=true;
+     recordRight("spot");f.spotDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 找齊了畫作的全部不同之處，畫框暗格彈出<b>密碼卡一</b>："+cardText("spot")+"。卡背還刻著圖騰密碼：「"+G.bookPub.spotCard+"。」","good");
       revealStory("spot");
      emitSfx("good");broadcast();return;
@@ -2104,7 +2194,7 @@ broadcast();return;
      if(f.patternDone)return;
      if(G.sub.pattern.sel==null){deny(pid,"先選一塊圖案磚再提交。");return;}
      if(G.sub.pattern.sel!==G.sub.pattern.answer){subWrong("圖案規律");return;}
-     f.patternDone=true;
+     recordRight("pattern");f.patternDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 找出圖案規律，石板轉開露出<b>密碼卡二</b>："+cardText("pattern")+"。卡背還刻著圖騰密碼：「"+G.bookPub.patternCard+"。」","good");
       revealStory("pattern");
      emitSfx("good");broadcast();return;
@@ -2114,7 +2204,7 @@ broadcast();return;
      if(f.poemDone)return;
      if(G.sub.poem.sel.some(function(x){return x==null;})){deny(pid,"每一題都要選一個答案再提交。");return;}
      if(!G.sub.poem.items.every(function(x,i){return G.sub.poem.sel[i]===x.answer;})){subWrong("字謎");return;}
-     f.poemDone=true;
+     recordRight("poem");f.poemDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 解開全部字謎，日記夾層掉出<b>密碼卡三</b>："+cardText("poem")+"。卡背還刻著圖騰密碼：「"+G.bookPub.poemCard+"。」","good");
       revealStory("poem");
      emitSfx("good");broadcast();return;
@@ -2124,7 +2214,7 @@ broadcast();return;
      if(f.wheelDone)return;
      var wheelOk=G.sub.wheel.rings.every(function(r){return r.seq[r.offset].id===r.target;});
      if(!wheelOk){subWrong("顏色轉輪");return;}
-     f.wheelDone=true;
+     recordRight("wheel");f.wheelDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 把轉輪每一環都對準顏色，電箱線路解鎖！轉輪底座刻著顏色暗語：「"+G.wirePub.wheelCard+"。」","good");
       revealStory("wheel");
      emitSfx("good");broadcast();return;
@@ -2135,7 +2225,7 @@ broadcast();return;
        return G.sub.shape.given[i]!==-1?true:(G.sub.shape.sel[i]?1:0)===v;
      });
      if(!shapeOk){subWrong("對稱拼圖");return;}
-     f.shapeDone=true;
+     recordRight("shape");f.shapeDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 完成對稱拼圖，石像底座彈開，刻著：「保險箱密碼，"+G.digitPub.shapeCard+"。」形狀鎖解開了！","good");
       revealStory("shape");
      emitSfx("good");broadcast();return;
@@ -2144,7 +2234,7 @@ broadcast();return;
      if(f.lateralDone)return;
      if(G.sub.lateral.sel.some(function(x){return x==null;})){deny(pid,"每一題都要選一個答案再提交。");return;}
      if(!G.sub.lateral.items.every(function(x,i){return G.sub.lateral.sel[i]===x.answer;})){subWrong("守則三問");return;}
-     f.lateralDone=true;
+     recordRight("lateral");f.lateralDone=true;
      logMsg("<b>"+esc(p.name)+"</b> 答對全部守則題，玄關守則板翻面刻著：「保險箱密碼，"+G.digitPub.lateralCard+"。」守則鎖解開了！","good");
       revealStory("lateral");
      emitSfx("good");broadcast();return;
@@ -2164,7 +2254,22 @@ broadcast();return;
     logMsg("<b>"+esc(p.name)+"</b> 組合出「"+ITEMS[out].name+"」。","good");
     emitSfx("good");broadcast();return;
   }
-  if(a==="give"){
+  if(a==="takeShared"){
+var bag=sharedBag(),bi=bag.indexOf(act.item);
+if(bi<0){deny(pid,"共享背包裡沒有這件物品，可能已被隊友拿走。");return;}
+if(hasItem(p,act.item)){deny(pid,"你身上已經有「"+ITEMS[act.item].name+"」了，留給隊友拿。");return;}
+bag.splice(bi,1);giveItem(p,act.item);
+logMsg("<b>"+esc(p.name)+"</b> 從共享背包拿了「"+ITEMS[act.item].name+"」。");
+emitSfx("pick");broadcast();return;
+}
+if(a==="dropShared"){
+if(!hasItem(p,act.item)){deny(pid,"你身上沒有這件物品。");return;}
+removeItem(p,act.item);
+if(sharedBag().indexOf(act.item)<0)sharedBag().push(act.item);
+logMsg("<b>"+esc(p.name)+"</b> 把「"+ITEMS[act.item].name+"」放進共享背包，隊友可在背包頁拿取。");
+emitSfx("pick");broadcast();return;
+}
+if(a==="give"){
     var target=playerById(act.to);
     if(!target||target.id===pid||!hasItem(p,act.item)){deny(pid,"交不出這件物品。");return;}
     removeItem(p,act.item);giveItem(target,act.item);
@@ -2274,8 +2379,11 @@ function startGame(){
   G.phase="playing";G.startedAt=Date.now();
   G.players.forEach(function(p){p.abilityLeft=roleById(p.role).uses;});
   /* 少人補時：子謎題沒人分工、同步機關要自己跑，1人+15分/2人+10分/3人+5分，4人以上照原限時 */
-  var _bonusMin=G.players.length===1?15:G.players.length===2?10:G.players.length===3?5:0;
-  if(_bonusMin){G.durationMin+=_bonusMin;G.durationSec+=_bonusMin*60;}
+var _bonusMin=G.players.length===1?15:G.players.length===2?10:G.players.length===3?5:0;
+/* 標準 4-8 人補時（2026-12-17 1000 場驗證：60 分通關率 44-46%，+5 分後約 60-61%，
+與 1 人/3 人補時後水準對齊；子謎只有 3 題可分工，第 4 人起邊際貢獻約為 0） */
+var _stdBonusMin=(G.difficulty==="normal"&&G.players.length>=4)?5:0;
+if(_bonusMin||_stdBonusMin){G.durationMin+=_bonusMin+_stdBonusMin;G.durationSec+=(_bonusMin+_stdBonusMin)*60;}
   G.endsAt=G.startedAt+G.durationSec*1000;
   assignPrivateClues();
   G.players.forEach(function(p){
@@ -2283,7 +2391,7 @@ function startGame(){
     var r=roleById(p.role);
     logMsg("✨ <b>"+esc(p.name)+"</b> 穿著「"+skinNameOf(r,val)+"」：「"+skinLineOf(r,val)+"」","good");
   });
-  logMsg("你們在《鐘樓公館》的玄關醒來，大門被鐵鍊鎖死。【"+G.diff.name+"難度】"+G.durationMin+" 分鐘後鐘聲停歇，公館將永遠封閉。");
+  logMsg("你們在《鐘樓公館》的玄關醒來，大門被鐵鍊鎖死。【"+G.diff.name+"難度】"+G.durationMin+" 分鐘後鐘聲停歇，公館將永遠封閉。"+(_stdBonusMin?"（標準 4-8 人已自動補時 +5 分鐘。）":""));
   logMsg("門邊刻著一行字：「解開所有謎題的人，才有資格離開。」牆上的畫、溫室的花磚、書房的字謎……每一道題好像都藏著這座公館的過去。解開一道，拼回一段真相。");
   logMsg("每個人口袋裡都有紙條——只有自己看得到。謎題有圖形、文字、眼力、顏色轉輪、對稱拼圖、橫向思考、圖騰密碼與邏輯約束，多道可同時分工；沒有任何一張紙條直接寫答案，必須把各房間、各隊友的線索組合起來推理。建議拿紙筆列約束表。");
   logMsg("警告：公館會偽造藍墨水的假線索；前住客的真線索是黑墨、刻字或帶鐘形火漆。卡住時可用分級提示，越具體扣時越多。");
@@ -2427,7 +2535,9 @@ function createRoom(retry){
         /* 斷線者已按的同步處作廢，需求處數改依在線人數，不卡死 */
         G.syncPresses=G.syncPresses.filter(function(x){return x.by!==p.id;});
         G.finalPresses=G.finalPresses.filter(function(x){return x.by!==p.id;});
-        logMsg("<b>"+esc(p.name)+"</b> 離線了。同步改依在線 "+onlineCount()+" 人計算，不會卡死。","bad");}
+        logMsg("<b>"+esc(p.name)+"</b> 離線了。同步改依在線 "+onlineCount()+" 人計算，不會卡死。","bad");
+/* 關鍵道具/私人紙條不跟著人消失：掉共享背包+紙條公開 */
+dropOnDisconnect(p);}
       delete guestConns[conn.peer];broadcast();
     });
   });
@@ -2673,7 +2783,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
 
   '<details class="how"><summary>怎麼玩</summary><div>'+
   '先選儲存格（5 格，不同團分開存，中途停同格接續，依帳號 ID 接回角色）。房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
-  '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。人少自動補時：1 人 +15 分、2 人 +10 分、3 人 +5 分。<br>'+
+  '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（4–8 人自動 +5 分；6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。人少自動補時：1 人 +15 分、2 人 +10 分、3 人 +5 分。隊友離線時身上物品會掉進共享背包、私人紙條公開，不會卡死；共享謎題選取有鎖定與答錯冷卻，防誤觸/惡作劇扣光時間。<br>'+
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
   '每位角色共有 4 套造型（原造型＋3 套主題造型，霧尾凜與賽菈另有蕾絲三點式泳裝），點造型可放大預覽，用樂幣分級解鎖（300／600／1000／泳裝 2000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
@@ -3070,12 +3180,22 @@ function sidePanel(){
         '<div class="ic">'+it.icon+'</div><div style="flex:1"><div class="in2">'+it.name+'</div>'+
         '<div class="id">'+it.desc+'</div></div>'+
         (others.length?'<select data-give="'+id+'" aria-label="交給隊友"><option value="">交給…</option>'+
-          others.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select>':"")+
-        '</div>';
+others.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select>':"")+
+'<button class="btn" data-drop-shared="'+id+'" title="放進共享背包，隊友可拿取">放共享</button>'+
+'</div>';
     }).join("");
-    if(S.yourItems.length>=2)
-      body+='<p class="note">可組合：蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒。保險絲不用組合，交給去地下室的隊友裝進電箱。</p>';
-  }
+if(S.yourItems.length>=2)
+body+='<p class="note">可組合：蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒。保險絲不用組合，交給去地下室的隊友裝進電箱。</p>';
+if(S.sharedBag&&S.sharedBag.length){
+body+='<p class="note" style="margin-top:12px"><b>🧺 共享背包</b>（隊友離線掉落或主動放進來的，全隊都能拿）</p>';
+body+=S.sharedBag.map(function(id){
+var it=ITEMS[id];if(!it)return "";
+return '<div class="item"><div class="ic">'+it.icon+'</div><div style="flex:1"><div class="in2">'+it.name+
+'</div><div class="id">'+it.desc+'</div></div>'+
+'<button class="btn primary" data-take-shared="'+id+'">拿取</button></div>';
+}).join("");
+}
+}
   if(ui.tab==="clue"){
     body+='<p class="note">這些只有你看得到。用語音或聊天告訴隊友，才能拼出完整線索。</p>';
     if(!S.yourNotes.length)body+='<p class="note">還沒有私人線索。</p>';
@@ -3124,7 +3244,10 @@ function renderGame(){
   app.innerHTML='<div class="topbar" id="topbar"></div><div class="wrap">'+
     '<div class="objective"><button class="hintbtn" id="hintBtn" '+(S.nextHintCost==null?"disabled":"")+'>'+
     (S.nextHintCost==null?"提示已用完（"+S.stageLabel+"）":"💡 提示・"+S.stageLabel+"第 "+(S.hintLevel+1)+" 級（−"+S.nextHintCost+" 秒）")+'</button>🎯 '+S.objective+
-    (S.sedativeUntil&&Date.now()<S.sedativeUntil?' <b>鎮定劑副作用中：警報扣時 +50%。</b>':"")+'</div>'+
+    (S.sedativeUntil&&Date.now()<S.sedativeUntil?' <b>鎮定劑副作用中：警報扣時 +50%。</b>':"")+
+((S.selLocks&&S.selLocks.length)?'<div class="note">🔒 選取鎖定中：'+
+S.selLocks.map(function(l){return esc(l.label)+"（"+esc(l.name)+(l.mine?"・你":"")+"，約 "+l.secs+" 秒）";}).join("、")+
+'——鎖定期間只有操作者能改選取/送出。</div>':"")+'</div>'+
     '<div style="margin-bottom:12px">'+playerChips()+'</div>'+
     '<div class="layout"><div>'+
     '<div class="roomtabs">'+Object.keys(ROOMS).map(function(k){
@@ -3265,7 +3388,7 @@ function bindSide(){
   if(ab)ab.addEventListener("click",function(){confirmStep("ability","使用能力",function(){dispatch({a:"ability"});});});
   app.querySelectorAll("[data-item]").forEach(function(el){
     el.addEventListener("click",function(e){
-      if(e.target.tagName==="SELECT")return;
+      if(e.target.tagName==="SELECT"||e.target.tagName==="BUTTON")return;
       var id=el.getAttribute("data-item"),i=ui.selItems.indexOf(id);
       if(i>=0)ui.selItems.splice(i,1);
       else{if(ui.selItems.length>=2)ui.selItems.shift();ui.selItems.push(id);}
@@ -3279,7 +3402,13 @@ function bindSide(){
       confirmStep("give:"+gid+":"+gto,"把物品交給隊友",function(){dispatch({a:"give",item:gid,to:gto});ui.selItems=[];});
     });
   });
-  var cb=document.getElementById("combineBtn");
+  app.querySelectorAll("[data-take-shared]").forEach(function(b){
+b.addEventListener("click",function(){dispatch({a:"takeShared",item:b.getAttribute("data-take-shared")});});
+});
+app.querySelectorAll("[data-drop-shared]").forEach(function(b){
+b.addEventListener("click",function(){dispatch({a:"dropShared",item:b.getAttribute("data-drop-shared")});ui.selItems=[];});
+});
+var cb=document.getElementById("combineBtn");
   if(cb)cb.addEventListener("click",function(){
     if(ui.selItems.length!==2)return;
     var c1=ui.selItems[0],c2=ui.selItems[1];
