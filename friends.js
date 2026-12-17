@@ -251,10 +251,10 @@ async function render(){
       var online=pr&&(Date.now()-new Date(pr.last_seen).getTime()<90000);
       var meta=online?('🟢 在線 · '+(GAMES[pr.game]?GAMES[pr.game].name:'樂遊戲平台')+(pr.room_code?'（房號 '+esc(pr.room_code)+'）':''))
         :(pr?('離線 · 上次上線 '+new Date(pr.last_seen).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):'離線');
-      var act='';
-      if(myRoom&&GAME!=='hub')act='<button class="frBtn2" data-invite="'+fid+'">邀進房</button>';
+      var act='<button class="frBtn2 ghost" data-dm="'+fid+'">私聊</button>';
+      if(myRoom&&GAME!=='hub')act+='<button class="frBtn2" data-invite="'+fid+'">邀進房</button>';
       else if(online&&pr.room_code&&pr.game&&pr.game!=='hub')
-        act='<button class="frBtn2" data-join="'+esc(pr.game)+':'+esc(pr.room_code)+'">加入</button>';
+        act+='<button class="frBtn2" data-join="'+esc(pr.game)+':'+esc(pr.room_code)+'">加入</button>';
       h+=item(p,meta,act,online);
     });
     if(pendingOut.length){
@@ -273,6 +273,9 @@ async function render(){
       b.onclick=async function(){b.disabled=true;
         await sb.from('friendships').delete()
           .eq('requester',b.dataset.dec).eq('addressee',me.id);poll();render()};});
+    Array.prototype.forEach.call(body.querySelectorAll('[data-dm]'),function(b){
+      b.onclick=function(){modal.className='frModal';
+        if(window.LePrivateChat)LePrivateChat.open(b.dataset.dm)};});
     Array.prototype.forEach.call(body.querySelectorAll('[data-invite]'),function(b){
       b.onclick=async function(){b.disabled=true;b.textContent='已邀請';
         var r=await sb.from('invites').insert({from_id:me.id,to_id:b.dataset.invite,game:GAME,room_code:myRoom});

@@ -88,6 +88,7 @@ function init(){
   if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
  document.getElementById('leNavChat').onclick=function(){
   if(clickVisible('chatBar'))return; /* 房間聊天覆蓋面板 */
+  if(window.LePrivateChat){LePrivateChat.open();return;} /* 私聊面板（全部/房間/私聊/系統） */
   if(clickVisible('fbBtn')||clickVisible('chatFab')||clickVisible('chatBtn'))return;
   openSheet('聊天',inRoom()?[['💬 房間聊天在房間畫面下方',null],['👥 打開好友',function(){clickId('frBtn')}]]
    :[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
