@@ -156,13 +156,14 @@ function injectSettingsSupport(){
  var modal=back.querySelector('.modal');if(!modal)return;
  var sec=document.createElement('div');sec.className='set-sec';sec.id='dmSettingsSupport';
  sec.innerHTML='<h3>💬 客服與通知</h3>'
-  +'<div class="set-row"><div><div class="lab">客服</div><div class="desc">有問題私聊管理者，回覆會出現在私聊。</div></div>'
-  +'<button class="iconbtn" id="dmSupportBtn">聯絡客服</button></div>'
+  +'<div class="set-row"><div><div class="lab">客服（LINE）</div><div class="desc">有問題用 LINE 聯絡客服，通知走 LINE。</div></div>'
+  +'<button class="iconbtn" id="dmSupportBtn">LINE 客服</button></div>'
   +'<div class="set-row"><div><div class="lab">通知與桌面紅點</div><div class="desc" id="dmNotifyDesc"></div></div>'
   +'<button class="iconbtn" id="dmNotifyBtn">開啟通知</button></div>';
  modal.appendChild(sec);
  $('dmNotifyDesc').textContent=notifyDesc();
- $('dmSupportBtn').onclick=function(){back.classList.remove('open');openSupport()};
+ $('dmSupportBtn').onclick=function(){var pid='';try{var lp=JSON.parse(localStorage.getItem('leyou-profile')||'{}');pid=String(lp.id||lp.uid||'').slice(0,8)}catch(e){}
+  location.href='https://line.me/R/oaMessage/%40193tfhuc/?'+encodeURIComponent('您好，我在樂遊戲平台遇到問題：'+(pid?'（平台ID：'+pid+'）':'（尚未登入）'));};
  $('dmNotifyBtn').onclick=function(){requestNotify().then(function(){$('dmNotifyDesc').textContent=notifyDesc()})};
 }
 function notifyDesc(){

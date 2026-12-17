@@ -101,10 +101,10 @@ function init(){
    setTimeout(apply,300)}]];
   if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
   rows.push(['🔊 聲音',function(){if(window.LeSound)LeSound.openPanel();}]);
-  rows.push(['🛎️ 客服（私聊管理者）',function(){
-   if(window.LePrivateChat&&LePrivateChat.openSupport)LePrivateChat.openSupport();
-   else if(window.LePrivateChat)LePrivateChat.open();
-   else openSheet('客服',[['客服載入中，稍等一下再點',null]]);}]);
+  rows.push(['💬 客服（LINE）',function(){
+   var pid='';try{var lp=JSON.parse(localStorage.getItem('leyou-profile')||'{}');pid=String(lp.id||lp.uid||'').slice(0,8)}catch(e){}
+   var msg='您好，我在樂遊戲平台遇到問題：'+(pid?'（平台ID：'+pid+'）':'（尚未登入）');
+   location.href='https://line.me/R/oaMessage/%40193tfhuc/?'+encodeURIComponent(msg);}]);
   var nst=window.LeNotify?LeNotify.status():null;
   var nlabel=!nst?'🔔 通知與桌面紅點（載入中）'
    :nst.permission==='granted'?'🔔 通知已開啟'+(nst.badge?(nst.standalone?'・桌面紅點支援':'・加入桌面後顯示紅點'):'・此裝置不支援紅點')
