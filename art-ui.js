@@ -48,7 +48,14 @@ var css=''
 +'html.le-duan-shai-zhi-lu .le-ic.le-real{background:linear-gradient(155deg,#5a3719,#38200f 70%)!important;border:2px solid #e0a35c;border-radius:18%;box-shadow:inset 0 2px 0 rgba(255,225,180,.45),inset 0 -5px 8px rgba(0,0,0,.45)!important;padding:.14em}'
 +'html.le-duan-shai-zhi-lu .le-ic.le-real[data-name=thief]{background:linear-gradient(155deg,#fff8ec,#f3dfba 75%)!important}'
 +'html.le-duan-shai-zhi-lu .tile .bigIc .le-ic.le-real{width:1.55em;height:1.55em;margin:0}'
-+'html.le-duan-shai-zhi-lu .face .le-ic.le-real{width:1.5em;height:1.5em;margin-right:.12em}'
+/* 骰面區圖示放大填滿格子 2026-12-17 使用者：裡面的圖示不要縮小 */
++'html.le-duan-shai-zhi-lu .faces{container-type:inline-size}'
++'html.le-duan-shai-zhi-lu .face{position:relative;font-size:20px;font-size:11.5cqw;gap:2px;padding:0;line-height:1}'
++'html.le-duan-shai-zhi-lu .face .le-ic.le-real{width:96%;height:auto;aspect-ratio:1;margin:0;padding:2px;flex:none}'
++'html.le-duan-shai-zhi-lu .face .fNum{position:absolute;right:2px;bottom:2px;z-index:2;min-width:1.2em;height:1.2em;padding:0 .16em;display:flex;align-items:center;justify-content:center;background:rgba(20,10,4,.9);border:1.5px solid #e0a35c;border-radius:999px;font-size:.85em;line-height:1;color:#fff}'
++'html.le-duan-shai-zhi-lu .face.combo{font-size:14px;font-size:8cqw}'
++'html.le-duan-shai-zhi-lu .face.combo .le-ic.le-real{width:32%}'
++'html.le-duan-shai-zhi-lu .face.combo .fNum{position:static;min-width:0;height:auto;padding:0;background:none;border:none;font-size:1em}'
 
 
 /* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
