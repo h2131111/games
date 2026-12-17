@@ -37,7 +37,9 @@ var sheet=document.createElement('div');sheet.id='leNavSheet';
 function collapsed(){try{return localStorage.getItem('leyou-nav-collapsed')==='1'}catch(e){return false}}
 function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0')}catch(e){}
  document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
-arrow.onclick=function(){setCollapsed(!collapsed())};
+var tempExpand=false;
+function autoCollapse(){try{return !!(window.__leNavAutoCollapse&&window.__leNavAutoCollapse())}catch(e){return false}}
+arrow.onclick=function(){if(autoCollapse()){tempExpand=!tempExpand;apply();}else setCollapsed(!collapsed())};
 function visible(el){return el&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
 var ROOM_IDS=['scrRoom','scrLobby','scrGame','scrEnd','screen-lobby','screen-game','scr-lobby','frameWrap','hintBtn','btnBackRoom','leaveRoomBtn','rlRoom'];
 function inRoom(){ /* 已進房間或遊戲中：底欄只能開覆蓋面板，不可跳走 */
@@ -52,7 +54,10 @@ function findFs(){var byId=document.getElementById('leFsBtn');if(byId)return byI
  for(var i=0;i<bs.length;i++){if(/⤢ 全螢幕|⤡ 退出/.test(bs[i].textContent)){fsBtn=bs[i];break}}return fsBtn}
 function apply(){
  var ig=inRoom(),framed=window.parent!==window;
- var show=!framed&&!collapsed();
+ var auto=autoCollapse();if(!auto)tempExpand=false;
+ var effCollapsed=auto?!tempExpand:collapsed();
+ document.body.classList.toggle('leNavCollapsed',effCollapsed);arrow.textContent=effCollapsed?'\u25B2':'\u25BC';
+ var show=!framed&&!effCollapsed;
  nav.classList.toggle('hide',!show);
  nav.classList.toggle('leNavRoom',ig);
  document.body.classList.toggle('leInGame',ig);
