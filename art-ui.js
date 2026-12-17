@@ -64,6 +64,14 @@ var css=''
 +'html.le-duan-shai-zhi-lu .tile .bigIc .mFace .le-ic.le-real{width:64px;height:64px;margin:0}'
 +'html.le-duan-shai-zhi-lu .tile .bigIc.combo .mFace .le-ic.le-real{width:46px;height:46px}'
 +'html.le-duan-shai-zhi-lu .tile .bigIc .mFace .fNum{position:absolute;right:2px;bottom:2px;z-index:2;min-width:20px;height:20px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:rgba(20,10,4,.92);border:1.5px solid #e0a35c;border-radius:999px;font-size:13px;font-weight:900;line-height:1;color:#fff}'
+/* 組合面融合圖 2026-12-17 使用者核准：礦火/礦星/火星一格一個融合圖，數量收下方膠囊，不再兩圖擠一格 */
++'html.le-duan-shai-zhi-lu .comboPill{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:3;display:flex;align-items:center;gap:.22em;background:rgba(20,10,4,.92);border:1.5px solid #e0a35c;border-radius:999px;padding:.1em .42em;font-weight:900;line-height:1;color:#fff;white-space:nowrap}'
++'html.le-duan-shai-zhi-lu .comboPill .plus{color:#f2c48d;font-size:.85em}'
++'html.le-duan-shai-zhi-lu .comboPill .le-ic.le-real{width:1.05em!important;height:1.05em!important;padding:0!important;border-width:1px;margin:0!important}'
++'html.le-duan-shai-zhi-lu .face.fused{font-size:10px;font-size:5cqw}'
++'html.le-duan-shai-zhi-lu .face.fused>.le-ic.le-real{width:96%}'
++'html.le-duan-shai-zhi-lu .tile .bigIc.combo.fused .mFace>.le-ic.le-real{width:64px;height:64px}'
++'html.le-duan-shai-zhi-lu .tile .bigIc .comboPill{font-size:11px}'
 
 
 /* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
@@ -167,7 +175,10 @@ godfire:'<path d="M52 4 C56 20 78 34 78 58 A28 30 0 1 1 22 58 C22 43 31 34 38 23
 stardust:'<path d="M46 4 C50 32 58 42 88 47 C58 52 50 62 46 92 C42 62 34 52 4 47 C34 42 42 32 46 4 Z" fill="#ffe9a8" stroke="#e8a13c" stroke-width="2" stroke-linejoin="round"/><path d="M80 62 l2 5.5 L87.5 69.5 L82 71.5 L80 77 l-2-5.5 L72.5 69.5 L78 67.5 Z" fill="#ffd76b"/>',
 score:'<path d="M50 6 L62 38 L96 39 L69 60 L79 93 L50 73 L21 93 L31 60 L4 39 L38 38 Z" fill="#ffc93c" stroke="#e08a1e" stroke-width="4" stroke-linejoin="round"/>',
 thief:'<g fill="#161616"><path d="M32 8 L68 8 L74 40 L26 40 Z"/><ellipse cx="50" cy="42" rx="40" ry="7"/><path d="M30 44 L70 44 L70 62 L80 58 L74 74 L86 78 C94 82 97 90 97 96 L3 96 C3 90 6 82 14 78 L26 74 L20 58 L30 62 Z"/></g><path d="M33 53 Q40 48 46 54 Q39 57 33 53Z" fill="#fff"/><path d="M67 53 Q60 48 54 54 Q61 57 67 53Z" fill="#fff"/>',
-crownReal:'<path d="M8 78 L14 34 L34 56 L50 22 L66 56 L86 34 L92 78 Z" fill="#ffc93c" stroke="#b57608" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="78" width="84" height="10" rx="4" fill="#e8a81c" stroke="#b57608" stroke-width="3"/><circle cx="14" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="16" r="8" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="86" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="62" r="7" fill="#e04a3a"/><circle cx="28" cy="66" r="5" fill="#3a7bd5"/><circle cx="72" cy="66" r="5" fill="#3a7bd5"/>'};
+crownReal:'<path d="M8 78 L14 34 L34 56 L50 22 L66 56 L86 34 L92 78 Z" fill="#ffc93c" stroke="#b57608" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="78" width="84" height="10" rx="4" fill="#e8a81c" stroke="#b57608" stroke-width="3"/><circle cx="14" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="16" r="8" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="86" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="62" r="7" fill="#e04a3a"/><circle cx="28" cy="66" r="5" fill="#3a7bd5"/><circle cx="72" cy="66" r="5" fill="#3a7bd5"/>',
+orefire:'<circle cx="50" cy="42" r="34" fill="#ff7a1e" opacity=".22"/><path d="M52 2 C57 17 76 29 76 49 A26 26 0 1 1 24 49 C24 36 32 28 38 18 C40 26 44 31 48 32 C46 21 47 10 52 2 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 26 C55 35 65 40 65 52 A15 15 0 1 1 35 52 C35 43 41 37 45 31 C46 36 49 39 52 40 C50 35 50 30 51 26 Z" fill="#ffc93c"/><polygon points="6,88 13,60 34,48 66,46 92,64 85,90 26,92" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="13,60 34,48 42,70 26,92 6,88" fill="#a8927c"/><polygon points="34,48 66,46 61,70 42,70" fill="#c4ae94"/><polygon points="42,70 61,70 85,90 26,92" fill="#6f5946"/><polygon points="61,70 92,64 85,90" fill="#594636"/><path d="M30 62 L42 70 L36 82 M58 58 L61 70 L72 78 M48 52 L50 64" stroke="#ffb03a" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="82" r="3.5" fill="#ffc46b"/><circle cx="72" cy="78" r="3" fill="#ff9a3c"/>',
+orestar:'<circle cx="50" cy="46" r="32" fill="#ffe9a8" opacity=".18"/><polygon points="6,88 13,56 34,42 66,40 92,62 85,90 26,92" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="13,56 34,42 42,68 26,92 6,88" fill="#a8927c"/><polygon points="34,42 66,40 61,68 42,68" fill="#c4ae94"/><polygon points="42,68 61,68 85,90 26,92" fill="#6f5946"/><polygon points="61,68 92,62 85,90" fill="#594636"/><polygon points="24,46 31,26 39,46 31,54" fill="#ff9a3c" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><polygon points="66,44 73,28 79,46 71,52" fill="#ff7a2e" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 18 C53 36 58 42 76 45 C58 48 53 54 50 72 C47 54 42 48 24 45 C42 42 47 36 50 18 Z" fill="#ffe9a8" stroke="#e8a13c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="45" r="5" fill="#fff6d8"/><path d="M84 20 l1.6 4.4 L90 26 l-4.4 1.6 L84 32 l-1.6-4.4 L78 26 l4.4-1.6 Z" fill="#ffd76b"/><circle cx="34" cy="78" r="3.5" fill="#ffb066"/><circle cx="64" cy="80" r="3" fill="#ffe9a8"/>',
+firestar:'<circle cx="50" cy="50" r="36" fill="#ff7a1e" opacity=".20"/><path d="M52 4 C56 20 78 34 78 58 A28 30 0 1 1 22 58 C22 43 31 34 38 23 C40 32 44 37 49 39 C46 27 47 14 52 4 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 34 C55 45 67 51 67 66 A17 18 0 1 1 33 66 C33 54 40 47 45 40 C46 46 49 50 53 51 C51 45 50 39 51 34 Z" fill="#ffc93c"/><path d="M50 46 C52 57 56 61 67 63 C56 65 52 69 50 80 C48 69 44 65 33 63 C44 61 48 57 50 46 Z" fill="#fff3c4" stroke="#e8a13c" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="63" r="4" fill="#fff"/><path d="M84 14 l1.8 5 L91 20.8 L85.8 22.6 L84 27.6 L82.2 22.6 L77 20.8 L82.2 19 Z" fill="#ffd76b"/><path d="M16 30 l1.4 3.8 L21.2 35 l-3.8 1.4 L16 40.2 L14.6 36.4 L10.8 35 l3.8-1.2 Z" fill="#ffe9a8"/>'};
 var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','◉':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
 if(/duan-shai-zhi-lu/.test(location.pathname)){M['⛏']='ore';M['🌙']='godfire';M['✨']='stardust';M['⭐']='score';M['🪨']='ore';M['🥷']='thief';M['⚔']='thief';M['👑']='crownReal';}
 var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25C9])(\uFE0F)?(\s*)/u;
@@ -209,6 +220,33 @@ function processText(node){
  parent.replaceChild(frag,node);
  if(rest){var nodes=parent.childNodes;for(var i=0;i<nodes.length;i++){if(nodes[i].nodeType===3&&RE.test(nodes[i].nodeValue)&&M[nodes[i].nodeValue.match(RE)[2]])processText(nodes[i]);}}
 }
+/* 組合面融合：市場卡與自己骰子的兩圖標組合面，換成單一融合圖＋數量膠囊（範例核准版） */
+var FUSED={'ore+godfire':'orefire','ore+stardust':'orestar','godfire+stardust':'firestar'};
+function fuseOne(el){
+ if(!el||el.classList.contains('fused'))return;
+ var icons=el.querySelectorAll('.le-ic.le-real');if(icons.length!==2)return;
+ var fused=FUSED[icons[0].getAttribute('data-name')+'+'+icons[1].getAttribute('data-name')];if(!fused)return;
+ var nums=el.querySelectorAll('.fNum');if(nums.length!==2)return;
+ var pill=document.createElement('span');pill.className='comboPill';
+ for(var i=0;i<2;i++){
+  if(i){var pl=document.createElement('span');pl.className='plus';pl.textContent='+';pill.appendChild(pl);}
+  pill.appendChild(icons[i].cloneNode(true));
+  var n=document.createElement('span');n.textContent=nums[i].textContent.trim();pill.appendChild(n);
+ }
+ var big=iconSpan('',fused);
+ el.innerHTML='';
+ if(el.classList.contains('bigIc')){var mf=document.createElement('span');mf.className='mFace';mf.appendChild(big);mf.appendChild(pill);el.appendChild(mf);}
+ else{el.appendChild(big);el.appendChild(pill);}
+ el.classList.add('fused');
+}
+function fuseCombos(root){
+ if(!/duan-shai-zhi-lu/.test(location.pathname))return;
+ var list=[];
+ if(root.matches&&root.matches('.face.combo,.tile .bigIc.combo'))list.push(root);
+ if(root.querySelectorAll)root.querySelectorAll('.face.combo,.tile .bigIc.combo').forEach(function(e){list.push(e);});
+ if(root.closest){var a=root.closest('.face.combo,.tile .bigIc.combo');if(a)list.push(a);}
+ list.forEach(fuseOne);
+}
 var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag],.res,.st,.zoneT,.tile .cost,.coin-chip,.dt,.phase,.hotline,.log,.rank,.sub';
 function process(root){
  if(!root||root.nodeType!==1)return;
@@ -234,6 +272,7 @@ function process(root){
    }
   });
  });
+ fuseCombos(root);
 }
 var timer=null,pending=[];
 function schedule(node){pending.push(node);clearTimeout(timer);timer=setTimeout(function(){
