@@ -67,7 +67,7 @@ var css=''
 +'#leNav .ic .le-ic{width:28px;height:28px;margin:0;font-size:19px;background:none;box-shadow:none;color:#d8b4fe;border-radius:0}'
 +'#leNav .ic>svg{width:28px;height:28px;margin:0 auto;padding:0;box-sizing:border-box;border-radius:0;stroke:#d8b4fe;stroke-width:2;background:none;box-shadow:none}'
 +'#leNavArrow{background:rgba(62,52,88,.92)!important;border-color:rgba(167,139,250,.4)!important;color:#c4b5fd!important}'
-+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}';
++'.le-ic.le-real{background:none!important;box-shadow:none!important;border-radius:0;width:1.45em;height:1.45em;margin-right:.22em}'+'.le-ic.le-real svg{width:100%;height:100%}'+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}';
 var st=document.createElement('style');st.id='le-art-ui';st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
 
@@ -137,16 +137,28 @@ robot:'<rect x="5" y="9" width="14" height="10" rx="2.5"/><path d="M12 9V5M12 5h
 drop:'<path d="M12 3.5s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/>',
 bolt2:'<circle cx="12" cy="12" r="8.5"/><path d="M13 6l-4 6h3l-1.5 6L15 12h-3z"/>'
 };
-var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
-var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF])(\uFE0F)?(\s*)/u;
+
+/* 真圖案圖標 2026-12-17 使用者核准：礦石石頭/神火火焰/星屑星星/樂幣金$，無紫標無泡泡 */
+var FULL={
+coin:'<circle cx="50" cy="50" r="46" fill="#c9b458"/><circle cx="50" cy="50" r="46" fill="none" stroke="#a8933f" stroke-width="3"/><text x="50" y="71" font-size="60" font-weight="900" fill="#fff" text-anchor="middle" font-family="Arial">$</text>',
+ore:'<polygon points="8,84 16,54 36,40 64,38 90,60 82,86 28,88" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="16,54 36,40 44,64 28,88 8,84" fill="#a8927c"/><polygon points="36,40 64,38 60,64 44,64" fill="#c4ae94"/><polygon points="44,64 60,64 82,86 28,88" fill="#6f5946"/><polygon points="60,64 90,60 82,86" fill="#594636"/><polygon points="36,42 45,16 55,42 45,52" fill="#ff9a3c" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><polygon points="45,16 55,42 45,52" fill="#ffc46b"/><polygon points="58,40 68,22 74,42 64,50" fill="#ff7a2e" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="74" r="4" fill="#ffb066"/><circle cx="58" cy="78" r="3" fill="#ffcf8a"/>',
+godfire:'<path d="M52 4 C56 20 78 34 78 58 A28 30 0 1 1 22 58 C22 43 31 34 38 23 C40 32 44 37 49 39 C46 27 47 14 52 4 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 38 C55 48 66 54 66 68 A16 17 0 1 1 34 68 C34 57 41 51 45 44 C46 50 49 53 52 54 C50 48 50 43 51 38 Z" fill="#ffc93c"/><path d="M50 60 C53 65 58 68 58 75 A8 9 0 1 1 42 75 C42 68 47 65 50 60 Z" fill="#fff3c4"/>',
+stardust:'<path d="M46 4 C50 32 58 42 88 47 C58 52 50 62 46 92 C42 62 34 52 4 47 C34 42 42 32 46 4 Z" fill="#ffe9a8" stroke="#e8a13c" stroke-width="2" stroke-linejoin="round"/><path d="M80 62 l2 5.5 L87.5 69.5 L82 71.5 L80 77 l-2-5.5 L72.5 69.5 L78 67.5 Z" fill="#ffd76b"/>',
+score:'<path d="M50 6 L62 38 L96 39 L69 60 L79 93 L50 73 L21 93 L31 60 L4 39 L38 38 Z" fill="#ffc93c" stroke="#e08a1e" stroke-width="4" stroke-linejoin="round"/>'};
+var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','◉':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
+if(/duan-shai-zhi-lu/.test(location.pathname)){M['⛏']='ore';M['🌙']='godfire';M['✨']='stardust';M['⭐']='score';M['🪨']='ore';}
+var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25C9])(\uFE0F)?(\s*)/u;
 function iconSpan(emoji,name){
- var s=document.createElement('span');s.className='le-ic';s.setAttribute('aria-hidden','true');
- s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg><span class="le-sr">'+emoji+'</span>';
+ var s=document.createElement('span');s.setAttribute('aria-hidden','true');
+ if(FULL[name]){s.className='le-ic le-real';
+  s.innerHTML='<svg viewBox="0 0 100 100">'+FULL[name]+'</svg><span class="le-sr">'+emoji+'</span>';}
+ else{s.className='le-ic';
+  s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg><span class="le-sr">'+emoji+'</span>';}
  return s;
 }
-var REg=/([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF])(\uFE0F)?/gu;
+var REg=/([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25C9])(\uFE0F)?/gu;
 function processAll(node){
- var v=node.nodeValue;if(!v||v.trim().length>42)return false;
+ var v=node.nodeValue;if(!v||v.trim().length>80)return false;
  var parts=v.split(REg); /* [text,emoji,vs,text,...] */
  if(parts.length<3)return false;
  var any=false;for(var i=1;i<parts.length;i+=3)if(M[parts[i]])any=true;
@@ -174,7 +186,7 @@ function processText(node){
  parent.replaceChild(frag,node);
  if(rest){var nodes=parent.childNodes;for(var i=0;i<nodes.length;i++){if(nodes[i].nodeType===3&&RE.test(nodes[i].nodeValue)&&M[nodes[i].nodeValue.match(RE)[2]])processText(nodes[i]);}}
 }
-var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag]';
+var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag],.res,.st,.zoneT,.tile .cost,.coin-chip';
 function process(root){
  if(!root||root.nodeType!==1)return;
  var els=[];
@@ -189,6 +201,7 @@ function process(root){
   if(txt.length&&txt.length<=16&&RE.test(txt)&&M[txt.match(RE)[2]])els.push(e);
  });
  els.forEach(function(el){
+  if(el.tagName==='H1'&&el.id!=='overTitle'){Array.prototype.slice.call(el.childNodes).forEach(function(n){if(n.nodeType===3){var mm=n.nodeValue.match(RE);if(mm&&M[mm[2]])n.nodeValue=n.nodeValue.slice(mm[0].length);}});return;}
   if(el.closest('.le-ic,#stars,.bg-sparkles,.deco-div,[aria-hidden=true]'))return;
   /* 只處理直接文字節點，避免動到內層劇情/卡面 */
   Array.prototype.slice.call(el.childNodes).forEach(function(n){
