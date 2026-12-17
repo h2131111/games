@@ -1155,6 +1155,12 @@ function needCapsule(cost,free){
  if(cost.star)h+=(h?" ＋ ":"")+'<span class="needIc">✨</span>'+(h?"":"需要 ")+cost.star;
  return '<div class="need">'+(h||"免費")+"</div>";
 }
+function marketFaceIc(f){
+ var parts=[];if(f.gain.ore)parts.push(["⛏",f.gain.ore]);if(f.gain.moon)parts.push(["🌙",f.gain.moon]);
+ if(f.gain.star)parts.push(["✨",f.gain.star]);if(f.gain.vp)parts.push(["⭐",f.gain.vp]);if(f.gain.atk)parts.push(["🥷",f.gain.atk]);
+ return '<div class="ic bigIc'+(parts.length>1?" combo":"")+'">'
+  +parts.map(function(p){return '<span class="mFace">'+p[0]+'<span class="fNum">'+p[1]+"</span></span>"}).join("")+"</div>";
+}
 function faceTile(fid){
  var m=me(),pend=pendingMine();
  if(!fid)return '<button class="tile" disabled><div class="cap">補貨中</div><div class="ic">·</div><div class="nm">回合結束補</div></button>';
@@ -1164,7 +1170,7 @@ function faceTile(fid){
  var can=(myTurn()&&!pend&&afford)||free;
  return '<button class="tile'+(selFace===fid?" picked":"")+'" data-face="'+fid+'" '+(can?"":"disabled")+">"
   +'<span class="stock'+(view.faceStock[fid]<=1?" low":"")+'">剩'+view.faceStock[fid]+"</span>"
-  +'<div class="cap">擲到獲得</div><div class="ic bigIc'+(f.ic.length>3?" combo":"")+'">'+f.ic+"</div>"
+  +'<div class="cap">擲到獲得</div>'+marketFaceIc(f)
   +'<div class="nm">'+f.nm+"<br>"+gainWords(f.gain)+"</div>"
   +needCapsule(cost,free)+"</button>";
 }
@@ -1381,5 +1387,5 @@ if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  {t:"🏆 勝利條件",rows:[["🧮","⭐分＋終局卡＋剩資源每3換1分"],["🪙","贏得樂幣，對手越多越多"]]}
  ]});
 </script>
-<script src="art-ui.js?v=10"></script></body>
+<script src="art-ui.js?v=11"></script></body>
 </html>

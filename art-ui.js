@@ -58,6 +58,12 @@ var css=''
 +'html.le-duan-shai-zhi-lu .face.combo .fNum{position:static;min-width:0;height:auto;padding:0;background:none;border:none;font-size:1em}'
 /* 空白面粗紅叉 2026-12-17 使用者：叉再粗一點 */
 +'html.le-duan-shai-zhi-lu .face .blankX{width:94%;height:94%;display:block;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}'
+/* 市場骰面數字徽章 2026-12-17 使用者核准修正版：數字放磚內右下角銅邊徽章，同自己骰子；組合面兩磚並排、小偷面補數量 */
++'html.le-duan-shai-zhi-lu .tile .bigIc{display:flex;align-items:center;justify-content:center;gap:4px;min-height:68px}'
++'html.le-duan-shai-zhi-lu .tile .bigIc .mFace{position:relative;display:inline-flex;flex:none;line-height:1}'
++'html.le-duan-shai-zhi-lu .tile .bigIc .mFace .le-ic.le-real{width:64px;height:64px;margin:0}'
++'html.le-duan-shai-zhi-lu .tile .bigIc.combo .mFace .le-ic.le-real{width:46px;height:46px}'
++'html.le-duan-shai-zhi-lu .tile .bigIc .mFace .fNum{position:absolute;right:2px;bottom:2px;z-index:2;min-width:20px;height:20px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:rgba(20,10,4,.92);border:1.5px solid #e0a35c;border-radius:999px;font-size:13px;font-weight:900;line-height:1;color:#fff}'
 
 
 /* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
