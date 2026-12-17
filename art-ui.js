@@ -1,0 +1,178 @@
+/* 樂遊戲平台共用美術層 2026-12-17：圖標徽章＋紫粉柔和邊框。
+   原 emoji 保留為視覺隱藏文字，textContent 不變，不破壞遊戲邏輯比對。
+   只處理按鈕/標題/分頁/標籤/底欄，不動劇情文字、聊天、表情、骰面。 */
+(function(){
+"use strict";
+if(window.__leArtUi)return;window.__leArtUi=1;
+var css=''
++'::-webkit-scrollbar{width:0;height:0}*{scrollbar-width:none}'
++'.le-ic{display:inline-flex;align-items:center;justify-content:center;width:1.38em;height:1.38em;border-radius:50%;vertical-align:-.34em;margin-right:.34em;color:#fff;'
++'background:radial-gradient(circle at 32% 28%,#fbcfe8 0,#f9a8d4 30%,#c084fc 68%,#8b5cf6 100%);'
++'box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 -3px 6px rgba(88,28,135,.35),0 2px 7px rgba(139,92,246,.45);flex:none}'
++'.le-ic svg{width:.82em;height:.82em;display:block}'
++'.le-ic .le-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
++'button,a[role=button],[role=button]{box-shadow:inset 0 0 0 1px rgba(240,171,252,.5),inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(76,29,149,.28)}'
++'button:active,[role=button]:active{box-shadow:inset 0 0 0 1px rgba(249,168,212,.8),0 1px 5px rgba(76,29,149,.35)}'
++'button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f9a8d4;outline-offset:2px}'
++'input,select,textarea{box-shadow:inset 0 0 0 1px rgba(216,180,254,.55),inset 0 2px 6px rgba(76,29,149,.18)}'
++'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog],[class*=cover]{box-shadow:inset 0 0 0 1px rgba(240,171,252,.42),inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(76,29,149,.30)}'
++'.selected,[aria-selected=true],[class*=active][class*=tab]{box-shadow:inset 0 0 0 2px rgba(249,168,212,.9),0 0 16px rgba(236,72,153,.45)}'
++'h1,h2,h3{text-shadow:0 2px 12px rgba(192,132,252,.45)}'
++'hr{border:none;height:2px;background:linear-gradient(90deg,transparent,#f9a8d4,#c084fc,transparent)}'
++'progress,input[type=range]{accent-color:#ec4899}'
++'#leNav{background:linear-gradient(180deg,rgba(88,60,140,.92),rgba(52,36,92,.96))!important;border-top:2px solid rgba(249,168,212,.65)!important;box-shadow:0 -6px 24px rgba(76,29,149,.45)}'
++'#leNav button{box-shadow:none;color:#f5e8ff!important}'
++'#leNav .ic{margin:0 auto 1px}'
++'#leNav .ic .le-ic{width:30px;height:30px;margin:0;font-size:19px}'
++'#leNav .ic>svg{width:30px;height:30px;margin:0 auto;padding:5px;box-sizing:border-box;border-radius:50%;stroke:#fff;stroke-width:2.4;'
++'background:radial-gradient(circle at 32% 28%,#fbcfe8 0,#f9a8d4 30%,#c084fc 68%,#8b5cf6 100%);'
++'box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 2px 7px rgba(139,92,246,.45)}'
++'#leNavArrow{background:linear-gradient(180deg,rgba(167,139,250,.9),rgba(124,58,237,.9))!important;border-color:rgba(249,168,212,.7)!important;color:#fff!important}'
++'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:22px;height:22px;font-size:14px}#leNav .ic>svg{width:22px;height:22px;padding:3px}}';
+var st=document.createElement('style');st.id='le-art-ui';st.textContent=css;
+(document.head||document.documentElement).appendChild(st);
+
+/* 原創線條圖標（24x24 stroke） */
+var P={
+home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.1 2.7-4.7 5.5-4.7s4.9 1.6 5.5 4.7"/><circle cx="16.8" cy="9" r="2.6"/><path d="M16.2 14.5c2.3.2 3.8 1.7 4.3 4.5"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
+gear:'<path d="M10.2 3h3.6l.7 3.2 3-1.2 2.5 2.5-1.2 3 3.2.7v3.6l-3.2.7 1.2 3-2.5 2.5-3-1.2-.7 3.2h-3.6l-.7-3.2-3 1.2L3.9 18l1.2-3-3.2-.7v-3.6l3.2-.7-1.2-3L6.4 5l3 1.2z"/><circle cx="12" cy="12" r="3"/>',
+dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/>',
+coin:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>',
+star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+crown:'<path d="M4 18h16M4 18L3 8l6 4 3-7 3 7 6-4-1 10z"/>',
+sword:'<path d="M6 18L17.5 6.5M15 3.5l5.5 5.5-2 2L13 5.5zM4 14l6 6M14.5 12.5l-3 3"/>',
+shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+heart:'<path d="M12 20s-7-4.3-9-9c-1.2-2.9.6-6 3.6-6C9 5 11 6.6 12 8c1-1.4 3-3 5.4-3 3 0 4.8 3.1 3.6 6-2 4.7-9 9-9 9z"/>',
+book:'<path d="M5 4h13v16H5z"/><path d="M5 4v16M9 8h6M9 12h6"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+vol:'<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/>',
+key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16 7l3 3M13.5 9.5l2.5 2.5"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3.4 5M17 5h3a3 3 0 0 1-3.4 5M12 14v4M8 21h8M10 18h4l.7 3H9.3z"/>',
+gift:'<rect x="4" y="10" width="16" height="10"/><path d="M12 10v10M4 14h16M12 10a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 10a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>',
+bag:'<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+compass:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+flame:'<path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.5 8 13 5 12 3z"/>',
+moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+card:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8l1.2 2.4L16 11l-2 2 .5 2.8L12 14.5 9.5 15.8 10 13 8 11l2.8-.6z"/>',
+hammer:'<path d="M14 4l6 6M11 7l6 6-7.5 7.5a2.1 2.1 0 0 1-3-3zM13 5l3-2 5 5-2 3"/>',
+gem:'<path d="M7 4h10l3 5-8 11L4 9z"/><path d="M4 9h16M12 20L9 9l2-5M12 20l3-11-2-5"/>',
+skull:'<path d="M6 11a6 6 0 1 1 12 0c0 3-1.5 4-2 6H8c-.5-2-2-3-2-6z"/><circle cx="9.5" cy="12" r="1.2" fill="currentColor"/><circle cx="14.5" cy="12" r="1.2" fill="currentColor"/>',
+check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+play:'<path d="M7 5l12 7-12 7z"/>',
+refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+pencil:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/>',
+save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+shop:'<path d="M4 9l1.2-4h13.6L20 9c0 1.7-1.3 3-3 3-1.2 0-2.2-.7-2.7-1.7-.5 1-1.5 1.7-2.8 1.7S9.2 11.3 8.7 10.3C8.2 11.3 7.2 12 6 12 4.3 12 3 10.7 3 9z"/><path d="M5.5 14.5V20h13v-5.5M9.5 20v-4h5v4"/>',
+music:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
+eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+zap:'<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/>',
+snow:'<path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5"/>',
+leaf:'<path d="M5 19C5 10 11 4.5 20 4c.5 9-5 15-14 15z"/><path d="M5 19c3-6 7-10 12-12"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/>',
+flag:'<path d="M5 21V4"/><path d="M5 5c4-2.5 7 2.5 12 0v8c-5 2.5-8-2.5-12 0"/>',
+target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+ghost:'<path d="M6 20V11a6 6 0 0 1 12 0v9l-3-2.5L12 20l-3-2.5z"/><circle cx="9.5" cy="11" r="1.1" fill="currentColor"/><circle cx="14.5" cy="11" r="1.1" fill="currentColor"/>',
+paw:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.5" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c3 0 5.5 2.2 5.5 4.7 0 1.8-1.4 2.8-3 2.4-1.6-.4-3.4-.4-5 0-1.6.4-3-.6-3-2.4C6.5 14.2 9 12 12 12z"/>',
+bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+pin:'<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>',
+back:'<path d="M9 6L4 12l5 6M4 12h11a5 5 0 0 1 0 10h-3"/>',
+info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/>',
+warn:'<path d="M12 4L21 20H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor"/>',
+smile:'<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="15" cy="10" r="1.1" fill="currentColor"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/>',
+hand:'<path d="M8 12V6a1.6 1.6 0 0 1 3.2 0V5a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v6c0 5-3 9-7.6 9S5 17.5 4 14l-1.2-3.6A1.7 1.7 0 0 1 6 9.4L8 12z"/>',
+wand:'<path d="M5 19L16 8"/><path d="M17 3l.9 2.4L20.5 6l-2.6.9L17 9.5l-.9-2.6L13.5 6l2.6-.6zM20 12l.6 1.7L22.3 14l-1.7.6L20 16.3l-.6-1.7L17.7 14l1.7-.3z"/>',
+shirt:'<path d="M8 4L3.5 8 6 11l2-1.5V20h8V9.5L18 11l2.5-3L16 4a4 4 0 0 1-8 0z"/>',
+pick:'<path d="M2.5 9.5C7 4 17 4 21.5 9.5c-2.8-1.4-5.8-1.7-8.7-.8L9.5 6.2C7.2 7.9 4.8 9 2.5 9.5z"/><path d="M11.5 8.5L5 20.5" stroke-width="2.8"/>',
+castle:'<path d="M5 21V9l3 2V6h3v3h2V6h3v5l3-2v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',
+cat:'<path d="M6 10L5 4l5 3h4l5-3-1 6a7 7 0 1 1-12 0z"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/>',
+robot:'<rect x="5" y="9" width="14" height="10" rx="2.5"/><path d="M12 9V5M12 5h.01"/><circle cx="9.5" cy="14" r="1.1" fill="currentColor"/><circle cx="14.5" cy="14" r="1.1" fill="currentColor"/><path d="M9.5 17h5"/>',
+drop:'<path d="M12 3.5s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/>',
+bolt2:'<circle cx="12" cy="12" r="8.5"/><path d="M13 6l-4 6h3l-1.5 6L15 12h-3z"/>'
+};
+var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
+var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF])(\uFE0F)?(\s*)/u;
+function iconSpan(emoji,name){
+ var s=document.createElement('span');s.className='le-ic';s.setAttribute('aria-hidden','true');
+ s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg><span class="le-sr">'+emoji+'</span>';
+ return s;
+}
+var REg=/([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF])(\uFE0F)?/gu;
+function processAll(node){
+ var v=node.nodeValue;if(!v||v.trim().length>42)return false;
+ var parts=v.split(REg); /* [text,emoji,vs,text,...] */
+ if(parts.length<3)return false;
+ var any=false;for(var i=1;i<parts.length;i+=3)if(M[parts[i]])any=true;
+ if(!any)return false;
+ var parent=node.parentNode;if(!parent||parent.closest('.le-ic'))return false;
+ var frag=document.createDocumentFragment();
+ for(var j=0;j<parts.length;j++){
+  if(j%3===1&&M[parts[j]]){frag.appendChild(iconSpan(parts[j]+(parts[j+1]||''),M[parts[j]]));j++;}
+  else if(parts[j])frag.appendChild(document.createTextNode(parts[j]));
+ }
+ parent.replaceChild(frag,node);return true;
+}
+function processText(node){
+ if(processAll(node))return;
+ var v=node.nodeValue,m=v.match(RE);
+ if(!m)return;
+ var name=M[m[2]];if(!name)return;
+ var parent=node.parentNode;if(!parent||parent.closest('.le-ic'))return;
+ var frag=document.createDocumentFragment();
+ if(m[1])frag.appendChild(document.createTextNode(m[1]));
+ frag.appendChild(iconSpan(m[2]+(m[3]||''),name));
+ var rest=v.slice(m[0].length);
+ /* 後段若以 emoji 開頭（連續圖標）遞迴處理 */
+ if(rest){var t=document.createTextNode(m[4]+rest);frag.appendChild(t);}
+ parent.replaceChild(frag,node);
+ if(rest){var nodes=parent.childNodes;for(var i=0;i<nodes.length;i++){if(nodes[i].nodeType===3&&RE.test(nodes[i].nodeValue)&&M[nodes[i].nodeValue.match(RE)[2]])processText(nodes[i]);}}
+}
+var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag]';
+function process(root){
+ if(!root||root.nodeType!==1)return;
+ var els=[];
+ if(root.matches&&root.matches(SEL))els.push(root);
+ if(root.querySelectorAll)root.querySelectorAll(SEL).forEach(function(e){els.push(e)});
+ if(root.querySelectorAll)root.querySelectorAll('div,span,p,li,td').forEach(function(e){
+  if(e.closest('.le-ic')||e.querySelector('img,svg,button'))return;
+  var idc=((e.id||'')+' '+(e.className&&e.className.baseVal!==undefined?'':e.className||'')).toLowerCase();
+  var anc=e.closest('[class*=chat],[class*=msg],[class*=message],[class*=expr],[class*=sticker],[class*=story],[id*=chat],[id*=msg],[id*=story]');
+  if(anc)return;
+  var txt=(e.textContent||'').trim();
+  if(txt.length&&txt.length<=16&&RE.test(txt)&&M[txt.match(RE)[2]])els.push(e);
+ });
+ els.forEach(function(el){
+  if(el.closest('.le-ic'))return;
+  /* 只處理直接文字節點，避免動到內層劇情/卡面 */
+  Array.prototype.slice.call(el.childNodes).forEach(function(n){
+   if(n.nodeType===3)processText(n);
+   else if(n.nodeType===1&&n.childNodes.length&&/^(SPAN|B|STRONG|I|EM|SMALL)$/.test(n.tagName)&&!n.querySelector('img,svg')){
+    Array.prototype.slice.call(n.childNodes).forEach(function(c){if(c.nodeType===3)processText(c)});
+   }
+  });
+ });
+}
+var timer=null,pending=[];
+function schedule(node){pending.push(node);clearTimeout(timer);timer=setTimeout(function(){
+ var list=pending;pending=[];obs.disconnect();
+ list.forEach(process);
+ obs.observe(document.body,{childList:true,subtree:true});
+},90);}
+var obs=new MutationObserver(function(muts){
+ for(var i=0;i<muts.length;i++){
+  var t=muts[i].target;
+  if(t&&t.nodeType===1&&t.closest&&t.closest('.le-ic'))continue;
+  muts[i].addedNodes.forEach(function(n){if(n.nodeType===1&&!(n.classList&&n.classList.contains('le-ic')))schedule(n);});
+ }
+});
+function init(){process(document.body);obs.observe(document.body,{childList:true,subtree:true});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
