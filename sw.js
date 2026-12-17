@@ -17,6 +17,6 @@ self.addEventListener('push',function(e){
  var d={title:'樂遊戲平台',body:'你有新訊息'};
  try{if(e.data){var j=e.data.json();d.title=j.title||d.title;d.body=j.body||d.body}}catch(err){}
  e.waitUntil(self.registration.showNotification(d.title,{
-  body:d.body,icon:'icon-v4.svg',badge:'icon-v4.svg',tag:'le-dm',renotify:true,
+  body:d.body,icon:'icon-v5.svg',badge:'icon-v5.svg',tag:'le-dm',renotify:true,
   data:{url:'./'}}));
 });
