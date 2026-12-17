@@ -17,7 +17,7 @@
 <script src="friends.js" defer></script><script src="private-chat.js" defer></script>
 <script src="sound.js"></script>
 <script src="music.js"></script>
-<script src="bottomnav.js" defer></script>
+<script src="bottomnav.js?v=2" defer></script>
 <script src="fullscreen.js"></script>
 <script src="rulebook.js"></script>
 <style>
@@ -220,6 +220,55 @@ input::placeholder{color:#ddd6ff;opacity:.85}
 .evTag{display:inline-block;background:#b34700;color:#fff;border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:900;margin-left:4px;vertical-align:1px}
 @media(max-width:900px) and (orientation:portrait){#eventGoalBar{grid-template-columns:1fr 1.25fr;margin-left:16px;gap:7px}.egBox{padding:6px 8px}.egBox.secretBox{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.egBox.secretBox .egMain{font-size:13.5px}.egMain{font-size:14px}.egSub{font-size:11.5px}.goalRow{font-size:12px;line-height:1.35}.goalRow .gProg{font-size:11px}}
 @media(orientation:landscape) and (max-height:560px){#eventGoalBar{margin-bottom:6px;gap:6px}.egBox{padding:5px 9px}.egMain{font-size:13.5px}.goalRow{font-size:11.5px;line-height:1.35}.egSub{font-size:11px}}
+
+/* 夜間巡檢修法 1A+2+3B（2026-12-18 使用者核准範例） */
+/* 2 事件/公開目標/密令面板：深棕銅邊+金字+米白進度字 */
+.egBox{background:linear-gradient(180deg,rgba(74,45,28,.97),rgba(52,32,20,.97));border:1.5px solid #c98a4b;box-shadow:0 4px 18px rgba(30,16,6,.45),inset 0 1px 0 rgba(255,220,170,.25)}
+.egT{color:#ffc93c}
+.egMain{color:#fff3d6}
+.egSub{color:#f3e2c2}
+.goalRow{color:#fff3d6}
+.goalRow .gProg{color:#ffe9c4}
+.secretBtn{background:rgba(20,10,4,.65);color:#ffe9c4}
+body.leInGame #leFsBtn{display:none!important}
+/* 3B 規則書側頁籤不壓字：內容左內距加大（頁籤維持原大小） */
+@media(max-width:900px){.wrap{padding-left:44px}}
+/* 1A 直屏對局首屏：事件/目標/密令/玩家卡/骰子/鎖骰重擲收手全看得到 */
+@media(max-width:900px) and (orientation:portrait){
+ #screen-game .topbar{padding:5px 10px;margin-bottom:7px}
+ #screen-game .topbar .wk,#screen-game .topbar .phase{font-size:13.5px}
+ #eventGoalBar{margin-left:0;margin-bottom:7px;gap:6px}
+ .egBox{padding:5px 8px}
+ .egT{font-size:11px}
+ .egMain{font-size:13.5px}
+ .egSub{font-size:11px;line-height:1.35}
+ .goalRow{font-size:11.5px;line-height:1.4}
+ .goalRow .gProg{display:inline;margin-left:5px;font-size:11px}
+ .egBox.secretBox{padding:5px 8px}
+ .secretBtn{margin-top:0;padding:4px 8px;font-size:12.5px}
+ .battleGrid{gap:7px}
+ .zoneT{font-size:12px;margin:0 2px 4px}
+ .players{gap:6px}
+ .pcard{flex-direction:row;text-align:left;gap:7px;padding:5px 7px}
+ .pcard img{width:28px;height:28px}
+ .pcard .nm{font-size:12px}
+ .pcard .st{font-size:10.5px;line-height:1.35}
+ .turntag{margin-top:1px;padding:0 7px;font-size:10.5px}
+ .mineBox{padding:8px}
+ .resRow{margin-bottom:7px}
+ .res{font-size:14px;padding:4px 2px}
+ .res small{font-size:10.5px}
+ .diceRow{gap:7px}
+ .die{padding:5px}
+ .die .dt{font-size:11px;margin-bottom:3px}
+ .faces{gap:4px}
+ .lockBtn{margin-top:5px;padding:3px 2px;font-size:12px}
+ .rollCtl{margin-top:7px;padding:7px 8px}
+ .rollCtl .dots{font-size:15px;letter-spacing:.2em;color:#ffc93c;font-weight:900}
+ .rollCtl .prev{font-size:12.5px;line-height:1.4;margin:2px 0 6px}
+ .rollBtns{display:flex;gap:8px}
+ .rollBtns .btn{flex:1;padding:9px 4px;font-size:14.5px}
+}
 </style>
 </head>
 <body>
@@ -227,7 +276,7 @@ input::placeholder{color:#ddd6ff;opacity:.85}
  <section id="scr-home">
   <img class="cover" id="coverImg" alt="鍛骰之路封面">
   <h1>🎲 鍛骰之路</h1>
-  <p class="sub">2–4 人・10 輪・約 25 分。輪流回合共 3 擲可鎖骰重擲，每輪事件卡、公開目標搶先＋個人密令；買骰面越擲越強，搶限量、🥷偷資源、集火領先者。資源只有礦石・神火・星屑，遊戲內不用樂幣。</p>
+  <p class="sub">2–4 人・10 輪・約 25 分。輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火），每輪事件卡、公開目標搶先＋個人密令；買骰面越擲越強，搶限量、🥷偷資源、集火領先者。資源只有礦石・神火・星屑，遊戲內不用樂幣。</p>
   <div id="slotBar"></div>
   <div class="card mechar">
    <img id="meImg" alt="我的鍛造師">
@@ -317,6 +366,8 @@ input::placeholder{color:#ddd6ff;opacity:.85}
 <div id="modalRoot"></div>
 <script>
 "use strict";
+/* 1A 對局中底欄預設收起（右側箭頭可暫時展開，離開對局恢復） */
+window.__leNavAutoCollapse=function(){var e=document.getElementById("screen-game");return !!(e&&!e.classList.contains("hidden"))};
 /* ================= 鍛骰之路引擎（純函數，可模擬） =================
    2–4 人・10 輪・輪流回合：一人擲 2 骰→小偷面偷資源（不偷分）→買最多 2 樣→補市場→換下一位；
    每輪起始玩家輪替。領先者（第 2 輪起唯一最高分）：買東西 +1 領先稅、被偷多偷 1（集火）。 */
@@ -392,9 +443,9 @@ var CARDS=[
 function cardOf(id){return CARDS.filter(function(c){return c.id===id})[0]}
 /* 事件卡：每輪一張、全員同規則，預告下輪；只改資源/價格/重擲，不直接送分 */
 var EVENTS=[
-{id:"furnace",ic:"🔥",nm:"熔爐暴走",desc:"本輪神火面 +1 神火"},
-{id:"starrrain",ic:"🌠",nm:"星雨",desc:"本輪星屑面 +1 星屑，高級面需要 +1 星屑"},
-{id:"veinup",ic:"⛏️",nm:"礦脈湧現",desc:"本輪礦石面 +1 礦石"},
+{id:"furnace",ic:"🔥",nm:"熔爐暴走",desc:"本輪神火面 +1 神火（每回合上限 +1）"},
+{id:"starrrain",ic:"🌠",nm:"星雨",desc:"本輪星屑面 +1 星屑（每回合上限 +1），高級面需要 +1 星屑"},
+{id:"veinup",ic:"⛏️",nm:"礦脈湧現",desc:"本輪礦石面 +1 礦石（每回合上限 +1）"},
 {id:"thiefnight",ic:"🥷",nm:"小偷之夜",desc:"本輪偷資源 +1，領先者免疫被偷"},
 {id:"sale",ic:"🏷️",nm:"大拍賣",desc:"本輪效果卡需要 -1"},
 {id:"ember",ic:"🌑",nm:"神火熄滅",desc:"本輪少 1 次重擲（共 2 擲）"}
@@ -413,10 +464,26 @@ return a;
 }
 function eventBonusTxt(st,g){
 if(!st||!g)return "";
-if(st.event==="furnace"&&g.moon)return "事件+1神火";
-if(st.event==="veinup"&&g.ore)return "事件+1礦石";
-if(st.event==="starrrain"&&g.star)return "事件+1星屑";
+if(st.event==="furnace"&&g.moon)return "事件+1神火（每回合上限+1）";
+if(st.event==="veinup"&&g.ore)return "事件+1礦石（每回合上限+1）";
+if(st.event==="starrrain"&&g.star)return "事件+1星屑（每回合上限+1）";
 return "";
+}
+function eventResKey(st){
+if(!st)return null;
+if(st.event==="furnace")return "moon";
+if(st.event==="veinup")return "ore";
+if(st.event==="starrrain")return "star";
+return null;
+}
+/* C：事件資源+1 每回合上限+1，只給第一顆符合的骰（不是每顆各+1） */
+function rollGains(st,p){
+var key=eventResKey(st),used=false;
+return p.roll.map(function(fi,di){
+var g=Object.assign({},p.dice[di][fi]);
+if(key&&g[key]&&!used){g[key]+=1;used=true}
+return g;
+});
 }
 /* 目標卡：公開 3 張先達成拿分；個人密令開局 2 選 1，終局達成 +3 */
 var PUBLIC_GOALS=[
@@ -578,33 +645,40 @@ st.attacks=[];st.pending=null;st.buysLeft=CFG.buysPerTurn;
 st.rollsUsed=1;st.rollLocked=[false,false];
 p.roll=p.dice.map(function(die){return Math.floor(rng()*6)});
 st.phase="roll";
-var gains=p.roll.map(function(fi,di){return faceLabel(eventGain(st,p.dice[di][fi]))})
+var gains=rollGains(st,p).map(function(g){return faceLabel(g)})
 .filter(function(x){return x!=="·"});
-addLog(st,"🎲 "+p.name+" 第 1 擲 "+(gains.join(" ")||"空白面")+"（共 "+maxRolls(st)+" 擲，可鎖骰重擲）");
+addLog(st,"🎲 "+p.name+" 第 1 擲 "+(gains.join(" ")||"空白面")+"（共 "+maxRolls(st)+" 擲，第 1 次重擲免費、第 2 次付 1 礦石或神火）");
 }
 function rollPreview(st,p){
 var tot={ore:0,moon:0,star:0,vp:0,atk:0};
-p.roll.forEach(function(fi,di){
-if(fi==null)return;
-var g=eventGain(st,p.dice[di][fi]);
+rollGains(st,p).forEach(function(g){
 tot.ore+=g.ore||0;tot.moon+=g.moon||0;tot.star+=g.star||0;tot.vp+=g.vp||0;tot.atk+=g.atk||0;
 });
 return tot;
 }
+/* D5：第一次重擲免費；第二次重擲付 1 礦石或神火（星屑不收、只能庫存付） */
+function rerollPayNeeded(st){return st.rollsUsed>=2}
+function rerollPayOptions(p){var o=[];if(p.ore>=1)o.push("ore");if(p.moon>=1)o.push("moon");return o}
 function toggleLock(st,pid,di){
 if(st.phase!=="roll"||curPlayer(st).id!==pid||di<0||di>1)return false;
 st.rollLocked[di]=!st.rollLocked[di];
 return true;
 }
-function rerollDice(st,pid,rng){
+function rerollDice(st,pid,rng,pay){
 if(st.phase!=="roll"||curPlayer(st).id!==pid)return false;
 if(st.rollsUsed>=maxRolls(st))return settleRoll(st,pid);
 if(st.rollLocked[0]&&st.rollLocked[1])return settleRoll(st,pid);
 rng=rng||Math.random;
 var p=curPlayer(st);
+if(rerollPayNeeded(st)){
+if(pay!=="ore"&&pay!=="moon")return false;
+if(p[pay]<1)return false;
+p[pay]-=1;
+addLog(st,"💸 "+p.name+" 第 2 次重擲付 1 "+(pay==="ore"?"礦石":"神火")+"（星屑不收）");
+}
 p.roll=p.roll.map(function(fi,di){return st.rollLocked[di]?fi:Math.floor(rng()*6)});
 st.rollsUsed++;
-var gains=p.roll.map(function(fi,di){return faceLabel(eventGain(st,p.dice[di][fi]))})
+var gains=rollGains(st,p).map(function(g){return faceLabel(g)})
 .filter(function(x){return x!=="·"});
 addLog(st,"🎲 "+p.name+" 第 "+st.rollsUsed+" 擲 "+(gains.join(" ")||"空白面")+
 (st.rollLocked.some(Boolean)?"（鎖住 "+st.rollLocked.map(function(l,i){return l?"骰"+(i+1):""}).filter(Boolean).join("、")+"）":""));
@@ -617,8 +691,9 @@ var p=curPlayer(st);
 if(!p.stats)p.stats={moonFaces:0,oreFaces:0,starBest:0,vpGained:0,premiumBought:0,cardsBought:0,facesBought:0};
 st.attacks=[];
 var starTurn=0,gains=[];
+var capped=rollGains(st,p);
 p.roll.forEach(function(fi,di){
-var raw=p.dice[di][fi],g=eventGain(st,raw);
+var raw=p.dice[di][fi],g=capped[di];
 gainRes(p,g);
 if(raw.moon)p.stats.moonFaces++;
 if(raw.ore)p.stats.oreFaces++;
@@ -942,8 +1017,9 @@ if(!rp.isAI)return false;
 if(st.rollsUsed>=maxRolls(st))return settleRoll(st,rp.id);
 if(rp.diff==="weak"&&rng()<0.4)return settleRoll(st,rp.id);
 var improve=0;
+var cappedAI=rollGains(st,rp);
 rp.dice.forEach(function(die,di){
-var cur=gainValue(eventGain(st,die[rp.roll[di]]));
+var cur=gainValue(cappedAI[di]);
 var avg=die.reduce(function(a,g){return a+gainValue(eventGain(st,g))},0)/6;
 var margin=rp.diff==="strong"?0.4:(rp.diff==="medium"?0:-0.6);
 st.rollLocked[di]=cur>=avg+margin;
@@ -951,8 +1027,16 @@ if(!st.rollLocked[di])improve+=Math.max(0,avg-cur);
 });
 var th=rp.diff==="strong"?0.15:(rp.diff==="medium"?0.55:1.1);
 if(st.rollLocked[0]&&st.rollLocked[1])return settleRoll(st,rp.id);
+var pay=null;
+if(rerollPayNeeded(st)){
+var opts=rerollPayOptions(rp);
+if(!opts.length)return settleRoll(st,rp.id);
+pay=opts.slice().sort(function(a,b){
+return RES_W[a]/(1+rp[a])-RES_W[b]/(1+rp[b])})[0];
+th+=RES_W[pay]*0.7;
+}
 if(improve<th)return settleRoll(st,rp.id);
-return rerollDice(st,rp.id,rng);
+return rerollDice(st,rp.id,rng,pay);
 }
  if(st.phase==="attack"&&st.attacks.length){
   var atk=st.attacks[0],ap=pById(st,atk.pid);
@@ -1329,7 +1413,7 @@ function hostAct(pid,act){
  else if(act.k==="end")ok=endTurn(G,pid);
 else if(act.k==="secret")ok=pickSecret(G,pid,act.goal,Math.random);
 else if(act.k==="lock")ok=toggleLock(G,pid,act.die);
-else if(act.k==="reroll")ok=rerollDice(G,pid,Math.random);
+else if(act.k==="reroll")ok=rerollDice(G,pid,Math.random,act.pay);
 else if(act.k==="settle")ok=settleRoll(G,pid);
  if(ok){slotSave("第 "+G.round+" 輪・"+G.players.length+" 人");broadcastView();onView();scheduleAI()}
 }
@@ -1384,7 +1468,7 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
  if(last&&scoreGap(view)>=CFG.catchGap)hot+="🛟 "+esc(pById(view,last).name)+" 落後追尾（補資源・買東西折扣） ";
  if(view.lastDestroy&&view.lastDestroy.round===view.round)
   hot+="💥 "+esc(view.lastDestroy.target)+" 擲到 "+esc(view.lastDestroy.face)+" 面被銷毀 ";
- $("hotLine").innerHTML=hot||"共 3 擲可鎖骰重擲→收手拿資源→偷→買最多 2 樣→補市場，換下一位；小偷面只偷資源不偷分數。";
+ $("hotLine").innerHTML=hot||"共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收）→收手拿資源→偷→買最多 2 樣→補市場，換下一位；小偷面只偷資源不偷分數。";
  $("logBox").innerHTML=view.log.slice(-4).map(function(l){
   return '<div class="'+(l.k||"")+'">'+esc(l.t)+"</div>"}).join("");
  var endBtn=$("btn-endturn");
@@ -1497,7 +1581,7 @@ function renderMine(){
  var myRoll=view.phase==="roll"&&curPlayer(view).id===myId;
 html+='<div class="diceRow">'+m.dice.map(function(die,di){
 var locked=myRoll&&view.rollLocked&&view.rollLocked[di];
-return '<div class="die'+(locked?" locked":"")+'"><div class="dt">骰子 '+(di+1)+(m.roll[di]!=null?"・擲到 "+faceLabel(eventGain(view,die[m.roll[di]])):"")+(locked?" 🔒":"")+'</div><div class="faces">' 
+return '<div class="die'+(locked?" locked":"")+'"><div class="dt">骰子 '+(di+1)+(m.roll[di]!=null?"・擲到 "+faceLabel(rollGains(view,m)[di]):"")+(locked?" 🔒":"")+'</div><div class="faces">' 
    +die.map(function(g,fi){
      var parts=[];if(g.ore)parts.push(["⛏",g.ore]);if(g.moon)parts.push(["🌙",g.moon]);if(g.star)parts.push(["✨",g.star]);if(g.vp)parts.push(["⭐",g.vp]);if(g.atk)parts.push(["🥷",g.atk]);
      var inner=parts.length?parts.map(function(p){return p[0]+'<span class="fNum">'+p[1]+"</span>"}).join(""):'<svg class="blankX" viewBox="0 0 100 100" role="img" aria-label="空白面"><path d="M15 15 L85 85 M85 15 L15 85" stroke="#e8232a" stroke-width="24" stroke-linecap="round" fill="none"/></svg>';
@@ -1510,11 +1594,17 @@ return '<div class="die'+(locked?" locked":"")+'"><div class="dt">骰子 '+(di+1
 if(myRoll){
 var prev=rollPreview(view,m);
 var dots="";for(var ri=1;ri<=maxRolls(view);ri++)dots+=ri<=view.rollsUsed?"●":"○";
+var payStage=view.rollsUsed<maxRolls(view)&&rerollPayNeeded(view);
+var canPayOre=m.ore>=1,canPayMoon=m.moon>=1;
 html+='<div class="rollCtl"><span class="dots">'+dots+'</span> 第 '+view.rollsUsed+" / "+maxRolls(view)+" 擲"
 +'<div class="prev">收手可拿：'+(gainWords(prev)||"空白")+(prev.atk?"＋🥷偷 "+prev.atk+" 資源":"")
-+(view.rollsUsed<maxRolls(view)?"<br>鎖住想要的骰，重擲沒鎖的（可能變差）":"")+"</div>"
++(view.rollsUsed<maxRolls(view)&&!payStage?"<br>鎖住想要的骰，重擲沒鎖的（可能變差）・第 1 次重擲免費":"")
++(payStage?"<br>第 1 次重擲免費・這次付 1 礦石或神火（星屑不收）":"")+"</div>"
 +'<div class="rollBtns">'
-+(view.rollsUsed<maxRolls(view)?'<button class="btn" id="btn-reroll">🎲 重擲沒鎖的</button>':"")
++(view.rollsUsed<maxRolls(view)&&!payStage?'<button class="btn" id="btn-reroll">🎲 重擲沒鎖的（免費）</button>':"")
+ +(payStage&&(canPayOre||canPayMoon)?'<button class="btn" id="btn-reroll-ore" style="font-size:13.5px;padding:11px 2px"'+(canPayOre?"":" disabled")+'>🎲 付 ⛏1 礦石重擲</button>':"")
++(payStage&&(canPayOre||canPayMoon)?'<button class="btn" id="btn-reroll-moon" style="font-size:13.5px;padding:11px 2px"'+(canPayMoon?"":" disabled")+'>🎲 付 🌙1 神火重擲</button>':"")
++(payStage&&!canPayOre&&!canPayMoon?'<button class="btn" disabled>🎲 礦石和神火都沒有，付不起，只能收手</button></div><div class="rollBtns" style="margin-top:8px">':"")
 +'<button class="btn pri" id="btn-settle">✋ 收手拿資源</button></div></div>';
 }else if(view.phase==="roll"){
 html+='<div class="rollCtl"><div class="prev">🎲 '+esc(curPlayer(view).name)+" 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，鎖骰重擲中…</div></div>";
@@ -1533,6 +1623,8 @@ html+='<div class="rollCtl"><div class="prev">🎲 '+esc(curPlayer(view).name)+"
  Array.prototype.forEach.call($("mineBox").querySelectorAll("[data-lock]"),function(b){
 b.onclick=function(){sendAct({k:"lock",die:+b.getAttribute("data-lock")})}});
 var rr=$("btn-reroll");if(rr)rr.onclick=function(){sendAct({k:"reroll"})};
+var rro=$("btn-reroll-ore");if(rro)rro.onclick=function(){sendAct({k:"reroll",pay:"ore"})};
+var rrm=$("btn-reroll-moon");if(rrm)rrm.onclick=function(){sendAct({k:"reroll",pay:"moon"})};
 var stBtn=$("btn-settle");if(stBtn)stBtn.onclick=function(){sendAct({k:"settle"})};
 var cancel=$("btn-cancel-face");
  if(cancel)cancel.onclick=function(){selFace=null;renderGame()};
@@ -1691,19 +1783,19 @@ if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢，純外觀先不用造型"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"]]},
  {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師 → 輸入名字"],["🤖","單人：選人數 2–4 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–4 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位補償：1 號神火+2、2 號神火+1礦石+1、3 號神火+1（平衡先後手）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
  {t:"🖥界面",rows:[["1️⃣","上方列：第幾輪／10、現在階段（攻擊選人／誰選購）、離開"],["2️⃣","玩家區：⭐目前分與 ⛏🌙✨，金框＋「輪到他」＝當前玩家、👑＝領先被集火、🛟＝落後追尾"],["3️⃣","市場三排：💎高級面／🔨普通面大圖＝骰面效果，下方膠囊圖＝需要（價格）；🃏效果卡字＝獲得、圖＝需要；每排 3 個，右上「×X」是總庫存（買了不變）"],["4️⃣","我的資源與骰子：方形圖標＝骰面，紅框＋「擲到」標＝這次擲到的那一格（只圈擲到的那格，同種類其他面不圈）；買面先點市場面，再點自己骰子上一面換掉"],["5️⃣","底欄：領先/追尾/碎面提示與紀錄，買完按大顆「結束回合」"],["📱","橫屏一屏三分區；直屏改上下排：玩家→我的骰子→市場→底欄"]]},
- {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購：同一位玩家接著買，一回合最多買 2 樣（骰面/卡合計）"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
-{t:"🎪事件卡",rows:[["🔥","熔爐暴走：本輪神火面 +1 神火"],["🌠","星雨：本輪星屑面 +1 星屑，高級面需要 +1 星屑"],["⛏️","礦脈湧現：本輪礦石面 +1 礦石"],["🥷","小偷之夜：本輪偷資源 +1，領先者免疫被偷"],["🏷️","大拍賣：本輪效果卡需要 -1"],["🌑","神火熄滅：本輪少 1 次重擲（共 2 擲）"],["🎪","事件只改資源/價格/重擲，不直接送分；受影響的市場卡會標「事件」標籤"]]},
+ {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 1 次重擲免費，第 2 次重擲（擲第 3 擲）付 1 礦石或 1 神火（自己選付哪種，星屑不收，只能用庫存付，礦石和神火都沒有就付不起、只能收手）；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購：同一位玩家接著買，一回合最多買 2 樣（骰面/卡合計）"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
+{t:"🎪事件卡",rows:[["🔥","熔爐暴走：本輪神火面 +1 神火（每回合上限 +1，兩顆都擲到神火面也只多 1）"],["🌠","星雨：本輪星屑面 +1 星屑（每回合上限 +1），高級面需要 +1 星屑"],["⛏️","礦脈湧現：本輪礦石面 +1 礦石（每回合上限 +1）"],["🥷","小偷之夜：本輪偷資源 +1，領先者免疫被偷"],["🏷️","大拍賣：本輪效果卡需要 -1"],["🌑","神火熄滅：本輪少 1 次重擲（共 2 擲）"],["🎪","事件只改資源/價格/重擲，不直接送分；受影響的市場卡會標「事件」標籤"]]},
 {t:"🎯目標卡",rows:[["🎯","開局翻 3 張公開目標（神火收藏家/小偷王/星屑獵手等），先達成拿 +4～5 分，目標消失；全員進度都看得到"],["🤫","個人密令：開局每人 2 選 1，只有自己看得到，終局達成 +3 分（高級鍛造師/資源囤積等）"],["🏁","公開目標只發一次防滾雪球；密令結局才公開"]]},
  {t:"🔨骰面",rows:[["🔨","普通堆（需要⛏）：礦石3面3、神火2面3、礦2神火1面5、分數2面5、🥷攻擊面偷1面4、礦石4面6、神火3面6"],["💎","高級堆（需要✨）：星屑2面2、礦2星1面2、星屑3面3、神火2星1面2、礦石5面3、分數3面4、🥷掠奪面偷1面2、🥷狂攻面偷2面4"],["👆","點市場骰面 → 點自己骰子任一面換掉它（舊面消失）；市場每排只有 3 個，限量先到先得"],["🥷","小偷面擲到：攻擊/掠奪偷 1、狂攻偷 2，只偷資源不偷分數，先偷✨再🌙再⛏"],["⭐","榮耀/傳說面擲到直接 +2/+3 分"]]},
  {t:"🃏效果卡",rows:[["⚡","即時資源（需要→獲得）：礦脈爆發神火2→礦石6、神火湧星屑1→神火4、星雨神火3→星屑3＋分數2、英雄宴神火4→分數6"],["🔨","換骰面：免費鍛面需要神火1星屑1、雙面鍛造神火2星屑2、洗面術神火1把一面變礦石3/神火2/星屑2、熔面換分神火1銷毀自己一面換分數2–5"],["🏴","偷資源互動：劫掠令神火2星屑1偷3、影手神火1星屑1偷2＋分數2、集火號令星屑2偷領先者4、碎面錘神火1星屑1銷毀骰面"],["🏆","終局計分：大師徽記星屑3→+8、星屑王冠星屑4→+11、面具收藏神火3星屑1每升級面+1、卡牌大師神火2星屑2每張卡+2、資源大亨神火4星屑1剩資源每2換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
  {t:"⚔️互動",rows:[["🏴","搶限量：市場三排各 3 個，別人買走你就沒了；每輪起始玩家輪替"],["🥷","小偷面/偷襲卡：指定一位玩家偷資源（不偷分數），被偷的人資源直接少"],["💥","碎面錘：買牌者指定一位玩家，該玩家擲一顆骰，擲到哪一面就銷毀那一面變回⛏1弱面；擲到空白面落空。全場會看到提示擲到哪面"],["👑","領先被集火：第 2 輪起唯一最高分是領先者，被偷多偷 1、買任何東西 +1 領先稅（介面👑明示）"],["🛟","追尾補償：落後者與領先差 ≥6 分，輪開始 +⛏2🌙1、買東西 -1 折扣；差 ≥10 分 +⛏3🌙2✨1，後面追得上"]]},
  {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡給的）＋終局卡分＋剩餘資源每 3 換 1 分（資源大亨每 2 換 1）"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣（平台幣，遊戲內不用）：贏對手 1/2/3 人得 60/90/120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋大師徽記8＋剩資源7換2分＝24 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，買高級面還折 1✨，下輪擲出翻盤"]]},
- {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲，收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合最多買 2 樣（面+卡合計）"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
+ {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合最多買 2 樣（面+卡合計）"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
  ],
  simplePages:[
  {t:"🎯 目標",rows:[["🎲","2–4 人・10 輪，總分最高勝"],["🔨","擲骰賺資源，買骰面換舊面越擲越強"]]},
  {t:"🧰 準備",rows:[["💾","選儲存格 → 選鍛造師"],["🤖","單人加 AI，或房號連線 2–4 人"],["💰","開局 ⛏3 🌙2 ✨1，2 顆弱骰"]]},
- {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源"],["🎪","每輪事件卡改規則（神火+1/大拍賣/小偷之夜等），預告下輪"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +3"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合最多買 2 樣，買完補市場換下一位"]]},
+ {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源；第 1 次重擲免費，第 2 次付 1 礦石或神火（星屑不收）"],["🎪","每輪事件卡改規則（神火/礦石/星屑 +1 每回合上限 +1、大拍賣、小偷之夜等），預告下輪"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +3"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合最多買 2 樣，買完補市場換下一位"]]},
  {t:"⚔️ 互動",rows:[["👑","領先被集火：被偷+1、買+1稅"],["🛟","落後差≥6：補資源、買東西折扣"],["💥","碎面錘：指定玩家擲骰，銷毀擲到的面"]]},
  {t:"🏆 勝利條件",rows:[["🧮","⭐分＋終局卡＋剩資源每3換1分"],["🪙","贏得樂幣，對手越多越多"]]}
  ]});
