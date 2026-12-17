@@ -97,10 +97,11 @@ var css=''
 +'#leNav .ic>svg{width:28px;height:28px;margin:0 auto;padding:0;box-sizing:border-box;border-radius:0;stroke:#d8b4fe;stroke-width:2;background:none;box-shadow:none}'
 +'#leNavArrow{background:rgba(62,52,88,.92)!important;border-color:rgba(167,139,250,.4)!important;color:#c4b5fd!important}'
 +'.le-ic.le-real{background:none!important;box-shadow:none!important;border-radius:0;width:1.45em;height:1.45em;margin-right:.22em}'+'.le-ic.le-real svg{width:100%;height:100%}'+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}'
-/* 名字旁小筆修回原本 2026-12-18 使用者：不要紫徽章。還原小圓鈕＋✎字，不吃美術層按鈕底/徽章 */
-+'#chipPencil#chipPencil#chipPencil,#namePencil#namePencil#namePencil{background:rgba(139,92,246,.22)!important;background-image:none!important;box-shadow:none!important;border-radius:50%!important;color:#e9d5ff!important;text-shadow:none!important;display:inline-flex;align-items:center;justify-content:center}'
-+'#chipPencil .le-ic,#namePencil .le-ic{background:none!important;box-shadow:none!important;width:auto;height:auto;margin:0;border-radius:0;color:#e9d5ff}'
-+'#chipPencil .le-ic svg,#namePencil .le-ic svg{width:11px;height:11px}';
+/* 名字旁筆 C款 2026-12-18 使用者選：簡單實心筆＋底線，無圈無紫徽章，不吃美術層按鈕底 */
++'#chipPencil#chipPencil#chipPencil,#namePencil#namePencil#namePencil{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#e9d5ff!important;text-shadow:none!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px}'
++'#chipPencil>svg,#namePencil>svg{width:18px;height:18px;fill:#e9d5ff;display:block;flex:none}'
++'#chipPencil>i,#namePencil>i{display:block;width:20px;height:2.5px;border-radius:2px;background:#e9d5ff;flex:none}'
++'#chipPencil .le-ic,#namePencil .le-ic{background:none!important;box-shadow:none!important;width:auto;height:auto;margin:0;border-radius:0;color:#e9d5ff}';
 var st=document.createElement('style');st.id='le-art-ui';st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
 
@@ -266,7 +267,7 @@ function process(root){
   if(txt.length&&txt.length<=16&&RE.test(txt)&&M[txt.match(RE)[2]])els.push(e);
  });
  els.forEach(function(el){
-  if(el.id==='chipPencil'||el.id==='namePencil')return; /* 名字旁小筆保持原本✎，不換紫徽章 */
+  if(el.id==='chipPencil'||el.id==='namePencil')return; /* 名字旁筆C款保持實心筆+底線，不換紫徽章 */
   if(el.tagName==='H1'&&el.id!=='overTitle'){Array.prototype.slice.call(el.childNodes).forEach(function(n){if(n.nodeType===3){var mm=n.nodeValue.match(RE);if(mm&&M[mm[2]])n.nodeValue=n.nodeValue.slice(mm[0].length);}});return;}
   if(el.closest('.le-ic,#stars,.bg-sparkles,.deco-div,[aria-hidden=true]'))return;
   /* 只處理直接文字節點，避免動到內層劇情/卡面 */
