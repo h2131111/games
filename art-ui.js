@@ -9,7 +9,7 @@ var THEMES={
 'di-cheng-zui-pao-tuan.html':['#fbbf24','#fb7185','#f9a8d4','rgba(120,53,15,.30)','rgba(52,33,27,.94)'],
 'he-zuo-tao-tuo.html':['#93c5fd','#c4b5fd','#fcd34d','rgba(30,41,82,.34)','rgba(22,30,54,.94)'],
 'qia-pai-dui-zhan.html':['#fb7185','#c084fc','#67e8f9','rgba(76,5,25,.30)','rgba(50,23,43,.94)'],
-'duan-shai-zhi-lu.html':['#fb923c','#a78bfa','#facc15','rgba(67,20,7,.30)','rgba(54,35,30,.94)'],
+'duan-shai-zhi-lu.html':['#fb923c','#a78bfa','#facc15','rgba(67,20,7,.30)','rgba(54,35,30,.87)'],
 'room-test.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)','rgba(29,25,52,.94)']};
 var _th=THEMES[(location.pathname.split('/').pop()||'index.html')]||THEMES['index.html'];
 document.documentElement.classList.add('le-'+((location.pathname.split('/').pop()||'index').replace('.html','')));
