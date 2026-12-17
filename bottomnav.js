@@ -17,7 +17,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'body.leNavOn #frBtn,body.leNavOn #fbBtn,body.leNavOn #shopBtn,body.leNavOn #chatFab{display:none!important}'
 +'body.leInGame #frBtn{display:none!important}'
 +'#leNavSheet{position:fixed;inset:0;z-index:9993;background:rgba(8,6,14,.6);display:none;align-items:flex-end;justify-content:center}'
-+'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box}'
++'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:calc(100dvh - 76px - env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:none}'
 +'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
 +'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.3);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
 +'#leNavSheet .row:active{opacity:.55}'
@@ -101,6 +101,22 @@ function init(){
    setTimeout(apply,300)}]];
   if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
   rows.push(['🔊 聲音',function(){if(window.LeSound)LeSound.openPanel();}]);
+  rows.push(['🛎️ 客服（私聊管理者）',function(){
+   if(window.LePrivateChat&&LePrivateChat.openSupport)LePrivateChat.openSupport();
+   else if(window.LePrivateChat)LePrivateChat.open();
+   else openSheet('客服',[['客服載入中，稍等一下再點',null]]);}]);
+  var nst=window.LeNotify?LeNotify.status():null;
+  var nlabel=!nst?'🔔 通知與桌面紅點（載入中）'
+   :nst.permission==='granted'?'🔔 通知已開啟'+(nst.badge?(nst.standalone?'・桌面紅點支援':'・加入桌面後顯示紅點'):'・此裝置不支援紅點')
+   :nst.permission==='denied'?'🔔 通知被封鎖（到瀏覽器設定允許）'
+   :'🔔 開啟通知與桌面紅點';
+  rows.push([nlabel,function(){
+   if(window.LeNotify)LeNotify.request().then(function(st){
+    openSheet('通知與桌面紅點',[[
+     st.permission==='granted'?'通知已開啟，有私聊/客服訊息會跳通知。桌面圖標紅點'+(st.badge?(st.standalone?'會顯示未讀數。':'要先把平台加入桌面（安裝）才會顯示。'):'這台裝置不支援。')
+     :st.permission==='denied'?'通知被封鎖了，要到瀏覽器網站設定重新允許。'
+     :'還沒開啟通知。',null]]);});
+  }]);
   if(inRoom())rows.push(['↩ 還在房間裡，關閉回房間（語音不斷）',null]);
   else rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
   openSheet('設定',rows);};

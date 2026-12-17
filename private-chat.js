@@ -9,10 +9,67 @@ var SB_URL='https://ymrephnutyrljqnpuutr.supabase.co';
 var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var TEST=/[?&]dmtest=1/.test(location.search);
 var sb=null,me=null,friends=[],unread={},cur=null,msgs=[],setupNeeded=false,pollT=null,chan=null,lastId=0;
+var ADMIN_NAME='h2131111',ADMIN_PREFIX='24174eae',adminProfile=null,extraProfiles={},seenUnread={},unreadSeeded=false;
+function isAdminId(id){return !!id&&String(id).toLowerCase().indexOf(ADMIN_PREFIX)===0}
+function isMeAdmin(){return !!me&&(isAdminId(me.id)||(adminProfile&&adminProfile.id===me.id))}
+function profileOf(id){if(adminProfile&&adminProfile.id===id)return adminProfile;
+ return friends.filter(function(f){return f.id===id})[0]||extraProfiles[id]||null}
+function nameOf(id){var p=profileOf(id);if(isAdminId(id))return '客服';return (p&&p.display_name)||'朋友'}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function isMissing(err){return err&&(/PGRST205|42P01|42703|does not exist|Could not find/.test((err.code||'')+' '+(err.message||'')))}
 function totalUnread(){var n=0;for(var k in unread)n+=unread[k];return n}
+
+
+/* ---------- 桌面紅點（Badging API）＋通知 ----------
+   誠實限制：setAppBadge 只在「已安裝到桌面」的 PWA、且瀏覽器支援時有效
+   （Chrome 桌面/Android 已安裝版多半支援，iOS 需 16.4+ 已安裝；一般分頁無效）。
+   通知：頁面開著（含切到背景）時新私聊會跳系統通知；頁面完全關閉要靠
+   Web Push 推播伺服器，目前沒有，所以關閉後不會跳（sw.js 已備 push 接收）。 */
+var swReg=null;
+function badgeSupported(){return 'setAppBadge' in navigator}
+function notifSupported(){return 'Notification' in window}
+function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function setBadge(n){
+ try{
+  if(n>0){if(badgeSupported())navigator.setAppBadge(n).catch(function(){});}
+  else if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(function(){});
+ }catch(e){}
+ try{if(!window.__leOrigTitle)window.__leOrigTitle=document.title.replace(/^\(\d+\)\s*/,'');
+  document.title=n>0?'('+n+') '+window.__leOrigTitle:window.__leOrigTitle}catch(e){}
+}
+function registerSW(){
+ if(!('serviceWorker' in navigator))return Promise.resolve(null);
+ if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')return Promise.resolve(null);
+ return navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;return r}).catch(function(){return null});
+}
+function notify(title,body){
+ if(!notifSupported()||Notification.permission!=='granted')return;
+ var opts={body:body,icon:'icon-v4.svg',badge:'icon-v4.svg',tag:'le-dm',renotify:true,data:{url:'./'}};
+ if(swReg&&swReg.showNotification){swReg.showNotification(title,opts).catch(function(){try{new Notification(title,opts)}catch(e){}})}
+ else{try{var n=new Notification(title,opts);n.onclick=function(){window.focus();open();n.close()}}catch(e){}}
+}
+function notifyStatus(){
+ return {badge:badgeSupported(),notification:notifSupported(),
+  permission:notifSupported()?Notification.permission:'unsupported',
+  standalone:standalone(),sw:!!swReg};
+}
+function requestNotify(){
+ return registerSW().then(function(){
+  if(!notifSupported())return notifyStatus();
+  if(Notification.permission==='granted'){notify('樂遊戲平台','通知已開啟，有私聊會通知你');return notifyStatus()}
+  return Notification.requestPermission().then(function(){
+   if(Notification.permission==='granted')notify('樂遊戲平台','通知已開啟，有私聊會通知你');
+   setBadge(totalUnread());
+   return notifyStatus();
+  }).catch(function(){return notifyStatus()});
+ });
+}
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('message',function(e){
+  if(e.data&&e.data.type==='le-open-dm')open();
+ });
+}
 
 /* ---------- UI ---------- */
 var css=document.createElement('style');
@@ -80,6 +137,7 @@ function paintBadges(){
  var nav=$('leNavChat');
  if(nav&&!$('leNavChatBadge')){var s=document.createElement('span');s.id='leNavChatBadge';nav.appendChild(s)}
  var nb=$('leNavChatBadge');if(nb){nb.textContent=n;nb.style.display=n?'block':'none'}
+ setBadge(n);
 }
 /* 房間聊天面板注入「私聊」分頁 */
 function injectRoomTab(){
@@ -91,7 +149,29 @@ function injectRoomTab(){
  if(sysBtn)tabs.insertBefore(b,sysBtn);else tabs.appendChild(b);
  paintBadges();
 }
-setInterval(function(){injectRoomTab();paintBadges()},900);
+setInterval(function(){injectRoomTab();injectSettingsSupport();paintBadges()},900);
+/* 異界冒險團自己的設定面板：注入客服＋通知列（其他頁走底欄設定） */
+function injectSettingsSupport(){
+ var back=$('settingsBack');if(!back||$('dmSettingsSupport'))return;
+ var modal=back.querySelector('.modal');if(!modal)return;
+ var sec=document.createElement('div');sec.className='set-sec';sec.id='dmSettingsSupport';
+ sec.innerHTML='<h3>💬 客服與通知</h3>'
+  +'<div class="set-row"><div><div class="lab">客服</div><div class="desc">有問題私聊管理者，回覆會出現在私聊。</div></div>'
+  +'<button class="iconbtn" id="dmSupportBtn">聯絡客服</button></div>'
+  +'<div class="set-row"><div><div class="lab">通知與桌面紅點</div><div class="desc" id="dmNotifyDesc"></div></div>'
+  +'<button class="iconbtn" id="dmNotifyBtn">開啟通知</button></div>';
+ modal.appendChild(sec);
+ $('dmNotifyDesc').textContent=notifyDesc();
+ $('dmSupportBtn').onclick=function(){back.classList.remove('open');openSupport()};
+ $('dmNotifyBtn').onclick=function(){requestNotify().then(function(){$('dmNotifyDesc').textContent=notifyDesc()})};
+}
+function notifyDesc(){
+ var st=notifyStatus();
+ if(!st.notification)return '這台裝置不支援通知。';
+ if(st.permission==='granted')return '通知已開啟；桌面圖標紅點'+(st.badge?(st.standalone?'已支援，未讀數會顯示在圖標上。':'需先把平台加入桌面（安裝）才會顯示。'):'這台裝置不支援。');
+ if(st.permission==='denied')return '通知被封鎖了，要到瀏覽器網站設定重新允許。';
+ return '開啟後，有私聊/客服訊息會跳通知；加入桌面後圖標會顯示未讀紅點。';
+}
 
 /* ---------- Supabase ---------- */
 function loadSb(){
@@ -108,6 +188,7 @@ function loadSb(){
  });
 }
 async function init(){
+ registerSW();
  if(TEST){seedTest();paintBadges();return}
  var c=await loadSb();if(!c)return;
  try{var s=await sb.auth.getSession();
@@ -125,17 +206,28 @@ function subscribe(){
 }
 function onIncoming(m){
  if(!m||m.from_id===me.id)return;
- if(cur===m.from_id&&panel.classList.contains('open')){pushMsg(m);markRead(m.from_id)}
+ if(m.id)seenUnread[m.id]=1;
+ var viewing=cur===m.from_id&&panel.classList.contains('open')&&!document.hidden;
+ if(viewing){pushMsg(m);markRead(m.from_id)}
  else{unread[m.from_id]=(unread[m.from_id]||0)+1;paintBadges();
+  notify(isAdminId(m.from_id)?'客服回覆':nameOf(m.from_id)+' 傳來私聊',String(m.body||'').slice(0,80));
   if(panel.classList.contains('open')&&!cur)renderList();}
 }
 async function refreshUnread(){
  if(TEST||!me||setupNeeded)return;
  try{
-  var r=await sb.from('private_messages').select('from_id').eq('to_id',me.id).is('read_at',null).limit(500);
+  var r=await sb.from('private_messages').select('id,from_id,body').eq('to_id',me.id).is('read_at',null).limit(500);
   if(r.error){if(isMissing(r.error))setupNeeded=true;return}
-  unread={};(r.data||[]).forEach(function(m){unread[m.from_id]=(unread[m.from_id]||0)+1});
+  var fresh=[];
+  unread={};(r.data||[]).forEach(function(m){unread[m.from_id]=(unread[m.from_id]||0)+1;
+   if(unreadSeeded&&m.id&&!seenUnread[m.id])fresh.push(m);
+   if(m.id)seenUnread[m.id]=1;});
+  unreadSeeded=true;
   paintBadges();
+  if(fresh.length&&document.hidden){
+   var m=fresh[fresh.length-1];
+   notify(isAdminId(m.from_id)?'客服回覆':nameOf(m.from_id)+' 傳來私聊',String(m.body||'').slice(0,80));
+  }
  }catch(e){}
 }
 async function loadFriends(){
@@ -145,7 +237,7 @@ async function loadFriends(){
  if(fs.error)throw fs.error;
  var ids=(fs.data||[]).map(function(r){return r.requester===me.id?r.addressee:r.requester});
  friends=[];
- if(!ids.length)return;
+ if(!ids.length){await loadAdminAndExtras();return}
  var pr=await sb.from('profiles').select('id,display_name,avatar,title').in('id',ids);
  var ps=await sb.from('presence').select('*').in('user_id',ids);
  var pres={};(ps.data||[]).forEach(function(p){pres[p.user_id]=p});
@@ -154,6 +246,33 @@ async function loadFriends(){
   p.online=!!(pr2&&(Date.now()-new Date(pr2.last_seen).getTime()<90000));
   return p});
  friends.sort(function(a,b){return (unread[b.id]||0)-(unread[a.id]||0)||(b.online-a.online)});
+ await loadAdminAndExtras();
+}
+async function loadAdminAndExtras(){
+ if(TEST||!me)return;
+ try{
+  if(!adminProfile){
+   var ar=await sb.from('profiles').select('id,display_name,avatar,title').eq('display_name',ADMIN_NAME).limit(1);
+   if(ar.data&&ar.data[0])adminProfile=ar.data[0];
+  }
+  var want=Object.keys(unread).filter(function(id){
+   return !friends.some(function(f){return f.id===id})&&!(adminProfile&&adminProfile.id===id)&&!extraProfiles[id]});
+  if(want.length){
+   var er=await sb.from('profiles').select('id,display_name,avatar,title').in('id',want);
+   (er.data||[]).forEach(function(p){extraProfiles[p.id]=p});
+  }
+ }catch(e){}
+}
+async function openSupport(){
+ panel.classList.add('open');
+ if(TEST){openChat('admin');return}
+ if(!me){cur=null;renderList();return}
+ if(isMeAdmin()){cur=null;await refresh();return}
+ try{await loadAdminAndExtras()}catch(e){}
+ if(adminProfile){openChat(adminProfile.id);return}
+ cur=null;
+ $('dmRow').className='dmRow';
+ $('dmBody').innerHTML='<div class="dmEmpty">找不到客服帳號，先用「好友」或回饋聯絡管理者。</div>';
 }
 async function refresh(){
  if(TEST){renderList();return}
@@ -170,8 +289,26 @@ function renderList(){
  var body=$('dmBody');$('dmRow').className='dmRow';
  if(!me){body.innerHTML='<div class="dmEmpty">先登入才能私聊。<br>登入後點好友就能傳訊息。</div>';return}
  if(setupNeeded){body.innerHTML='<div class="dmEmpty">私聊準備中，資料庫還沒開通。<br>開通後重新整理就能用。</div>';return}
- if(!friends.length){body.innerHTML='<div class="dmEmpty">還沒有好友。<br>先到「好友」加朋友，再回來私聊。</div>';return}
- body.innerHTML=friends.map(function(p){
+ var supportRow='';
+ if(isMeAdmin()){
+  var tn=totalUnread();
+  supportRow='<button class="dmFriend" data-dm-support="1" style="border-color:rgba(168,85,247,.55)"><span class="dmAva">🛎️</span>'
+   +'<span style="flex:1;min-width:0"><span class="dmName">客服收件</span>'
+   +'<div class="dmMeta">'+(tn?'有 '+tn+' 則未讀，玩家私聊都在下面':'玩家找客服的訊息會出現在下面')+'</div></span>'
+   +(tn?'<span class="dmUnread">'+tn+'</span>':'')+'</button>';
+ }else if(adminProfile){
+  var an=unread[adminProfile.id]||0;
+  supportRow='<button class="dmFriend" data-dm="'+adminProfile.id+'" style="border-color:rgba(168,85,247,.55)"><span class="dmAva">🛎️</span>'
+   +'<span style="flex:1;min-width:0"><span class="dmName">客服</span>'
+   +'<div class="dmMeta">'+(an?'客服回覆了，有 '+an+' 則未讀':'有問題點這裡，私聊管理者')+'</div></span>'
+   +(an?'<span class="dmUnread">'+an+'</span>':'')+'</button>';
+ }
+ var extras=Object.keys(unread).filter(function(id){return unread[id]>0
+  &&!friends.some(function(f){return f.id===id})&&!(adminProfile&&adminProfile.id===id)})
+  .map(function(id){return extraProfiles[id]||{id:id,display_name:'玩家',avatar:'🎲'}});
+ var list=friends.concat(extras);
+ if(!list.length&&!supportRow){body.innerHTML='<div class="dmEmpty">還沒有好友。<br>先到「好友」加朋友，再回來私聊。</div>';return}
+ body.innerHTML=supportRow+list.map(function(p){
   var n=unread[p.id]||0;
   return '<button class="dmFriend" data-dm="'+p.id+'"><span class="dmAva">'+avaHTML(p)
    +'<span class="dmDot'+(p.online?' on':'')+'"></span></span>'
@@ -180,10 +317,13 @@ function renderList(){
    +(n?'<span class="dmUnread">'+n+'</span>':'')+'</button>'}).join('');
  Array.prototype.forEach.call(body.querySelectorAll('[data-dm]'),function(b){
   b.onclick=function(){openChat(b.dataset.dm)}});
+ var sb2=body.querySelector('[data-dm-support]');
+ if(sb2)sb2.onclick=function(){refresh()};
 }
 async function openChat(fid){
  cur=fid;msgs=[];lastId=0;
- var p=friends.filter(function(f){return f.id===fid})[0]||{display_name:'朋友',avatar:'🎲'};
+ var p=profileOf(fid)||{display_name:isAdminId(fid)?'客服':'朋友',avatar:isAdminId(fid)?'🛎️':'🎲'};
+ if(isAdminId(fid)||(adminProfile&&adminProfile.id===fid))p=Object.assign({},p,{display_name:'客服',avatar:'🛎️'});
  var body=$('dmBody');
  body.innerHTML='<div class="dmHead"><button class="dmBack" id="dmBack">‹ 好友</button>'
   +'<span class="dmAva" style="width:36px;height:36px">'+avaHTML(p)+'</span>'
@@ -267,15 +407,21 @@ $('dmIn').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
 var testMsgs=[],testSeq=100;
 function seedTest(){
  me={id:'me'};
+ adminProfile={id:'admin',display_name:'h2131111',avatar:'🛎️'};
  friends=[{id:'f1',display_name:'冠易',avatar:'🦊',online:true},
           {id:'f2',display_name:'靜婷',avatar:'🌸',online:true},
           {id:'f3',display_name:'阿拓',avatar:'🐺',online:false}];
  unread={f1:2};
  testMsgs=[
+  {id:3,from_id:'me',to_id:'admin',body:'客服你好，我的樂幣沒入帳',created_at:new Date(Date.now()-900000).toISOString()},
+  {id:4,from_id:'admin',to_id:'me',body:'收到，我幫你查，稍等一下',created_at:new Date(Date.now()-840000).toISOString()},
   {id:1,from_id:'f1',to_id:'me',body:'今晚開房嗎？',created_at:new Date(Date.now()-600000).toISOString()},
   {id:2,from_id:'f1',to_id:'me',body:'我想玩鍛骰之路',created_at:new Date(Date.now()-540000).toISOString()}];
 }
-window.LePrivateChat={open:open,close:close,unread:totalUnread,
+window.LePrivateChat={open:open,close:close,unread:totalUnread,openSupport:openSupport,
+ _state2:function(){return{admin:!!adminProfile,meAdmin:isMeAdmin(),notify:notifyStatus()}},
+
  _state:function(){return{me:!!me,friends:friends.length,unread:totalUnread(),setupNeeded:setupNeeded,cur:cur,msgs:msgs.length}}};
+window.LeNotify={request:requestNotify,status:notifyStatus,desc:notifyDesc,setBadge:setBadge};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
