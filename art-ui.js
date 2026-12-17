@@ -20,15 +20,14 @@ var css=''
 +'h1,h2,h3{text-shadow:0 2px 12px rgba(192,132,252,.45)}'
 +'hr{border:none;height:2px;background:linear-gradient(90deg,transparent,#f9a8d4,#c084fc,transparent)}'
 +'progress,input[type=range]{accent-color:#ec4899}'
-+'#leNav{background:linear-gradient(180deg,rgba(88,60,140,.92),rgba(52,36,92,.96))!important;border-top:2px solid rgba(249,168,212,.65)!important;box-shadow:0 -6px 24px rgba(76,29,149,.45)}'
-+'#leNav button{box-shadow:none;color:#f5e8ff!important}'
+/* 底欄素色線條（2026-12-17 使用者：圖標太繽紛不能接受）：無漸層徽章、無彩底，四圖標同色線條 */
++'#leNav{background:rgba(62,52,88,.97)!important;border-top:1px solid rgba(167,139,250,.35)!important;box-shadow:none}'
++'#leNav button{box-shadow:none;color:#d8d2ea!important}'
 +'#leNav .ic{margin:0 auto 1px}'
-+'#leNav .ic .le-ic{width:30px;height:30px;margin:0;font-size:19px}'
-+'#leNav .ic>svg{width:30px;height:30px;margin:0 auto;padding:5px;box-sizing:border-box;border-radius:50%;stroke:#fff;stroke-width:2.4;'
-+'background:radial-gradient(circle at 32% 28%,#fbcfe8 0,#f9a8d4 30%,#c084fc 68%,#8b5cf6 100%);'
-+'box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 2px 7px rgba(139,92,246,.45)}'
-+'#leNavArrow{background:linear-gradient(180deg,rgba(167,139,250,.9),rgba(124,58,237,.9))!important;border-color:rgba(249,168,212,.7)!important;color:#fff!important}'
-+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:22px;height:22px;font-size:14px}#leNav .ic>svg{width:22px;height:22px;padding:3px}}';
++'#leNav .ic .le-ic{width:28px;height:28px;margin:0;font-size:19px;background:none;box-shadow:none;color:#d8b4fe;border-radius:0}'
++'#leNav .ic>svg{width:28px;height:28px;margin:0 auto;padding:0;box-sizing:border-box;border-radius:0;stroke:#d8b4fe;stroke-width:2;background:none;box-shadow:none}'
++'#leNavArrow{background:rgba(62,52,88,.92)!important;border-color:rgba(167,139,250,.4)!important;color:#c4b5fd!important}'
++'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}';
 var st=document.createElement('style');st.id='le-art-ui';st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
 
