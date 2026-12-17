@@ -8,6 +8,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNav button{flex:1;background:none;border:none;color:#d8d2ea;font-size:12px;padding:8px 0 7px;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}'
 +'#leNav button:active{opacity:.55}'
 +'#leNav .ic{display:block;font-size:21px;line-height:1.15}'
++'#leNav .ic svg{width:28px;height:28px;display:block;margin:0 auto}'
 +'#leNavBadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:999px;background:#e11d48;color:#fff;font-size:11px;line-height:17px;padding:0 4px;display:none}'
 +'#leNavArrow{position:fixed;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9991;width:32px;height:44px;border:1px solid rgba(167,139,250,.4);border-right:none;border-radius:12px 0 0 12px;background:rgba(28,24,38,.85);color:#c4b5fd;font-size:15px;cursor:pointer;opacity:.95;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}'
 +'#leNavArrow:active{opacity:.4}'
@@ -22,11 +23,11 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavSheet .row:active{opacity:.55}'
 +'#leNav.leNavRoom{background:rgba(22,20,28,.88)}#leNav.leNavRoom button{padding:5px 0 4px}#leNav.leNavRoom .ic{font-size:17px}'
 +'body.leInRoom #frBtn{display:none!important}'
-/*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}}';
+/*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}#leNav .ic svg{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin:0}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
 nav.innerHTML='<button id="leNavHome"><span class="ic">🏠</span>首頁</button>'
-+'<button id="leNavFriends"><span class="ic">👥</span>好友<span id="leNavBadge"></span></button>'
++'<button id="leNavFriends" aria-label="好友"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.1 2.7-4.7 5.5-4.7S13.9 15.9 14.5 19"/><circle cx="16.8" cy="9" r="2.6"/><path d="M16.2 14.5c2.3.2 3.8 1.7 4.3 4.5"/></svg></span>好友<span id="leNavBadge"></span></button>'
 +'<button id="leNavChat"><span class="ic">💬</span>聊天</button>'
 +'<button id="leNavSettings"><span class="ic">⚙️</span>設定</button>';
 var arrow=document.createElement('button');arrow.id='leNavArrow';arrow.setAttribute('aria-label','收起或展開底部欄');
