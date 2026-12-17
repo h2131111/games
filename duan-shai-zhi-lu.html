@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鍛骰之路｜樂遊戲平台</title>
+<meta property="og:title" content="鍛骰之路｜樂遊戲平台">
+<meta property="og:description" content="2–6 人骰子鍛造：全員同時擲骰賺資源，買骰面換掉舊面越擲越強，搶限量卡、攻擊面偷資源、集火領先者。10 輪比總分！">
+<meta property="og:image" content="https://h2131111.github.io/games/og-image-v3.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://h2131111.github.io/games/og-image-v3.svg">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="dice-forge-img.js"></script>
+<script src="save-slots.js"></script>
+<script src="coins-sync.js"></script>
+<script src="save-sync.js"></script>
+<script src="friends.js" defer></script>
+<script src="sound.js"></script>
+<script src="music.js"></script>
+<script src="bottomnav.js" defer></script>
+<script src="fullscreen.js"></script>
+<script src="rulebook.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#121118;--panel:#1d1b28;--panel2:#262236;--line:#4a3f78;--pur:#8b6cff;--pur2:#5b3df0;--tx:#eceaf2;--mut:#a49ec0;--good:#5fd68a;--bad:#ff7a8a}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{min-height:100dvh;background:radial-gradient(900px 500px at 50% -10%,#2a2148 0%,var(--bg) 60%)}
+button{font:inherit;cursor:pointer;color:var(--tx)}
+input,select{font:inherit;color:var(--tx);background:rgba(0,0,0,.35);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.hidden{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 12px 84px}
+h1{font-size:30px;margin:6px 0 2px;letter-spacing:.04em}
+.sub{color:var(--mut);font-size:13px;margin:0 0 10px}
+.cover{width:100%;aspect-ratio:16/7;max-height:40vh;object-fit:cover;border-radius:16px;border:1.5px solid var(--line);display:block;background:linear-gradient(135deg,#3a2a6e,#191625)}
+.card{background:var(--panel);border:1.5px solid rgba(139,108,255,.35);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:0 1 auto}.grow{flex:1 1 auto}
+.btn{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px;font-weight:800}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(90deg,var(--pur2),#7a52ff);border-color:var(--pur);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.big{font-size:17px;padding:14px 20px;width:100%}
+.chip{background:#17142a;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}
+.chip.on{background:var(--pur2);color:#fff;border-color:var(--pur)}
+#slotBar{margin:10px 0}
+.mechar{display:flex;gap:12px;align-items:center}
+.mechar img{width:64px;height:80px;object-fit:cover;object-position:50% 15%;border-radius:12px;border:1.5px solid var(--line)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media(max-width:640px){.wall{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+.ccard{position:relative;border-radius:14px;overflow:hidden;background:#1a1924;border:2px solid rgba(255,255,255,.09);padding:0;text-align:left;width:100%}
+.ccard.sel{border-color:var(--pur);box-shadow:0 0 0 2px rgba(139,108,255,.5)}
+.ccard img{width:100%;aspect-ratio:3/4.1;object-fit:cover;object-position:50% 18%;display:block;background:#232130}
+.ccard .meta{padding:8px 10px 10px;background:linear-gradient(180deg,#211e30,#171622)}
+.ccard .nm{font-weight:800;font-size:15px}.ccard .tg{color:#b7aef0;font-size:12px;margin-top:2px}
+.ccard .selmark{position:absolute;top:8px;left:8px;background:var(--pur2);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;z-index:2}
+.seat{display:flex;gap:10px;align-items:center;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:14px;padding:10px 12px;margin:8px 0}
+.seat img{width:46px;height:58px;object-fit:cover;object-position:50% 15%;border-radius:9px}
+.seat .nm{font-weight:800}.seat .tg{color:var(--mut);font-size:12px}
+.roomcode{font-size:34px;font-weight:900;letter-spacing:.25em;text-align:center;color:#cdbfff}
+/* 對戰三分區：左玩家／中商店／右我的骰子＋行動 */
+.topbar{display:flex;gap:10px;align-items:center;margin-bottom:10px;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:14px;padding:9px 14px}
+.topbar .wk{font-size:18px;font-weight:900;white-space:nowrap}
+.topbar .phase{flex:1;text-align:center;font-size:18px;font-weight:900;color:#cdbfff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battleGrid{display:grid;grid-template-columns:212px 1fr 252px;grid-template-areas:"players shop mine" "players bottom bottom";gap:10px;align-items:start}
+.zonePlayers{grid-area:players}.zoneShop{grid-area:shop}.zoneMine{grid-area:mine}
+.zoneT{color:var(--mut);font-weight:800;font-size:13.5px;margin:2px 2px 7px}
+.players{display:flex;flex-direction:column;gap:7px}
+.pcard{background:var(--panel);border:1.5px solid rgba(255,255,255,.13);border-radius:14px;padding:8px 10px;display:flex;gap:9px;align-items:center;min-width:0}
+.pcard.me{border-color:var(--pur);background:#241d42;box-shadow:0 0 0 1.5px rgba(139,108,255,.45)}
+.pcard.turn{border-color:var(--good);box-shadow:0 0 0 1.5px rgba(95,214,138,.5)}
+.pcard.leader{border-color:var(--bad)}
+.pcard img{width:42px;height:42px;object-fit:cover;object-position:50% 15%;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,255,255,.18)}
+.pcard .nm{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .st{font-size:12.5px;color:#d9d2ff;font-weight:700;white-space:nowrap}
+.pcard .st .dim{color:var(--mut);font-weight:600}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-weight:900;font-size:15px}
+.tabs button.on{background:var(--pur2);color:#fff;border-color:var(--pur)}
+.shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--panel);border:1.5px solid rgba(255,255,255,.13);border-radius:14px;padding:10px 5px 8px;text-align:center;position:relative;width:100%}
+.tile .ic{font-size:27px;line-height:1.15;font-weight:900}
+.tile .nm{font-weight:800;font-size:13px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .cost{color:#cdbfff;font-weight:800;font-size:13px}
+.tile .stock{position:absolute;top:5px;right:6px;font-size:11px;font-weight:800;color:var(--mut)}
+.tile .stock.low{color:var(--bad)}
+.tile.picked{border-color:var(--pur);background:#2a2148;box-shadow:0 0 0 2px rgba(139,108,255,.5)}
+.tile:disabled{opacity:.42}
+.tile .cat{position:absolute;top:5px;left:6px;font-size:10.5px;font-weight:800;color:#b7aef0}
+.mineBox{background:var(--panel);border:1.5px solid rgba(139,108,255,.35);border-radius:16px;padding:11px}
+.resRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.res{flex:1;text-align:center;background:#17142a;border:1.5px solid var(--line);border-radius:11px;padding:6px 2px;font-weight:900;font-size:16px;white-space:nowrap}
+.res small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+.diceRow{display:flex;gap:9px}
+.die{flex:1;min-width:0;background:#17142a;border:1.5px solid var(--line);border-radius:13px;padding:7px}
+.die .dt{font-size:11.5px;color:var(--mut);font-weight:800;text-align:center;margin-bottom:5px}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.face{aspect-ratio:1;min-width:0;overflow:hidden;white-space:nowrap;border-radius:9px;border:1.5px solid rgba(255,255,255,.16);background:#262236;font-weight:900;font-size:13px;padding:0;display:flex;align-items:center;justify-content:center}
+.face.up{border-color:var(--pur);background:#33265e}
+.face.rolled{box-shadow:0 0 0 2px var(--good);background:#1e3a2c}
+.face.pickable{border-color:var(--good);animation:pulse 1s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 1px rgba(95,214,138,.4)}to{box-shadow:0 0 0 3px rgba(95,214,138,.9)}}
+.myCards{margin-top:9px;font-size:12.5px;color:#d9d2ff;line-height:1.6}
+.bottombar{grid-area:bottom;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:16px;padding:11px 14px;display:flex;gap:14px;align-items:center}
+.bbLeft{flex:1;min-width:0}
+.hotline{color:#cdbfff;font-weight:800;font-size:15px}
+.hotline .warn{color:var(--bad)}
+.log{font-size:12.5px;line-height:1.65;color:var(--mut);margin-top:6px;max-height:76px;overflow:hidden}
+.log .bad{color:var(--bad)}.log .good{color:var(--good)}
+#btn-endturn{flex:0 0 auto;min-width:190px;font-size:20px;font-weight:900;padding:16px 22px;border-radius:16px}
+.mask{position:fixed;inset:0;z-index:9000;background:rgba(6,4,14,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+.box{background:#1c1930;border:1.5px solid var(--line);border-radius:18px;padding:18px;width:min(520px,100%);max-height:92dvh;overflow:auto;position:relative}
+.box h2{margin:0 36px 10px 0;font-size:20px}
+.x{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);font-size:16px;font-weight:900;line-height:1}
+.pickbtn{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:800}
+.pickbtn img{width:40px;height:52px;object-fit:cover;object-position:50% 15%;border-radius:8px}
+.pickbtn.leaderPick{border-color:var(--bad);background:#3a1e2e}
+.rank{display:flex;gap:10px;align-items:center;background:var(--panel);border:1.5px solid rgba(139,108,255,.3);border-radius:14px;padding:10px 12px;margin:8px 0}
+.rank img{width:48px;height:60px;object-fit:cover;object-position:50% 15%;border-radius:9px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2a2148;border:1.5px solid var(--pur);color:#fff;padding:10px 18px;border-radius:999px;z-index:9900;font-weight:700;max-width:92vw;text-align:center}
+.secT{font-weight:900;margin:12px 0 7px;font-size:15px}
+@media(max-width:900px) and (orientation:portrait){
+ .battleGrid{grid-template-columns:1fr;grid-template-areas:"players" "mine" "shop" "bottom";gap:9px}
+ .players{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+ .pcard{flex-direction:column;gap:3px;padding:7px 3px;text-align:center}
+ .pcard img{width:34px;height:34px}.pcard .nm{font-size:12px;max-width:100%}.pcard .st{font-size:10.5px}
+ .shopGrid{grid-template-columns:repeat(4,1fr);gap:7px}
+ .tile .ic{font-size:22px}.tile .nm{font-size:11.5px}.tile .cost{font-size:12px}
+ #btn-endturn{min-width:132px;font-size:17px;padding:13px 10px}
+ .topbar{padding:7px 10px}.topbar .wk{font-size:14.5px}.topbar .phase{font-size:14.5px}
+ .log{max-height:54px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .wrap{max-width:1220px;padding:6px 10px 66px}
+ h1{font-size:22px}.cover{aspect-ratio:16/4}
+ .topbar{margin-bottom:5px;padding:4px 12px}.topbar .wk{font-size:15px}.topbar .phase{font-size:15px}
+ .battleGrid{grid-template-columns:190px 1fr 236px;gap:7px}
+ .players{gap:5px}.pcard{padding:4px 8px;gap:7px;border-radius:11px}
+ .pcard img{width:27px;height:27px}.pcard .nm{font-size:13px}.pcard .st{font-size:11px}
+ .tabs button{padding:6px;font-size:13.5px}
+ .shopGrid{gap:6px}.tile{padding:6px 3px 5px;border-radius:11px}
+ .tile .ic{font-size:20px}.tile .nm{font-size:11.5px}.tile .cost{font-size:11.5px}
+ .mineBox{padding:8px}.res{font-size:14px;padding:4px 2px}
+ .face{font-size:11.5px}
+ .bottombar{padding:7px 12px;gap:10px;border-radius:13px}
+ .hotline{font-size:13.5px}.log{display:none}
+ #btn-endturn{min-width:160px;font-size:17px;padding:11px 14px}
+ .card{padding:9px 11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <section id="scr-home">
+  <img class="cover" id="coverImg" alt="鍛骰之路封面">
+  <h1>🎲 鍛骰之路</h1>
+  <p class="sub">2–6 人・10 輪・約 30 分。全員同時擲骰，買骰面換掉舊面越擲越強；搶限量、⚔偷資源、集火領先者。</p>
+  <div id="slotBar"></div>
+  <div class="card mechar">
+   <img id="meImg" alt="我的鍛造師">
+   <div class="grow"><div style="font-weight:900" id="meName">鍛造師</div><div class="sub" style="margin:2px 0" id="meSub"></div>
+   <div class="chip" id="coinChip">🪙 樂幣 0</div></div>
+   <button class="btn" id="btn-select">選鍛造師</button>
+  </div>
+  <div class="card">
+   <div class="row"><input id="inp-name" class="grow" maxlength="8" placeholder="你的名字"></div>
+   <div class="secT">🤖 單人開局（AI 補位）</div>
+   <div class="row" id="soloCfg"><span>人數</span><span id="soloN"></span><span>AI</span><span id="soloDiff"></span></div>
+   <div style="height:10px"></div>
+   <button class="btn pri big" id="btn-solo">▶ 單人開局</button>
+   <div class="secT">👥 朋友連線</div>
+   <div class="row">
+    <button class="btn pri grow" id="btn-create">建房間</button>
+    <input id="inp-code" maxlength="4" inputmode="numeric" placeholder="房號" style="width:92px;text-align:center">
+    <button class="btn grow" id="btn-join">加入</button>
+   </div>
+   <p class="sub" id="homeMsg" style="margin-top:8px"></p>
+  </div>
+ </section>
+
+ <section id="scr-select" class="hidden">
+  <div class="row"><button class="btn" id="btn-sel-back">← 返回</button><h1 style="font-size:22px">選鍛造師</h1>
+  <span class="grow"></span><span class="chip" id="coinChip2">🪙 樂幣 0</span></div>
+  <p class="sub">點一位鍛造師就選他（純外觀，先不用造型，不影響數值）。</p>
+  <div class="wall" id="charWall"></div>
+ </section>
+
+ <section id="scr-lobby" class="hidden">
+  <p class="sub" style="text-align:center;margin:0">房號（朋友輸入加入，最多 6 人）</p>
+  <div class="roomcode" id="lobbyCode">----</div>
+  <div id="seatList"></div>
+  <div class="card hidden" id="aiAddCard">
+   <div class="secT" style="margin-top:0">🤖 加 AI 補位</div>
+   <div class="row">
+    <button class="btn" data-addai="weak">＋弱 AI</button>
+    <button class="btn" data-addai="medium">＋中 AI</button>
+    <button class="btn" data-addai="strong">＋強 AI</button>
+   </div>
+  </div>
+  <div class="row">
+   <button class="btn" id="btn-lobby-select">選鍛造師</button>
+   <button class="btn grow" id="btn-leave">離開</button>
+   <button class="btn pri grow hidden" id="btn-start">▶ 開始鍛骰</button>
+  </div>
+  <p class="sub" id="lobbyMsg" style="margin-top:8px"></p>
+ </section>
+
+ <section id="screen-game" class="hidden">
+  <div class="topbar">
+   <span class="wk" id="wkLabel">第 1 / 10 輪</span>
+   <span class="phase" id="phaseLabel">全員擲骰</span>
+   <button class="btn" id="btn-quit" style="padding:5px 10px;font-size:13px">離開</button>
+  </div>
+  <div class="battleGrid">
+   <div class="zonePlayers"><div class="zoneT">玩家（👑領先被集火）</div><div class="players" id="playerStrip"></div></div>
+   <div class="zoneShop">
+    <div class="zoneT">💎 高級骰面（花✨星屑）</div>
+    <div class="shopGrid marketRow" id="rowPremium"></div>
+    <div class="zoneT" style="margin-top:8px">🔨 普通骰面（花⛏礦石）</div>
+    <div class="shopGrid marketRow" id="rowNormal"></div>
+    <div class="zoneT" style="margin-top:8px">🃏 效果卡（花🌙✨）</div>
+    <div class="shopGrid marketRow" id="rowCards"></div>
+   </div>
+   <div class="zoneMine"><div class="zoneT">我的資源與骰子</div><div class="mineBox" id="mineBox"></div></div>
+   <div class="bottombar">
+    <div class="bbLeft"><div class="hotline" id="hotLine"></div><div class="log" id="logBox"></div></div>
+    <button class="btn pri" id="btn-endturn">結束回合</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="scr-over" class="hidden">
+  <h1 id="overTitle" style="text-align:center">🏆</h1>
+  <p class="sub" style="text-align:center" id="overSub"></p>
+  <div id="rankList"></div>
+  <div class="card" style="text-align:center" id="coinAward"></div>
+  <div class="row">
+   <button class="btn grow" id="btn-home2">回首頁</button>
+   <button class="btn pri grow" id="btn-again">再來一局</button>
+  </div>
+ </section>
+</div>
+<div id="modalRoot"></div>
+<script>
+"use strict";
+/* ================= 鍛骰之路引擎（純函數，可模擬） =================
+   2–6 人・10 輪。每輪全員同時擲 2 骰拿資源，攻擊面偷指定玩家；
+   之後依序（先手每輪輪替）選購：每人最多買 2 次（骰面/卡），限量先到先得。
+   領先者（第 2 輪起唯一最高分）：買東西 +1 領先稅、被偷多偷 1（集火）。 */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+var CHARS={
+ fox:{name:"米蕗・敲敲",emoji:"🦊",tag:"耳廓狐人・耳朵比錘子靈"},
+ lava:{name:"魯格・砧心",emoji:"🌋",tag:"熔岩巨人・石膚老鍛匠"},
+ crane:{name:"羽澪・嵐",emoji:"🪽",tag:"白鶴羽人・羽落無聲錘"},
+ whale:{name:"墨潮・鯨",emoji:"🐋",tag:"深海鯨人・潮汐鍛法"},
+ tree:{name:"椿芽・枝",emoji:"🌿",tag:"樹精・年輪裡藏骰"},
+ spider:{name:"夜紗・蛛",emoji:"🕷️",tag:"蜘蛛妖・八手齊鍛"},
+ yak:{name:"犛角・頓",emoji:"🦬",tag:"犛牛獸人・一錘定音"},
+ firefly:{name:"霧燈・螢",emoji:"✨",tag:"螢火蟲妖・夜裡找礦"}
+};
+var CHAR_KEYS=Object.keys(CHARS);
+function charImg(k){return (window.DICE_ART&&DICE_ART.chars&&DICE_ART.chars[k])||""}
+
+/* 骰面商店：cost=礦石，tier 決定限量（cheap 多、exp 少） */
+var FACES=[
+ /* 普通骰面堆：花礦石 */
+ {id:"ore3",pile:"normal",ic:"⛏️3",nm:"礦石面",cost:3,tier:"cheap",gain:{ore:3}},
+ {id:"moon2",pile:"normal",ic:"🌙2",nm:"月光面",cost:3,tier:"cheap",gain:{moon:2}},
+ {id:"om",pile:"normal",ic:"⛏️2🌙1",nm:"礦月面",cost:5,tier:"cheap",gain:{ore:2,moon:1}},
+ {id:"vp2",pile:"normal",ic:"⭐2",nm:"榮耀面",cost:5,tier:"cheap",gain:{vp:2}},
+ {id:"atk",pile:"normal",ic:"⚔️偷2",nm:"攻擊面",cost:5,tier:"cheap",gain:{atk:2}},
+ {id:"ore4",pile:"normal",ic:"⛏️4",nm:"富礦面",cost:6,tier:"exp",gain:{ore:4}},
+ {id:"moon3",pile:"normal",ic:"🌙3",nm:"滿月面",cost:6,tier:"exp",gain:{moon:3}},
+ /* 高級骰面堆：花星屑 */
+ {id:"star2",pile:"premium",ic:"✨2",nm:"星屑面",cost:2,tier:"exp",gain:{star:2}},
+ {id:"os",pile:"premium",ic:"⛏️2✨1",nm:"礦星面",cost:2,tier:"exp",gain:{ore:2,star:1}},
+ {id:"star3",pile:"premium",ic:"✨3",nm:"星河面",cost:3,tier:"exp",gain:{star:3}},
+ {id:"ms",pile:"premium",ic:"🌙2✨1",nm:"月星面",cost:3,tier:"exp",gain:{moon:2,star:1}},
+ {id:"ore5",pile:"premium",ic:"⛏️5",nm:"星鑄礦面",cost:3,tier:"exp",gain:{ore:5}},
+ {id:"vp3",pile:"premium",ic:"⭐3",nm:"傳說面",cost:4,tier:"exp",gain:{vp:3}},
+ {id:"atkvp",pile:"premium",ic:"⚔️⭐1",nm:"掠奪面",cost:4,tier:"exp",gain:{atk:2,vp:1}},
+ {id:"atk3",pile:"premium",ic:"⚔️偷3",nm:"狂攻面",cost:4,tier:"exp",gain:{atk:3}}
+];
+function faceOf(id){return FACES.filter(function(f){return f.id===id})[0]}
+function faceLabel(g){
+ if(!g||(!g.ore&&!g.moon&&!g.star&&!g.vp&&!g.atk))return "·";
+ var s="";if(g.ore)s+="⛏"+g.ore;if(g.moon)s+="🌙"+g.moon;if(g.star)s+="✨"+g.star;
+ if(g.vp)s+="⭐"+g.vp;if(g.atk)s+="⚔"+g.atk;return s;
+}
+/* 卡牌 40 張・四類：即時資源／換骰面／偷資源互動／終局計分（無每輪生資源） */
+var CARDS=[
+ {id:"vein",nm:"礦脈爆發",ic:"⛏️",cat:"即時",cost:{moon:2},copies:4,kind:"gain",gain:{ore:6},desc:"+⛏6"},
+ {id:"moonwell",nm:"月泉湧",ic:"🌙",cat:"即時",cost:{star:1},copies:3,kind:"gain",gain:{moon:4},desc:"+🌙4"},
+ {id:"starrain",nm:"星雨",ic:"🌠",cat:"即時",cost:{moon:3},copies:3,kind:"gain",gain:{star:3,vp:2},desc:"+✨3 ⭐2"},
+ {id:"feast",nm:"英雄宴",ic:"🍖",cat:"即時",cost:{moon:4},copies:3,kind:"gain",gain:{vp:6},desc:"+⭐6"},
+ {id:"freeface",nm:"免費鍛面",ic:"🔨",cat:"換面",cost:{moon:2,star:1},copies:3,kind:"freeface",left:1,desc:"免費換1面"},
+ {id:"doubleface",nm:"雙面鍛造",ic:"⚒️",cat:"換面",cost:{moon:3,star:2},copies:2,kind:"freeface",left:2,desc:"免費換2面"},
+ {id:"wash",nm:"洗面術",ic:"🌀",cat:"換面",cost:{moon:1},copies:4,kind:"wash",desc:"一面變⛏3/🌙2/✨2"},
+ {id:"raid",nm:"劫掠令",ic:"🏴",cat:"偷襲",cost:{moon:2,star:1},copies:3,kind:"steal",amount:3,desc:"偷指定玩家3"},
+ {id:"shadow",nm:"影手",ic:"🖐️",cat:"偷襲",cost:{moon:1,star:1},copies:3,kind:"steal",amount:2,gain:{vp:2},desc:"偷2 +⭐2"},
+ {id:"focus",nm:"集火號令",ic:"🎯",cat:"偷襲",cost:{star:2},copies:2,kind:"steal",amount:4,forcedLeader:true,desc:"偷領先者4"},
+ {id:"smash",nm:"碎面錘",ic:"💥",cat:"偷襲",cost:{moon:2,star:2},copies:2,kind:"destroy",desc:"指定玩家擲骰銷毀擲到的面"},
+ {id:"melt",nm:"熔面換分",ic:"♨️",cat:"換面",cost:{moon:1},copies:2,kind:"melt",desc:"銷毀自己一面換分"},
+ {id:"badge",nm:"大師徽記",ic:"🏅",cat:"終局",cost:{star:3},copies:2,kind:"end",flat:8,desc:"終局+8分"},
+ {id:"collect",nm:"面具收藏",ic:"🎭",cat:"終局",cost:{moon:3,star:1},copies:1,kind:"end",perUp:1,desc:"每升級面+1分"},
+ {id:"cardmaster",nm:"卡牌大師",ic:"🃏",cat:"終局",cost:{moon:2,star:2},copies:1,kind:"end",perCard:2,desc:"每張卡+2分"},
+ {id:"crown",nm:"星屑王冠",ic:"👑",cat:"終局",cost:{star:4},copies:1,kind:"end",flat:11,desc:"終局+11分"},
+ {id:"tycoon",nm:"資源大亨",ic:"💎",cat:"終局",cost:{moon:4,star:1},copies:1,kind:"end",tycoon:true,desc:"剩資源每2=1分"}
+];
+function cardOf(id){return CARDS.filter(function(c){return c.id===id})[0]}
+var CFG={rounds:10,buysPerTurn:2,start:{ore:3,moon:2,star:1},seatMoonBonus:[2,1,1,0,0,0],catchup:true,catchGap:6,catchBigGap:10};
+function startDice(){
+ return [
+  [{ore:2},{ore:2},{ore:2},{moon:2},{star:1},{}],
+  [{ore:2},{ore:2},{moon:2},{moon:2},{star:2},{}]
+ ];
+}
+function drawFromStock(stock,ids,rng){
+ var pool=[];
+ ids.forEach(function(id){for(var i=0;i<(stock[id]||0);i++)pool.push(id)});
+ if(!pool.length)return null;
+ return pool[Math.floor(rng()*pool.length)];
+}
+function refillMarket(st,rng){
+ rng=rng||Math.random;
+ if(!st.market)st.market={premium:[null,null,null],normal:[null,null,null],cards:[null,null,null]};
+ ["premium","normal"].forEach(function(pile){
+  var ids=FACES.filter(function(f){return f.pile===pile}).map(function(f){return f.id});
+  st.market[pile]=st.market[pile].map(function(slot){
+   return slot||drawFromStock(st.faceStock,ids,rng);});
+ });
+ var cids=CARDS.map(function(c){return c.id});
+ st.market.cards=st.market.cards.map(function(slot){
+  return slot||drawFromStock(st.cardStock,cids,rng);});
+}
+function newGame(players,seed){
+ var n=players.length;
+ var st={round:1,phase:"attack",players:[],faceStock:{},cardStock:{},
+  attacks:[],pending:null,turnIdx:0,buysLeft:CFG.buysPerTurn,log:[],winner:null,scores:null,seed:seed,
+  market:{premium:[null,null,null],normal:[null,null,null],cards:[null,null,null]},lastDestroy:null};
+ FACES.forEach(function(f){
+  st.faceStock[f.id]=f.tier==="cheap"?Math.max(2,Math.ceil(n*0.8)):Math.max(1,Math.ceil(n*0.5));});
+ CARDS.forEach(function(c){st.cardStock[c.id]=c.copies});
+ st.players=players.map(function(p,i){
+  return{id:p.id,name:p.name,char:p.char,isAI:!!p.isAI,diff:p.diff||"medium",seat:i,
+   ore:CFG.start.ore,moon:CFG.start.moon+(CFG.seatMoonBonus[i]||0),star:CFG.start.star,vp:0,
+   dice:startDice(),cards:[],roll:[null,null],steals:0,stolen:0,upgraded:0};
+ });
+ var rng0=mulberry(seed);
+ refillMarket(st,rng0);
+ doRoll(st,rng0);
+ return st;
+}
+function pById(st,id){return st.players.filter(function(p){return p.id===id})[0]}
+function resTotal(p){return p.ore+p.moon+p.star}
+function endValue(st,p){
+ var v=0;
+ p.cards.forEach(function(cid){var c=cardOf(cid);if(!c||c.kind!=="end")return;
+  if(c.flat)v+=c.flat;
+  if(c.perUp)v+=c.perUp*p.upgraded;
+  if(c.perCard)v+=c.perCard*p.cards.length;});
+ return v;
+}
+function hasTycoon(p){return p.cards.indexOf("tycoon")>=0}
+function scoreOf(st,p){
+ return p.vp+endValue(st,p)+Math.floor(resTotal(p)/(hasTycoon(p)?2:3));
+}
+function leaderId(st){
+ if(st.round<2)return null;
+ var best=null,bestScore=-1,tie=false;
+ st.players.forEach(function(p){var s=scoreOf(st,p);
+  if(s>bestScore){bestScore=s;best=p.id;tie=false}else if(s===bestScore)tie=true;});
+ return tie?null:best;
+}
+function lastId(st){
+ if(st.round<2||!CFG.catchup)return null;
+ var worst=null,worstScore=1e9,tie=false;
+ st.players.forEach(function(p){var s=scoreOf(st,p);
+  if(s<worstScore){worstScore=s;worst=p.id;tie=false}else if(s===worstScore)tie=true;});
+ return tie?null:worst;
+}
+function scoreGap(st){
+ var ss=st.players.map(function(p){return scoreOf(st,p)});
+ return Math.max.apply(null,ss)-Math.min.apply(null,ss);
+}
+function addLog(st,t,k){st.log.push({t:t,k:k||""});if(st.log.length>40)st.log=st.log.slice(-40)}
+function gainRes(p,g){
+ if(!g)return;
+ p.ore+=g.ore||0;p.moon+=g.moon||0;p.star+=g.star||0;p.vp+=g.vp||0;
+}
+function doRoll(st,rng){
+ var start=(st.round-1)%st.players.length;
+ /* 追尾補償：落後者額外資源（第 3 輪起、與領先差 >=4） */
+ if(CFG.catchup&&st.round>=3){
+  var lid0=leaderId(st),last0=lastId(st),gap0=scoreGap(st);
+  if(lid0&&last0&&gap0>=CFG.catchGap){
+   var lp=pById(st,last0);
+   if(gap0>=CFG.catchBigGap){lp.ore+=3;lp.moon+=2;lp.star+=1;
+    addLog(st,"🛟 追尾補償："+lp.name+" 落後 "+gap0+" 分，+⛏3🌙2✨1","good");}
+   else{lp.ore+=2;lp.moon+=1;
+    addLog(st,"🛟 追尾補償："+lp.name+" 落後 "+gap0+" 分，+⛏2🌙1","good");}
+  }
+ }
+ st.attacks=[];
+ st.players.forEach(function(p){
+  p.roll=p.dice.map(function(die){return Math.floor(rng()*6)});
+  var gains=[];
+  p.roll.forEach(function(fi,di){
+   var g=p.dice[di][fi];gainRes(p,g);
+   if(g.atk)st.attacks.push({pid:p.id,amount:g.atk});
+   if(faceLabel(g)!=="·")gains.push(faceLabel(g));
+  });
+  addLog(st,"🎲 "+p.name+" 擲出 "+(gains.join(" ")||"空白面"));
+ });
+ /* 選購順序：分數低到高，落後者優先搶限量（同分依座位輪替）；攻擊同序 */
+ var n=st.players.length;
+ st.order=st.players.slice().sort(function(a,b){
+  return scoreOf(st,a)-scoreOf(st,b)||
+   (((a.seat-start+n)%n)-((b.seat-start+n)%n));}).map(function(p){return p.seat});
+ st.attacks.sort(function(a,b){
+  return st.order.indexOf(pById(st,a.pid).seat)-st.order.indexOf(pById(st,b.pid).seat);});
+ st.turnIdx=st.order[0];st.buysLeft=CFG.buysPerTurn;st.pending=null;
+ st.phase=st.attacks.length?"attack":"shop";
+ var lid=leaderId(st);
+ if(lid)addLog(st,"👑 "+pById(st,lid).name+" 領先：被偷多偷1、買東西+1領先稅，全員集火！","bad");
+}
+function stealTargets(st,pid){
+ return st.players.filter(function(p){return p.id!==pid&&resTotal(p)>0});
+}
+function applySteal(st,fromId,targetId,amount){
+ var from=pById(st,fromId),tgt=pById(st,targetId);
+ if(!from||!tgt||fromId===targetId)return 0;
+ var total=amount+(leaderId(st)===targetId?1:0); /* 集火領先者多偷 1 */
+ var taken={ore:0,moon:0,star:0},left=total;
+ ["star","moon","ore"].forEach(function(r){
+  var take=Math.min(left,tgt[r]);tgt[r]-=take;from[r]+=take;taken[r]=take;left-=take;});
+ var got=total-left;
+ from.steals+=got;tgt.stolen+=got;
+ addLog(st,"⚔️ "+from.name+" 偷 "+tgt.name+" "+(faceLabel(taken)||"0")+
+  (leaderId(st)===targetId?"（集火領先+1）":""),"bad");
+ return got;
+}
+function resolveAttack(st,targetId){
+ if(st.phase!=="attack"||!st.attacks.length)return false;
+ var atk=st.attacks[0];
+ var targets=stealTargets(st,atk.pid);
+ if(!targets.length){st.attacks.shift();}
+ else{
+  if(!targets.some(function(p){return p.id===targetId}))return false;
+  applySteal(st,atk.pid,targetId,atk.amount);st.attacks.shift();
+ }
+ /* 跳過無目標可偷的攻擊 */
+ while(st.attacks.length&&!stealTargets(st,st.attacks[0].pid).length)st.attacks.shift();
+ if(!st.attacks.length)st.phase="shop";
+ return true;
+}
+function faceCost(st,p,f){
+ var c=f.cost+(leaderId(st)===p.id?1:0)-((lastId(st)===p.id&&scoreGap(st)>=CFG.catchGap)?1:0);
+ c=Math.max(1,c);
+ return f.pile==="premium"?{ore:0,star:c}:{ore:c,star:0};
+}
+function cardCost(st,p,c){
+ var cost={moon:c.cost.moon||0,star:c.cost.star||0};
+ if(leaderId(st)===p.id){if(cost.moon>0)cost.moon++;else cost.star++;}
+ if(lastId(st)===p.id&&scoreGap(st)>=CFG.catchGap){if(cost.moon>0)cost.moon--;else if(cost.star>0)cost.star--;}
+ return cost;
+}
+function curPlayer(st){return st.players[st.turnIdx]}
+function afterBuy(st){
+ if(st.pending)return;
+ if(st.buysLeft<=0)advanceTurn(st);
+}
+function buyFace(st,pid,faceId,die,idx){
+ var p=pById(st,pid),f=faceOf(faceId);
+ if(!p||!f||st.phase!=="shop")return false;
+ var free=st.pending&&st.pending.pid===pid&&st.pending.kind==="freeface";
+ if(!free&&(curPlayer(st).id!==pid||st.pending))return false;
+ if(st.faceStock[faceId]<=0)return false;
+ var pile=f.pile,slotIdx=st.market[pile].indexOf(faceId);
+ if(slotIdx<0)return false;
+ if(die<0||die>1||idx<0||idx>5)return false;
+ if(!free){
+  var cost=faceCost(st,p,f);
+  if(p.ore<cost.ore||p.star<cost.star)return false;
+  p.ore-=cost.ore;p.star-=cost.star;st.buysLeft--;
+ }
+ st.faceStock[faceId]--;st.market[pile][slotIdx]=null;
+ var old=p.dice[die][idx];
+ p.dice[die][idx]=Object.assign({},f.gain,{up:true});
+ p.upgraded=p.dice[0].concat(p.dice[1]).filter(function(x){return x.up}).length;
+ addLog(st,"🔨 "+p.name+(free?" 免費":"")+"鍛上 "+f.ic+"（換掉 "+faceLabel(old)+"，剩 "+st.faceStock[faceId]+"）","good");
+ if(free){
+  st.pending.left--;
+  if(st.pending.left<=0)st.pending=null;
+ }
+ afterBuy(st);return true;
+}
+function washFace(st,pid,gain,die,idx){
+ var p=pById(st,pid);
+ if(!p||st.phase!=="shop"||!st.pending||st.pending.pid!==pid||st.pending.kind!=="wash")return false;
+ if(die<0||die>1||idx<0||idx>5)return false;
+ var allowed=[{ore:3},{moon:2},{star:2}];
+ var g=allowed.filter(function(a){return JSON.stringify(a)===JSON.stringify(gain)})[0];
+ if(!g)return false;
+ var old=p.dice[die][idx];
+ p.dice[die][idx]=Object.assign({},g,{up:true});
+ p.upgraded=p.dice[0].concat(p.dice[1]).filter(function(x){return x.up}).length;
+ addLog(st,"🌀 "+p.name+" 洗面成 "+faceLabel(g)+"（換掉 "+faceLabel(old)+"）","good");
+ st.pending=null;afterBuy(st);return true;
+}
+function buyCard(st,pid,cardId){
+ var p=pById(st,pid),c=cardOf(cardId);
+ if(!p||!c||st.phase!=="shop"||curPlayer(st).id!==pid||st.pending)return false;
+ if(st.cardStock[cardId]<=0)return false;
+ var cSlot=st.market.cards.indexOf(cardId);
+ if(cSlot<0)return false;
+ var cost=cardCost(st,p,c);
+ if(p.moon<cost.moon||p.star<cost.star)return false;
+ p.moon-=cost.moon;p.star-=cost.star;st.buysLeft--;
+ st.cardStock[cardId]--;st.market.cards[cSlot]=null;p.cards.push(cardId);
+ addLog(st,"🃏 "+p.name+" 買【"+c.nm+"】"+c.desc+"（剩 "+st.cardStock[cardId]+"）","good");
+ if(c.gain)gainRes(p,c.gain);
+ if(c.kind==="steal")st.pending={pid:pid,kind:"steal",amount:c.amount,forcedLeader:!!c.forcedLeader};
+ else if(c.kind==="freeface")st.pending={pid:pid,kind:"freeface",left:c.left};
+ else if(c.kind==="wash")st.pending={pid:pid,kind:"wash"};
+ else if(c.kind==="destroy")st.pending={pid:pid,kind:"destroy"};
+ else if(c.kind==="melt")st.pending={pid:pid,kind:"melt"};
+ afterBuy(st);return true;
+}
+function resolvePendingSteal(st,pid,targetId){
+ if(!st.pending||st.pending.pid!==pid||st.pending.kind!=="steal")return false;
+ var lid=leaderId(st);
+ var forced=st.pending.forcedLeader&&lid&&lid!==pid&&
+  stealTargets(st,pid).some(function(p){return p.id===lid})?lid:null;
+ var tgt=forced||targetId;
+ if(!stealTargets(st,pid).some(function(p){return p.id===tgt})){
+  if(stealTargets(st,pid).length)return false;
+  st.pending=null;afterBuy(st);return true; /* 全員沒資源，偷襲落空 */
+ }
+ applySteal(st,pid,tgt,st.pending.amount);
+ st.pending=null;afterBuy(st);return true;
+}
+function strongestFace(p){
+ var best=null;
+ p.dice.forEach(function(die,di){die.forEach(function(g,fi){
+  if(!g.up)return;var v=gainValue(g);
+  if(!best||v>best.v)best={die:di,idx:fi,v:v,g:g};});});
+ return best;
+}
+function resolveDestroy(st,pid,targetId,rng){
+ if(!st.pending||st.pending.pid!==pid||st.pending.kind!=="destroy")return false;
+ var tgt=pById(st,targetId);
+ if(!tgt||targetId===pid)return false;
+ rng=rng||Math.random;
+ var die=Math.floor(rng()*2),idx=Math.floor(rng()*6);
+ var g=tgt.dice[die][idx],from=pById(st,pid);
+ var label=faceLabel(g);
+ if(label!=="·"){
+  tgt.dice[die][idx]={ore:1};
+  tgt.upgraded=tgt.dice[0].concat(tgt.dice[1]).filter(function(x){return x.up}).length;
+  addLog(st,"💥 "+from.name+" 碎面錘指定 "+tgt.name+" 擲骰，擲到 "+label+" 面被銷毀，變回 ⛏1 弱面！","bad");
+ }else{
+  addLog(st,"💥 "+from.name+" 碎面錘指定 "+tgt.name+" 擲骰，擲到空白面，銷毀落空！","bad");
+ }
+ st.lastDestroy={from:from.name,target:tgt.name,targetId:targetId,die:die,idx:idx,
+  face:label,round:st.round,at:Date.now()};
+ st.pending=null;afterBuy(st);return true;
+}
+function meltValue(g){
+ if(!g||faceLabel(g)==="·")return 0;
+ return Math.max(2,Math.min(5,Math.round(gainValue(g)*0.9)));
+}
+function resolveMelt(st,pid,die,idx){
+ if(!st.pending||st.pending.pid!==pid||st.pending.kind!=="melt")return false;
+ var p=pById(st,pid);
+ if(!p||die<0||die>1||idx<0||idx>5)return false;
+ var g=p.dice[die][idx],v=meltValue(g);
+ if(!v)return false;
+ p.dice[die][idx]={};p.vp+=v;
+ p.upgraded=p.dice[0].concat(p.dice[1]).filter(function(x){return x.up}).length;
+ addLog(st,"♨️ "+p.name+" 熔掉 "+faceLabel(g)+" 面，+⭐"+v,"good");
+ st.pending=null;afterBuy(st);return true;
+}
+function endTurn(st,pid){
+ if(st.phase!=="shop"||curPlayer(st).id!==pid||st.pending)return false;
+ advanceTurn(st);return true;
+}
+function advanceTurn(st,rng){
+ refillMarket(st,rng); /* 買完回合結束補市場 */
+ var order=st.order&&st.order.length===st.players.length?st.order:
+  st.players.map(function(p){return p.seat});
+ var pos=order.indexOf(st.turnIdx),n=order.length;
+ if(pos<n-1){st.turnIdx=order[pos+1];st.buysLeft=CFG.buysPerTurn;return}
+ if(st.round>=CFG.rounds){finish(st);return}
+ st.round++;doRoll(st,rng||Math.random);
+}
+function finish(st){
+ st.phase="over";st.attacks=[];st.pending=null;
+ st.scores=st.players.map(function(p){return{id:p.id,score:scoreOf(st,p)}});
+ var sorted=st.players.slice().sort(function(a,b){
+  return scoreOf(st,b)-scoreOf(st,a)||b.star-a.star||b.moon-a.moon||a.seat-b.seat;});
+ st.winner=sorted[0].id;
+ addLog(st,"🏆 "+sorted[0].name+" 以 "+scoreOf(st,sorted[0])+" 分獲勝！","good");
+}
+/* ---------- AI ---------- */
+var RES_W={ore:1,moon:1.35,star:1.75,vp:2.4,atk:2.6};
+function gainValue(g){
+ if(!g)return 0;
+ return (g.ore||0)*RES_W.ore+(g.moon||0)*RES_W.moon+(g.star||0)*RES_W.star+
+        (g.vp||0)*RES_W.vp+(g.atk||0)*RES_W.atk;
+}
+function worstFace(p){
+ var best=null;
+ p.dice.forEach(function(die,di){die.forEach(function(g,fi){
+  var v=gainValue(g);
+  if(!best||v<best.v)best={die:di,idx:fi,v:v,g:g};});});
+ return best;
+}
+function aiTarget(st,p,rng){
+ var targets=stealTargets(st,p.id);
+ if(!targets.length)return null;
+ var lid=leaderId(st);
+ if(p.diff==="strong"&&lid&&lid!==p.id&&targets.some(function(t){return t.id===lid}))return lid;
+ if(p.diff==="medium"&&lid&&lid!==p.id&&rng()<0.75&&targets.some(function(t){return t.id===lid}))return lid;
+ if(p.diff==="weak")return targets[Math.floor(rng()*targets.length)].id;
+ return targets.slice().sort(function(a,b){return scoreOf(st,b)-scoreOf(st,a)})[0].id;
+}
+function aiBuyOptions(st,p){
+ var R=CFG.rounds-st.round; /* 之後還能擲的輪數 */
+ var opts=[],worst=worstFace(p);
+ FACES.forEach(function(f){
+  if(st.faceStock[f.id]<=0)return;
+  if(st.market[f.pile].indexOf(f.id)<0)return;
+  var cost=faceCost(st,p,f);
+  if(p.ore<cost.ore||p.star<cost.star)return;
+  var delta=(gainValue(f.gain)-worst.v)/6*R;
+  var net=delta-(cost.ore*0.52+cost.star*0.95);
+  if(st.faceStock[f.id]===1)net+=0.7; /* 搶限量 */
+  opts.push({kind:"face",id:f.id,die:worst.die,idx:worst.idx,net:net});
+ });
+ CARDS.forEach(function(c){
+  if(st.cardStock[c.id]<=0)return;
+  if(st.market.cards.indexOf(c.id)<0)return;
+  var cost=cardCost(st,p,c);
+  if(p.moon<cost.moon||p.star<cost.star)return;
+  var v=0;
+  if(c.kind==="gain")v=gainValue(c.gain);
+  else if(c.kind==="steal")v=c.amount*1.9+gainValue(c.gain);
+  else if(c.kind==="freeface")v=c.left*(2.2+R*0.55);
+  else if(c.kind==="wash")v=1.4+R*0.4;
+  else if(c.kind==="destroy"){
+   var lid3=leaderId(st),tgt3=lid3&&lid3!==p.id?pById(st,lid3):null;
+   var avg=0;
+   if(tgt3){tgt3.dice[0].concat(tgt3.dice[1]).forEach(function(g){avg+=gainValue(g)/12});}
+   v=0.8+avg/6*R*1.6;}
+  else if(c.kind==="melt"){
+   var wv=worstFace(p);v=meltValue(wv.g)*2.4-(R>3?1.5:0);}
+  else if(c.kind==="end"){
+   if(c.flat)v=c.flat*2.4;
+   if(c.perUp)v=c.perUp*(p.upgraded+2)*2.4;
+   if(c.perCard)v=c.perCard*(p.cards.length+1)*2.4;
+   if(c.tycoon)v=Math.max(2,resTotal(p)/2)*2.4;
+  }
+  var net=v-(cost.moon*RES_W.moon+cost.star*RES_W.star)*1.55;
+  if(st.cardStock[c.id]===1)net+=0.8;
+  opts.push({kind:"card",id:c.id,net:net});
+ });
+ return opts;
+}
+function aiStep(st,rng){
+ /* 回傳 true=有推進；房主與模擬共用 */
+ if(st.phase==="attack"&&st.attacks.length){
+  var atk=st.attacks[0],ap=pById(st,atk.pid);
+  if(!ap.isAI)return false;
+  return resolveAttack(st,aiTarget(st,ap,rng));
+ }
+ if(st.phase!=="shop")return false;
+ if(st.pending){
+  var pp=pById(st,st.pending.pid);
+  if(!pp.isAI)return false;
+  if(st.pending.kind==="steal")return resolvePendingSteal(st,pp.id,aiTarget(st,pp,rng));
+  if(st.pending.kind==="destroy"){
+   var lid2=leaderId(st),tgtId=null;
+   if(pp.diff!=="weak"&&lid2&&lid2!==pp.id)tgtId=lid2;
+   else{var others=st.players.filter(function(o){return o.id!==pp.id});
+    tgtId=pp.diff==="weak"?others[Math.floor(rng()*others.length)].id:
+     others.slice().sort(function(a,b){return scoreOf(st,b)-scoreOf(st,a)})[0].id;}
+   return resolveDestroy(st,pp.id,tgtId,rng);}
+  if(st.pending.kind==="melt"){
+   var wm=worstFace(pp);
+   if(!meltValue(wm.g)){ /* 全空白面：熔任一非空白，否則放棄 */
+    var found=null;
+    pp.dice.forEach(function(die,di){die.forEach(function(g,fi){
+     if(!found&&meltValue(g))found={die:di,idx:fi};});});
+    if(!found){st.pending=null;afterBuy(st);return true}
+    return resolveMelt(st,pp.id,found.die,found.idx);}
+   return resolveMelt(st,pp.id,wm.die,wm.idx);}
+  if(st.pending.kind==="wash"){
+   var w=worstFace(pp);
+   var g=pp.moon<2?{moon:2}:(pp.star<2?{star:2}:{ore:3});
+   return washFace(st,pp.id,g,w.die,w.idx);
+  }
+  if(st.pending.kind==="freeface"){
+   var R=CFG.rounds-st.round,worst=worstFace(pp),best=null;
+   FACES.forEach(function(f){
+    if(st.faceStock[f.id]<=0)return;
+    if(st.market[f.pile].indexOf(f.id)<0)return;
+    var v=(gainValue(f.gain)-worst.v)/6*R+f.cost*0.3;
+    if(!best||v>best.v)best={f:f,v:v};});
+   if(!best){st.pending=null;afterBuy(st);return true}
+   return buyFace(st,pp.id,best.f.id,worst.die,worst.idx);
+  }
+  return false;
+ }
+ var p=curPlayer(st);
+ if(!p.isAI)return false;
+ var opts=aiBuyOptions(st,p);
+ if(p.diff==="weak"){
+  opts.forEach(function(o){o.net+=(rng()-0.5)*7});
+  opts.sort(function(a,b){return b.net-a.net});
+  if(opts.length&&opts[0].net>-1&&rng()<0.85){
+   var o=opts[0];
+   if(o.kind==="face"){
+    if(rng()<0.45)return buyFace(st,p.id,o.id,Math.floor(rng()*2),Math.floor(rng()*6));
+    return buyFace(st,p.id,o.id,o.die,o.idx);
+   }
+   return buyCard(st,p.id,o.id);
+  }
+  return endTurn(st,p.id);
+ }
+ var noise=p.diff==="medium"?1.6:0.35;
+ opts.forEach(function(o){o.net+=(rng()-0.5)*2*noise});
+ opts.sort(function(a,b){return b.net-a.net});
+ var threshold=p.diff==="strong"?-0.4:0.15;
+ if(opts.length&&opts[0].net>threshold){
+  var b=opts[0];
+  return b.kind==="face"?buyFace(st,p.id,b.id,b.die,b.idx):buyCard(st,p.id,b.id);
+ }
+ return endTurn(st,p.id);
+}
+function simulate(n,np,diffs,seed0){
+ var wins={},scoreSum=0,stealSum=0,firstWins=0,midLastWins=0,midLastCount=0,spreadSum=0,midGapSum=0;
+ for(var g=0;g<n;g++){
+  var players=[];
+  for(var i=0;i<np;i++)players.push({id:"p"+i,name:"P"+i,char:CHAR_KEYS[i%8],isAI:true,diff:diffs[i%diffs.length]});
+  var st=newGame(players,(seed0||1)+g*7919);
+  var rng=mulberry(((seed0||1)+g*104729)^0x9e3779b9);
+  var guard=0,midLast=null,midGap=0;
+  while(st.phase!=="over"&&guard++<3000){
+   if(st.round===5&&midLast===null){midLast=lastId(st);midGap=scoreGap(st)}
+   if(!aiStep(st,rng))break;
+  }
+  if(midLast){midLastCount++;midGapSum+=midGap;if(st.winner===midLast)midLastWins++}
+  spreadSum+=scoreGap(st);
+  var w=pById(st,st.winner);
+  wins[w.seat]=(wins[w.seat]||0)+1;
+  if(w.seat===0)firstWins++;
+  st.players.forEach(function(p){scoreSum+=scoreOf(st,p);stealSum+=p.steals});
+ }
+ var winRate={};
+ for(var s=0;s<np;s++)winRate[s]=+(((wins[s]||0)/n)).toFixed(4);
+ return{games:n,players:np,diffs:diffs,seatWinRate:winRate,
+  firstSeatWinRate:+(firstWins/n).toFixed(4),
+  avgScore:+(scoreSum/(n*np)).toFixed(2),avgStealsPerPlayer:+(stealSum/(n*np)).toFixed(2),
+  midLastWinRate:midLastCount?+(midLastWins/midLastCount).toFixed(4):null,
+  avgMidGap:midLastCount?+(midGapSum/midLastCount).toFixed(2):null,
+  avgFinalSpread:+(spreadSum/n).toFixed(2)};
+}
+window.__diceSim={simulate:simulate,CFG:CFG,FACES:FACES,CARDS:CARDS,
+ cardCopiesTotal:CARDS.reduce(function(a,c){return a+c.copies},0)};
+
+/* ---------- 樂幣 ---------- */
+function getCoins(){var v=parseInt(localStorage.getItem("leyou-coins")||"300",10);return isNaN(v)?300:v}
+function awardCoins(won,opps,gameKey){
+ var key="leyou-coins-awards-dice",today=new Date().toISOString().slice(0,10),rec={date:today,count:0,keys:[]};
+ try{var r=JSON.parse(localStorage.getItem(key)||"null");if(r&&r.date===today)rec=r}catch(e){}
+ if(gameKey&&rec.keys.indexOf(gameKey)>=0)return{amount:0,note:"（本局已領過）"};
+ var base=won?[60,90,120,150,180][Math.min(4,Math.max(0,opps-1))]:20;
+ var amount=rec.count>=6?Math.min(10,base):base;
+ try{localStorage.setItem("leyou-coins",String(getCoins()+amount));
+  rec.count++;if(gameKey)rec.keys.push(gameKey);
+  localStorage.setItem(key,JSON.stringify(rec));}catch(e){}
+ return{amount:amount,note:rec.count>6?"（今日已領多局，保底）":""};
+}
+/* ---------- 全域狀態 ---------- */
+var myName=localStorage.getItem("leyou-name")||"";
+var myChar=localStorage.getItem("leyou-dice-char")||"fox";
+if(!CHARS[myChar])myChar="fox";
+var soloN=4,soloDiff="medium";
+var mode="home",peer=null,roomCode="",hostConn=null,conns={};
+var lobby=null,myId="host",G=null,view=null;
+var gameKey="",coinAwarded=false,selectFrom="home";
+var selFace=null; /* 已點選待換上的市場骰面 id */
+var lastDestroySeen=0,aiTimer=null;
+function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;
+ document.body.appendChild(t);setTimeout(function(){t.remove()},3200)}
+function show(id){["scr-home","scr-select","scr-lobby","screen-game","scr-over"].forEach(function(s){
+ $(s).classList.toggle("hidden",s!==id)});
+ if(window.LeMusic){
+  if(id==="scr-home"||id==="scr-lobby")LeMusic.play("lobby");
+  else if(id==="scr-select")LeMusic.play("select");
+  else if(id==="screen-game")LeMusic.play("battle");
+ }}
+function renderCoins(){$("coinChip").textContent="🪙 樂幣 "+getCoins();
+ $("coinChip2").textContent="🪙 樂幣 "+getCoins()}
+function renderMe(){
+ $("meImg").src=charImg(myChar);
+ $("meName").textContent=CHARS[myChar].emoji+" "+CHARS[myChar].name;
+ $("meSub").textContent=CHARS[myChar].tag;renderCoins();
+}
+function renderWall(){
+ $("charWall").innerHTML=CHAR_KEYS.map(function(k){var c=CHARS[k];
+  return '<button class="ccard'+(k===myChar?" sel":"")+'" data-char="'+k+'">'
+   +(k===myChar?'<span class="selmark">✓ 已選</span>':"")
+   +'<img src="'+charImg(k)+'" alt="'+esc(c.name)+'">'
+   +'<span class="meta" style="display:block"><span class="nm">'+c.emoji+" "+esc(c.name)+'</span>'
+   +'<span class="tg" style="display:block">'+esc(c.tag)+"</span></span></button>"}).join("");
+ Array.prototype.forEach.call($("charWall").querySelectorAll("[data-char]"),function(b){
+  b.onclick=function(){pickChar(b.getAttribute("data-char"))}});
+ renderCoins();
+}
+function pickChar(k){
+ myChar=k;try{localStorage.setItem("leyou-dice-char",k)}catch(e){}
+ renderMe();renderWall();toast("鍛造師："+CHARS[k].name);
+ if(mode==="host"||mode==="guest"){
+  var me=lobby&&lobby.players.filter(function(p){return p.id===myId})[0];
+  if(me)me.char=k;
+  if(mode==="host")broadcastLobby();
+  else if(hostConn&&hostConn.open)hostConn.send({t:"char",char:k});
+  renderLobby();
+ }
+}
+function openSelect(from){selectFrom=from;renderWall();show("scr-select")}
+/* 五儲存格 key 'dice' */
+function slotApply(){
+ if(!window.LeSlots)return;
+ LeSlots.GAMES.dice="鍛骰之路";
+ var m=LeSlots.slot("dice",LeSlots.active("dice")),d=m.data||{};
+ var ch=LeSlots.charFor("dice",LeSlots.active("dice"),LeSlots.accountId(),myName)||d.myChar;
+ if(ch&&CHARS[ch])myChar=ch;
+ if(d.soloN)soloN=d.soloN;if(d.soloDiff)soloDiff=d.soloDiff;
+ renderSoloCfg();renderMe();
+}
+function slotSave(summary){
+ if(!window.LeSlots)return;
+ var players=(lobby?lobby.players:[]).map(function(p){
+  return{acct:p.acct||(p.id===myId?LeSlots.accountId():null),name:p.name,char:p.char}});
+ LeSlots.update("dice",LeSlots.active("dice"),{lastPlayed:Date.now(),summary:summary||"",
+  data:{myChar:myChar,soloN:soloN,soloDiff:soloDiff}});
+ if(players.length)LeSlots.recordPlayers("dice",LeSlots.active("dice"),players);
+}
+function renderSoloCfg(){
+ $("soloN").innerHTML=[2,3,4,5,6].map(function(n){
+  return '<button class="chip'+(soloN===n?" on":"")+'" data-n="'+n+'">'+n+" 人</button>"}).join(" ");
+ $("soloDiff").innerHTML=[["weak","弱"],["medium","中"],["strong","強"]].map(function(d){
+  return '<button class="chip'+(soloDiff===d[0]?" on":"")+'" data-d="'+d[0]+'">'+d[1]+"</button>"}).join(" ");
+ Array.prototype.forEach.call($("soloCfg").querySelectorAll("[data-n]"),function(b){
+  b.onclick=function(){soloN=+b.getAttribute("data-n");renderSoloCfg()}});
+ Array.prototype.forEach.call($("soloCfg").querySelectorAll("[data-d]"),function(b){
+  b.onclick=function(){soloDiff=b.getAttribute("data-d");renderSoloCfg()}});
+}
+function readName(){
+ var v=($("inp-name").value||"").trim().slice(0,8);
+ myName=v||myName||"鍛造師";
+ try{localStorage.setItem("leyou-name",myName)}catch(e){}
+ return myName;
+}
+function aiSeat(i,diff){
+ var used=lobby?lobby.players.map(function(p){return p.char}):[myChar];
+ var free=CHAR_KEYS.filter(function(k){return used.indexOf(k)<0});
+ var ch=free.length?free[Math.floor(Math.random()*free.length)]:CHAR_KEYS[i%8];
+ return{id:"ai"+Date.now()+"-"+i+"-"+Math.floor(Math.random()*9999),name:CHARS[ch].name+"(AI)",char:ch,isAI:true,diff:diff,acct:null,host:false};
+}
+/* ---------- 房間 PeerJS（le-dice- 前綴，房主權威） ---------- */
+function renderLobby(){
+ if(!lobby)return;
+ $("lobbyCode").textContent=lobby.code;
+ $("seatList").innerHTML=lobby.players.map(function(p){
+  return '<div class="seat"><img src="'+charImg(p.char)+'" alt="">'
+   +'<div class="grow"><div class="nm">'+esc(p.name)+(p.id===myId?"（我）":"")+(p.host?" 👑房主":"")+"</div>"
+   +'<div class="tg">'+CHARS[p.char].emoji+" "+esc(CHARS[p.char].name)
+   +(p.isAI?"・AI "+({weak:"弱",medium:"中",strong:"強"}[p.diff]||"中"):"")+"</div></div>"
+   +(mode==="host"&&p.isAI?'<button class="btn" data-rmai="'+p.id+'">移除</button>':"")
+   +"</div>"}).join("");
+ Array.prototype.forEach.call($("seatList").querySelectorAll("[data-rmai]"),function(b){
+  b.onclick=function(){lobby.players=lobby.players.filter(function(p){return p.id!==b.getAttribute("data-rmai")});
+   broadcastLobby();renderLobby()}});
+ $("aiAddCard").classList.toggle("hidden",mode!=="host");
+ $("btn-start").classList.toggle("hidden",mode!=="host");
+ $("btn-start").disabled=lobby.players.length<2;
+ $("lobbyMsg").textContent=mode==="host"
+  ?(lobby.players.length<2?"至少 2 人（可加 AI）才能開始":"人齊了，房主按開始（最多 6 人）")
+  :"等房主開始…";
+}
+function broadcastLobby(){
+ if(mode!=="host")return;
+ Object.keys(conns).forEach(function(pid){var c=conns[pid];
+  if(c.open)c.send({t:"lobby",lobby:lobby})});
+}
+function createRoom(){
+ readName();mode="host";myId="host";
+ roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
+ lobby={code:roomCode,players:[{id:"host",name:myName,char:myChar,isAI:false,host:true,
+  acct:window.LeSlots?LeSlots.accountId():null}]};
+ show("scr-lobby");renderLobby();$("lobbyMsg").textContent="開房中…";
+ if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";return}
+ if(peer)try{peer.destroy()}catch(e){}
+ peer=new Peer("le-dice-"+roomCode);
+ peer.on("open",function(){$("lobbyMsg").textContent="房間開好了，把房號給朋友";renderLobby()});
+ peer.on("error",function(err){
+  if(err.type==="unavailable-id"){
+   if(window.__lobbyRoom)setTimeout(createRoom,2200);
+   else{window.__lobbyRoom=null;createRoom()}
+   return}
+  $("lobbyMsg").textContent="連線錯誤："+err.type});
+ peer.on("connection",function(conn){
+  conn.on("data",function(msg){hostOnMsg(conn,msg)});
+  conn.on("close",function(){hostOnDisconnect(conn)});
+ });
+}
+function joinRoom(code){
+ readName();mode="guest";
+ code=String(code||$("inp-code").value||"").trim();
+ if(!/^\d{4}$/.test(code)){toast("輸入 4 位房號");return}
+ roomCode=code;myId="guest-"+Math.random().toString(36).slice(2,8);
+ lobby={code:code,players:[]};show("scr-lobby");renderLobby();
+ $("lobbyMsg").textContent="加入中…";
+ if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";return}
+ if(peer)try{peer.destroy()}catch(e){}
+ peer=new Peer();
+ peer.on("open",function(){
+  hostConn=peer.connect("le-dice-"+code,{reliable:true});
+  hostConn.on("open",function(){
+   hostConn.send({t:"join",id:myId,name:myName,char:myChar,
+    acct:window.LeSlots?LeSlots.accountId():null})});
+  hostConn.on("data",guestOnMsg);
+  hostConn.on("close",function(){toast("與房主斷線");if(!view||view.phase!=="over")show("scr-home")});
+  hostConn.on("error",function(){toast("加入失敗，確認房號")});
+ });
+ peer.on("error",function(err){$("lobbyMsg").textContent="連線錯誤："+err.type});
+}
+function hostOnMsg(conn,msg){
+ if(!msg||!msg.t)return;
+ if(msg.t==="join"){
+  if(G&&G.phase!=="over"){conn.send({t:"full"});return}
+  if(lobby.players.length>=6){conn.send({t:"full"});return}
+  var pid=String(msg.id||("g"+Math.random().toString(36).slice(2,8)));
+  var ch=CHARS[msg.char]?msg.char:"fox";
+  if(window.LeSlots&&msg.acct){
+   var back=LeSlots.charFor("dice",LeSlots.active("dice"),String(msg.acct),String(msg.name||""));
+   if(back&&CHARS[back])ch=back;}
+  lobby.players.push({id:pid,name:String(msg.name||"客人").slice(0,8),char:ch,
+   isAI:false,host:false,acct:msg.acct||null});
+  conns[conn.peer]=conn;conn._pid=pid;
+  conn.send({t:"welcome",id:pid,lobby:lobby});
+  broadcastLobby();renderLobby();
+ }
+ else if(msg.t==="char"){
+  var p=lobby.players.filter(function(x){return x.id===conn._pid})[0];
+  if(p&&CHARS[msg.char])p.char=msg.char;
+  broadcastLobby();renderLobby();
+ }
+ else if(msg.t==="act"){hostAct(conn._pid,msg.act)}
+}
+function hostOnDisconnect(conn){
+ var pid=conn._pid;delete conns[conn.peer];
+ if(!pid)return;
+ var p=lobby&&lobby.players.filter(function(x){return x.id===pid})[0];
+ if(p){p.isAI=true;p.diff="medium";p.name=p.name.replace(/\(AI接手\)$/,"")+"(AI接手)"}
+ if(G){
+  var gp=G.players.filter(function(x){return x.id===pid})[0];
+  if(gp){gp.isAI=true;gp.diff="medium"}
+  toast((p?p.name:"玩家")+" 斷線，AI 接手");
+  broadcastView();onView();scheduleAI();
+ }else{broadcastLobby();renderLobby()}
+}
+function guestOnMsg(msg){
+ if(!msg||!msg.t)return;
+ if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;renderLobby()}
+ else if(msg.t==="lobby"){lobby=msg.lobby;if(!$("scr-lobby").classList.contains("hidden"))renderLobby()}
+ else if(msg.t==="full"){toast("房間滿了（6 人）或已開始");show("scr-home")}
+ else if(msg.t==="view"){view=msg.view;onView()}
+}
+function leaveRoom(){
+ if(peer)try{peer.destroy()}catch(e){}
+ peer=null;hostConn=null;conns={};lobby=null;G=null;view=null;mode="home";selFace=null;
+ if(aiTimer)clearTimeout(aiTimer);
+ closeModal();show("scr-home");renderMe();
+}
+/* ---------- 開局 / 房主權威 ---------- */
+function startSolo(){
+ readName();mode="solo";myId="host";
+ lobby={code:"單人",players:[{id:"host",name:myName,char:myChar,isAI:false,host:true,
+  acct:window.LeSlots?LeSlots.accountId():null}]};
+ while(lobby.players.length<soloN)lobby.players.push(aiSeat(lobby.players.length,soloDiff));
+ startGame();
+}
+function startGame(){
+ if(!lobby||lobby.players.length<2)return;
+ var seed=Math.floor(Math.random()*1e9);
+ gameKey="dice-"+roomCode+"-"+seed;coinAwarded=false;selFace=null;lastDestroySeen=0;
+ G=newGame(lobby.players,seed);
+ slotSave("第 1 輪・"+lobby.players.length+" 人");
+ broadcastView();onView();scheduleAI();
+}
+function viewFor(pid){
+ var v=clone(G);v.myId=pid;v.gameKey=gameKey;return v;
+}
+function broadcastView(){
+ if(mode==="guest"||!G)return;
+ Object.keys(conns).forEach(function(k){var c=conns[k];
+  if(c.open&&c._pid)c.send({t:"view",view:viewFor(c._pid)})});
+ view=viewFor(myId);
+}
+function onView(){
+ if(!view)return;
+ if(view.lastDestroy&&view.lastDestroy.at>lastDestroySeen){
+  lastDestroySeen=view.lastDestroy.at;
+  var d=view.lastDestroy;
+  toast("💥 "+d.from+" 指定 "+d.target+" 擲骰，擲到 "+d.face+" 面被銷毀！");
+ }
+ if(view.phase==="over"){showOver();return}
+ show("screen-game");renderGame();
+ maybeShowPending();
+}
+function me(){return view.players.filter(function(p){return p.id===myId})[0]}
+function hostAct(pid,act){
+ if(!G||!act)return;
+ var ok=false;
+ if(act.k==="attack")ok=resolveAttack(G,act.target);
+ else if(act.k==="buyFace")ok=buyFace(G,pid,act.face,act.die,act.idx);
+ else if(act.k==="buyCard")ok=buyCard(G,pid,act.card);
+ else if(act.k==="steal")ok=resolvePendingSteal(G,pid,act.target);
+ else if(act.k==="destroy")ok=resolveDestroy(G,pid,act.target,Math.random);
+ else if(act.k==="melt")ok=resolveMelt(G,pid,act.die,act.idx);
+ else if(act.k==="wash")ok=washFace(G,pid,act.gain,act.die,act.idx);
+ else if(act.k==="end")ok=endTurn(G,pid);
+ if(ok){slotSave("第 "+G.round+" 輪・"+G.players.length+" 人");broadcastView();onView();scheduleAI()}
+}
+function sendAct(act){
+ if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act})}
+ else hostAct(myId,act);
+}
+function scheduleAI(){
+ if(mode==="guest"||!G||G.phase==="over")return;
+ if(aiTimer)clearTimeout(aiTimer);
+ aiTimer=setTimeout(function(){
+  if(!G||G.phase==="over")return;
+  if(aiStep(G,Math.random)){broadcastView();onView();scheduleAI()}
+ },520);
+}
+/* ---------- 對戰畫面 ---------- */
+function myTurn(){
+ return view&&view.phase==="shop"&&curPlayer(view).id===myId;
+}
+function pendingMine(){
+ return view&&view.pending&&view.pending.pid===myId?view.pending:null;
+}
+function renderGame(){
+ if(!view)return;
+ var m=me(),lid=leaderId(view),last=lastId(view);
+ $("wkLabel").textContent="第 "+view.round+" / "+CFG.rounds+" 輪";
+ var phaseTxt="";
+ if(view.phase==="attack"){
+  var atk=view.attacks[0];
+  phaseTxt=atk?(atk.pid===myId?"⚔️ 你擲到攻擊面，選偷誰":"⚔️ "+pById(view,atk.pid).name+" 攻擊中…"):"攻擊結算";
+ }else if(view.phase==="shop"){
+  var cur=curPlayer(view);
+  phaseTxt=cur.id===myId?"🔨 輪到你選購（還可買 "+view.buysLeft+" 樣）":"等 "+cur.name+" 選購…";
+ }
+ $("phaseLabel").textContent=phaseTxt;
+ $("playerStrip").innerHTML=view.players.map(function(p){
+  var isTurn=view.phase==="shop"&&curPlayer(view).id===p.id;
+  return '<div class="pcard'+(p.id===myId?" me":"")+(isTurn?" turn":"")+(lid===p.id?" leader":"")+'">'
+   +'<img src="'+charImg(p.char)+'" alt="">'
+   +'<div style="min-width:0"><div class="nm">'+esc(p.name)+(lid===p.id?" 👑":"")+(last===p.id&&scoreGap(view)>=CFG.catchGap?" 🛟":"")+(p.isAI?" 🤖":"")+"</div>"
+   +'<div class="st">⭐'+scoreOf(view,p)+' <span class="dim">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"</span></div></div></div>"}).join("");
+ renderMarket();renderMine();
+ var hot="";
+ if(lid)hot+='<span class="warn">👑 '+esc(pById(view,lid).name)+" 領先被集火（被偷+1、買+1稅）</span> ";
+ if(last&&scoreGap(view)>=CFG.catchGap)hot+="🛟 "+esc(pById(view,last).name)+" 落後追尾（補資源・折扣・優先搶） ";
+ if(view.lastDestroy&&view.lastDestroy.round===view.round)
+  hot+="💥 "+esc(view.lastDestroy.target)+" 擲到 "+esc(view.lastDestroy.face)+" 面被銷毀 ";
+ $("hotLine").innerHTML=hot||"公共市場三排各 3 個，買完回合結束補市場；一回合最多買 2 樣。";
+ $("logBox").innerHTML=view.log.slice(-4).map(function(l){
+  return '<div class="'+(l.k||"")+'">'+esc(l.t)+"</div>"}).join("");
+ var endBtn=$("btn-endturn");
+ endBtn.disabled=!myTurn()||!!pendingMine();
+ endBtn.textContent=myTurn()?"結束回合":"等待中…";
+}
+function faceTile(fid){
+ var m=me(),pend=pendingMine();
+ if(!fid)return '<button class="tile" disabled><div class="ic">·</div><div class="nm">補貨中</div><div class="cost">回合結束補</div></button>';
+ var f=faceOf(fid),cost=faceCost(view,m,f);
+ var afford=m.ore>=cost.ore&&m.star>=cost.star;
+ var free=pend&&pend.kind==="freeface";
+ var can=(myTurn()&&!pend&&afford)||free;
+ var costTxt=free?"免費":(f.pile==="premium"?"✨"+cost.star:"⛏"+cost.ore);
+ return '<button class="tile'+(selFace===fid?" picked":"")+'" data-face="'+fid+'" '+(can?"":"disabled")+">"
+  +'<span class="stock'+(view.faceStock[fid]<=1?" low":"")+'">剩'+view.faceStock[fid]+"</span>"
+  +'<div class="ic">'+f.ic+'</div><div class="nm">'+f.nm+'</div>'
+  +'<div class="cost">'+costTxt+"</div></button>";
+}
+function cardTile(cid){
+ var m=me(),pend=pendingMine();
+ if(!cid)return '<button class="tile" disabled><div class="ic">·</div><div class="nm">補貨中</div><div class="cost">回合結束補</div></button>';
+ var c=cardOf(cid),cost=cardCost(view,m,c);
+ var afford=m.moon>=cost.moon&&m.star>=cost.star;
+ var can=myTurn()&&!pend&&afford;
+ var costTxt=(cost.moon?"🌙"+cost.moon:"")+(cost.star?"✨"+cost.star:"")||"免費";
+ return '<button class="tile" data-card="'+cid+'" '+(can?"":"disabled")+">"
+  +'<span class="cat">'+c.cat+'</span>'
+  +'<span class="stock'+(view.cardStock[cid]<=1?" low":"")+'">剩'+view.cardStock[cid]+"</span>"
+  +'<div class="ic">'+c.ic+'</div><div class="nm">'+c.nm+'</div>'
+  +'<div class="cost">'+costTxt+"・"+esc(c.desc)+"</div></button>";
+}
+function renderMarket(){
+ $("rowPremium").innerHTML=view.market.premium.map(faceTile).join("");
+ $("rowNormal").innerHTML=view.market.normal.map(faceTile).join("");
+ $("rowCards").innerHTML=view.market.cards.map(cardTile).join("");
+ Array.prototype.forEach.call(document.querySelectorAll("[data-face]"),function(b){
+  b.onclick=function(){
+   selFace=b.getAttribute("data-face");
+   toast("已選 "+faceOf(selFace).ic+"，點你骰子上一面換掉它");
+   renderGame();
+  }});
+ Array.prototype.forEach.call(document.querySelectorAll("[data-card]"),function(b){
+  b.onclick=function(){selFace=null;sendAct({k:"buyCard",card:b.getAttribute("data-card")})}});
+}
+function renderMine(){
+ var m=me(),pend=pendingMine();
+ var pickable=!!selFace||(pend&&(pend.kind==="melt"||pend.kind==="wash"));
+ var html='<div class="resRow">'
+  +'<div class="res">⛏ '+m.ore+'<small>礦石</small></div>'
+  +'<div class="res">🌙 '+m.moon+'<small>月光</small></div>'
+  +'<div class="res">✨ '+m.star+'<small>星屑</small></div>'
+  +'<div class="res">⭐ '+scoreOf(view,m)+'<small>目前分</small></div></div>';
+ html+='<div class="diceRow">'+m.dice.map(function(die,di){
+  return '<div class="die"><div class="dt">骰子 '+(di+1)+(m.roll[di]!=null?"・擲到 "+faceLabel(die[m.roll[di]]):"")+'</div><div class="faces">'
+   +die.map(function(g,fi){
+     return '<button class="face'+(g.up?" up":"")+(m.roll[di]===fi?" rolled":"")+(pickable?" pickable":"")
+      +'" data-die="'+di+'" data-idx="'+fi+'">'+faceLabel(g)+"</button>"}).join("")
+   +"</div></div>"}).join("")+"</div>";
+ if(m.cards.length)html+='<div class="myCards">🃏 '+m.cards.map(function(cid){
+  var c=cardOf(cid);return c?c.ic+c.nm:""}).join("、")+"</div>";
+ if(selFace)html+='<button class="btn" id="btn-cancel-face" style="width:100%;margin-top:8px">取消選面</button>';
+ $("mineBox").innerHTML=html;
+ Array.prototype.forEach.call($("mineBox").querySelectorAll("[data-die]"),function(b){
+  b.onclick=function(){
+   var di=+b.getAttribute("data-die"),fi=+b.getAttribute("data-idx");
+   if(pend&&pend.kind==="melt"){sendAct({k:"melt",die:di,idx:fi});return}
+   if(pend&&pend.kind==="wash"&&pend.gain){sendAct({k:"wash",gain:pend.gain,die:di,idx:fi});return}
+   if(selFace){var f=selFace;selFace=null;sendAct({k:"buyFace",face:f,die:di,idx:fi})}
+  }});
+ var cancel=$("btn-cancel-face");
+ if(cancel)cancel.onclick=function(){selFace=null;renderGame()};
+}
+/* ---------- 彈窗：攻擊偷人／卡牌偷襲／碎面指定／洗面選面 ---------- */
+function openModal(html){
+ $("modalRoot").innerHTML='<div class="mask" id="mask"><div class="box">'+html+"</div></div>";
+}
+function closeModal(){$("modalRoot").innerHTML=""}
+function targetButtons(onPick,onlyLeader){
+ var lid=leaderId(view);
+ var targets=view.players.filter(function(p){return p.id!==myId});
+ if(onlyLeader&&lid&&lid!==myId)targets=targets.filter(function(p){return p.id===lid});
+ openModal("<h2>"+onPick.title+"</h2><p class='sub'>"+onPick.sub+"</p>"
+  +targets.map(function(p){
+   return '<button class="pickbtn'+(lid===p.id?" leaderPick":"")+'" data-tgt="'+p.id+'">'
+    +'<img src="'+charImg(p.char)+'" alt=""><span>'+esc(p.name)+(lid===p.id?" 👑領先（偷+1）":"")
+    +"<br><small style='color:var(--mut)'>⭐"+scoreOf(view,p)+" ⛏"+p.ore+" 🌙"+p.moon+" ✨"+p.star+"</small></span></button>"}).join(""));
+ Array.prototype.forEach.call(document.querySelectorAll("[data-tgt]"),function(b){
+  b.onclick=function(){closeModal();onPick.fn(b.getAttribute("data-tgt"))}});
+}
+var modalShownFor="";
+function maybeShowPending(){
+ if(!view||view.phase==="over")return;
+ var key="";
+ if(view.phase==="attack"&&view.attacks.length&&view.attacks[0].pid===myId)
+  key="atk-"+view.round+"-"+view.attacks.length+"-"+view.log.length;
+ var pend=pendingMine();
+ if(pend&&(pend.kind==="steal"||pend.kind==="destroy"||pend.kind==="wash"))
+  key="pend-"+pend.kind+"-"+view.round+"-"+view.log.length;
+ if(!key){modalShownFor="";return}
+ if(key===modalShownFor)return;
+ modalShownFor=key;
+ if(view.phase==="attack"&&view.attacks.length&&view.attacks[0].pid===myId){
+  targetButtons({title:"⚔️ 攻擊面！偷誰？",
+   sub:"偷 "+view.attacks[0].amount+" 資源（先偷✨再🌙再⛏）；偷領先者多偷 1。",
+   fn:function(t){sendAct({k:"attack",target:t})}});
+  return;
+ }
+ if(!pend)return;
+ if(pend.kind==="steal"){
+  var lid=leaderId(view);
+  targetButtons({title:"🏴 偷襲！偷誰？",
+   sub:"偷 "+pend.amount+" 資源"+(pend.forcedLeader?"（集火號令：指定領先者）":"；偷領先者多偷 1")+"。",
+   fn:function(t){sendAct({k:"steal",target:t})}},
+   pend.forcedLeader&&lid&&lid!==myId);
+ }else if(pend.kind==="destroy"){
+  targetButtons({title:"💥 碎面錘！指定誰擲骰？",
+   sub:"被指定玩家擲一顆骰，擲到哪一面就銷毀那一面（變回⛏1弱面，空白面落空）。",
+   fn:function(t){sendAct({k:"destroy",target:t})}});
+ }else if(pend.kind==="wash"&&!pend.gain){
+  openModal("<h2>🌀 洗面術：變成哪一面？</h2><p class='sub'>選好後點你骰子上一面換掉它。</p>"
+   +[{ore:3},{moon:2},{star:2}].map(function(g,i){
+     return '<button class="pickbtn" data-wash="'+i+'"><span style="font-size:22px">'+faceLabel(g)+"</span></button>"}).join(""));
+  Array.prototype.forEach.call(document.querySelectorAll("[data-wash]"),function(b){
+   b.onclick=function(){
+    var gains=[{ore:3},{moon:2},{star:2}];
+    view.pending.gain=gains[+b.getAttribute("data-wash")];
+    closeModal();modalShownFor="";renderGame();
+    toast("點你骰子上一面換成 "+faceLabel(view.pending.gain));
+   }});
+ }
+}
+function showOver(){
+ closeModal();show("scr-over");
+ var sorted=view.players.slice().sort(function(a,b){
+  return scoreOf(view,b)-scoreOf(view,a)||b.star-a.star||b.moon-a.moon||a.seat-b.seat});
+ var win=view.players.filter(function(p){return p.id===view.winner})[0];
+ var iWon=view.winner===myId;
+ $("overTitle").textContent=iWon?"🏆 你鍛出傳說之骰！":"🏆 "+win.name+" 鍛出傳說之骰";
+ $("overSub").textContent="10 輪結束・總分＝⭐分＋終局卡＋剩資源每 3 換 1 分";
+ $("rankList").innerHTML=sorted.map(function(p,i){
+  return '<div class="rank"><img src="'+charImg(p.char)+'" alt="">'
+   +'<div class="grow"><b>'+(i+1)+". "+esc(p.name)+(p.id===myId?"（我）":"")+"</b>"
+   +'<div class="sub" style="margin:2px 0">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"・升級面 "+p.upgraded+"・偷到 "+p.steals+"・被偷 "+p.stolen+"</div></div>"
+   +'<b style="font-size:19px">'+scoreOf(view,p)+" 分</b></div>"}).join("");
+ if(!coinAwarded){
+  coinAwarded=true;
+  var r=awardCoins(iWon,view.players.length-1,view.gameKey||gameKey);
+  $("coinAward").innerHTML="🪙 樂幣 +"+r.amount+" "+esc(r.note)+"<br><span class='sub'>餘額 "+getCoins()+"</span>";
+  renderCoins();
+ }
+ slotSave("已結束・"+win.name+" 勝");
+ if(window.LeMusic)LeMusic.settle(iWon);
+}
+/* ---------- 初始化 ---------- */
+if(window.DICE_ART&&DICE_ART.cover)$("coverImg").src=DICE_ART.cover;
+$("inp-name").value=myName;
+renderSoloCfg();renderMe();
+if(window.LeSlots){
+ LeSlots.GAMES.dice="鍛骰之路";
+ LeSlots.mountBar($("slotBar"),"dice",{onPick:function(){slotApply()}});
+ slotApply();
+}
+$("btn-select").onclick=function(){openSelect("home")};
+$("btn-lobby-select").onclick=function(){openSelect("lobby")};
+$("btn-sel-back").onclick=function(){
+ show(selectFrom==="lobby"&&lobby?"scr-lobby":"scr-home");
+ if(selectFrom==="lobby")renderLobby();renderMe()};
+$("btn-solo").onclick=startSolo;
+$("btn-create").onclick=function(){window.__lobbyRoom=null;createRoom()};
+$("btn-join").onclick=function(){joinRoom()};
+$("btn-start").onclick=function(){if(mode==="host")startGame()};
+$("btn-leave").onclick=leaveRoom;
+$("btn-quit").onclick=leaveRoom;
+$("btn-endturn").onclick=function(){selFace=null;sendAct({k:"end"})};
+$("btn-home2").onclick=leaveRoom;
+$("btn-again").onclick=function(){
+ if(mode==="guest"){toast("等房主開新局，或回首頁");return}
+ if(mode==="solo"){startSolo();return}
+ startGame()};
+Array.prototype.forEach.call(document.querySelectorAll("[data-addai]"),function(b){
+ b.onclick=function(){
+  if(!lobby||lobby.players.length>=6){toast("最多 6 人");return}
+  lobby.players.push(aiSeat(lobby.players.length,b.getAttribute("data-addai")));
+  broadcastLobby();renderLobby()}});
+document.addEventListener("pointerdown",function(){
+ if(window.LeMusic)LeMusic.unlock()},{once:true});
+window.__diceState=function(){return view};
+show("scr-home");
+</script>
+<script>/*lobby-room-param：房間殼 ?room=XXXX&host=1 自動進房*/
+(function(){var q=new URLSearchParams(location.search),room=q.get("room"),
+ name=(q.get("name")||"").slice(0,8),host=q.get("host");
+if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
+try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
+var tries=0;
+function go(){try{myName=name||myName;var ni=document.getElementById("inp-name");
+  if(ni)ni.value=myName;}catch(e){}
+ if(host==="1"){if(typeof createRoom==="function")createRoom();}
+ else if(typeof joinRoom==="function"){joinRoom(room);
+  var iv=setInterval(function(){tries++;
+   if((typeof lobby!=="undefined"&&lobby&&lobby.players&&lobby.players.length>1)||tries>12){clearInterval(iv);return;}
+   if(tries>1)joinRoom(room);},3000);}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,400)});
+else setTimeout(go,400);})();
+</script>
+<script>/* 規則書：詳細版＋簡約版按鈕切換 */
+if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
+ title:"鍛骰之路",sub:"👥 2–6 人　⏱ 約 30 分・10 輪",
+ detail:[
+ {t:"🎯目標",rows:[["🎲","2–6 人各當鍛造師，10 輪後總分最高者勝"],["🔨","擲骰賺資源，買新骰面換掉舊面，骰子越擲越強"],["🏴","搶限量市場、攻擊面偷人、集火領先者、追尾落後者，互動拉滿"]]},
+ {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢，純外觀先不用造型"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙月光買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"]]},
+ {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師 → 輸入名字"],["🤖","單人：選人數 2–6 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–6 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位 1/2/3 號月光額外 +2/+1/+1（補先手被集火）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
+ {t:"🖥界面",rows:[["1️⃣","上方列：第幾輪／10、現在階段（攻擊選人／誰選購）、離開"],["2️⃣","左區玩家：⭐目前分與 ⛏🌙✨，紫框＝你、綠框＝選購中、👑＝領先被集火、🛟＝落後追尾"],["3️⃣","中區市場三排：💎高級面（花✨）／🔨普通面（花⛏）／🃏效果卡（花🌙✨），每排 3 個，右上「剩 X」是限量"],["4️⃣","右區我的資源與骰子：綠框＝本輪擲到的面；買面先點市場面，再點自己骰子上一面換掉"],["5️⃣","底欄：領先/追尾/碎面提示與紀錄，買完按大顆「結束回合」"],["📱","橫屏一屏三分區；直屏改上下排：玩家→我的骰子→市場→底欄"]]},
+ {t:"🔄流程",rows:[["①","全員同時擲 2 骰，立刻拿擲到的資源/⭐分，不用等別人"],["②","⚔攻擊結算：擲到攻擊面的人依分數低到高，指定一位玩家偷資源"],["③","選購：依目前分數低到高依序買（落後優先搶限量），每人一回合最多買 2 樣"],["④","買的東西那格市場先空著，你回合結束才補市場"],["⑤","全員買完進下一輪，共 10 輪；第 10 輪買完結算總分"]]},
+ {t:"🔨骰面",rows:[["🔨","普通堆（花⛏）：⛏3面3、🌙2面3、⛏2🌙1面5、⭐2面5、⚔偷2面5、⛏4面6、🌙3面6"],["💎","高級堆（花✨）：✨2面2、⛏2✨1面2、✨3面3、🌙2✨1面3、⛏5面3、⭐3面4、⚔⭐1面4、⚔偷3面4"],["👆","點市場骰面 → 點自己骰子任一面換掉它（舊面消失）；市場每排只有 3 個，限量先到先得"],["⚔️","攻擊面擲到：指定一位玩家偷 2（狂攻面偷 3），先偷✨再🌙再⛏"],["⭐","榮耀/傳說面擲到直接 +2/+3 分"]]},
+ {t:"🃏效果卡",rows:[["⚡","即時資源：礦脈爆發🌙2→+⛏6、月泉湧✨1→+🌙4、星雨🌙3→+✨3⭐2、英雄宴🌙4→+⭐6"],["🔨","換骰面：免費鍛面🌙2✨1免費換1面、雙面鍛造🌙3✨2免費換2面、洗面術🌙1把一面變⛏3/🌙2/✨2、熔面換分🌙1銷毀自己一面換⭐2–5"],["🏴","偷資源互動：劫掠令🌙2✨1偷指定玩家3、影手🌙1✨1偷2+⭐2、集火號令✨2偷領先者4、碎面錘🌙2✨2銷毀骰面（見互動頁）"],["🏆","終局計分：大師徽記✨3→+8、星屑王冠✨4→+11、面具收藏🌙3✨1每升級面+1、卡牌大師🌙2✨2每張卡+2、資源大亨🌙4✨1剩資源每2換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
+ {t:"⚔️互動",rows:[["🏴","搶限量：市場三排各 3 個，別人買走你就沒了；選購順序分數低先買，落後優先搶"],["⚔️","攻擊面/偷襲卡：指定一位玩家偷資源，被偷的人資源直接少"],["💥","碎面錘：買牌者指定一位玩家，該玩家擲一顆骰，擲到哪一面就銷毀那一面變回⛏1弱面；擲到空白面落空。全場會看到提示擲到哪面"],["👑","領先被集火：第 2 輪起唯一最高分是領先者，被偷多偷 1、買任何東西 +1 領先稅（介面👑明示）"],["🛟","追尾補償：落後者與領先差 ≥6 分，輪開始 +⛏2🌙1、買東西 -1 折扣；差 ≥10 分 +⛏3🌙2✨1；加上選購優先，後面追得上"]]},
+ {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡給的）＋終局卡分＋剩餘資源每 3 換 1 分（資源大亨每 2 換 1）"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣：贏對手 1/2/3/4/5 人得 60/90/120/150/180，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋大師徽記8＋剩資源7換2分＝24 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，優先選購搶到高級面還折 1✨，下輪擲出翻盤"]]},
+ {t:"❓FAQ",rows:[["🎲","擲骰全員同時，不用等；只有攻擊偷人與選購依序（分數低先）"],["🏪","市場買完那格先空，買的人回合結束才補；一回合最多買 2 樣（面+卡合計）"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 6 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
+ ],
+ simplePages:[
+ {t:"🎯 目標",rows:[["🎲","2–6 人・10 輪，總分最高勝"],["🔨","擲骰賺資源，買骰面換舊面越擲越強"]]},
+ {t:"🧰 準備",rows:[["💾","選儲存格 → 選鍛造師"],["🤖","單人加 AI，或房號連線 2–6 人"],["💰","開局 ⛏3 🌙2 ✨1，2 顆弱骰"]]},
+ {t:"🔄 回合流程",rows:[["🎲","全員同時擲骰拿資源"],["⚔️","攻擊面指定玩家偷資源"],["🏪","市場三排各 3 個：💎高級面✨／🔨普通面⛏／🃏卡🌙✨"],["👆","分數低先買，一回合最多買 2 樣，回合結束補市場"]]},
+ {t:"⚔️ 互動",rows:[["👑","領先被集火：被偷+1、買+1稅"],["🛟","落後差≥6：補資源、折扣、優先搶"],["💥","碎面錘：指定玩家擲骰，銷毀擲到的面"]]},
+ {t:"🏆 勝利條件",rows:[["🧮","⭐分＋終局卡＋剩資源每3換1分"],["🪙","贏得樂幣，對手越多越多"]]}
+ ]});
+</script>
+</body>
+</html>

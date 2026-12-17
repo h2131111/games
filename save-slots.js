@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 var KEY='leyou-slots-v1';
-var GAMES={dnd:'異界冒險團',escape:'鐘樓公館',card:'刃與契',yuanan:'遠岸旅人',shop:'桌遊店爭霸戰'};
+var GAMES={dnd:'異界冒險團',escape:'鐘樓公館',card:'刃與契',yuanan:'遠岸旅人',shop:'桌遊店爭霸戰',dice:'鍛骰之路'};
 function parse(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
 function store(){var s=parse(localStorage.getItem(KEY),{});return (s&&typeof s==='object')?s:{}}
 function saveStore(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
