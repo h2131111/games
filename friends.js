@@ -37,7 +37,7 @@ css.textContent=
 '.frAva{width:44px;height:44px;border-radius:12px;background:#262038;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:visible;flex:none;position:relative}'+'.frAva.hasFrame{background:transparent}'+'.frAva>img.frPhoto{width:84%;height:84%;object-fit:cover;border-radius:12px}'+'.frAva>img.frFrame{position:absolute;left:50%;top:50%;width:160%;height:160%;max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:2}'+
 '.frAva img{width:100%;height:100%;object-fit:cover}'+
 '.frDot{position:absolute;right:2px;bottom:2px;width:11px;height:11px;border-radius:50%;border:2px solid #1a1626;background:#6b7280}'+
-'.frDot.on{background:#34d399}'+
+'.frDot.on{background:#38bdf8}'+
 '.frName{font-weight:800}.frMeta{color:#a8a8b8;font-size:12.5px;margin-top:1px}'+
 '.frTitle{display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(167,139,250,.18);color:#c4b5fd;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}'+
 '.frEmpty{color:#77778a;font-size:13.5px;text-align:center;padding:16px 0}'+

@@ -4,10 +4,16 @@
 (function(){
 "use strict";
 if(window.__leArtUi)return;window.__leArtUi=1;
-var THEMES={'index.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)'],'di-cheng-zui-pao-tuan.html':['#fbbf24','#34d399','#f9a8d4','rgba(6,78,59,.30)'],'he-zuo-tao-tuo.html':['#93c5fd','#c4b5fd','#fcd34d','rgba(30,41,82,.34)'],'qia-pai-dui-zhan.html':['#fb7185','#c084fc','#67e8f9','rgba(76,5,25,.30)'],'duan-shai-zhi-lu.html':['#fb923c','#2dd4bf','#facc15','rgba(67,20,7,.30)'],'room-test.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)']};
+var THEMES={
+'index.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)','rgba(36,26,56,.93)'],
+'di-cheng-zui-pao-tuan.html':['#fbbf24','#fb7185','#f9a8d4','rgba(120,53,15,.30)','rgba(52,33,27,.94)'],
+'he-zuo-tao-tuo.html':['#93c5fd','#c4b5fd','#fcd34d','rgba(30,41,82,.34)','rgba(22,30,54,.94)'],
+'qia-pai-dui-zhan.html':['#fb7185','#c084fc','#67e8f9','rgba(76,5,25,.30)','rgba(50,23,43,.94)'],
+'duan-shai-zhi-lu.html':['#fb923c','#a78bfa','#facc15','rgba(67,20,7,.30)','rgba(54,35,30,.94)'],
+'room-test.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)','rgba(29,25,52,.94)']};
 var _th=THEMES[(location.pathname.split('/').pop()||'index.html')]||THEMES['index.html'];
 document.documentElement.classList.add('le-'+((location.pathname.split('/').pop()||'index').replace('.html','')));
-['--le-a','--le-b','--le-c','--le-deep'].forEach(function(k,i){document.documentElement.style.setProperty(k,_th[i]);});
+['--le-a','--le-b','--le-c','--le-deep','--le-panel'].forEach(function(k,i){document.documentElement.style.setProperty(k,_th[i]);});
 var css=''
 +'::-webkit-scrollbar{width:0;height:0}*{scrollbar-width:none}'
 +'.le-ic{display:inline-flex;align-items:center;justify-content:center;width:1.38em;height:1.38em;border-radius:50%;vertical-align:-.34em;margin-right:.34em;color:#fff;'
@@ -26,7 +32,6 @@ var css=''
 +'progress,input[type=range]{accent-color:#ec4899}'
 
 +'body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}'
-+'body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147482000;background:radial-gradient(120% 70% at 50% -10%,transparent 55%,rgba(10,6,24,.28) 100%),radial-gradient(60% 34% at 12% 0%,color-mix(in srgb,var(--le-a) 16%,transparent),transparent 70%),radial-gradient(60% 34% at 88% 0%,color-mix(in srgb,var(--le-c) 13%,transparent),transparent 70%)}'
 +'h1,h2{letter-spacing:.06em;font-weight:900}h3{letter-spacing:.04em;font-weight:800}'
 +'.le-ic{background:radial-gradient(circle at 30% 24%,#fff8 0,transparent 42%),linear-gradient(145deg,var(--le-a),var(--le-b) 58%,var(--le-c));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 -4px 7px rgba(0,0,0,.28),0 3px 9px var(--le-deep)}'
 +'button,[role=button]{border-radius:14px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}'
@@ -40,6 +45,21 @@ var css=''
 +'html.le-room-test body{background:radial-gradient(90% 55% at 50% 0%,#6d4aa8 0%,#3b2a63 42%,#1d1836 100%)!important}'
 +'@media (prefers-reduced-motion:reduce){button{transition:none}}'
 
+/* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
++'#stars,.bg-sparkles,.deco-div{display:none!important}'
++'body{color:#ffffff}'
++'h1,h2,h3,h4{color:#ffffff!important;text-shadow:0 2px 10px rgba(0,0,0,.75)}'
++'p,li,label,small,.small,.mut,.muted,.sub,.desc,.hint,[class*=desc],[class*=subtitle]{color:#f4f0ff!important;text-shadow:0 1px 4px rgba(0,0,0,.65)}'
++'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog]{background-color:var(--le-panel)!important;color:#ffffff}'
++'button:not(#accountHint):not(#leNav button){color:#ffffff!important;text-shadow:0 1px 4px rgba(0,0,0,.7);font-weight:700}'
++'button:not(#accountHint):not(#leNav button):not(.on):not(.selected):not([aria-selected=true]){background-color:var(--le-panel)!important}'
++'button:disabled{opacity:.82!important;color:#f1ebff!important}'
++'input,select,textarea{color:#ffffff!important;background-color:rgba(16,12,28,.92)!important}'
++'input::placeholder,textarea::placeholder{color:#ddd5f5!important;opacity:1!important}'
++'.sec-title span,.coin-chip,[class*=chip]{color:#ffffff!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}'
++'.mineBox,.topbar,.bottombar{background-color:var(--le-panel)!important;color:#ffffff}'
++'a{color:#fcd34d}'
++'.le-ic{border-radius:34%;background:linear-gradient(145deg,var(--le-a),var(--le-b) 58%,var(--le-c))}'
 /* 底欄素色線條（2026-12-17 使用者：圖標太繽紛不能接受）：無漸層徽章、無彩底，四圖標同色線條 */
 +'#leNav{background:rgba(62,52,88,.97)!important;border-top:1px solid rgba(167,139,250,.35)!important;box-shadow:none}'
 +'#leNav button{box-shadow:none;color:#d8d2ea!important}'
@@ -169,7 +189,7 @@ function process(root){
   if(txt.length&&txt.length<=16&&RE.test(txt)&&M[txt.match(RE)[2]])els.push(e);
  });
  els.forEach(function(el){
-  if(el.closest('.le-ic'))return;
+  if(el.closest('.le-ic,#stars,.bg-sparkles,.deco-div,[aria-hidden=true]'))return;
   /* 只處理直接文字節點，避免動到內層劇情/卡面 */
   Array.prototype.slice.call(el.childNodes).forEach(function(n){
    if(n.nodeType===3)processText(n);

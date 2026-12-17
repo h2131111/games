@@ -90,7 +90,7 @@ css.textContent=
 +'.dmAva{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#a855f7,#ec4899);border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;overflow:hidden}'
 +'.dmAva img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'
 +'.dmDot{position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:50%;border:2px solid #111;background:#9ca3af;z-index:2}'
-+'.dmDot.on{background:#34d399}'
++'.dmDot.on{background:#38bdf8}'
 +'.dmName{font-weight:800;font-size:15px}.dmMeta{color:#b8b3c7;font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
 +'.dmUnread{flex:none;min-width:20px;height:20px;border-radius:999px;background:#e11d48;color:#fff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 6px}'
 +'.dmEmpty{color:#cfc9e8;text-align:center;padding:26px 10px;font-size:14px;line-height:1.7}'

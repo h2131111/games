@@ -79,7 +79,7 @@ var css=[
 ".lm-title-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}",
 ".lm-title-save{padding:11px 24px;border-radius:12px;border:1px solid #a78bfa;background:#7c5cd6;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}",
 ".lm-title-ghost{padding:11px 20px;border-radius:12px;border:1px solid rgba(167,139,250,.55);background:transparent;color:#d8ccff;font-size:15px;cursor:pointer;font-family:inherit}",
-".lm-title-saved{color:#9fe8b1;font-size:13px;min-height:18px;margin-top:10px;text-align:center}"
+".lm-title-saved{color:#fcd34d;font-size:13px;min-height:18px;margin-top:10px;text-align:center}"
 ].join("\n");
 var st=document.createElement("style");st.id="lmStyle";st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
