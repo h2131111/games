@@ -56,6 +56,8 @@ var css=''
 +'html.le-duan-shai-zhi-lu .face.combo{font-size:14px;font-size:8cqw}'
 +'html.le-duan-shai-zhi-lu .face.combo .le-ic.le-real{width:32%}'
 +'html.le-duan-shai-zhi-lu .face.combo .fNum{position:static;min-width:0;height:auto;padding:0;background:none;border:none;font-size:1em}'
+/* 空白面粗紅叉 2026-12-17 使用者：叉再粗一點 */
++'html.le-duan-shai-zhi-lu .face .blankX{width:94%;height:94%;display:block;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}'
 
 
 /* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
