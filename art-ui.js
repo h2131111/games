@@ -44,6 +44,12 @@ var css=''
 +'#rbBtn{opacity:.92;padding:8px 5px!important;font-size:12px!important;border-radius:0 12px 12px 0!important;background:linear-gradient(180deg,var(--le-b),var(--le-deep))!important}'
 +'html.le-room-test body{background:radial-gradient(90% 55% at 50% 0%,#6d4aa8 0%,#3b2a63 42%,#1d1836 100%)!important}'
 +'@media (prefers-reduced-motion:reduce){button{transition:none}}'
+/* 鍛骰方形骰面磚 2026-12-17：資源/小偷/皇冠圖標方形，因為是骰子面 */
++'html.le-duan-shai-zhi-lu .le-ic.le-real{background:linear-gradient(155deg,#5a3719,#38200f 70%)!important;border:2px solid #e0a35c;border-radius:18%;box-shadow:inset 0 2px 0 rgba(255,225,180,.45),inset 0 -5px 8px rgba(0,0,0,.45)!important;padding:.14em}'
++'html.le-duan-shai-zhi-lu .le-ic.le-real[data-name=thief]{background:linear-gradient(155deg,#fff8ec,#f3dfba 75%)!important}'
++'html.le-duan-shai-zhi-lu .tile .bigIc .le-ic.le-real{width:1.55em;height:1.55em;margin:0}'
++'html.le-duan-shai-zhi-lu .face .le-ic.le-real{width:1.5em;height:1.5em;margin-right:.12em}'
+
 
 /* 對比層 2026-12-17：字清楚、泡泡裝飾全刪、面板照各款調性 */
 +'#stars,.bg-sparkles,.deco-div{display:none!important}'
@@ -144,13 +150,15 @@ coin:'<circle cx="50" cy="50" r="46" fill="#c9b458"/><circle cx="50" cy="50" r="
 ore:'<polygon points="8,84 16,54 36,40 64,38 90,60 82,86 28,88" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="16,54 36,40 44,64 28,88 8,84" fill="#a8927c"/><polygon points="36,40 64,38 60,64 44,64" fill="#c4ae94"/><polygon points="44,64 60,64 82,86 28,88" fill="#6f5946"/><polygon points="60,64 90,60 82,86" fill="#594636"/><polygon points="36,42 45,16 55,42 45,52" fill="#ff9a3c" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><polygon points="45,16 55,42 45,52" fill="#ffc46b"/><polygon points="58,40 68,22 74,42 64,50" fill="#ff7a2e" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="74" r="4" fill="#ffb066"/><circle cx="58" cy="78" r="3" fill="#ffcf8a"/>',
 godfire:'<path d="M52 4 C56 20 78 34 78 58 A28 30 0 1 1 22 58 C22 43 31 34 38 23 C40 32 44 37 49 39 C46 27 47 14 52 4 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 38 C55 48 66 54 66 68 A16 17 0 1 1 34 68 C34 57 41 51 45 44 C46 50 49 53 52 54 C50 48 50 43 51 38 Z" fill="#ffc93c"/><path d="M50 60 C53 65 58 68 58 75 A8 9 0 1 1 42 75 C42 68 47 65 50 60 Z" fill="#fff3c4"/>',
 stardust:'<path d="M46 4 C50 32 58 42 88 47 C58 52 50 62 46 92 C42 62 34 52 4 47 C34 42 42 32 46 4 Z" fill="#ffe9a8" stroke="#e8a13c" stroke-width="2" stroke-linejoin="round"/><path d="M80 62 l2 5.5 L87.5 69.5 L82 71.5 L80 77 l-2-5.5 L72.5 69.5 L78 67.5 Z" fill="#ffd76b"/>',
-score:'<path d="M50 6 L62 38 L96 39 L69 60 L79 93 L50 73 L21 93 L31 60 L4 39 L38 38 Z" fill="#ffc93c" stroke="#e08a1e" stroke-width="4" stroke-linejoin="round"/>'};
+score:'<path d="M50 6 L62 38 L96 39 L69 60 L79 93 L50 73 L21 93 L31 60 L4 39 L38 38 Z" fill="#ffc93c" stroke="#e08a1e" stroke-width="4" stroke-linejoin="round"/>',
+thief:'<g fill="#161616"><path d="M32 8 L68 8 L74 40 L26 40 Z"/><ellipse cx="50" cy="42" rx="40" ry="7"/><path d="M30 44 L70 44 L70 62 L80 58 L74 74 L86 78 C94 82 97 90 97 96 L3 96 C3 90 6 82 14 78 L26 74 L20 58 L30 62 Z"/></g><path d="M33 53 Q40 48 46 54 Q39 57 33 53Z" fill="#fff"/><path d="M67 53 Q60 48 54 54 Q61 57 67 53Z" fill="#fff"/>',
+crownReal:'<path d="M8 78 L14 34 L34 56 L50 22 L66 56 L86 34 L92 78 Z" fill="#ffc93c" stroke="#b57608" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="78" width="84" height="10" rx="4" fill="#e8a81c" stroke="#b57608" stroke-width="3"/><circle cx="14" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="16" r="8" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="86" cy="28" r="7" fill="#ffd76b" stroke="#b57608" stroke-width="3"/><circle cx="50" cy="62" r="7" fill="#e04a3a"/><circle cx="28" cy="66" r="5" fill="#3a7bd5"/><circle cx="72" cy="66" r="5" fill="#3a7bd5"/>'};
 var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','◉':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
-if(/duan-shai-zhi-lu/.test(location.pathname)){M['⛏']='ore';M['🌙']='godfire';M['✨']='stardust';M['⭐']='score';M['🪨']='ore';}
+if(/duan-shai-zhi-lu/.test(location.pathname)){M['⛏']='ore';M['🌙']='godfire';M['✨']='stardust';M['⭐']='score';M['🪨']='ore';M['🥷']='thief';M['⚔']='thief';M['👑']='crownReal';}
 var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25C9])(\uFE0F)?(\s*)/u;
 function iconSpan(emoji,name){
  var s=document.createElement('span');s.setAttribute('aria-hidden','true');
- if(FULL[name]){s.className='le-ic le-real';
+ if(FULL[name]){s.className='le-ic le-real';s.setAttribute('data-name',name);
   s.innerHTML='<svg viewBox="0 0 100 100">'+FULL[name]+'</svg><span class="le-sr">'+emoji+'</span>';}
  else{s.className='le-ic';
   s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg><span class="le-sr">'+emoji+'</span>';}
@@ -186,7 +194,7 @@ function processText(node){
  parent.replaceChild(frag,node);
  if(rest){var nodes=parent.childNodes;for(var i=0;i<nodes.length;i++){if(nodes[i].nodeType===3&&RE.test(nodes[i].nodeValue)&&M[nodes[i].nodeValue.match(RE)[2]])processText(nodes[i]);}}
 }
-var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag],.res,.st,.zoneT,.tile .cost,.coin-chip';
+var SEL='button,a,h1,h2,h3,summary,label,[role=button],.ic,[class*=tab],[class*=btn],[class*=chip],[class*=badge],[class*=tag],.res,.st,.zoneT,.tile .cost,.coin-chip,.dt,.phase,.hotline,.log,.rank,.sub';
 function process(root){
  if(!root||root.nodeType!==1)return;
  var els=[];
