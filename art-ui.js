@@ -267,7 +267,7 @@ function process(root){
   if(txt.length&&txt.length<=16&&RE.test(txt)&&M[txt.match(RE)[2]])els.push(e);
  });
  els.forEach(function(el){
-  if(el.id==='chipPencil'||el.id==='namePencil')return; /* 名字旁筆C款保持實心筆+底線，不換紫徽章 */
+  if(el.id==='chipPencil'||el.id==='namePencil'||el.id==='rlTitle')return; /* 筆C款與先進房🏠保持原本，不換紫徽章（使用者2026-12-18） */
   if(el.tagName==='H1'&&el.id!=='overTitle'){Array.prototype.slice.call(el.childNodes).forEach(function(n){if(n.nodeType===3){var mm=n.nodeValue.match(RE);if(mm&&M[mm[2]])n.nodeValue=n.nodeValue.slice(mm[0].length);}});return;}
   if(el.closest('.le-ic,#stars,.bg-sparkles,.deco-div,[aria-hidden=true]'))return;
   /* 只處理直接文字節點，避免動到內層劇情/卡面 */
