@@ -1,51 +1,52 @@
-/* 樂遊戲平台共用美術層 2026-12-17：圖標徽章＋紫粉柔和邊框。
+/* 樂遊戲平台共用美術層 2026-12-18：深色底金/銅邊單色線小圖標（依 color-icon-audit REPORT），去三色漸層高光白框、按鈕亮面 overlay 與粉邊；選中態深底金邊；✕✖❌ 豁免圖標系統、素色線條無底框圈。
    原 emoji 保留為視覺隱藏文字，textContent 不變，不破壞遊戲邏輯比對。
    只處理按鈕/標題/分頁/標籤/底欄，不動劇情文字、聊天、表情、骰面。 */
 (function(){
 "use strict";
 if(window.__leArtUi)return;window.__leArtUi=1;
+/* 主題色語意：--le-a 金/銅線、--le-b 銅邊、--le-c 圖標深底、--le-deep 陰影、--le-panel 面板深底（各遊戲調性） */
 var THEMES={
-'index.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)','rgba(36,26,56,.93)'],
-'di-cheng-zui-pao-tuan.html':['#fbbf24','#fb7185','#f9a8d4','rgba(120,53,15,.30)','rgba(52,33,27,.94)'],
-'he-zuo-tao-tuo.html':['#93c5fd','#c4b5fd','#fcd34d','rgba(30,41,82,.34)','rgba(22,30,54,.94)'],
-'qia-pai-dui-zhan.html':['#fb7185','#c084fc','#67e8f9','rgba(76,5,25,.30)','rgba(50,23,43,.94)'],
-'duan-shai-zhi-lu.html':['#fb923c','#a78bfa','#facc15','rgba(67,20,7,.30)','rgba(54,35,30,.87)'],
-'room-test.html':['#f9a8d4','#a78bfa','#67e8f9','rgba(88,28,135,.30)','rgba(29,25,52,.94)']};
+'index.html':['#d8b36a','#a87f3f','#1c1826','rgba(0,0,0,.32)','rgba(36,26,56,.93)'],
+'di-cheng-zui-pao-tuan.html':['#e0b45c','#9a6b2f','#2b1a0e','rgba(0,0,0,.34)','rgba(52,33,27,.94)'],
+'he-zuo-tao-tuo.html':['#c9b98a','#8a7a4a','#101826','rgba(0,0,0,.36)','rgba(22,30,54,.94)'],
+'qia-pai-dui-zhan.html':['#d9b36c','#9c7434','#1d1420','rgba(0,0,0,.34)','rgba(50,23,43,.94)'],
+'duan-shai-zhi-lu.html':['#e0a35c','#a86a32','#2b1a0e','rgba(0,0,0,.34)','rgba(54,35,30,.87)'],
+'room-test.html':['#d8b36a','#a87f3f','#1c1826','rgba(0,0,0,.32)','rgba(29,25,52,.94)']};
 var _th=THEMES[(location.pathname.split('/').pop()||'index.html')]||THEMES['index.html'];
 document.documentElement.classList.add('le-'+((location.pathname.split('/').pop()||'index').replace('.html','')));
 ['--le-a','--le-b','--le-c','--le-deep','--le-panel'].forEach(function(k,i){document.documentElement.style.setProperty(k,_th[i]);});
 var css=''
 +'::-webkit-scrollbar{width:0;height:0}*{scrollbar-width:none}'
-+'.le-ic{display:inline-flex;align-items:center;justify-content:center;width:1.38em;height:1.38em;border-radius:50%;vertical-align:-.34em;margin-right:.34em;color:#fff;'
-+'background:radial-gradient(circle at 32% 28%,#fbcfe8 0,#f9a8d4 30%,#c084fc 68%,#8b5cf6 100%);'
-+'box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 -3px 6px rgba(88,28,135,.35),0 2px 7px rgba(139,92,246,.45);flex:none}'
-+'.le-ic svg{width:.82em;height:.82em;display:block}'
++'.le-ic{display:inline-flex;align-items:center;justify-content:center;width:1.22em;height:1.22em;border-radius:28%;vertical-align:-.28em;margin-right:.32em;color:var(--le-a);box-sizing:border-box;'
++'background:var(--le-c);border:1px solid var(--le-b);'
++'box-shadow:0 1px 3px rgba(0,0,0,.35);flex:none}'
++'.le-ic svg{width:.74em;height:.74em;display:block}'
 +'.le-ic .le-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
-+'button,a[role=button],[role=button]{box-shadow:inset 0 0 0 1px rgba(240,171,252,.5),inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(76,29,149,.28)}'
-+'button:active,[role=button]:active{box-shadow:inset 0 0 0 1px rgba(249,168,212,.8),0 1px 5px rgba(76,29,149,.35)}'
-+'button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f9a8d4;outline-offset:2px}'
-+'input,select,textarea{box-shadow:inset 0 0 0 1px rgba(216,180,254,.55),inset 0 2px 6px rgba(76,29,149,.18)}'
-+'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog],[class*=cover]{box-shadow:inset 0 0 0 1px rgba(240,171,252,.42),inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(76,29,149,.30)}'
-+'.selected,[aria-selected=true],[class*=active][class*=tab]{box-shadow:inset 0 0 0 2px rgba(249,168,212,.9),0 0 16px rgba(236,72,153,.45)}'
-+'h1,h2,h3{text-shadow:0 2px 12px rgba(192,132,252,.45)}'
-+'hr{border:none;height:2px;background:linear-gradient(90deg,transparent,#f9a8d4,#c084fc,transparent)}'
-+'progress,input[type=range]{accent-color:#ec4899}'
++'button,a[role=button],[role=button]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 55%,transparent),0 3px 10px rgba(0,0,0,.28)}'
++'button:active,[role=button]:active{box-shadow:inset 0 0 0 1px var(--le-a),0 1px 5px rgba(0,0,0,.35)}'
++'button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--le-a);outline-offset:2px}'
++'input,select,textarea{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 55%,transparent)}'
++'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog],[class*=cover]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 45%,transparent),0 8px 24px rgba(0,0,0,.30)}'
++'.selected,[aria-selected=true],[class*=active][class*=tab]{box-shadow:inset 0 0 0 1.5px var(--le-a)}'
++'h1,h2,h3{text-shadow:0 2px 10px rgba(0,0,0,.55)}'
++'hr{border:none;height:1px;background:linear-gradient(90deg,transparent,var(--le-b),transparent)}'
++'progress,input[type=range]{accent-color:#c9a45c}'
 
 +'body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}'
 +'h1,h2{letter-spacing:.06em;font-weight:900}h3{letter-spacing:.04em;font-weight:800}'
-+'.le-ic{background:radial-gradient(circle at 30% 24%,#fff8 0,transparent 42%),linear-gradient(145deg,var(--le-a),var(--le-b) 58%,var(--le-c));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 -4px 7px rgba(0,0,0,.28),0 3px 9px var(--le-deep)}'
++'.le-ic{background:var(--le-c);border:1px solid var(--le-b);color:var(--le-a);box-shadow:0 1px 3px rgba(0,0,0,.35)}'
 +'button,[role=button]{border-radius:14px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}'
-+'button:not(#leNav button):not(#rbBtn){background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 46%,rgba(0,0,0,.16));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-a) 55%,#fff),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.22),0 6px 18px var(--le-deep)}'
++'button:not(#leNav button):not(#rbBtn){background-image:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 60%,transparent),0 3px 10px rgba(0,0,0,.28)}'
 +'button:not(#leNav button):hover{filter:brightness(1.07)}button:not(#leNav button):active{transform:translateY(1px) scale(.99)}'
-+'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog]{border-radius:20px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 48%,#fff),inset 0 0 0 3px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.38),0 14px 34px rgba(8,4,24,.38)}'
++'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog]{border-radius:20px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 45%,transparent),0 14px 34px rgba(0,0,0,.38)}'
 +'img{border-radius:14px}'
-+'input,select,textarea{border-radius:12px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 45%,#fff),inset 0 2px 8px rgba(0,0,0,.22),0 2px 10px var(--le-deep)!important}'
-+'.selected,[aria-selected=true]{box-shadow:inset 0 0 0 2px var(--le-a),0 0 0 1px rgba(255,255,255,.65),0 0 20px color-mix(in srgb,var(--le-a) 55%,transparent)!important}'
-+'#rbBtn{opacity:.92;padding:8px 5px!important;font-size:12px!important;border-radius:0 12px 12px 0!important;background:linear-gradient(180deg,var(--le-b),var(--le-deep))!important}'
++'input,select,textarea{border-radius:12px!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 55%,transparent)!important}'
++'.selected,[aria-selected=true]{box-shadow:inset 0 0 0 1.5px var(--le-a)!important}'
++'#rbBtn{z-index:9980!important;padding:8px 5px!important;font-size:12px!important;border-radius:0 12px 12px 0!important;background:var(--le-c)!important;background-image:none!important;color:var(--le-a)!important;border:1px solid var(--le-b)!important;border-left:none!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}'
 +'html.le-room-test body{background:radial-gradient(90% 55% at 50% 0%,#6d4aa8 0%,#3b2a63 42%,#1d1836 100%)!important}'
 +'@media (prefers-reduced-motion:reduce){button{transition:none}}'
 /* 鍛骰方形骰面磚 2026-12-17：資源/小偷/皇冠圖標方形，因為是骰子面 */
-+'html.le-duan-shai-zhi-lu .le-ic.le-real{background:linear-gradient(155deg,#5a3719,#38200f 70%)!important;border:2px solid #e0a35c;border-radius:18%;box-shadow:inset 0 2px 0 rgba(255,225,180,.45),inset 0 -5px 8px rgba(0,0,0,.45)!important;padding:.14em}'
++'html.le-duan-shai-zhi-lu .le-ic.le-real:not([data-name=coin]){background:linear-gradient(155deg,#5a3719,#38200f 70%)!important;border:2px solid #e0a35c;border-radius:18%;box-shadow:inset 0 2px 0 rgba(255,225,180,.45),inset 0 -5px 8px rgba(0,0,0,.45)!important;padding:.14em}'
 +'html.le-duan-shai-zhi-lu .le-ic.le-real[data-name=thief]{background:linear-gradient(155deg,#fff8ec,#f3dfba 75%)!important}'
 +'html.le-duan-shai-zhi-lu .tile .bigIc .le-ic.le-real{width:1.55em;height:1.55em;margin:0}'
 /* 骰面區圖示放大填滿格子 2026-12-17 使用者：裡面的圖示不要縮小 */
@@ -67,7 +68,7 @@ var css=''
 /* 組合面融合圖 2026-12-17 使用者核准：礦火/礦星/火星一格一個融合圖，數量收下方膠囊，不再兩圖擠一格 */
 +'html.le-duan-shai-zhi-lu .comboPill{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:3;display:flex;align-items:center;gap:.22em;background:rgba(20,10,4,.92);border:1.5px solid #e0a35c;border-radius:999px;padding:.1em .42em;font-weight:900;line-height:1;color:#fff;white-space:nowrap}'
 +'html.le-duan-shai-zhi-lu .comboPill .plus{color:#f2c48d;font-size:.85em}'
-+'html.le-duan-shai-zhi-lu .comboPill .le-ic.le-real{width:1.05em!important;height:1.05em!important;padding:0!important;border-width:1px;margin:0!important}'
++'html.le-duan-shai-zhi-lu .comboPill .le-ic.le-real{width:1.05em!important;height:1.05em!important;padding:0!important;border:1px solid #e0a35c;margin:0!important}'
 +'html.le-duan-shai-zhi-lu .face.fused{font-size:10px;font-size:5cqw}'
 +'html.le-duan-shai-zhi-lu .face.fused>.le-ic.le-real{width:96%}'
 +'html.le-duan-shai-zhi-lu .tile .bigIc.combo.fused .mFace>.le-ic.le-real{width:64px;height:64px}'
@@ -80,28 +81,35 @@ var css=''
 +'h1,h2,h3,h4{color:#ffffff!important;text-shadow:0 2px 10px rgba(0,0,0,.75)}'
 +'p,li,label,small,.small,.mut,.muted,.sub,.desc,.hint,[class*=desc],[class*=subtitle]{color:#f4f0ff!important;text-shadow:0 1px 4px rgba(0,0,0,.65)}'
 +'[class*=card],[class*=panel],[class*=sheet],[class*=modal],[class*=dialog]{background-color:var(--le-panel)!important;color:#ffffff}'
-+'button:not(#accountHint):not(#leNav button){color:#ffffff!important;text-shadow:0 1px 4px rgba(0,0,0,.7);font-weight:700}'
-+'button:not(#accountHint):not(#leNav button):not(.on):not(.selected):not([aria-selected=true]){background-color:var(--le-panel)!important}'
++'button:not(#accountHint):not(#leNav button):not(#rbBtn):not(.on):not(.selected):not([aria-selected=true]){color:#ffffff!important;text-shadow:0 1px 4px rgba(0,0,0,.7);font-weight:700}'
++'button:not(#leNav button):not(#rbBtn):not(.on):not(.selected):not([aria-selected=true]){background-color:var(--le-panel)!important}'
 +'button:disabled{opacity:.82!important;color:#f1ebff!important}'
 +'input,select,textarea{color:#ffffff!important;background-color:rgba(16,12,28,.92)!important}'
 +'input::placeholder,textarea::placeholder{color:#ddd5f5!important;opacity:1!important}'
 +'.sec-title span,.coin-chip,[class*=chip]{color:#ffffff!important;text-shadow:0 1px 4px rgba(0,0,0,.7)}'
 +'.mineBox,.topbar,.bottombar{background-color:var(--le-panel)!important;color:#ffffff}'
 +'a{color:#fcd34d}'
-+'.le-ic{border-radius:34%;background:linear-gradient(145deg,var(--le-a),var(--le-b) 58%,var(--le-c))}'
++'.le-ic{border-radius:28%;background:var(--le-c);border:1px solid var(--le-b);color:var(--le-a)}'
+/* 選中態深底金邊（不用亮紫滿版）＋購買/會員/設定共用面：黃橫幅降級深底金邊、商店與登入面板金邊 */
++'button.on,.selected,[aria-selected=true]{background-color:var(--le-c)!important;background-image:none!important;color:var(--le-a)!important;border-color:var(--le-a)!important;box-shadow:inset 0 0 0 1.5px var(--le-a),0 3px 10px rgba(0,0,0,.30)!important}'
++'#accountHint{background:var(--le-c)!important;background-image:none!important;color:#f0d49a!important;border:1px solid var(--le-b)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--le-b) 45%,transparent)!important}'
++'#shopBtn{border-color:var(--le-b)!important;color:var(--le-a)!important}'
+/* 關閉叉叉素色線條：無底、無框、無圈，按下只變透明度（✕✖❌ 已移出圖標對照表） */
++'html body #rbX#rbX,html body #frX#frX,html body #dmClose#dmClose,html body .dmX.dmX.dmX,html body .skin-close.skin-close.skin-close,html body .sheet-x.sheet-x.sheet-x,html body .skinmodal-close.skinmodal-close.skinmodal-close,html body #chatClose#chatClose,html body #dockSheetClose#dockSheetClose,html body #pwaHintClose#pwaHintClose,html body #nameCancel#nameCancel,html body .kickBtn.kickBtn.kickBtn,html body button[aria-label="關閉"][aria-label="關閉"][aria-label="關閉"]{background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#eadfc6!important;min-width:36px;min-height:36px;text-shadow:none!important}'
++'html body #rbX#rbX:active,html body #frX#frX:active,html body #dmClose#dmClose:active,html body .dmX.dmX.dmX:active,html body .skin-close.skin-close.skin-close:active,html body .sheet-x.sheet-x.sheet-x:active,html body .skinmodal-close.skinmodal-close.skinmodal-close:active,html body #chatClose#chatClose:active,html body #dockSheetClose#dockSheetClose:active,html body #pwaHintClose#pwaHintClose:active,html body #nameCancel#nameCancel:active,html body .kickBtn.kickBtn.kickBtn:active,html body button[aria-label="關閉"][aria-label="關閉"][aria-label="關閉"]:active{opacity:.55}'
 /* 底欄素色線條（2026-12-17 使用者：圖標太繽紛不能接受）：無漸層徽章、無彩底，四圖標同色線條 */
 +'#leNav{background:rgba(62,52,88,.97)!important;border-top:1px solid rgba(167,139,250,.35)!important;box-shadow:none}'
 +'#leNav button{box-shadow:none;color:#d8d2ea!important}'
 +'#leNav .ic{margin:0 auto 1px}'
-+'#leNav .ic .le-ic{width:28px;height:28px;margin:0;font-size:19px;background:none;box-shadow:none;color:#d8b4fe;border-radius:0}'
++'#leNav .ic .le-ic{width:28px;height:28px;margin:0;font-size:19px;background:none;box-shadow:none;border:none;color:#d8b4fe;border-radius:0}'
 +'#leNav .ic>svg{width:28px;height:28px;margin:0 auto;padding:0;box-sizing:border-box;border-radius:0;stroke:#d8b4fe;stroke-width:2;background:none;box-shadow:none}'
 +'#leNavArrow{background:rgba(62,52,88,.92)!important;border-color:rgba(167,139,250,.4)!important;color:#c4b5fd!important}'
-+'.le-ic.le-real{background:none!important;box-shadow:none!important;border-radius:0;width:1.45em;height:1.45em;margin-right:.22em}'+'.le-ic.le-real svg{width:100%;height:100%}'+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}'
++'.le-ic.le-real{background:none!important;box-shadow:none!important;border:none;border-radius:0;width:1.45em;height:1.45em;margin-right:.22em}'+'.le-ic.le-real svg{width:100%;height:100%}'+'@media (orientation:landscape) and (max-height:540px){#leNav .ic .le-ic{width:20px;height:20px;font-size:14px}#leNav .ic>svg{width:20px;height:20px;padding:0}}'
 /* 名字旁筆 C款 2026-12-18 使用者選：簡單實心筆＋底線，無圈無紫徽章，不吃美術層按鈕底 */
 +'#chipPencil#chipPencil#chipPencil,#namePencil#namePencil#namePencil{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#e9d5ff!important;text-shadow:none!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px}'
 +'#chipPencil>svg,#namePencil>svg{width:18px;height:18px;fill:#e9d5ff;display:block;flex:none}'
 +'#chipPencil>i,#namePencil>i{display:block;width:20px;height:2.5px;border-radius:2px;background:#e9d5ff;flex:none}'
-+'#chipPencil .le-ic,#namePencil .le-ic{background:none!important;box-shadow:none!important;width:auto;height:auto;margin:0;border-radius:0;color:#e9d5ff}';
++'#chipPencil .le-ic,#namePencil .le-ic{background:none!important;box-shadow:none!important;border:none;width:auto;height:auto;margin:0;border-radius:0;color:#e9d5ff}';
 var st=document.createElement('style');st.id='le-art-ui';st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
 
@@ -184,7 +192,7 @@ crownReal:'<path d="M8 78 L14 34 L34 56 L50 22 L66 56 L86 34 L92 78 Z" fill="#ff
 orefire:'<circle cx="50" cy="42" r="34" fill="#ff7a1e" opacity=".22"/><path d="M52 2 C57 17 76 29 76 49 A26 26 0 1 1 24 49 C24 36 32 28 38 18 C40 26 44 31 48 32 C46 21 47 10 52 2 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 26 C55 35 65 40 65 52 A15 15 0 1 1 35 52 C35 43 41 37 45 31 C46 36 49 39 52 40 C50 35 50 30 51 26 Z" fill="#ffc93c"/><polygon points="6,88 13,60 34,48 66,46 92,64 85,90 26,92" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="13,60 34,48 42,70 26,92 6,88" fill="#a8927c"/><polygon points="34,48 66,46 61,70 42,70" fill="#c4ae94"/><polygon points="42,70 61,70 85,90 26,92" fill="#6f5946"/><polygon points="61,70 92,64 85,90" fill="#594636"/><path d="M30 62 L42 70 L36 82 M58 58 L61 70 L72 78 M48 52 L50 64" stroke="#ffb03a" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="82" r="3.5" fill="#ffc46b"/><circle cx="72" cy="78" r="3" fill="#ff9a3c"/>',
 orestar:'<circle cx="50" cy="46" r="32" fill="#ffe9a8" opacity=".18"/><polygon points="6,88 13,56 34,42 66,40 92,62 85,90 26,92" fill="#8d7a68" stroke="#241207" stroke-width="4" stroke-linejoin="round"/><polygon points="13,56 34,42 42,68 26,92 6,88" fill="#a8927c"/><polygon points="34,42 66,40 61,68 42,68" fill="#c4ae94"/><polygon points="42,68 61,68 85,90 26,92" fill="#6f5946"/><polygon points="61,68 92,62 85,90" fill="#594636"/><polygon points="24,46 31,26 39,46 31,54" fill="#ff9a3c" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><polygon points="66,44 73,28 79,46 71,52" fill="#ff7a2e" stroke="#7a3c08" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 18 C53 36 58 42 76 45 C58 48 53 54 50 72 C47 54 42 48 24 45 C42 42 47 36 50 18 Z" fill="#ffe9a8" stroke="#e8a13c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="45" r="5" fill="#fff6d8"/><path d="M84 20 l1.6 4.4 L90 26 l-4.4 1.6 L84 32 l-1.6-4.4 L78 26 l4.4-1.6 Z" fill="#ffd76b"/><circle cx="34" cy="78" r="3.5" fill="#ffb066"/><circle cx="64" cy="80" r="3" fill="#ffe9a8"/>',
 firestar:'<circle cx="50" cy="50" r="36" fill="#ff7a1e" opacity=".20"/><path d="M52 4 C56 20 78 34 78 58 A28 30 0 1 1 22 58 C22 43 31 34 38 23 C40 32 44 37 49 39 C46 27 47 14 52 4 Z" fill="#ff7a1e" stroke="#8a2a06" stroke-width="3" stroke-linejoin="round"/><path d="M51 34 C55 45 67 51 67 66 A17 18 0 1 1 33 66 C33 54 40 47 45 40 C46 46 49 50 53 51 C51 45 50 39 51 34 Z" fill="#ffc93c"/><path d="M50 46 C52 57 56 61 67 63 C56 65 52 69 50 80 C48 69 44 65 33 63 C44 61 48 57 50 46 Z" fill="#fff3c4" stroke="#e8a13c" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="63" r="4" fill="#fff"/><path d="M84 14 l1.8 5 L91 20.8 L85.8 22.6 L84 27.6 L82.2 22.6 L77 20.8 L82.2 19 Z" fill="#ffd76b"/><path d="M16 30 l1.4 3.8 L21.2 35 l-3.8 1.4 L16 40.2 L14.6 36.4 L10.8 35 l3.8-1.2 Z" fill="#ffe9a8"/>'};
-var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','◉':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','✕':'x','✖':'x','❌':'x','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
+var M={'🏠':'home','👥':'users','👤':'users','🤝':'hand','💬':'chat','🗨':'chat','⚙':'gear','🎲':'dice','🪙':'coin','💰':'coin','◉':'coin','⭐':'star','🌟':'star','★':'star','✦':'spark','✧':'spark','✨':'spark','👑':'crown','⚔':'sword','🗡':'sword','🛡':'shield','❤':'heart','💖':'heart','📚':'book','📖':'book','📕':'book','🎤':'mic','🎙':'mic','🔊':'vol','🔈':'vol','🔇':'vol','🎧':'vol','🔒':'lock','🔓':'lock','🔑':'key','🗝':'key','⏰':'clock','🕰':'clock','⌛':'clock','🏆':'trophy','🎁':'gift','🎒':'bag','👜':'bag','🔍':'search','🧭':'compass','🔥':'flame','🌙':'moon','☾':'moon','🃏':'card','♠':'card','♣':'card','♦':'card','♥':'heart','🔨':'hammer','⛏':'pick','💎':'gem','☠':'skull','💀':'skull','✓':'check','✔':'check','✅':'check','➕':'plus','▶':'play','🔄':'refresh','🔁':'refresh','🗑':'trash','✎':'pencil','✏':'pencil','💾':'save','🛒':'shop','🏪':'shop','🎵':'music','🎶':'music','👀':'eye','👁':'eye','⚡':'zap','❄':'snow','❅':'snow','🌿':'leaf','🍃':'leaf','☀':'sun','⚑':'flag','🚩':'flag','🎯':'target','👻':'ghost','🐾':'paw','🔔':'bell','📍':'pin','↩':'back','❓':'info','❗':'warn','⚠':'warn','😀':'smile','😊':'smile','👋':'hand','🪄':'wand','👗':'shirt','🏰':'castle','🦊':'cat','🐱':'cat','🤖':'robot','💧':'drop','🌀':'refresh','💥':'zap','🧩':'spark','🎭':'smile','📣':'vol','💤':'moon','🛟':'shield','🏴':'flag','🎮':'dice','🗳':'check','🎨':'spark','🕘':'clock','📝':'pencil','🧰':'bag','🔢':'dice','🧮':'dice','👆':'hand','🕯':'flame','🔦':'search','🦇':'moon','🦉':'eye','🌸':'leaf','🌹':'leaf','🌲':'leaf','🍄':'leaf','🪨':'gem','🪟':'eye','🗿':'castle','♨':'flame','✿':'leaf','❧':'leaf','♛':'crown','♆':'spark','✚':'plus','⤢':'eye','⤡':'eye','▲':'play','▼':'play','●':'star','○':'star','🟢':'check','🔵':'star','🔴':'star'};
 if(/duan-shai-zhi-lu/.test(location.pathname)){M['⛏']='ore';M['🌙']='godfire';M['✨']='stardust';M['⭐']='score';M['🪨']='ore';M['🥷']='thief';M['⚔']='thief';M['👑']='crownReal';}
 var RE=/^(\s*)([\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25C9])(\uFE0F)?(\s*)/u;
 function iconSpan(emoji,name){

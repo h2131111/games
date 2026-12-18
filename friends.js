@@ -23,31 +23,31 @@ function leaveGuard(){return !(window.LeNavGuard&&LeNavGuard.inRoom())||confirm(
 /* ---------- UI ---------- */
 var css=document.createElement('style');
 css.textContent=
-'#frBtn{position:fixed;right:16px;bottom:152px;z-index:9990;width:56px;height:56px;border-radius:50%;border:1px solid rgba(167,139,250,.6);background:rgba(28,24,38,.92);color:#c4b5fd;font-size:24px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}'+
+'#frBtn{position:fixed;right:16px;bottom:152px;z-index:9990;width:56px;height:56px;border-radius:50%;border:1px solid rgba(168,127,63,.75);background:rgba(28,22,16,.92);color:#e8c476;font-size:24px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}'+
 '#frBadge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}'+
 '.frModal{position:fixed;inset:0;z-index:9991;background:rgba(8,6,14,.72);display:none;align-items:flex-end;justify-content:center}'+
 '.frModal.open{display:flex}'+
-'.frSheet{background:#1a1626;color:#eceaf4;width:100%;max-width:520px;max-height:86dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;border-top:1px solid rgba(167,139,250,.4);font-family:inherit}'+
+'.frSheet{background:#1a1626;color:#eceaf4;width:100%;max-width:520px;max-height:86dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;border-top:1px solid rgba(168,127,63,.5);font-family:inherit}'+
 '.frSheet h3{margin:0 0 4px;font-size:20px}.frSheet h4{margin:18px 0 8px;color:#c4b5fd;font-size:15px}'+
 '.frSub{color:#a8a8b8;font-size:13px;margin:0 0 12px}'+
 '.frRow{display:flex;gap:8px}.frRow input{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#12101c;color:#fff;font-size:15px}'+
-'.frBtn2{padding:11px 16px;border-radius:12px;border:1px solid rgba(167,139,250,.6);background:rgba(139,92,246,.3);color:#e9d5ff;font-weight:700;cursor:pointer;white-space:nowrap}'+
-'.frBtn2.ghost{background:transparent;color:#c4b5fd}.frBtn2:disabled{opacity:.45}'+
+'.frBtn2{padding:11px 16px;border-radius:12px;border:1px solid #a87f3f;background:#2e2113;color:#f0d49a;font-weight:700;cursor:pointer;white-space:nowrap}'+
+'.frBtn2.ghost{background:transparent;color:#ecd9ac}.frBtn2:disabled{opacity:.45}'+
 '.frItem{display:flex;align-items:center;gap:20px;padding:16px 4px 16px 16px;border-bottom:1px solid rgba(255,255,255,.07)}'+
 '.frAva{width:44px;height:44px;border-radius:12px;background:#262038;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:visible;flex:none;position:relative}'+'.frAva.hasFrame{background:transparent}'+'.frAva>img.frPhoto{width:84%;height:84%;object-fit:cover;border-radius:12px}'+'.frAva>img.frFrame{position:absolute;left:50%;top:50%;width:160%;height:160%;max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:2}'+
 '.frAva img{width:100%;height:100%;object-fit:cover}'+
 '.frDot{position:absolute;right:2px;bottom:2px;width:11px;height:11px;border-radius:50%;border:2px solid #1a1626;background:#6b7280}'+
 '.frDot.on{background:#38bdf8}'+
 '.frName{font-weight:800}.frMeta{color:#a8a8b8;font-size:12.5px;margin-top:1px}'+
-'.frTitle{display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(167,139,250,.18);color:#c4b5fd;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}'+
+'.frTitle{display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(201,164,92,.16);color:#ecd9ac;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:1px}'+
 '.frEmpty{color:#77778a;font-size:13.5px;text-align:center;padding:16px 0}'+
 '.frMsg{min-height:1.3em;font-size:13.5px;margin:8px 0 0;color:#c4b5fd}'+
-'#frInvite{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:9992;width:min(92vw,420px);background:#221b36;border:1px solid rgba(167,139,250,.65);border-radius:16px;padding:16px;color:#eceaf4;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;box-sizing:border-box}';
+'#frInvite{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:9992;width:min(92vw,420px);background:#221b36;border:1px solid rgba(168,127,63,.65);border-radius:16px;padding:16px;color:#eceaf4;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;box-sizing:border-box}';
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='frBtn';btn.title='好友';
 btn.innerHTML='👥<span id="frBadge"></span>';document.body.appendChild(btn);
 var modal=document.createElement('div');modal.className='frModal';modal.id='frModal';
-modal.innerHTML='<div class="frSheet" style="position:relative"><button id="frX" aria-label="關閉" style="position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:rgba(0,0,0,.45);color:#e9d5ff;font-size:16px;cursor:pointer;line-height:1">✕</button><h3>好友</h3><p class="frSub">你想體驗不同的人生嗎？揪朋友一起玩。</p><div id="frBody"></div>'+
+modal.innerHTML='<div class="frSheet" style="position:relative"><button id="frX" aria-label="關閉" style="position:absolute;top:6px;right:6px;z-index:5;width:40px;height:40px;border-radius:0;border:none;background:transparent;box-shadow:none;color:#eadfc6;font-size:18px;cursor:pointer;line-height:1">✕</button><h3>好友</h3><p class="frSub">你想體驗不同的人生嗎？揪朋友一起玩。</p><div id="frBody"></div>'+
 '<div class="frRow" style="margin-top:18px"><button class="frBtn2 ghost" id="frClose" style="flex:1">關閉</button></div></div>';
 document.body.appendChild(modal);
 var invBox=document.createElement('div');invBox.id='frInvite';document.body.appendChild(invBox);

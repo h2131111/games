@@ -96,6 +96,12 @@ function render(){
 }
 function mountUI(){
   var sec=$('lobbySection');if(!sec)return;
+  if(!document.getElementById('lrGoldCss')){var st=document.createElement('style');st.id='lrGoldCss';
+    st.textContent='#lobbySection .lrChip.on{background:#1c1826;color:#d8b36a;border-color:#d8b36a;box-shadow:inset 0 0 0 1px #d8b36a}'
+    +'#lobbySection .lrJoin{background:#2e2113;color:#f0d49a;border:1px solid #a87f3f}'
+    +'#lobbySection .lrBadge.wait{background:rgba(46,33,19,.92);color:#e8c476;border:1px solid #a87f3f}'
+    +'#lobbySection .lrBadge.play{background:rgba(56,34,15,.92);color:#f5cf8a;border:1px solid #e0a35c}';
+    document.head.appendChild(st);}
   Array.prototype.forEach.call(sec.querySelectorAll('[data-lr-filter]'),function(b){
     b.onclick=function(){
       filter=b.dataset.lrFilter;

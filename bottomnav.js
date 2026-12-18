@@ -19,7 +19,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavSheet{position:fixed;inset:0;z-index:9993;background:rgba(8,6,14,.6);display:none;align-items:flex-end;justify-content:center}'
 +'#leNavSheet .sheet{background:#221b36;color:#eceaf4;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:calc(100dvh - 76px - env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:none}'
 +'#leNavSheet h3{margin:0 0 12px;font-size:17px}'
-+'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.3);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
++'#leNavSheet .row{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(168,127,63,.45);color:#eceaf4;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15px;cursor:pointer}'
 +'#leNavSheet .row:active{opacity:.55}'
 +'#leNav.leNavRoom{background:rgba(22,20,28,.88)}#leNav.leNavRoom button{padding:5px 0 4px}#leNav.leNavRoom .ic{font-size:17px}'
 +'body.leInRoom #frBtn{display:none!important}'
@@ -73,7 +73,7 @@ function apply(){
 function clickId(id){var el=document.getElementById(id);if(el){el.click();return true}return false}
 function clickVisible(id){var el=document.getElementById(id);if(el&&visible(el)&&!el.classList.contains('hidden')){el.click();return true}return false}
 function openSheet(title,rows){
- sheet.innerHTML='<div class="sheet" style="position:relative"><button aria-label="關閉" onclick="this.closest(\'#leNavSheet\').style.display=\'none\'" style="position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:rgba(0,0,0,.45);color:#e9d5ff;font-size:16px;cursor:pointer;line-height:1">✕</button><h3>'+title+'</h3>'+rows.map(function(r,i){
+ sheet.innerHTML='<div class="sheet" style="position:relative"><button aria-label="關閉" onclick="this.closest(\'#leNavSheet\').style.display=\'none\'" style="position:absolute;top:6px;right:6px;z-index:5;width:40px;height:40px;border-radius:0;border:none;background:transparent;box-shadow:none;color:#eadfc6;font-size:18px;cursor:pointer;line-height:1">✕</button><h3>'+title+'</h3>'+rows.map(function(r,i){
   return '<button class="row" data-i="'+i+'">'+r[0]+'</button>'}).join('')
   +'<button class="row" data-i="-1">關閉</button></div>';
  sheet.style.display='flex';
