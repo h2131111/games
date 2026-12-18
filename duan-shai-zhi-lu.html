@@ -442,14 +442,32 @@ var CHARS={
  firefly:{name:"霧燈・螢",emoji:"✨",tag:"螢火蟲妖・夜裡找礦"}
 };
 var CHAR_KEYS=Object.keys(CHARS);
-/* 鐵匠流派試點（米蕗/犛角）：選鐵匠後二選一，換2起始面+1被動，公開、無推薦標籤、不花樂幣。造型不做。 */
+/* 鐵匠流派（8位全）：選鐵匠後二選一，換2起始面+1被動，公開、無推薦標籤、不花樂幣。造型/泳裝不做。 */
 var ROUTES={
  fox:[
   {id:"foxA",nm:"聽音穩鍛",desc:"骰一 ✨1→🌙2、空白→⛏2🌙1。被動「耳聽八方」：每局前 3 次付費重擲免費。"},
   {id:"foxB",nm:"搶拍險鍛",desc:"骰二 ⛏2→✨1、🌙2→空白。被動「聽錯拍」：收手時空白面 ⛏+1（每回合最多 +1）。"}],
  yak:[
   {id:"yakA",nm:"一錘定音",desc:"骰一 ⛏2→⛏4、🌙2→空白。被動「定音」：不重擲直接收手 ⭐+1（每局上限 2）。"},
-  {id:"yakB",nm:"犛角衝鋒",desc:"骰一 空白→⭐1、✨1→⛏2。被動「衝鋒」：你是領先者時交委託不扣領先 -1、買東西不付領先稅。"}]
+  {id:"yakB",nm:"犛角衝鋒",desc:"骰一 空白→⭐1、✨1→⛏2。被動「衝鋒」：你是領先者時交委託不扣領先 -1、買東西不付領先稅。"}],
+ lava:[
+  {id:"lavaA",nm:"熔心守爐",desc:"骰一 ⛏2→🌙2、✨1→🌙2。被動「石膚」：每輪第一次被偷少偷 1 且 🌙+1。"},
+  {id:"lavaB",nm:"噴發狂鍛",desc:"骰一 🌙2→✨2、⛏2→⭐1。被動「熔噴」：交委託額外 +1 分（每局上限 2）。"}],
+ crane:[
+  {id:"craneA",nm:"羽落精鍛",desc:"骰一 空白→🌙2、✨1→⛏2。被動「精工」：每輪第一次買骰面少付 1（⛏或✨）。"},
+  {id:"craneB",nm:"嵐羽疾鍛",desc:"骰一 ⛏2→分流面、🌙2→✨1。被動「疾風」：重擲後收手兩面皆非空白 🌙+1（每回合 1 次）。"}],
+ whale:[
+  {id:"whaleA",nm:"潮汐蓄積",desc:"骰一 ⛏2→✨1、🌙2→✨1。被動「蓄潮」：終局清倉每 5 個資源 1 分（一般每 6 個）。"},
+  {id:"whaleB",nm:"深海掠潮",desc:"骰一 空白→🥷偷1✨1、骰二 ✨2→⛏3。被動「掠潮」：偷到 ✨ 時 ⭐+1（每局上限 4）。"}],
+ tree:[
+  {id:"treeA",nm:"年輪慢鍛",desc:"骰一 ✨1→⛏2、🌙2→⛏2。被動「年輪」：第 3、6、9 輪開始 ⛏+2🌙+1。"},
+  {id:"treeB",nm:"椿芽速生",desc:"骰一 ⛏2→🌙2、空白→🌙2。被動「速生」：每輪第一次買效果卡少付 🌙1（每局上限 4）。"}],
+ spider:[
+  {id:"spiderA",nm:"八手織網",desc:"骰一 ⛏2→委託面、🌙2→⛏2。被動「織網」：交委託時 ⛏+1（每局上限 2）。"},
+  {id:"spiderB",nm:"夜紗暗鍛",desc:"骰一 ✨1→🥷偷1、⛏2→🌙2。被動「暗手」：被偷時偷你的人 🌙-1（不低於 0）、你 ⛏+2。"}],
+ firefly:[
+  {id:"fireflyA",nm:"夜燈找礦",desc:"骰一 🌙2→✨1、⛏2→✨1。被動「找礦」：事件資源加成每回合上限 +2（一般 +1）。"},
+  {id:"fireflyB",nm:"螢火引路",desc:"骰二 ✨2→🌙3、骰一 空白→⛏2🌙1。被動「引路」：密令完成改 +7 分（一般 +4）。"}]
 };
 function routesOf(char){return ROUTES[char]||null}
 function routeOf(p){if(!p||!p.route||!ROUTES[p.char])return null;
@@ -459,13 +477,25 @@ function applyRouteFaces(p){
  else if(p.route==="foxB"){p.dice[1][0]={star:1};p.dice[1][2]={};}
  else if(p.route==="yakA"){p.dice[0][0]={ore:4};p.dice[0][3]={};}
  else if(p.route==="yakB"){p.dice[0][5]={vp:1};p.dice[0][4]={ore:2};}
+ else if(p.route==="lavaA"){p.dice[0][0]={moon:2};p.dice[0][4]={moon:2};}
+ else if(p.route==="lavaB"){p.dice[0][3]={star:2};p.dice[0][0]={vp:1};}
+ else if(p.route==="craneA"){p.dice[0][5]={moon:2};p.dice[0][4]={ore:2};}
+ else if(p.route==="craneB"){p.dice[0][0]={dual:"split"};p.dice[0][3]={star:1};}
+ else if(p.route==="whaleA"){p.dice[0][0]={star:1};p.dice[0][3]={star:1};}
+ else if(p.route==="whaleB"){p.dice[0][5]={atk:1,star:1};p.dice[1][4]={ore:3};}
+ else if(p.route==="treeA"){p.dice[0][4]={ore:2};p.dice[0][3]={ore:2};}
+ else if(p.route==="treeB"){p.dice[0][0]={moon:2};p.dice[0][5]={moon:2};}
+ else if(p.route==="spiderA"){p.dice[0][0]={dual:"orderface"};p.dice[0][3]={ore:2};}
+ else if(p.route==="spiderB"){p.dice[0][4]={atk:1};p.dice[0][0]={moon:2};}
+ else if(p.route==="fireflyA"){p.dice[0][3]={star:1};p.dice[0][0]={star:1};}
+ else if(p.route==="fireflyB"){p.dice[1][4]={moon:3};p.dice[0][5]={ore:2,moon:1};}
 }
 function aiPickRoute(st,p,rng){
  var opts=ROUTES[p.char];if(!opts)return null;
  /* 依情境選：委託板星屑需求/密令/座位 + 噪聲，兩條都有人選 */
  var starNeed=0;if(st&&st.orders)st.orders.forEach(function(o){starNeed+=o.cost.star||0});
  var scoreB=(starNeed-6)*0.06+(p.seat%2?0.08:-0.08)+(rng()-0.5)*1.1;
- if(p.char==="yak")scoreB=(p.seat===0?0.12:-0.05)+(rng()-0.5)*1.1;
+ if(p.char!=="fox")scoreB=(p.seat%2?0.06:-0.06)+(rng()-0.5)*1.1;
  return scoreB>0?opts[1].id:opts[0].id;
 }
 function pickRoute(st,pid,routeId,rng){
@@ -596,10 +626,10 @@ return null;
 }
 /* C：事件資源+1 每回合上限+1，只給第一顆符合的骰（不是每顆各+1） */
 function rollGains(st,p){
-var key=eventResKey(st),used=false;
+var key=eventResKey(st),used=0,cap=p.route==="fireflyA"?2:1;
 return p.roll.map(function(fi,di){
 var g=Object.assign({},p.dice[di][fi]);
-if(key&&g[key]&&!used){g[key]+=1;used=true}
+if(key&&g[key]&&used<cap){g[key]+=1;used++}
 return g;
 });
 }
@@ -644,6 +674,7 @@ function orderPts(st,p,o){
  var d=p.deliveries||0;if(d>=8)return 0;
  var pts=o.pts-(d>=4?2:(d>=2?1:0));
  if(leaderId(st)===p.id&&p.route!=="yakB")pts-=1;
+ if(p.route==="lavaB"&&(p.routeUses||0)<2)pts+=1;
  return Math.max(1,pts);
 }
 function orderAfford(p,o){return["ore","moon","star"].every(function(r){return p[r]>=(o.cost[r]||0)})}
@@ -656,6 +687,8 @@ function deliverOrder(st,pid,idx,rng){
  var bonus=p.orderBonus||0;pts+=bonus;p.orderBonus=0;
  ["ore","moon","star"].forEach(function(r){p[r]-=o.cost[r]||0});
  p.vp+=pts;p.deliveries=(p.deliveries||0)+1;p.deliveryPts=(p.deliveryPts||0)+pts;
+ if(p.route==="lavaB"&&(p.routeUses||0)<2)p.routeUses=(p.routeUses||0)+1;
+ if(p.route==="spiderA"&&(p.routeUses||0)<2){p.routeUses=(p.routeUses||0)+1;p.ore+=1;addLog(st,"🕷️ "+p.name+"「織網」交委託 ⛏+1","good");}
  st.buysLeft--;st.deliveredThisTurn=true;
  addLog(st,"📜 "+p.name+" 交付"+o.tier+"（"+faceLabel(o.cost)+"）+"+pts+" 分（第 "+p.deliveries+" 單"+(bonus?"，含委託面加碼 +"+bonus:"")+"）","good");
  st.orders[idx]=drawOrder(st,rng,idx===0);
@@ -759,7 +792,7 @@ st.players.forEach(function(p){
 });
 addLog(st,"🎯 公開目標："+st.publicGoals.map(function(pg){var g=goalOf(pg.id);return g.ic+g.nm+"（"+g.desc+"，+"+g.pts+"分）"}).join("、"));
 if(st.players.some(function(p){return ROUTES[p.char]&&!p.route})){
- st.phase="routepick";addLog(st,"🔨 米蕗／犛角選流派（2 選 1，公開；15 秒未選預設第一條）");
+ st.phase="routepick";addLog(st,"🔨 選流派（2 選 1，公開；15 秒未選預設第一條）");
 }else if(st.players.every(function(p){return p.secret}))doRoll(st,rng0);
 else addLog(st,"🤫 每人選一張個人密令（2 選 1，終局達成 +4 分）");
 return st;
@@ -775,7 +808,7 @@ function endValue(st,p){
  return v;
 }
 function hasTycoon(p){return p.cards.indexOf("tycoon")>=0}
-function clearancePts(p){return Math.floor(resTotal(p)/(hasTycoon(p)?3:6))}
+function clearancePts(p){return Math.floor(resTotal(p)/(hasTycoon(p)?3:(p.route==="whaleA"?5:6)))}
 function scoreOf(st,p){
  return p.vp+endValue(st,p)+clearancePts(p);
 }
@@ -875,6 +908,9 @@ if(p.route==="foxB"){
  var blanks=p.roll.filter(function(fi,di){return faceLabel(p.dice[di][fi])==="·"}).length;
  if(blanks){p.ore+=1;gains.push("聽錯拍⛏+1");}
 }
+if(p.route==="craneB"&&st.rollsUsed>1&&p.roll.every(function(fi,di){return faceLabel(p.dice[di][fi])!=="·"})){
+ p.moon+=1;gains.push("疾風🌙+1");
+}
 if(p.route==="yakA"&&st.rollsUsed===1&&(p.routeUses||0)<2){
  p.routeUses=(p.routeUses||0)+1;p.vp+=1;gains.push("定音⭐+1");
 }
@@ -927,6 +963,8 @@ return true;
 function doRoll(st,rng){
  rng=rng||Math.random;
  var n=st.players.length,start=(st.round-1)%n;
+ if(st.round===3||st.round===6||st.round===9)st.players.forEach(function(p){
+  if(p.route==="treeA"){p.ore+=2;p.moon+=1;addLog(st,"🌿 "+p.name+"「年輪」第 "+st.round+" 輪 ⛏+2🌙+1","good");}});
  /* 追尾補償：落後者額外資源（第 3 輪起、與領先差 >=6） */
  if(CFG.catchup&&st.round>=3){
   var lid0=leaderId(st),last0=lastId(st),gap0=scoreGap(st);
@@ -960,11 +998,17 @@ function applySteal(st,fromId,targetId,amount){
  var from=pById(st,fromId),tgt=pById(st,targetId);
  if(!from||!tgt||fromId===targetId)return 0;
  var total=amount+(leaderId(st)===targetId?1:0)+(st.event==="thiefnight"?1:0); /* 集火領先+1／小偷之夜+1 */
+ if(tgt.route==="lavaA"&&tgt._lavaRound!==st.round&&total>0){total-=1;tgt._lavaRound=st.round;tgt.moon+=1;
+  addLog(st,"🌋 "+tgt.name+"「石膚」本輪第一次被偷少偷 1、🌙+1","good");}
  var taken={ore:0,moon:0,star:0},left=total;
  ["star","moon","ore"].forEach(function(r){
   var take=Math.min(left,tgt[r]);tgt[r]-=take;from[r]+=take;taken[r]=take;left-=take;});
  var got=total-left;
  from.steals+=got;tgt.stolen+=got;
+ if(from.route==="whaleB"&&taken.star>0&&(from.routeUses||0)<4){from.routeUses=(from.routeUses||0)+1;from.vp+=1;
+  addLog(st,"🐋 "+from.name+"「掠潮」偷到星屑 ⭐+1（第 "+from.routeUses+"/4 次）","good");}
+ if(tgt.route==="spiderB"&&got>0){if(from.moon>0)from.moon-=1;tgt.ore+=2;
+  addLog(st,"🕷️ "+tgt.name+"「暗手」"+from.name+" 🌙-1、"+tgt.name+" ⛏+2","bad");}
  addLog(st,"🥷 "+from.name+" 偷 "+tgt.name+" "+(faceLabel(taken)||"0")+
  (leaderId(st)===targetId?"（集火領先+1）":"")+(st.event==="thiefnight"?"（小偷之夜+1）":""),"bad");
 checkPublicGoals(st);
@@ -986,7 +1030,8 @@ function resolveAttack(st,targetId){
 }
 function faceCost(st,p,f){
 var c=f.cost+((leaderId(st)===p.id&&p.route!=="yakB")?1:0)-((lastId(st)===p.id&&scoreGap(st)>=CFG.catchGap)?1:0)
-+(st.event==="starrrain"&&f.pile==="premium"?1:0);
++(st.event==="starrrain"&&f.pile==="premium"?1:0)
+-((p.route==="craneA"&&p._craneRound!==st.round)?1:0);
  c=Math.max(1,c);
  return f.pile==="premium"?{ore:0,star:c}:{ore:c,star:0};
 }
@@ -995,6 +1040,7 @@ function cardCost(st,p,c){
  if(leaderId(st)===p.id&&p.route!=="yakB"){if(cost.moon>0)cost.moon++;else cost.star++;}
  if(lastId(st)===p.id&&scoreGap(st)>=CFG.catchGap){if(cost.moon>0)cost.moon--;else if(cost.star>0)cost.star--;}
 if(st.event==="sale"){if(cost.moon>0)cost.moon--;else if(cost.star>0)cost.star--;}
+if(p.route==="treeB"&&p._treeRound!==st.round&&(p.routeUses||0)<4&&cost.moon>0)cost.moon--;
 return cost;
 }
 function curPlayer(st){return st.players[st.turnIdx]}
@@ -1015,6 +1061,7 @@ function buyFace(st,pid,faceId,die,idx){
   var cost=faceCost(st,p,f);
   if(p.ore<cost.ore||p.star<cost.star)return false;
   p.ore-=cost.ore;p.star-=cost.star;st.buysLeft--;
+  if(p.route==="craneA")p._craneRound=st.round;
  }
  st.faceStock[faceId]--;st.market[pile][slotIdx]=null;
  var old=p.dice[die][idx];
@@ -1053,6 +1100,7 @@ function buyCard(st,pid,cardId){
  var cost=cardCost(st,p,c);
  if(p.moon<cost.moon||p.star<cost.star)return false;
  p.moon-=cost.moon;p.star-=cost.star;st.buysLeft--;
+ if(p.route==="treeB"&&c.cost.moon>0&&p._treeRound!==st.round&&(p.routeUses||0)<4){p._treeRound=st.round;p.routeUses=(p.routeUses||0)+1;}
  st.cardStock[cardId]--;st.market.cards[cSlot]=null;p.cards.push(cardId);
 if(!p.stats)p.stats={moonFaces:0,oreFaces:0,starBest:0,vpGained:0,premiumBought:0,cardsBought:0,facesBought:0};
 p.stats.cardsBought++;
@@ -1140,8 +1188,8 @@ st.players.forEach(function(p){
 if(!p.secret)return;
 var g=goalOf(p.secret);
 if(g&&goalProgress(st,p,g)>=g.target){
-p.secretDone=true;p.vp+=g.pts;
-addLog(st,"🤫 "+p.name+" 密令「"+g.nm+"」達成 +"+g.pts+" 分！","good");
+p.secretDone=true;var spts=p.route==="fireflyB"?7:g.pts;p.vp+=spts;
+addLog(st,"🤫 "+p.name+" 密令「"+g.nm+"」達成 +"+spts+" 分！"+(p.route==="fireflyB"?"（引路）":""),"good");
 }else if(g)addLog(st,"🤫 "+p.name+" 密令「"+g.nm+"」未達成（"+goalProgress(st,p,g)+"/"+g.target+"）");
 });
  st.scores=st.players.map(function(p){return{id:p.id,score:scoreOf(st,p)}});
@@ -1362,8 +1410,8 @@ function simulate(n,np,diffs,seed0){
  var wins={},dualAgg={},routeAgg={},scoreSum=0,stealSum=0,firstWins=0,midLastWins=0,midLastCount=0,spreadSum=0,midGapSum=0,pubTaken=0,secretDone=0,delivSum=0,delivPtsSum=0,leftSum=0,leftStarSum=0,clearSum=0,unfinished=0;
  for(var g=0;g<n;g++){
   var players=[];
-  var simChars=["fox","yak","lava","crane"];
-  for(var i=0;i<np;i++)players.push({id:"p"+i,name:"P"+i,char:simChars[(i+g)%4],isAI:true,diff:diffs[i%diffs.length]});
+  var simChars=CHAR_KEYS;
+  for(var i=0;i<np;i++)players.push({id:"p"+i,name:"P"+i,char:simChars[(i+g)%simChars.length],isAI:true,diff:diffs[i%diffs.length]});
   var st=newGame(players,(seed0||1)+g*7919);
   var rng=mulberry(((seed0||1)+g*104729)^0x9e3779b9);
   var guard=0,midLast=null,midGap=0;
@@ -2194,24 +2242,24 @@ if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  title:"鍛骰之路",sub:"👥 2–4 人　⏱ 約 25 分・10 輪・3 擲鎖骰・事件/目標卡",
  detail:[
  {t:"🎯目標",rows:[["🎲","2–4 人各當鍛造師，10 輪後總分最高者勝"],["🔨","共 3 擲可鎖骰重擲，買新骰面換掉舊面，骰子越擲越強"],["🎪","每輪事件卡改規則、公開目標搶先拿分、個人密令終局 +4"],["📜","公開委託交貨拿分：交資源換分比終局清倉划算，星屑要交不要囤"],["🏴","搶限量市場、攻擊面偷人、集火領先者、追尾落後者，互動拉滿"]]},
- {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢。米蕗與犛角有流派二選一（換 2 起始面＋被動，公開）；造型先不做"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"],["📜","委託板 3 張公開委託（小+4／中+6／大+9），板上必有 1 張星屑單"]]},
+ {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢。8 位都有流派二選一（換 2 起始面＋被動，公開）；造型先不做"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"],["📜","委託板 3 張公開委託（小+4／中+6／大+9），板上必有 1 張星屑單"]]},
  {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師 → 輸入名字"],["🤖","單人：選人數 2–4 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–4 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位補償：1 號神火+2、2 號神火+1礦石+1、3 號神火+1（平衡先後手）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
  {t:"🖥界面",rows:[["1️⃣","上方列：第幾輪／10、現在階段（攻擊選人／誰選購）、離開"],["2️⃣","玩家區：⭐目前分與 ⛏🌙✨，金框＋「輪到他」＝當前玩家、👑＝領先被集火、🛟＝落後追尾"],["3️⃣","市場三排：💎高級面／🔨普通面大圖＝骰面效果，下方膠囊圖＝需要（價格）；🃏效果卡字＝獲得、圖＝需要；每排 3 個，右上「×X」是總庫存（買了不變）"],["4️⃣","我的資源與骰子：方形圖標＝骰面，紅框＋「擲到」標＝這次擲到的那一格（只圈擲到的那格，同種類其他面不圈）；買面先點市場面，再點自己骰子上一面換掉"],["5️⃣","底欄：領先/追尾/碎面提示與紀錄，買完按大顆「結束回合」"],["📱","橫屏一屏三分區；直屏改上下排：玩家→我的骰子→市場→底欄"]]},
  {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 1 次重擲免費，第 2 次重擲（擲第 3 擲）付 1 礦石或 1 神火（自己選付哪種，星屑不收，只能用庫存付，礦石和神火都沒有就付不起、只能收手）；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購/交貨：同一位玩家接著行動，一回合買＋交共最多 2 樣，交委託最多 1 張"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
 {t:"🎪事件卡",rows:[["🔥","熔爐暴走：本輪神火面 +1 神火（每回合上限 +1，兩顆都擲到神火面也只多 1）"],["🌠","星雨：本輪星屑面 +1 星屑（每回合上限 +1），高級面需要 +1 星屑"],["⛏️","礦脈湧現：本輪礦石面 +1 礦石（每回合上限 +1）"],["🥷","小偷之夜：本輪偷資源 +1，領先者免疫被偷"],["🏷️","大拍賣：本輪效果卡需要 -1"],["🌑","神火熄滅：本輪少 1 次重擲（共 2 擲）"],["🎪","事件只改資源/價格/重擲，不直接送分；受影響的市場卡會標「事件」標籤"]]},
 {t:"📜委託交貨",rows:[["📜","公開委託板 3 張先交先得、交完補新，板上必有 1 張星屑單；小單+4、中單+6、大單+9（例：中單 ⛏5🌙3✨3）"],["👆","購買階段切「委託板」分頁交貨，佔 1 個購買名額，每回合最多交 1 張"],["📉","分數遞減：第 1–2 單全分、3–4 單 −1、5 單起 −2；領先者交貨再 −1；每人上限 8 單，防有錢人滾雪球"],["📌","點委託右上角釘選，擲骰時常駐收集目標列（需求/目前/還缺/這擲預覽），不看商店也知道收集什麼"],["🧹","終局只算交完委託後真正剩下的資源清倉：每 6 個 1 分（資源大亨每 3 個 1 分）。委託約 2 資源 1 分，主動交貨/做目標明顯比囤資源划算"]]},
-{t:"🔨鐵匠流派",rows:[["🦊","米蕗・敲敲二選一：聽音穩鍛（骰一✨1→🌙2、空白→⛏2🌙1；每局前3次付費重擲免費）／搶拍險鍛（骰二⛏2→✨1、🌙2→空白；收手空白面⛏+1（每回合最多+1））"],["🦬","犛角・頓二選一：一錘定音（骰一⛏2→⛏4、🌙2→空白；不重擲收手⭐+1，每局上限2）／犛角衝鋒（骰一空白→⭐1、✨1→⛏2；領先交委託不扣-1、買東西不付領先稅）"],["👀","選鐵匠後、密令前選，公開顯示，15秒未選預設第一條；不花樂幣。其他鐵匠流派之後再加"]]},
+{t:"🔨鐵匠流派",rows:[["🦊","米蕗・敲敲：聽音穩鍛（骰一✨1→🌙2、空白→⛏2🌙1；每局前3次付費重擲免費）／搶拍險鍛（骰二⛏2→✨1、🌙2→空白；收手空白面⛏+1，每回合最多+1）"],["🌋","魯格・砧心：熔心守爐（骰一⛏2→🌙2、✨1→🌙2；每輪第一次被偷少偷1且🌙+1）／噴發狂鍛（骰一🌙2→✨2、⛏2→⭐1；交委託額外+1分，每局上限2）"],["🪽","羽澪・嵐：羽落精鍛（骰一空白→🌙2、✨1→⛏2；每輪第一次買骰面少付1）／嵐羽疾鍛（骰一⛏2→分流面、🌙2→✨1；重擲後收手兩面皆非空白🌙+1）"],["🐋","墨潮・鯨：潮汐蓄積（骰一⛏2→✨1、🌙2→✨1；終局清倉每5個1分）／深海掠潮（骰一空白→🥷偷1✨1、骰二✨2→⛏3；偷到✨時⭐+1，每局上限4）"],["🌿","椿芽・枝：年輪慢鍛（骰一✨1→⛏2、🌙2→⛏2；第3、6、9輪開始⛏+2🌙+1）／椿芽速生（骰一⛏2→🌙2、空白→🌙2；每輪第一次買效果卡少付🌙1（每局上限4））"],["🕷️","夜紗・蛛：八手織網（骰一⛏2→委託面、🌙2→⛏2；交委託⛏+1（每局上限2））／夜紗暗鍛（骰一✨1→🥷偷1、⛏2→🌙2；被偷時偷你的人🌙-1、你⛏+2）"],["🦬","犛角・頓：一錘定音（骰一⛏2→⛏4、🌙2→空白；不重擲收手⭐+1，每局上限2）／犛角衝鋒（骰一空白→⭐1、✨1→⛏2；領先交委託不扣-1、買東西不付領先稅）"],["✨","霧燈・螢：夜燈找礦（骰一🌙2→✨1、⛏2→✨1；事件資源加成每回合上限+2）／螢火引路（骰二✨2→🌙3、骰一空白→⛏2🌙1；密令完成改+7分）"],["👀","選鐵匠後、密令前選，公開顯示，15秒未選預設第一條；不花樂幣、無推薦標籤"]]},
 {t:"🎯目標卡",rows:[["🎯","開局翻 3 張公開目標（神火收藏家/小偷王/星屑獵手等），先達成拿 +4～5 分，目標消失；全員進度都看得到"],["🤫","個人密令：開局每人 2 選 1，只有自己看得到，終局達成 +4 分（高級鍛造師/資源囤積等）"],["🏁","公開目標只發一次防滾雪球；密令結局才公開"]]},
  {t:"🔨骰面",rows:[["🔨","普通堆（需要⛏）：礦石3面3、神火2面3、礦2神火1面5、分數2面5、🥷攻擊面偷1面4、礦石4面6、神火3面6"],["💎","高級堆（需要✨）：星屑2面2、礦2星1面2、星屑3面3、神火2星1面2、礦石5面3、分數3面4、🥷掠奪面偷1面2、🥷狂攻面偷2面4"],["🔀","雙用面（擲到二選一，選一個拿另一個放棄）：分流面需要⛏4（礦石4／神火3）、劫鍛面需要⛏4（偷1＋神火1／礦石4）、榮耀抉擇面需要⛏6（分數2／礦石4＋神火2）、熔星面需要✨2（星屑2／棄礦石3得3分，礦石不足不能選棄礦那邊）、委託面需要✨2（神火1＋星屑1／神火2且本回合交委託+4分，不交不生效）、雙刃面需要✨3（星屑3／偷2＋礦石2）"],["🎬","擲骰有丟出翻滾收攏動畫（約0.9秒可跳過，第2、3擲加速），擲骰控制區可關；空白面/小偷面紅框脈動"],["👆","點市場骰面 → 點自己骰子任一面換掉它（舊面消失）；市場每排只有 3 個，限量先到先得"],["🥷","小偷面擲到：攻擊/掠奪偷 1、狂攻偷 2，只偷資源不偷分數，先偷✨再🌙再⛏"],["⭐","榮耀/傳說面擲到直接 +2/+3 分"]]},
  {t:"🃏效果卡",rows:[["⚡","即時資源（需要→獲得）：礦脈爆發神火2→礦石6、神火湧星屑1→神火4、星雨神火3→星屑3＋分數2、英雄宴神火4→分數6"],["🔨","換骰面：免費鍛面需要神火1星屑1、雙面鍛造神火2星屑2、洗面術神火1把一面變礦石3/神火2/星屑2、熔面換分神火1銷毀自己一面換分數2–5"],["🏴","偷資源互動：劫掠令神火2星屑1偷3、影手神火1星屑1偷2＋分數2、集火號令星屑2偷領先者4、碎面錘神火1星屑1銷毀骰面"],["🏆","終局計分：大師徽記星屑3→+8、星屑王冠星屑4→+11、面具收藏神火3星屑1每升級面+1、卡牌大師神火2星屑2每張卡+2、資源大亨神火4星屑1清倉每3換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
  {t:"⚔️互動",rows:[["🏴","搶限量：市場三排各 3 個，別人買走你就沒了；每輪起始玩家輪替"],["🥷","小偷面/偷襲卡：指定一位玩家偷資源（不偷分數），被偷的人資源直接少"],["💥","碎面錘：買牌者指定一位玩家，該玩家擲一顆骰，擲到哪一面就銷毀那一面變回⛏1弱面；擲到空白面落空。全場會看到提示擲到哪面"],["👑","領先被集火：第 2 輪起唯一最高分是領先者，被偷多偷 1、買任何東西 +1 領先稅（介面👑明示）"],["🛟","追尾補償：落後者與領先差 ≥6 分，輪開始 +⛏2🌙1、買東西 -1 折扣；差 ≥10 分 +⛏3🌙2✨1，後面追得上"]]},
  {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡/公開目標/密令/委託給的）＋終局卡分＋剩餘資源清倉每 6 換 1 分（資源大亨每 3 換 1）；結算分開列委託分與清倉分"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣（平台幣，遊戲內不用）：贏對手 1/2/3 人得 60/90/120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋委託17＋大師徽記8＋剩資源12清倉2分＝41 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，買高級面還折 1✨，下輪擲出翻盤"]]},
- {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合買＋交委託共最多 2 樣"],["📜","委託交不起會顯示還缺什麼；交完立刻補新單，星屑單永遠在板上"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
+ {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合買＋交委託共最多 2 樣"],["📜","委託交不起會顯示還缺什麼；交完立刻補新單，星屑單永遠在板上"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師差別在流派二選一（換2面＋被動），造型先不做"]]}
  ],
  simplePages:[
  {t:"🎯 目標",rows:[["🎲","2–4 人・10 輪，總分最高勝"],["🔨","擲骰賺資源，買骰面換舊面越擲越強"]]},
  {t:"🧰 準備",rows:[["💾","選儲存格 → 選鍛造師"],["🤖","單人加 AI，或房號連線 2–4 人"],["💰","開局 ⛏3 🌙2 ✨1，2 顆弱骰"]]},
- {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源；第 1 次重擲免費，第 2 次付 1 礦石或神火（星屑不收）"],["🔀","雙用面擲到收手後二選一：分流/劫鍛/榮耀抉擇/熔星/委託/雙刃，自己選一個拿"],["🎪","每輪事件卡改規則（神火/礦石/星屑 +1 每回合上限 +1、大拍賣、小偷之夜等），預告下輪"],["🔨","米蕗／犛角開局流派二選一（公開，換2面＋被動）"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +4"],["📜","委託板交資源拿分（小+4中+6大+9），每回合最多交 1 張、佔購買名額"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合買＋交共最多 2 樣，買完補市場換下一位"]]},
+ {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源；第 1 次重擲免費，第 2 次付 1 礦石或神火（星屑不收）"],["🔀","雙用面擲到收手後二選一：分流/劫鍛/榮耀抉擇/熔星/委託/雙刃，自己選一個拿"],["🎪","每輪事件卡改規則（神火/礦石/星屑 +1 每回合上限 +1、大拍賣、小偷之夜等），預告下輪"],["🔨","8 位鐵匠開局流派二選一（公開，換2面＋被動）"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +4"],["📜","委託板交資源拿分（小+4中+6大+9），每回合最多交 1 張、佔購買名額"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合買＋交共最多 2 樣，買完補市場換下一位"]]},
  {t:"⚔️ 互動",rows:[["👑","領先被集火：被偷+1、買+1稅"],["🛟","落後差≥6：補資源、買東西折扣"],["💥","碎面錘：指定玩家擲骰，銷毀擲到的面"]]},
  {t:"🏆 勝利條件",rows:[["🧮","⭐分（含委託）＋終局卡＋剩資源清倉每6換1分"],["🪙","贏得樂幣，對手越多越多"]]}
  ]});
