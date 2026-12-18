@@ -1540,7 +1540,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <h2 id="endTitle">冒險結束！</h2>
 <p id="endText" style="line-height:1.75"></p>
 <div class="dm" style="text-align:left"><div class="who">🎙 DM 結語</div><div class="say" id="endDm"></div></div>
-<div id="endList" style="text-align:left"></div><div id="endCoins" style="text-align:left;margin:10px 0"></div>
+<div id="endRecap" style="text-align:left;margin:10px 0"></div><div id="endList" style="text-align:left"></div><div id="endCoins" style="text-align:left;margin:10px 0"></div>
 <button class="btn" id="btnBackLobby">↩ 同款再開一場</button>
 <button class="btn secondary" id="btnBackHome">回首頁</button>
 </div>
@@ -3333,7 +3333,43 @@ function storyState(){
 if(!G.story)G.story={flags:{},score:0,comedy:0,mood:0,choices:[],finaleSuccess:null,twistFlag:"",twistTag:"",twistSuccess:null,nat20:0,nat1:0,clues:[],routes:[]};
  if(!G.story.clues)G.story.clues=[];
  if(!G.story.routes)G.story.routes=[];
+ if(!G.story.clocks)G.story.clocks={goal:0,goalMax:8,danger:0,dangerMax:6,goalDone:false,dangerHit:0};
+ if(!G.story.tiers)G.story.tiers={clean:0,cost:0,fail:0};
+ if(G.story.failXp==null)G.story.failXp=0;
 return G.story;
+}
+/* 三段檢定：超出 DC 5 以上（或自然20）乾淨成功；剛好達標到超出 4 成功付代價；未達標失敗出事。
+   資訊全公開、不標建議，玩家自己判斷要不要拚。 */
+function checkTier(total,dc,nat){
+ if(nat==="nat1")return"fail";
+ if(nat==="nat20"||total-dc>=5)return"clean";
+ if(total>=dc)return"cost";
+ return"fail";
+}
+var TIER_TXT={clean:"🌟 乾淨成功",cost:"⚖️ 成功付代價",fail:"💥 失敗出事"};
+function clockBar(cur,max,icon){
+ var out="";for(var i=0;i<max;i++)out+=(i<cur?"●":"○");
+ return icon+" "+out+" "+cur+"/"+max;
+}
+function clocksHtml(){
+ var ck=storyState().clocks;
+ return '<div class="intent-box" style="margin-top:6px">⏳ <b>公開進度時鐘</b>　'+clockBar(ck.goal,ck.goalMax,"🧭 劇情推進")+"　"+clockBar(ck.danger,ck.dangerMax,"🔥 危機逼近")
+ +'<br><span class="small">局面打開推進劇情時鐘；成功付代價與局面失控推危機時鐘。劇情時鐘滿全隊得獎勵；危機時鐘滿全隊付出代價後退回一半。</span></div>';
+}
+function failInfoText(kind){
+ var map={npc:"你看清了對方的底線：這個人吃硬不吃軟，或正好相反——下次換個說法。",
+ choice:"你摸清了各方真正在意的東西，抉擇的代價比表面寫的更清楚了。",
+ rest:"你知道了這裡為什麼睡不安穩：動靜的來源，離你們不遠。",
+ side:"支線的門路摸到了：誰在牽線、誰在擋路，心裡有數了。",
+ explore:"你記下了這地點的死角與動線，下次搜查不用從零開始。",
+ puzzle:"機關的規律露出了一角：錯的那一步，排除了至少一種可能。",
+ story:"故事的線頭被你扯出來一截：有人說了謊，而且你知道大概是誰。",
+ trap:"陷阱的觸發方式看明白了：下次經過，同樣的招不會中第二次。",
+ treasure:"寶物的守護方式摸清了：硬拿要付什麼代價，現在明碼標價。",
+ combat:"敵人的出招節奏被你看穿了一部分：牠怕什麼、護什麼，有跡可循。",
+ miniboss:"頭目的弱點方向更清楚了：剛才那一下，牠護得特別急。",
+ encounter:"這群傢伙的習性摸到了：牠們不是來拚命的，是來討東西的。"};
+ return map[kind]||"你摸清了這裡的規矩：這條路為什麼不行，現在知道了。";
 }
 function recordChoice(actor,text,success,nat,sceneTitle){
 var st=storyState();var tag=choiceTag(text);
@@ -4156,6 +4192,7 @@ if(wr<=20)mod-=3;
 var dc=sceneDC();var total=roll+mod;
 var nat=roll===20?"nat20":(roll===1?"nat1":"");
 var success=nat==="nat20"?true:(nat==="nat1"?false:total>=dc);
+var tier=checkTier(total,dc,nat);st.tiers[tier]++;
 diceList.unshift({label:(ATTR_TXT[_attr]||"")+"判定",roll:{n:1,sides:20,rolls:[roll],flat:mod,total:total}});
 var out,txt;
 if(isClueAction){
@@ -4183,11 +4220,20 @@ txt=base2.txt;
 out={gold:success?10:0,xp:success?22:6,hp:success?0:-2};
 txt=actor.name+" 跟著隊友一起上：「"+prop.text+"」"+(success?"——奏效了，局面被往好的方向推了一把。":"——沒奏效，還差點絆倒隊友。");
 }
+/* 三段檢定：乾淨成功多給經驗；成功付代價從代價表輪替（賠錢/受傷/危機時鐘+1）；失敗出事照給經驗與情報 */
+var tierNote="";
+if(tier==="clean"){out.xp=(out.xp||0)+6;tierNote="🌟 乾淨成功：超出 DC "+(total-dc)+"，經驗 +6。";}
+else if(tier==="cost"){
+ var _costKind=["gold","hp","clock"][(st.tiers.cost-1)%3];
+ if(_costKind==="gold"){var _cg=Math.min(6,Math.max(0,(out.gold||0))+actor.gold);out.gold=(out.gold||0)-_cg;tierNote="⚖️ 成功付代價：事成了，但賠了 "+_cg+" 金幣善後。";}
+ else if(_costKind==="hp"){out.hp=(out.hp||0)-1;tierNote="⚖️ 成功付代價：事成了，但掛了彩（血量 -1 起跳，擲骰結算）。";}
+ else{st.clocks.danger=Math.min(st.clocks.dangerMax,st.clocks.danger+1);tierNote="⚖️ 成功付代價：事成了，但動靜太大，危機時鐘 +1。";}
+}
 /* 失敗有代價，但代價多樣化：社交/謎題/休息類失敗賠錢或丟臉，不再永遠扣血 */
 if(!success){
 if((out.hp||0)>=0)out.hp=-2;
 if(nat==="nat1")out.hp-=2;
-out.xp=Math.min(out.xp||6,8);
+out.xp=Math.max(10,Math.min(out.xp||10,12));st.failXp+=out.xp;
 if(parsed.verb==="steal"||choiceTag(prop.text)==="greed")out.gold=-Math.min(actor.gold,8);
 else if(out.gold>0)out.gold=0;
 var softKind=["npc","choice","rest","side","explore","puzzle","story"].indexOf(G.scene.kind)>=0;
@@ -4216,6 +4262,8 @@ recordChoice(actor,prop.text,success,nat,G.scene.t);
 var gold0=actor.gold,hp0=actor.hp,extraParts=[];
 var ap=applyPersonal(actor,out,success,nat,diceList);
 var eff=ap.eff,xpGain=ap.xpGain;
+if(tierNote)eff.push(tierNote);
+if(tier==="fail")eff.push("💥 失敗出事，但經驗照給（+"+out.xp+"）。🔍 失敗情報："+failInfoText(G.scene.kind));
 if(success&&parsed.verb==="heal"){
 var _down=G.players.filter(function(q){return q.connected&&q.hp<=0&&q.id!==actor.id;})[0];
 if(_down){var _rhr=rollDice(1,8,2);diceList.push({label:"復活治療",roll:_rhr});
@@ -4272,10 +4320,10 @@ diceList.push({label:"幸運匕首反噬",roll:chr});
 eff.push("☠️ 幸運匕首反噬：自然 1 觸發詛咒，"+actor.name+" 受傷骰 "+diceText(chr)+"。");
 }
 /* 個人摘要延後：等全隊獎勵/失控扣血都結算完，再用實際增減列一次 */
-var _entry={name:actor.name,hero:actor.hero,action:prop.text,verbName:parsed.verbName,attr:ATTR_TXT[_attr]||"",roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,txt:sceneTextFill(txt),eff:"",dice:diceList};
+var _entry={name:actor.name,hero:actor.hero,action:prop.text,verbName:parsed.verbName,attr:ATTR_TXT[_attr]||"",roll:roll,mod:mod,total:total,dc:dc,success:success,nat:nat,tier:tier,txt:sceneTextFill(txt),eff:"",dice:diceList};
 entries.push(_entry);
 pendingSums.push({actor:actor,gold0:gold0,hp0:hp0,xpGain:xpGain,leveled:ap.leveled,eff:eff,entry:_entry,goldParts:ap.goldParts||[],extraParts:extraParts});
-log("🎲 "+actor.name+"「"+prop.text+"」"+parsed.verbName+"判定 d20=["+roll+"]"+(mod>=0?"+":"")+mod+"="+total+"（DC "+dc+"，"+(ATTR_TXT[_attr]||"")+"）→ "+(success?"成功":"失敗")
+log("🎲 "+actor.name+"「"+prop.text+"」"+parsed.verbName+"判定 d20=["+roll+"]"+(mod>=0?"+":"")+mod+"="+total+"（DC "+dc+"，"+(ATTR_TXT[_attr]||"")+"）→ "+TIER_TXT[tier]
  +(diceList.length>1?"；"+diceList.slice(1).map(function(d){return d.label+" "+diceText(d.roll);}).join("；"):""));
 });
 var actors=entries.length;
@@ -4350,6 +4398,21 @@ var _bd=goldBreakdownText((s.goldParts||[]).concat(s.extraParts||[],teamGoldPart
 if(_bd)s.eff.splice(1,0,_bd);
 s.entry.eff=s.eff.join("；");
 });
+/* 公開進度時鐘推進（探索輪不推劇情時鐘，避免刷） */
+if(!exploreRound){
+ var _ck=st.clocks,_cleanN=entries.filter(function(e){return e.tier==="clean";}).length;
+ if(verdict){_ck.goal=Math.min(_ck.goalMax,_ck.goal+1+(_cleanN>0?1:0));}
+ else{_ck.danger=Math.min(_ck.dangerMax,_ck.danger+2);}
+ effects.push("⏳ 時鐘："+clockBar(_ck.goal,_ck.goalMax,"🧭 劇情推進")+"　"+clockBar(_ck.danger,_ck.dangerMax,"🔥 危機逼近"));
+ if(_ck.goal>=_ck.goalMax&&!_ck.goalDone){_ck.goalDone=true;
+  G.players.forEach(function(p){if(p.connected){p.xp+=20;p.gold+=15;levelUpCheck(p);}});
+  effects.push("🧭 劇情時鐘走滿！全隊經驗 +20、金幣 +15——故事被你們推到了新的階段。");log("🧭 劇情時鐘走滿，全隊經驗 +20、金幣 +15。");}
+ if(_ck.danger>=_ck.dangerMax){_ck.dangerHit++;_ck.danger=Math.floor(_ck.dangerMax/2);st.score-=2;
+  var _dhr=hurtDiceFor(2);verdictDice.push({label:"危機爆發受傷",roll:_dhr});
+  G.players.forEach(function(p){if(p.connected&&p.hp>0)p.hp=clampHp(p,p.hp-_dhr.total);});
+  effects.push("🔥 危機時鐘走滿，麻煩找上門：全隊受傷骰 "+diceText(_dhr)+"、劇情分 -2，危機時鐘退回 "+_ck.danger+"/"+_ck.dangerMax+"。");
+  log("🔥 危機時鐘走滿，全隊受傷 "+_dhr.total+"，劇情分 -2。");}
+}
 var dmLine;
 var nat1Entry=entries.filter(function(e){return e.nat==="nat1";})[0];
 var nat20Entry=entries.filter(function(e){return e.nat==="nat20";})[0];
@@ -5260,9 +5323,24 @@ var attribution="結局歸因："
  +(_stE.routes&&_stE.routes.length?"；走過的路線："+_stE.routes.map(routeLabel).join("、"):"")
  +(_lastChoice?"；最後的行動是 "+_lastChoice.actor+" 的「"+_lastChoice.text+"」（"+(_lastChoice.success?"成功":"失敗")+"）":"")
  +"。劇情分 "+_stE.score+"、NPC 好感 "+_stE.mood+"、搞笑值 "+_stE.comedy+"，這些都是你們自己擲出來、選出來的。";
+/* 結局復盤卡資料：真相線索、關鍵選擇、三段檢定統計、時鐘、未解伏筆 */
+var _ckE=storyState().clocks,_tiE=storyState().tiers;
+var _keyChoices=(_stE.choices||[]).filter(function(c){return c.nat==="nat20"||c.nat==="nat1";}).slice(-3)
+ .map(function(c){return c.actor+"「"+c.text+"」"+(c.nat==="nat20"?"🌟大成功":"💀大失敗")+"（"+(c.scene||"")+"）";});
+var recap={
+ clues:(_stE.clues||[]).slice(),
+ twist:_stE.twistTag?("轉折點選了「"+tagName(_stE.twistTag)+"」路線，"+(_stE.twistSuccess?"執行成功":"執行翻車")):"",
+ routes:(_stE.routes||[]).map(routeLabel),
+ tiers:{clean:_tiE.clean,cost:_tiE.cost,fail:_tiE.fail},
+ clocks:{goal:_ckE.goal,goalMax:_ckE.goalMax,danger:_ckE.danger,dangerMax:_ckE.dangerMax,dangerHit:_ckE.dangerHit},
+ failXp:_stE.failXp||0,
+ keyChoices:_keyChoices,
+ score:_stE.score,mood:_stE.mood,comedy:_stE.comedy,
+ unresolved:(_stE.clues||[]).length>=3?"線索幾乎拼齊，真相只剩最後一角——那一角，DM 留給下一本。":"還有線索沒拼完，未解的伏筆還在原地等你們回來。"
+};
 trackGoldLedger();
 var _coins=platformCoinsFor(completed,ending);
-G.endData={completed:completed,dm:pick(DM.end),ending:ending,endingType:ending?ending.type:(completed?"good":"camp"),attribution:attribution,coins:_coins,
+G.endData={completed:completed,dm:pick(DM.end),ending:ending,endingType:ending?ending.type:(completed?"good":"camp"),attribution:attribution,recap:recap,coins:_coins,
 players:G.players.map(function(p){var _bag=(p.bag||[]).length,_eq=equipList(p).length,_col=(p.items||[]).length;
 return{name:p.name,hero:p.hero,level:p.level,gold:p.gold,xp:p.xp,items:(p.items||[]).slice(),bagCount:_bag,equipCount:_eq,collectCount:_col,itemTotal:_bag+_eq+_col,
 goldStart:(p.goldStart!=null?p.goldStart:p.gold),goldLedger:(p.goldLedger||[]).map(function(e){return{src:e.src,amt:e.amt};})};})};
@@ -5931,7 +6009,7 @@ if(G.phase==="propose"){
 $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(ablePlayers().length/2));
-setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎'+(ablePlayers().length>=3&&ablePlayers().length%2===1?'；奇數人數差 1 人成功時，全隊擲骰總和平均差 DC 不到 1 也算比例險勝打開':'')+(ablePlayers().length<=1?'；單人判定 DC 已 -1、敵人血量/攻擊已縮放':'')+'；失敗付代價（社交/謎題類多半賠錢、偶爾也受傷，陷阱/戰鬥類受傷較重）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>');
+setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎'+(ablePlayers().length>=3&&ablePlayers().length%2===1?'；奇數人數差 1 人成功時，全隊擲骰總和平均差 DC 不到 1 也算比例險勝打開':'')+(ablePlayers().length<=1?'；單人判定 DC 已 -1、敵人血量/攻擊已縮放':'')+'；三段檢定：超出 DC 5 以上🌟乾淨成功（經驗 +6）、剛好達標到超出 4⚖️成功付代價（賠錢／受傷／危機時鐘 +1 輪替）、未達標💥失敗出事（經驗照給 +10 起跳，另給一條失敗情報）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>'+clocksHtml());
 var chips="";
 var _mePlay=me()?heroPlay(me().hero):null;
 if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
@@ -6041,7 +6119,7 @@ if(G.result){
 $("rollDm").classList.remove("hidden");setText("rollDmSay",G.result.dm);
 var entriesHtml=(G.result.entries||[]).map(function(e){
 var _txt=e.txt||"";
-return '<div class="action-row '+(e.success?"ok":"bad")+'"><span class="rolln">'+(e.nat==="nat20"?"🌟20":(e.nat==="nat1"?"💀1":num(e.roll)))+'</span><span><b>'+esc(e.name)+'</b>「'+esc(e.action)+'」<span class="small"> '+(e.verbName?esc(e.verbName)+"・":"")+(e.attr?esc(e.attr)+"判定 ":"")+"d20=["+num(e.roll)+"]"+(num(e.mod)>=0?"+":"")+num(e.mod)+"="+num(e.total)+"（DC "+num(e.dc)+"）"+(e.success?" ✅ 成功":" ❌ 失敗")+"</span><br>"+esc(_txt)+diceTrayHtml(e.dice||[],"entry-dice")+'<span class="small">'+esc(e.eff)+"</span></span></div>";
+return '<div class="action-row '+(e.success?"ok":"bad")+'"><span class="rolln">'+(e.nat==="nat20"?"🌟20":(e.nat==="nat1"?"💀1":num(e.roll)))+'</span><span><b>'+esc(e.name)+'</b>「'+esc(e.action)+'」<span class="small"> '+(e.verbName?esc(e.verbName)+"・":"")+(e.attr?esc(e.attr)+"判定 ":"")+"d20=["+num(e.roll)+"]"+(num(e.mod)>=0?"+":"")+num(e.mod)+"="+num(e.total)+"（DC "+num(e.dc)+"） "+(TIER_TXT[e.tier]||(e.success?"✅ 成功":"❌ 失敗"))+"</span><br>"+esc(_txt)+diceTrayHtml(e.dice||[],"entry-dice")+'<span class="small">'+esc(e.eff)+"</span></span></div>";
 }).join("");
 setHtml("rollOutcome",entriesHtml+"<p style='line-height:1.75'><b>局面：</b>"+esc(G.result.txt)+"</p><span class='small'>"+G.result.effects.map(esc).join("<br>")+"</span>");
 setHtml("rollRewards",rewardChips((G.result.entries||[]).reduce(function(a,e){return a.concat(String(e.eff||"").split("；"));},[]).concat(G.result.effects)));
@@ -6287,6 +6365,19 @@ var _nl=String.fromCharCode(10);
 setText("endText",(_ending?_ending.txt:(G.endData.completed?"你們活著回來了，還帶著滿口袋的金幣和一堆可以吹一輩子的故事。":"房主喊了收工。沒打完沒關係，劇本進度、隊伍血量、等級金幣物品都存好了，下次從連線頁按「繼續上次進度」接著玩。"))
  +(G.endData.attribution?_nl+_nl+"🧭 "+G.endData.attribution:""));
 setText("endDm",G.endData.dm);
+var _rc=G.endData.recap;
+if(_rc){
+ var _rows=[];
+ _rows.push(["🔍 真相線索",_rc.clues.length?(_rc.clues.length+" 條："+_rc.clues.join("；")):"一條都沒收集到，靠運氣和臉皮走到結局"]);
+ if(_rc.twist)_rows.push(["🔀 關鍵抉擇",_rc.twist]);
+ if(_rc.routes.length)_rows.push(["🧭 走過的路",_rc.routes.join(" → ")]);
+ _rows.push(["🎲 三段檢定","🌟乾淨成功 "+_rc.tiers.clean+" 次／⚖️成功付代價 "+_rc.tiers.cost+" 次／💥失敗出事 "+_rc.tiers.fail+" 次（失敗經驗共 +"+_rc.failXp+"）"]);
+ _rows.push(["⏳ 進度時鐘","🧭劇情推進 "+_rc.clocks.goal+"/"+_rc.clocks.goalMax+"　🔥危機逼近 "+_rc.clocks.danger+"/"+_rc.clocks.dangerMax+(_rc.clocks.dangerHit?"（危機爆發 "+_rc.clocks.dangerHit+" 次）":"")]);
+ if(_rc.keyChoices.length)_rows.push(["🎭 名場面",_rc.keyChoices.join("；")]);
+ _rows.push(["📊 本場帳本","劇情分 "+_rc.score+"、NPC 好感 "+_rc.mood+"、搞笑值 "+_rc.comedy]);
+ _rows.push(["🌫 未解伏筆",_rc.unresolved]);
+ setHtml("endRecap",'<div class="intent-box"><b>📜 結局復盤</b>'+_rows.map(function(r){return '<div style="margin-top:6px"><b>'+esc(r[0])+'</b><br><span class="small">'+esc(r[1])+'</span></div>';}).join("")+'</div>');
+}else setHtml("endRecap","");
 setHtml("endList",G.endData.players.map(function(p){var h=heroById(p.hero);
 var col=(p.collectCount!=null?p.collectCount:(p.items?p.items.length:0));
 var bag=(p.bagCount!=null?p.bagCount:0),eq=(p.equipCount!=null?p.equipCount:0);
