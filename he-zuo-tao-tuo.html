@@ -470,12 +470,12 @@ var ROLES=[
   persona:"招牌是紫光圓眼、蝴蝶結與扳手。禮貌到一本正經，冷笑話全是故障碼。",
   quote:"嗶——禮貌提醒：短路前請先尖叫，方便記錄。",
   lines:{library:"嗶——書房開啟。書架機關的齒輪聲，很不禮貌。",
-   basement:"地下室開啟。電箱線路混亂，建議依序接線。",
+   basement:"地下室開啟。電箱線路混亂，接線約束在維修單與暗語裡。",
    power:"電力恢復。保險箱通電，狀態良好，嗶。",
    endgame:"拉桿同步率很重要。兩位隊友，請同時出力。",
    lowtime:"警告：時間不足。請停止尖叫，開始行動。",
    win:"逃脫成功。蝴蝶結完好，故障碼歸零，嗶。",
-   lose:"系統封閉。建議重開一局，並攜帶更多合作。"},
+   lose:"系統封閉。合作模組需要重新啟動。"},
   perspective:"你的感測器掃到：地下室轉輪機關要先對準顏色，接線約束是顏色暗語；通電還需要一顆保險絲，書架暗格裡有。",
   ability:"機關巧手",desc:"校準生鏽齒輪裝機關（−15 秒）；或在接線前穩定電箱：多一條接線約束，且下一次接錯不扣時。共 1 次，不會跳過接線謎題。",uses:1},
  {id:"medic",name:"醫師",charName:"布菈・銅鬚",race:"矮人",img:"__IMG4__",skinName:"雪原藥師",skinFace:"50% 32%",face:"52% 38%",accent:"#fb923c",deep:"#431407",
@@ -1670,7 +1670,7 @@ function hintText(stage,level){
   if(stage==="sync"){
     if(level===0)return "三處開關分別在溫室、書房、地下室，必須不同的人操作。";
     if(level===1)return "先各就各位、喊好口號再按：窗口是 "+(onlineCount()<=1?25:G.diff.window)+" 秒，第一個人按下後開始計時。";
-    return "站位建議：最快的人去地下室旁路開關，另外兩人守溫室日光鏡與書房配重開關，數到三一起按。";
+    return "三處位置：地下室旁路開關、溫室日光鏡、書房配重開關，數到三一起按。";
   }
   if(stage==="digit"){
     if(level===0)return "密碼方程式在噴泉、木箱（要燭光或通電）、紫光牆、對稱拼圖與守則三問的獎勵、隊友紙條。數字互不重複；形狀鎖（溫室）與守則鎖（玄關）也要先解。";
@@ -1684,7 +1684,7 @@ function hintText(stage,level){
   }
   if(level===0)return "三處在玄關左、玄關右與地下室，必須不同的人操作。";
   if(level===1)return "先各就各位再拉：窗口 "+(onlineCount()<=1?25:G.diff.window)+" 秒，運動員負責的那處能多等 6 秒。";
-  return "站位建議：運動員守地下室供電拉桿，另外兩人守左右拉桿，數到三一起拉。";
+  return "三處位置：地下室供電拉桿（運動員拉能多等 6 秒）、左拉桿、右拉桿，數到三一起拉。";
 }
 function giveHint(p,free){
   var stage=currentStage(),lvl=G.hintLevels[stage]||0;
@@ -1985,7 +1985,7 @@ emitSfx("pick");broadcast();return;
       if(!hasItem(p,"litCandle")){deny(pid,"需要燃燒的蠟燭才能燒藤蔓（蠟燭＋打火機組合）。");return;}
       /* 順序提示防呆：蠟燭燒完就沒了，先提醒照暗角/翻木箱，再按一次才燒 */
       if((!f.cornerRead||!f.crateSearched)&&!p._burnWarn){p._burnWarn=true;
-        deny(pid,"提醒：蠟燭燒藤蔓會燒完。建議先用它照玄關暗角、翻地下室木箱記下線索，最後再燒藤蔓。確定要燒就再按一次。");return;}
+        deny(pid,"提醒：蠟燭燒藤蔓會燒完。玄關暗角與地下室木箱還沒用燭光看過。確定要燒就再按一次。");return;}
       removeItem(p,"litCandle");f.vinesCut=true;
       logMsg("<b>"+esc(p.name)+"</b> 用燃燒的蠟燭燒開藤蔓，蠟燭也燒完了，露出裡面的鐵齒輪，收進背包。","good");
     }else{
@@ -2400,7 +2400,7 @@ if(_bonusMin||_stdBonusMin){G.durationMin+=_bonusMin+_stdBonusMin;G.durationSec+
   });
   logMsg("你們在《鐘樓公館》的玄關醒來，大門被鐵鍊鎖死。【"+G.diff.name+"難度】"+G.durationMin+" 分鐘後鐘聲停歇，公館將永遠封閉。"+(_stdBonusMin?"（標準 4-8 人已自動補時 +5 分鐘。）":""));
   logMsg("門邊刻著一行字：「解開所有謎題的人，才有資格離開。」牆上的畫、溫室的花磚、書房的字謎……每一道題好像都藏著這座公館的過去。解開一道，拼回一段真相。");
-  logMsg("每個人口袋裡都有紙條——只有自己看得到。謎題有圖形、文字、眼力、顏色轉輪、對稱拼圖、橫向思考、圖騰密碼與邏輯約束，多道可同時分工；沒有任何一張紙條直接寫答案，必須把各房間、各隊友的線索組合起來推理。建議拿紙筆列約束表。");
+  logMsg("每個人口袋裡都有紙條——只有自己看得到。謎題有圖形、文字、眼力、顏色轉輪、對稱拼圖、橫向思考、圖騰密碼與邏輯約束，多道可同時分工；沒有任何一張紙條直接寫答案，必須把各房間、各隊友的線索組合起來推理。");
   logMsg("警告：公館會偽造藍墨水的假線索；前住客的真線索是黑墨、刻字或帶鐘形火漆。卡住時可用分級提示，越具體扣時越多。");
   emitSfx("alarm");
   startHostLoop();broadcast();
