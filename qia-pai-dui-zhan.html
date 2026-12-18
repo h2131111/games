@@ -4473,7 +4473,7 @@ if(actBtn&&!actBtn.disabled)actBtn.onclick=function(){
    存檔鍵不變：leyou-card-skins / leyou-card-skin-sel / leyou-coins。
    活動限定：範例已驗證標記（暗影妮亞／燼鱗赫拉／四象洛緹最高階造型），
    未擁有者不可購買、活動期間取得；已擁有者照常穿戴。 */
-var MOBA_PROFS={all:"全部",shadow:"影襲",warden:"守衛",arcanist:"秘術",summoner:"召喚",element:"元素",beast:"獸群",commander:"軍陣"};
+var MOBA_PROFS={all:"全部",shadow:"影襲",warden:"守衛",arcanist:"秘術",summoner:"召喚",element:"元素",beast:"獸群"}; /* 軍陣併入召喚（2026-12-18 使用者確認合併）：賽恩 prof 內部仍 commander 保連線相容，選角分類歸召喚 */
 var MOBA_EVENT={cat:1,dragon:1,element:1};
 var mobaProf="all",mobaOwnedOnly=false;
 function mobaTier(key,idx,price){
@@ -4521,7 +4521,7 @@ function statCardHTML(key){
 }
 function renderProfs(){
  var keys=Object.keys(CHARS).filter(function(key){
-  if(mobaProf!=="all"&&CHARS[key].prof!==mobaProf)return false;
+  if(mobaProf!=="all"&&CHARS[key].prof!==mobaProf&&!(mobaProf==="summoner"&&CHARS[key].prof==="commander"))return false;
   if(mobaOwnedOnly&&!CHARS[key].skins.some(function(sd,idx){return idx>0&&skinUnlocked(key,idx)}))return false;
   return true;
  });
