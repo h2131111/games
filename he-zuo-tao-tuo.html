@@ -244,10 +244,10 @@ details.how div{color:var(--muted);font-size:14px;line-height:1.75;padding-botto
   border-radius:12px;padding:12px 18px;font-size:14.5px;max-width:min(92vw,520px);
   box-shadow:0 10px 34px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;line-height:1.55}
 .toast.show{opacity:1}
-.result{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin-top:14px}
-.result img{width:100%;height:min(48dvh,430px);object-fit:cover;filter:saturate(.9)}
-.result .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,18,.15),rgba(13,12,18,.93) 82%)}
-.result .cap{position:absolute;left:20px;right:20px;bottom:18px;text-align:center}
+.result{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin-top:14px;min-height:min(48dvh,430px)}
+.result>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
+.result .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,18,.35),rgba(13,12,18,.93) 82%)}
+.result .cap{position:relative;z-index:2;padding:26px 20px 18px;text-align:center}
 .result h2{margin:0;font-size:clamp(26px,6vw,40px);letter-spacing:.08em}
 .result p{color:#d8d2ee;line-height:1.7;margin:8px auto 14px;max-width:560px}
 .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
@@ -268,7 +268,7 @@ details.how div{color:var(--muted);font-size:14px;line-height:1.75;padding-botto
   .actions{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
   .act{padding:9px;min-height:48px}
   .timer{font-size:21px}
-  .result img{height:min(62dvh,360px)}
+  .result{min-height:min(62dvh,360px)}
 }
 
 /* 《刃與契》標準：待機呼吸、造型大預覽、自己淺藍/隊友區分色 */
@@ -1394,6 +1394,10 @@ function newGame(difficulty){
   var wireIds=shuffle(WIRES.map(function(w){return w.id;})).slice(0,diff.wires);
   var wireOrder=shuffle(wireIds);
   var digits=shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,diff.codeLen);
+  /* 真假鑰匙每局隨機：黃銅鑰匙與兩把廢鑰匙在衣帽架／鞋櫃底層／花盆底下三處輪換，
+     密碼、書架順序、接線順序本來就每局隨機生成，背答案無效。 */
+  var keySpotOrder=shuffle(["coat","shoeSpot","potSpot"]);
+  var keyAssign={};keyAssign[keySpotOrder[0]]="brassKey";keyAssign[keySpotOrder[1]]="deadKey1";keyAssign[keySpotOrder[2]]="deadKey2";
   /* 符號密碼學：書架約束全部用任意圖騰書寫，對照表拆成三張密碼卡，
      分別藏在眼力/圖形/文字三道子謎題後面，拼齊才能解碼。
      電箱約束用顏色暗語書寫（火焰之線、紅與藍相混之線……），
@@ -1454,7 +1458,7 @@ function newGame(difficulty){
     searched:{},players:[],log:[],chat:[],
     bookSeq:[],wireSeq:[],handles:{left:null,right:null},
     syncPresses:[],finalPresses:[],wireShield:false,
-    hintLevels:{},hintsUsed:0,sharedBag:[],selLocks:{},wrongInfo:{},
+    hintLevels:{},hintsUsed:0,wrongCodes:0,keyAssign:keyAssign,sharedBag:[],selLocks:{},wrongInfo:{},
     sfxSeq:0,sfxKind:"",penalties:0,warned50:false,warned25:false,mediumIdx:0,
     sedativeUntil:0,criticalHolders:{}
   };
@@ -1521,6 +1525,7 @@ deny(p.id,"「"+label+"」已連續答錯 "+w.streak+
 return claimSel(key,p,label);
 }
 function recordWrong(key,p,label){
+G.wrongCodes=(G.wrongCodes||0)+1; /* 錯碼/錯序總次數，結算星等用（舊存檔 lazy 補） */
 var all=wrongInfo(),w=all[key]||{streak:0};
 w.streak++;w.lastBy=p.id;
 var cool=Math.min(120,15*Math.pow(2,w.streak-1));
@@ -1637,67 +1642,139 @@ function objective(){
     main+='<span class="taskchips">'+tasks.map(function(x){return '<span class="taskchip">可同時進行：'+x+'</span>';}).join("")+'</span>';
   return main;
 }
-/* 分級提示：越問越具體、扣時越多；最高級也只給一小部分，不白給完整答案 */
+/* 提示三段式（2026-12-18，借 EXIT 分級精神做原創）：
+   第一段只列事實盤點（誰拿著什麼、哪裡搜過、機關狀態），不判斷、不給建議；
+   第二段給具體線索；第三段給一小部分解答。越後段扣時越多、扣星等。
+   最高段也只給一小部分，不白給完整答案。 */
 var STAGE_LABEL={library:"打開書房",book:"書架符號",gear:"地下室機關",wire:"電箱接線",
   fuse:"保險絲",sync:"三處同步",digit:"保險箱密碼",key:"插入鑰匙",final:"最後同步"};
+var HINT_STAGE_NAME=["第一段・盤點","第二段・線索","第三段・解答一小部分"];
+function holderOf(itemId){
+  for(var i=0;i<G.players.length;i++)if(hasItem(G.players[i],itemId))return G.players[i].name+" 持有";
+  if(sharedBag().indexOf(itemId)>=0)return "在共享背包";
+  return "尚未取得";
+}
+function spotFact(spot,label){return label+(G.searched[spot]?"（"+G.searched[spot]+" 已搜）":"（未搜）");}
+function doneFact(done,label){return label+(done?"：已完成":"：未完成");}
+function hintInventory(stage){
+  var f=G.flags,parts=[];
+  if(stage==="library"){
+    parts=[spotFact("coat","玄關衣帽架"),spotFact("shoeSpot","玄關鞋櫃底層"),spotFact("potSpot","溫室花盆底下"),
+      "黃銅鑰匙："+holderOf("brassKey"),
+      "生鏽的鑰匙："+holderOf("deadKey1"),"彎掉的小鑰匙："+holderOf("deadKey2")];
+    var lk=G.players.filter(function(p){return p.role==="locksmith";})[0];
+    parts.push("鎖匠："+(lk?lk.name+"（巧手開鎖剩 "+lk.abilityLeft+" 次）":"本局沒有鎖匠"));
+    parts.push("書房門："+(f.libraryOpen?"已開":"鎖著"));
+  }else if(stage==="book"){
+    parts=[doneFact(f.spotDone,"密碼卡一（玄關找不同）"),doneFact(f.patternDone,"密碼卡二（溫室圖案規律）"),
+      doneFact(f.poemDone,"密碼卡三（書房字謎）"),
+      "畫框刻字："+(f.paintingRead?"已讀":"未讀"),"溫室石碑："+(f.steleRead?"已讀":"未讀"),
+      "日記殘頁："+(f.diaryRead?"已讀":"未讀"),
+      "書架符號共 "+G.bookSymbols.length+" 個，目前已選 "+G.bookSeq.length+" 個"];
+  }else if(stage==="gear"){
+    parts=["溫室藤蔓："+(f.vinesCut?"已剪開／燒開":"完整"),"溫室石像："+(f.statueMoved?"已推開":"原位"),
+      "鐵齒輪："+holderOf("gear"),"潤滑齒輪："+holderOf("oiledGear"),
+      spotFact("umbrella","玄關傘架"),"小鐵罐："+holderOf("oil"),
+      "園藝剪："+holderOf("shears"),"打火機："+holderOf("lighter"),
+      "地下室門："+(f.basementOpen?"已開":"關著")];
+  }else if(stage==="wire"){
+    parts=[doneFact(f.wheelDone,"地下室顏色轉輪"),
+      "電箱維修單："+(f.wireNoteRead?"已讀":"未讀"),"樓梯下暗角刻字："+(f.cornerRead?"已讀":"未讀"),
+      "牆角藍墨塗鴉："+(f.graffitiRead?"已讀":"未讀"),
+      "電線共 "+G.wireIds.length+" 條，目前已選 "+G.wireSeq.length+" 條",
+      "保險絲："+holderOf("fuse")];
+  }else if(stage==="fuse"){
+    parts=[doneFact(f.wireDone,"電箱接線"),"保險絲："+holderOf("fuse"),
+      "保險絲安裝："+(f.fuseInstalled?"已裝":"未裝"),"通電："+(f.power?"已通電":"未通電")];
+  }else if(stage==="sync"){
+    var st={greenhouse:"溫室日光鏡",library:"書房配重開關",basement:"地下室旁路開關"};
+    parts=["通電："+(f.power?"已通電":"未通電"),
+      "已操作："+(G.syncPresses.length?G.syncPresses.map(function(x){return st[x.station]+"（"+x.name+"）";}).join("、"):"無"),
+      "需要處數："+requiredPresses()+"，窗口："+(onlineCount()<=1?25:G.diff.window)+" 秒"];
+  }else if(stage==="digit"){
+    parts=[doneFact(f.shapeDone,"形狀鎖（溫室對稱拼圖）"),doneFact(f.lateralDone,"守則鎖（玄關守則三問）"),
+      "電磁鎖："+(f.syncDone?"已解":"未解"),
+      "噴泉刻字："+(f.fountainRead?"已讀":"未讀"),"地下室木箱："+(f.crateSearched?"已翻":"未翻"),
+      "紫光牆字跡："+(f.uvUsed?"已照出":"未照出"),
+      "密碼共 "+G.codeLen+" 位，數字互不重複","本局錯碼／錯序累計 "+(G.wrongCodes||0)+" 次"];
+  }else if(stage==="key"){
+    parts=["保險箱："+(f.safeOpen?"已開":"未開"),"大門鑰匙："+holderOf("mainKey"),
+      "鑰匙孔："+(f.keyInserted?"已插入":"未插入")];
+  }else{
+    var fs={left:"左側拉桿",right:"右側拉桿",basement:"地下室供電拉桿"};
+    parts=["大門鑰匙："+(f.keyInserted?"已插入":"未插入"),
+      "已操作："+(G.finalPresses.length?G.finalPresses.map(function(x){return fs[x.station]+"（"+x.name+"）";}).join("、"):"無"),
+      "需要處數："+requiredPresses()+"，窗口："+(onlineCount()<=1?25:G.diff.window)+" 秒"];
+  }
+  return "盤點（事實）："+parts.join("；")+"。";
+}
 function hintText(stage,level){
   var f=G.flags;
+  if(level===0)return hintInventory(stage);
   if(stage==="library"){
-    if(level===0)return "鑰匙和工具分散在玄關與溫室，派不同的人同時搜查衣物、傘架、燭台、花叢與石凳。";
-    if(level===1)return "玄關衣帽架的外套口袋值得先摸；鎖匠也能撬門，但警鈴扣時。";
-    return "黃銅鑰匙就在玄關衣帽架的外套口袋，拿到後點玄關的「書房門（上鎖）」。";
+    if(level===1)return "玄關與溫室共有三處放著鑰匙：衣帽架外套口袋、鞋櫃底層、花盆底下，真假每局不同。鎖匠撬門警鈴 −20 秒。";
+    var spotName={coat:"玄關衣帽架的外套口袋",shoeSpot:"玄關鞋櫃底層",potSpot:"溫室花盆底下"};
+    var trueSpot=Object.keys(G.keyAssign||{}).filter(function(k){return G.keyAssign[k]==="brassKey";})[0];
+    return "黃銅鑰匙在"+(spotName[trueSpot]||"玄關衣帽架的外套口袋")+"，拿到後點玄關的「書房門（上鎖）」。";
   }
   if(stage==="book"){
-    if(level===0)return "先拼齊三張密碼卡：玄關找不同（眼力）、溫室圖案規律（圖形）、書房字謎（文字），可同時分工。約束在畫、石碑、日記、子謎題獎勵與隊友紙條。";
-    if(level===1)return "方法：先用密碼卡把圖騰解碼成符號，再把每條約束列成表，用奇偶位、不相鄰、不在頭尾逐一排除位置。藍墨水那條是假的。例如畫上寫的是：「"+G.bookPub.painting+"」。";
-    return "強提示：書架的第一個符號是「"+G.bookOrder[0]+"」，剩下的靠約束繼續推。";
+    if(level===1)return "約束在畫、石碑、日記、子謎題獎勵與隊友紙條，全部用圖騰書寫；密碼卡拼齊後可對照解碼。藍墨水那條是假的。例如畫上寫的是：「"+G.bookPub.painting+"」。";
+    return "書架的第一個符號是「"+G.bookOrder[0]+"」，剩下的靠約束繼續推。";
   }
   if(stage==="gear"){
-    if(level===0)return "齒輪在溫室，潤滑油在玄關，兩邊同時派人去拿。";
-    if(level===1)return "剪藤蔓、燒藤蔓或運動員推石像都能拿到齒輪；齒輪要先跟潤滑油在背包裡組合。";
-    return "園藝剪在溫室花叢、潤滑油在玄關傘架深處；組合出潤滑齒輪後回玄關裝進地下室機關。";
+    if(level===1)return "齒輪在溫室藤蔓後或石像下；潤滑油在玄關傘架深處。剪藤、燒藤、推石像三種取得方式的代價不同。";
+    return "園藝剪在溫室花叢、潤滑油在玄關傘架深處；齒輪與潤滑油組合後回玄關裝進地下室機關。";
   }
   if(stage==="wire"){
-    if(level===0)return "先解地下室顏色轉輪：紅+藍=紫、黃+藍=綠、紅+黃=橙、紅+白=粉、黑+白=灰，火焰=紅、深海=藍、檸檬=黃。接線約束在維修單、玄關暗角、轉輪獎勵與隊友紙條。";
-    if(level===1)return "方法：先把顏色暗語解碼成線色，再列出每條約束逐一排除位置。藍墨塗鴉是假的。例如維修單寫的是：「"+G.wirePub.wirenote1+"」。";
-    return "強提示：第一條要接的是"+wireName(G.wireOrder[0])+"，剩下的靠約束繼續推。";
+    if(level===1)return "顏色暗語對照：火焰=紅、深海=藍、檸檬=黃、紅+藍=紫、黃+藍=綠、紅+黃=橙、紅+白=粉、黑+白=灰。約束在維修單、玄關暗角、轉輪獎勵與隊友紙條；藍墨塗鴉是假的。例如維修單寫的是：「"+G.wirePub.wirenote1+"」。";
+    return "第一條要接的是"+wireName(G.wireOrder[0])+"，剩下的靠約束繼續推。";
   }
   if(stage==="fuse"){
-    if(level===0)return "電箱還差一顆保險絲，它不在地下室。";
-    if(level===1)return "保險絲和紫水晶鏡片一起放在書架暗格，解開書架的人身上可能有，請他交給地下室的隊友。";
+    if(level===1)return "保險絲和紫水晶鏡片一起放在書架暗格。";
     return "拿到保險絲後到地下室，點電箱旁的「裝上保險絲」就會通電。";
   }
   if(stage==="sync"){
-    if(level===0)return "三處開關分別在溫室、書房、地下室，必須不同的人操作。";
-    if(level===1)return "先各就各位、喊好口號再按：窗口是 "+(onlineCount()<=1?25:G.diff.window)+" 秒，第一個人按下後開始計時。";
-    return "三處位置：地下室旁路開關、溫室日光鏡、書房配重開關，數到三一起按。";
+    if(level===1)return "三處開關分別在溫室、書房、地下室，必須不同的人操作；窗口 "+(onlineCount()<=1?25:G.diff.window)+" 秒，第一個人按下後開始計時。";
+    return "三處位置：地下室旁路開關、溫室日光鏡、書房配重開關。";
   }
   if(stage==="digit"){
-    if(level===0)return "密碼方程式在噴泉、木箱（要燭光或通電）、紫光牆、對稱拼圖與守則三問的獎勵、隊友紙條。數字互不重複；形狀鎖（溫室）與守則鎖（玄關）也要先解。";
-    if(level===1)return "方法：先用奇偶、質數、大小與餘數縮小每一位的候選，再用總和與乘積交叉驗證。藍墨水的信是假的。例如噴泉刻的是：「"+G.digitPub.fountain+"」。";
-    return "強提示：密碼的第 1 位是 "+G.digits[0]+"，剩下靠方程式繼續推。";
+    if(level===1)return "方程式在噴泉、木箱、紫光牆、對稱拼圖與守則三問的獎勵、隊友紙條；數字互不重複，藍墨水的信是假的。例如噴泉刻的是：「"+G.digitPub.fountain+"」。";
+    return "密碼的第 1 位是 "+G.digits[0]+"，剩下靠方程式繼續推。";
   }
   if(stage==="key"){
-    if(level===0)return "大門鑰匙在開保險箱的人身上。";
-    if(level===1)return "請拿鑰匙的人回玄關，或把鑰匙交給在玄關的隊友。";
+    if(level===1)return "大門鑰匙在開保險箱的人身上，或在共享背包裡。";
     return "在玄關點「插入大門鑰匙」，之後就是最後同步。";
   }
-  if(level===0)return "三處在玄關左、玄關右與地下室，必須不同的人操作。";
-  if(level===1)return "先各就各位再拉：窗口 "+(onlineCount()<=1?25:G.diff.window)+" 秒，運動員負責的那處能多等 6 秒。";
-  return "三處位置：地下室供電拉桿（運動員拉能多等 6 秒）、左拉桿、右拉桿，數到三一起拉。";
+  if(level===1)return "三處在玄關左、玄關右與地下室，必須不同的人操作；窗口 "+(onlineCount()<=1?25:G.diff.window)+" 秒，運動員負責的那處能多等 6 秒。";
+  return "三處位置：地下室供電拉桿（運動員拉能多等 6 秒）、左拉桿、右拉桿。";
 }
 function giveHint(p,free){
-  var stage=currentStage(),lvl=G.hintLevels[stage]||0;
+  var stage=currentStage(),lvl=(G.hintLevels||{})[stage]||0;
   if(lvl>=3)return false;
   var cost=free?0:G.diff.hintCosts[lvl];
   G.hintLevels[stage]=lvl+1;G.hintsUsed++;
-  privateNote(p,"提示・"+STAGE_LABEL[stage]+"（第 "+(lvl+1)+" 級）",
+  privateNote(p,"提示・"+STAGE_LABEL[stage]+"（"+HINT_STAGE_NAME[lvl]+"）",
     hintText(stage,lvl)+(free?"（偵探能力，免費。只有你看得到，快告訴隊友！）":
       "（已扣 "+cost+" 秒。只有你看得到，快告訴隊友！）"));
-  logMsg("<b>"+esc(p.name)+"</b> 使用了「"+STAGE_LABEL[stage]+"」第 "+(lvl+1)+" 級提示。");
-  if(cost)timeCost(cost,"使用第 "+(lvl+1)+" 級提示");
+  logMsg("<b>"+esc(p.name)+"</b> 使用了「"+STAGE_LABEL[stage]+"」"+HINT_STAGE_NAME[lvl]+"提示。");
+  if(cost)timeCost(cost,"使用"+HINT_STAGE_NAME[lvl]+"提示");
   emitSfx("pick");
   return true;
+}
+/* 結算星等（2026-12-18）：0–5 星，只給重玩目標，不影響過關與樂幣。
+   基礎 5 星；提示每用一段 −0.5 星、錯碼/錯序每 2 次 −0.5 星、
+   剩餘時間不到總時長 1/4 再 −0.5 星；最低 0 星。未逃出 0 星。 */
+function starRating(){
+  if(!G||G.result!=="win")return 0;
+  var stars=5;
+  stars-=0.5*(G.hintsUsed||0);
+  stars-=0.5*Math.floor((G.wrongCodes||0)/2);
+  if(G.durationSec>0&&(G.remainAtEnd||0)<G.durationSec*0.25)stars-=0.5;
+  return Math.max(0,Math.round(stars*2)/2);
+}
+function starText(stars){
+  var full=Math.floor(stars),half=(stars-full)>=0.5;
+  return "★".repeat(full)+(half?"☆":"")+"（"+stars+" / 5 星）";
 }
 /* 多人同時操作：不同隊友各守一處，在窗口內按下才算；
    2 人時任兩處、3 人以上三處全要、單人依序按（窗口拉長）。 */
@@ -1810,7 +1887,9 @@ secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     yourRole:meP?meP.role:me.role,yourSkin:meP?(meP.skin||0):0,
     abilityLeft:meP?meP.abilityLeft:0,
     log:G.log.slice(-80),chat:G.chat.slice(-60),
-    result:G.result,escapedIn:G.escapedIn,penalties:G.penalties,gameId:G.gameId||G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
+    result:G.result,escapedIn:G.escapedIn,penalties:G.penalties,wrongCodes:G.wrongCodes||0,
+    stars:G.phase==="ended"?starRating():null,
+    gameId:G.gameId||G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
     sfxSeq:G.sfxSeq,sfxKind:G.sfxKind,
     solo:onlineCount()<=1
   };
@@ -1959,8 +2038,15 @@ emitSfx("pick");broadcast();return;
 }
 if(!s)return;
 if(G.searched[act.spot]){deny(pid,"這裡已經被搜過了");return;}
-G.searched[act.spot]=p.name;giveItem(p,s.item);
-logMsg("<b>"+esc(p.name)+"</b> "+s.text+"，放進了自己的背包。");
+G.searched[act.spot]=p.name;
+var foundItem=s.item,foundText=s.text;
+if(G.keyAssign&&G.keyAssign[act.spot]){ /* 真假鑰匙每局隨機，位置文字跟著實際物品走 */
+  foundItem=G.keyAssign[act.spot];
+  var spotPlace={coat:"在衣帽架的外套口袋裡摸到",shoeSpot:"鞋櫃底層摸到",potSpot:"花盆底下壓著"};
+  foundText=spotPlace[act.spot]+"一把"+ITEMS[foundItem].name;
+}
+giveItem(p,foundItem);
+logMsg("<b>"+esc(p.name)+"</b> "+foundText+"，放進了自己的背包。");
 emitSfx("pick");broadcast();return;
 }
 
@@ -2038,7 +2124,7 @@ logMsg("<b>"+esc(p.name)+"</b> 依序按下「"+chosenBook+"」，書架滑開�
 emitSfx("good");
 }else{
 logMsg("<b>"+esc(p.name)+"</b> 按下「"+chosenBook+"」，書架機關喀地重置，順序不對。把約束重新唸出來對一遍！");
-penalize(30,"書架機關觸發警鈴");recordWrong("book",p,"書架符號");
+penalize(30,"書架錯序，機關觸發警鈴");recordWrong("book",p,"書架符號");
 }
 broadcast();return;
 }
@@ -2080,7 +2166,7 @@ logMsg("<b>"+esc(p.name)+"</b> 接線順序「"+chosen+"」不對，工程師的
 emitSfx("bad");
 }else{
 logMsg("<b>"+esc(p.name)+"</b> 接線順序「"+chosen+"」不對，電箱冒出火花，線路全部彈開！把約束重新唸出來對一遍。");
-penalize(30,"電箱短路（整組只扣一次）");recordWrong("wire",p,"電箱接線");
+penalize(30,"接線錯序，電箱短路（整組只扣一次）");recordWrong("wire",p,"電箱接線");
 }
 broadcast();return;
 }
@@ -2117,7 +2203,7 @@ f.safeOpen=true;giveItem(p,"mainKey");
       emitSfx("good");
     }else{
       logMsg("<b>"+esc(p.name)+"</b> 輸入了錯誤密碼。");
-      penalize(60,"保險箱警報大作");recordWrong("safe",p,"保險箱密碼");
+      penalize(60,"保險箱錯碼，警報大作");recordWrong("safe",p,"保險箱密碼");
     }
     broadcast();return;
   }
@@ -2794,7 +2880,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
   '每位角色共有 4 套造型（原造型＋3 套主題造型，霧尾凜、賽菈與鉚釘七號另有蕾絲三點式泳裝），點造型可放大預覽，用樂幣分級解鎖（300／600／1000／泳裝 2000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
-  '流程環環相扣但多題可同時進行：開書房＋拼三張密碼卡→解碼推理書架拿鏡片與保險絲→開地下室＋轉輪對色→解碼推理接線＋裝保險絲通電→三人分守溫室／書房／地下室同時操作解電磁鎖→解形狀鎖與守則鎖＋推理密碼開保險箱→最後三處拉桿同步。物品組合（蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒）貫穿全程。2 人時同步任兩處、單人依序操作（窗口拉長）。卡住可用分級提示：一級給方向、二級給方法、三級給一小部分，越具體扣時越多（偵探可免費提示）。燃燒的蠟燭能照暗角與木箱、燒藤蔓；每位角色能力都有代價，且只給約束不給答案。'+
+  '流程環環相扣但多題可同時進行：開書房＋拼三張密碼卡→解碼推理書架拿鏡片與保險絲→開地下室＋轉輪對色→解碼推理接線＋裝保險絲通電→三人分守溫室／書房／地下室同時操作解電磁鎖→解形狀鎖與守則鎖＋推理密碼開保險箱→最後三處拉桿同步。物品組合（蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒）貫穿全程。2 人時同步任兩處、單人依序操作（窗口拉長）。卡住可用三段提示：第一段只列事實盤點（誰拿著什麼、哪裡搜過、機關狀態，不給建議）、第二段給具體線索、第三段給一小部分解答，越後段扣時越多（偵探可免費提示）。輸錯密碼／順序會扣時間並計入結算星等：0–5 星由提示段數、錯碼次數與剩餘時間計算。保險箱密碼、書架與接線順序、真假鑰匙位置每局隨機，背答案無效。燃燒的蠟燭能照暗角與木箱、燒藤蔓；每位角色能力都有代價，且只給約束不給答案。'+
   '</div></details></div>';
 
   document.getElementById("nameIn").addEventListener("input",function(e){ui.nameDraft=e.target.value;});
@@ -3142,8 +3228,7 @@ function lockedPanel(room){
   function has(i){return items.indexOf(i)>=0;}
   if(room==="library"){
     return '<div class="lockedpanel"><h4>🔒 書房門鎖著，怎麼開？</h4><ol>'+
-      '<li>'+(S.searched.coat?"衣帽架已經搜過，黃銅鑰匙在某位隊友身上，請他交給你或自己來開。":
-              "先在<b>玄關搜查衣帽架</b>，外套口袋裡有黃銅鑰匙。")+'</li>'+
+      '<li>玄關與溫室有三處放著鑰匙，真假每局不同：衣帽架'+(S.searched.coat?"（已搜）":"（未搜）")+'、鞋櫃底層'+(S.searched.shoeSpot?"（已搜）":"（未搜）")+'、花盆底下'+(S.searched.potSpot?"（已搜）":"（未搜）")+'。</li>'+
       '<li>拿到鑰匙後回玄關，點<b>「書房門（上鎖）」</b>開門。</li>'+
       '<li>沒有鑰匙的話，<b>鎖匠</b>能用髮夾撬開，代價是警鈴 −20 秒。</li></ol>'+
       '<div class="row"><button class="btn primary" data-goto="hall">去玄關找鑰匙／開門</button>'+
@@ -3250,7 +3335,7 @@ function renderGame(){
   var room=ROOMS[ui.room],locked=roomLocked(ui.room);
   app.innerHTML='<div class="topbar" id="topbar"></div><div class="wrap">'+
     '<div class="objective"><button class="hintbtn" id="hintBtn" '+(S.nextHintCost==null?"disabled":"")+'>'+
-    (S.nextHintCost==null?"提示已用完（"+S.stageLabel+"）":"💡 提示・"+S.stageLabel+"第 "+(S.hintLevel+1)+" 級（−"+S.nextHintCost+" 秒）")+'</button>🎯 '+S.objective+
+    (S.nextHintCost==null?"提示已用完（"+S.stageLabel+"）":"💡 提示・"+S.stageLabel+"・"+["第一段盤點","第二段線索","第三段解答"][S.hintLevel]+"（−"+S.nextHintCost+" 秒）")+'</button>🎯 '+S.objective+
     (S.sedativeUntil&&Date.now()<S.sedativeUntil?' <b>鎮定劑副作用中：警報扣時 +50%。</b>':"")+
 ((S.selLocks&&S.selLocks.length)?'<div class="note">🔒 選取鎖定中：'+
 S.selLocks.map(function(l){return esc(l.label)+"（"+esc(l.name)+(l.mine?"・你":"")+"，約 "+l.secs+" 秒）";}).join("、")+
@@ -3451,7 +3536,8 @@ function renderResult(){
     '<div class="stat"><div class="v">'+fmt(S.escapedIn)+'</div><div class="k">用時</div></div>'+
     '<div class="stat"><div class="v">'+S.players.length+'</div><div class="k">隊員</div></div>'+
     '<div class="stat"><div class="v">−'+S.penalties+' 秒</div><div class="k">警報／提示扣時</div></div>'+
-    '<div class="stat"><div class="v">'+S.diffName+'</div><div class="k">難度・用了 '+S.hintsUsed+' 次提示</div></div>'+coinStat+'</div>'+
+    '<div class="stat"><div class="v">'+S.diffName+'</div><div class="k">難度・用了 '+S.hintsUsed+' 段提示・錯碼／錯序 '+(S.wrongCodes||0)+' 次</div></div>'+
+    '<div class="stat"><div class="v">'+(win?starText(S.stars==null?0:S.stars):"0 / 5 星")+'</div><div class="k">結算星等（提示、錯碼、剩餘時間計算）</div></div>'+coinStat+'</div>'+
     '<p style="margin-top:0"><b>'+myRole.charName+'</b>（'+myRole.race+'・'+myRole.name+(S.yourSkin?'・「'+skinNameOf(myRole,S.yourSkin)+'」':"")+'）：「'+currentQuote(myRole,S.yourSkin)+'」</p>'+
     '<div style="margin-bottom:14px;display:flex;justify-content:center">'+playerChips()+'</div>'+
     '<div class="row" style="justify-content:center">'+
