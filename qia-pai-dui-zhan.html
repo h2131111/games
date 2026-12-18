@@ -1096,7 +1096,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
       <li><b>獸契烏魯克</b>（獸人・24 血・靈狼獻祭）：血最少：鋪狼群再獻祭換穿透大傷；大軍怕全體清場。</li>
       <li><b>波波黏黏</b>（史萊姆・31 血・黏陷拖局）：陷阱、弱化與回復黏住對手拖進後期；爆發低，怕穿透斬殺。</li>
       <li><b>四象洛緹</b>（星靈族・41 血・四象融合）：元素精靈出場帶全體傷害，融合體穿透清場但會自傷；本體偏軟，怕集火。</li>
-      <li><b>霧原阿拓</b>（半獸人・27 血・獸群衝鋒）：猛獸高攻以攻代守，萬獸奔騰穿透衝鋒但獸群失控自傷；怕全體清場。</li>
+      <li><b>霧原阿拓</b>（半獸人・27 血・獸群衝鋒）：猛獸高攻以攻代守，萬獸奔騰穿透衝鋒但獸群失控自傷；被動獸群守望：場上每隻召喚獸使你對敵方英雄造成的傷害 +2（上限 +4，打隨從不加），每輪第一次召喚物死亡抽 1 張；怕全體清場。</li>
       <li><b>鐵旗賽恩</b>（人類・34 血・軍陣督戰）：盾兵嘲諷加騎兵輸出，又硬又痛；強牌要親自督戰自傷，怕清場與穿透。</li>
       <li><b>平衡</b>：招牌牌與被替換的核心牌同費用、同強度預算，只換打法形狀（多段／穿透／陷阱／獻祭／全體等）；高輸出者血少防低，又硬又痛的強牌都要付自傷、棄牌或獻祭代價。場地由系統每 3 輪自動輪替並提前預告，對全場一視同仁，沒有人能靠場地卡免費改規則，勝負回到出牌時機與應對預告場地的準備。</li>
     </ul>
@@ -1807,7 +1807,7 @@ var SKILLS={
  element:{passive:{name:"四象輪轉",desc:"被動：場地輪替時依新場地觸發：霧場 +3 護盾、熔岩場敵召喚 1 傷、月光場回 3 生命、雷嵐場抽 1 張。"},
       small:{name:"四象",desc:"小技能・1 能量・每回合 1 次：依目前場地——霧場 +4 護盾、熔岩場 3 點傷害、月光場回 3 生命、雷嵐場抽 1 張並 +2 護盾。"},
       awake:{name:"四象共鳴",desc:"覺醒：四象齊發——獲得 6 點護盾、對所有敵人造成 2 點傷害、回復 6 生命、抽 2 張牌。"}},
- beast:{passive:{name:"獸群守望",desc:"被動：每輪第一次你的召喚物死亡時，抽 1 張牌。"},
+ beast:{passive:{name:"獸群守望",desc:"被動：場上每隻你的召喚獸，使你對敵方英雄造成的傷害 +2（上限 +4）；每輪第一次你的召喚物死亡時，抽 1 張牌。"},
       small:{name:"號令",desc:"小技能・1 能量・每回合 1 次：召喚 2/3 狼崽（場滿時回復 2 生命）。"},
       awake:{name:"獸群號令",desc:"覺醒：召喚 2/3 霧狼崽補滿場上，你的召喚物 +1/+1，回復 5 生命。"}},
  commander:{passive:{name:"軍團壁壘",desc:"被動：你的召喚物進場時，你獲得 1 點護盾。"},
@@ -2600,6 +2600,12 @@ opts=opts||{};
 if(!target.alive||amount<=0)return 0;
 if(src&&teamModeOn()&&src.id!==target.id&&src.team===target.team)return 0; /* 2v2 不打隊友 */
 var dmg=amount;
+/* 阿拓獸群守望（2026-12-19 使用者核准，模擬同口徑）：場上每隻召喚獸，對敵方英雄傷害 +2、上限 +4。
+   只加打英雄的結算（牌/召喚獸攻擊/全體打本體/技能/陷阱反彈）；打隨從不加。 */
+if(src&&src.char==="beast"&&src.id!==target.id&&src.summons&&src.summons.length){
+  var beastBonus=Math.min(2*src.summons.length,4); dmg+=beastBonus;
+  log("<b>"+esc(src.name)+"</b> 獸群守望：場上 "+src.summons.length+" 隻召喚獸，傷害 +"+beastBonus+"。");
+}
 if(src&&src.id!==target.id&&!opts.noTrap&&target.traps.length>0){
 var trap=target.traps.shift(), tc=CARDS[trap.cardId]; target.discard++; (target.discardPile=target.discardPile||[]).push(trap.cardId);
 log("<b>"+esc(target.name)+"</b> 的陷阱「"+esc(tc.n)+"」觸發！");
@@ -3690,8 +3696,9 @@ var resonance=(view.chain>=2&&view.round>=2)?2:0;
 if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
 var sameB=cardId&&me.hand?Math.max(0,me.hand.filter(function(x){return x===cardId}).length-1):0;
 if(sameB){dmg+=sameB;parts.push("同名共鳴 +"+sameB)}
-var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0);
-if(passB){dmg+=passB;parts.push("被動 +"+passB)}
+var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0)
+ +((me.char==="beast"&&!tgtSummon&&me.summons)?Math.min(2*me.summons.length,4):0);
+if(passB){dmg+=passB;parts.push((me.char==="beast"&&!tgtSummon?"獸群守望":"被動")+" +"+passB)}
 if(me.weak){dmg-=3;parts.push("弱化 −3")}
 if(card.chainBonus&&view.chain>=1&&!resonance){dmg+=card.chainBonus;parts.push("連鎖加成 +"+card.chainBonus)}
 else if(card.chainBonus&&view.chain>=1&&resonance)parts.push("連鎖加成與共鳴不疊加");
@@ -3720,7 +3727,7 @@ if(card.shield)notes.push("自己獲得 "+Math.min(card.shield+resonance,Math.ma
 if(card.heal)notes.push("自己回復 "+(card.heal+resonance)+" 生命");
 if(card.sacrifice)notes.push(me.summons.length?"獻祭自己最弱的隨從（生命最低，同血選攻擊最低）":"目前沒有隨從可獻祭");
 if(card.discard)notes.push("代價：隨機棄掉 "+card.discard+" 張手牌");
-if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免");
+if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免"+((me.char==="beast"&&me.summons&&me.summons.length)?"；獸群守望使打英雄本體部分 +"+Math.min(2*me.summons.length,4):""));
 return notes;
 }
 function targetRowsHTML(me){
@@ -3745,9 +3752,10 @@ prev="預覽 <b>"+pv.total+" 傷害</b>"+(pv.hits>1?"（"+pv.perHit+"×"+pv.hits
 +(lethal?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命")
 +"<br><small>"+pv.parts.join("、")+"</small>";
 }else if(!isCard&&mySummon){
-var dmg=Math.max(1,viewEffAtk(mySummon)-(me.weak?3:0)-(viewFieldKind()==="fog"?2:0));
+var beastB=(me.char==="beast"&&me.summons)?Math.min(2*me.summons.length,4):0;
+var dmg=Math.max(1,viewEffAtk(mySummon)-(me.weak?3:0)-(viewFieldKind()==="fog"?2:0))+beastB;
 var blocked=Math.min(o.shield,dmg);
-prev="預覽 <b>"+dmg+" 傷害</b>"+(viewFieldKind()==="lava"?"（攻擊 "+mySummon.atk+"＋熔岩場 1）":"")+(me.weak?"（弱化 −3）":"")+(viewFieldKind()==="fog"?"（霧場濃霧 −2）":"")
+prev="預覽 <b>"+dmg+" 傷害</b>"+(viewFieldKind()==="lava"?"（攻擊 "+mySummon.atk+"＋熔岩場 1）":"")+(me.weak?"（弱化 −3）":"")+(viewFieldKind()==="fog"?"（霧場濃霧 −2）":"")+(beastB?"（獸群守望 +"+beastB+"）":"")
 +(blocked?"・護盾擋 "+blocked:"")
 +"・<b>實際扣血 "+(dmg-blocked)+"</b>・目標剩 "+Math.max(0,o.hp-(dmg-blocked))+" 血"
 +((dmg-blocked)>=o.hp?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命");
