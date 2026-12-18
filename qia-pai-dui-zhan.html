@@ -1064,7 +1064,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     <ul>
       <li><b>目標</b>：把其他玩家的生命打到 0，最後存活者獲勝。2–4 人混戰，可自由選擇攻擊對象；倒下後進入觀戰，等最後存活者出現。</li>
       <li><b>2v2 組隊</b>：4 人分兩隊，開局前在房間點「換隊」自由選藍／紅隊（各 2 人）。不能攻擊隊友；全體傷害只打敵隊。隊友隨從一起擋：要打敵方英雄，必須先清掉他和他隊友的全部隨從（「直接攻擊英雄」的牌除外）；任一敵人有嘲諷隨從，就必須先打嘲諷。部分技能可幫隊友（軍令如山覺醒全隊再攻擊）。一隊全倒，另一隊獲勝；自己倒下先觀戰，隊友還活著就還沒輸。</li>
-      <li><b>流派</b>：暗影妮亞、獸契烏魯克與波波黏黏各有兩條流派（疾爪連打／夜幕毒陷、靈狼獻祭／狼群鋪場、溶骨毒沼／深淵吞噬），開局選一條，換牌、被動與覺醒方向不同，小技能共用，選完公開。其他英雄流派陸續開放。</li>
+      <li><b>流派</b>：暗影妮亞、獸契烏魯克、波波黏黏與霧原阿拓各有兩條流派（疾爪連打／夜幕毒陷、靈狼獻祭／狼群鋪場、溶骨毒沼／深淵吞噬、霧獸合奏／獸王獨奏），開局選一條，換牌、被動與覺醒方向不同，小技能共用，選完公開。其他英雄流派陸續開放。</li>
       <li><b>契約</b>：開局全場同一組 3 張契約同時各選 1 張（15 秒逾時隨機，選完公開）；第 4 輪開始再選第二張（不重複開局路線）。契約是整場生效的規則修正（攻擊／防禦／抽牌／召喚／陷阱五路線共 15 張），點玩家面板的契約標籤看說明。</li>
       <li><b>開局換牌</b>：開局 4 張，可選最多 3 張換掉（換下的洗回牌庫），不換也可直接開始；全員確認後才開始第一回合。</li>
       <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：1v1／2v2 非先手牌手開局護盾 5（先手 2），且第一回合能量 +1；<b>混戰座位補償</b>依座位遞減（4 人：生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1），越晚行動資訊越多，補償越少。</li>
@@ -1842,8 +1842,19 @@ var ROUTES={
   B:{name:"深淵吞噬",desc:"敵方召喚物死掉就被吞掉補身，越拖越黏。怕穿透斬殺與不鋪場的對手。",
    swap:{add:["su10","su9"],remove:["sl5","slu6"]},
    passive:"被動：回合開始時，所有敵方召喚物受 1 點酸液傷害；敵方召喚物死亡時，回復 1 生命。",
-   awake:"覺醒：吞噬生命最低的敵方召喚物（直接消滅），回復 3 生命；沒有時回復 2 生命並獲得 2 點護盾。"}}
+   awake:"覺醒：吞噬生命最低的敵方召喚物（直接消滅），回復 3 生命；沒有時回復 2 生命並獲得 2 點護盾。"}},
+ beast:{A:{name:"霧獸合奏",desc:"小獸鋪滿場，數量就是傷害。怕全體清場。",
+   swap:{add:["bt4","bt1"],remove:["btu9","btu10"]},
+   passive:"被動：場上每隻召喚獸使你對敵方英雄傷害 +2（上限 +4）；每輪第一次召喚物死亡抽 1 張。",
+   awake:"覺醒：召喚 2/3 霧狼崽補滿場上，你的召喚物 +1/+1，回復 5 生命。"},
+  B:{name:"獸王獨奏",desc:"只養一隻獸王，越養越大。怕單點去除與嘲諷牆拖時間。",
+   swap:{add:["su9","bt2"],remove:["be3","btu11"]},
+   passive:"被動：場上只有 1 隻召喚獸時，你對敵方英雄傷害 +5（2 隻以上 +2），且回合開始該獸 +1/+1（最多成長 5 次）；每輪第一次召喚物死亡抽 1 張。",
+   awake:"覺醒：你攻擊最高的召喚獸 +3/+3 並可再次攻擊，回復 3 生命；沒有召喚獸時召喚 5/5 獸王。"}}
 };
+function beastBonusOf(p){if(!p||p.char!=="beast"||!p.summons||!p.summons.length)return 0;
+  if(p.route==="B")return p.summons.length===1?5:2;
+  return Math.min(2*p.summons.length,4)}
 function routeOf(p){return p&&ROUTES[p.char]&&p.route?ROUTES[p.char][p.route]:null}
 function buildDeckRoute(p){
   var d=buildDeck(p.char),r=routeOf(p);
@@ -1856,7 +1867,7 @@ function beginRoutePhase(){
   G.players.forEach(function(p){p.routePicked=false;
     if(!ROUTES[p.char]){p.route=null;p.routePicked=true}
     else if(p.isAI){p.route=Math.random()<0.5?"A":"B";p.routePicked=true}});
-  log("流派選擇：妮亞、烏魯克與波波各有兩條流派，選完公開（15 秒逾時預設 A）。");
+  log("流派選擇：妮亞、烏魯克、波波與阿拓各有兩條流派，選完公開（15 秒逾時預設 A）。");
   if(G.players.every(function(p){return p.routePicked}))finishRoutePhase();
   else afterChange();
 }
@@ -2142,6 +2153,15 @@ function engineAwake(playerId){
   }
   else if(p.char==="element"){gainShield(p,6,"四象齊發：");dealAoE(p,2,null,false);healPlayer(p,6,"");
     drawCard(p,false);drawCard(p,false);log("<b>"+esc(p.name)+"</b> 四象共鳴，抽 2 張牌。")}
+  else if(p.char==="beast"&&p.route==="B"){
+    if(p.summons.length){var _king=p.summons.slice().sort(function(a,b){return b.atk-a.atk})[0];
+      _king.atk+=3;_king.hp+=3;_king.maxHp+=3;_king.ready=true;_king.attacked=false;
+      log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_king.n)+" +3/+3，可再次攻擊。");fx("summon",p.id,0)}
+    else{p.summons.push({uid:uidSeq++,n:"獸王",atk:5,hp:5,maxHp:5,taunt:0,ready:true,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});
+      summonEnterFx(p,p.summons[p.summons.length-1]);
+      log("<b>"+esc(p.name)+"</b> 獸王獨奏：獸王現身！");fx("summon",p.id,0)}
+    healPlayer(p,3,"");
+  }
   else if(p.char==="beast"){
     while(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"霧狼崽",atk:2,hp:3,maxHp:3,taunt:0,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});
       summonEnterFx(p,p.summons[p.summons.length-1])}
@@ -2574,7 +2594,7 @@ if(p.char==="dwarf"&&p.shield>=8&&p.alive){var dBefore=p.hp;p.hp=Math.min(p.maxH
 if(p.alive&&SHIELD_DECAY_AMT>0&&p.shield>SHIELD_DECAY_OVER){var _dcy=Math.min(SHIELD_DECAY_AMT,p.shield-SHIELD_DECAY_OVER);p.shield-=_dcy;
 log("<b>"+esc(p.name)+"</b> 護盾衰減 "+_dcy+" 點（共 "+p.shield+"/"+SHIELD_CAP+"）——厚盾放著會漏。");}
 if(p.char==="robot"&&p.alive&&p.shield<SHIELD_CAP){p.shield+=1;log("<b>"+esc(p.name)+"</b> 程序死守：回合開始獲得 1 點護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,1)}
-if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){sm.poison=Math.max(sm.poison||0,1);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
+if(p.char==="beast"&&p.route==="B"&&p.alive&&p.summons.length===1&&(p._soloGrow||0)<5){p._soloGrow=(p._soloGrow||0)+1;var _solo=p.summons[0];_solo.atk+=1;_solo.hp+=1;_solo.maxHp+=1;log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_solo.n)+" 成長 +1/+1（第 "+p._soloGrow+" 次）。")} if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){sm.poison=Math.max(sm.poison||0,1);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
 if(p.firstTurnEnergy){p.energy+=p.firstTurnEnergy;p.firstTurnEnergy=0;log("<b>"+esc(p.name)+"</b> 後手補償：第一回合能量 +1（共 "+p.energy+"）。")}
@@ -2631,8 +2651,8 @@ var dmg=amount;
 /* 阿拓獸群守望（2026-12-19 使用者核准，模擬同口徑）：場上每隻召喚獸，對敵方英雄傷害 +2、上限 +4。
    只加打英雄的結算（牌/召喚獸攻擊/全體打本體/技能/陷阱反彈）；打隨從不加。 */
 if(src&&src.char==="beast"&&src.id!==target.id&&src.summons&&src.summons.length){
-  var beastBonus=Math.min(2*src.summons.length,4); dmg+=beastBonus;
-  log("<b>"+esc(src.name)+"</b> 獸群守望：場上 "+src.summons.length+" 隻召喚獸，傷害 +"+beastBonus+"。");
+  var beastBonus=beastBonusOf(src); dmg+=beastBonus;
+  if(beastBonus)log("<b>"+esc(src.name)+"</b> "+(src.route==="B"?"獸王獨奏":"獸群守望")+"：場上 "+src.summons.length+" 隻召喚獸，傷害 +"+beastBonus+"。");
 }
 if(src&&src.id!==target.id&&!opts.noTrap&&target.traps.length>0){
 var trap=target.traps.shift(), tc=CARDS[trap.cardId]; target.discard++; (target.discardPile=target.discardPile||[]).push(trap.cardId);
@@ -3725,8 +3745,8 @@ if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
 var sameB=cardId&&me.hand?Math.max(0,me.hand.filter(function(x){return x===cardId}).length-1):0;
 if(sameB){dmg+=sameB;parts.push("同名共鳴 +"+sameB)}
 var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0)
- +((me.char==="beast"&&!tgtSummon&&me.summons)?Math.min(2*me.summons.length,4):0);
-if(passB){dmg+=passB;parts.push((me.char==="beast"&&!tgtSummon?"獸群守望":"被動")+" +"+passB)}
+ +((me.char==="beast"&&!tgtSummon)?beastBonusOf(me):0);
+if(passB){dmg+=passB;parts.push((me.char==="beast"&&!tgtSummon?(me.route==="B"?"獸王獨奏":"獸群守望"):"被動")+" +"+passB)}
 if(me.weak){dmg-=3;parts.push("弱化 −3")}
 if(card.chainBonus&&view.chain>=1&&!resonance){dmg+=card.chainBonus;parts.push("連鎖加成 +"+card.chainBonus)}
 else if(card.chainBonus&&view.chain>=1&&resonance)parts.push("連鎖加成與共鳴不疊加");
@@ -3755,7 +3775,7 @@ if(card.shield)notes.push("自己獲得 "+Math.min(card.shield+resonance,Math.ma
 if(card.heal)notes.push("自己回復 "+(card.heal+resonance)+" 生命");
 if(card.sacrifice)notes.push(me.summons.length?"獻祭自己最弱的隨從（生命最低，同血選攻擊最低）":"目前沒有隨從可獻祭");
 if(card.discard)notes.push("代價：隨機棄掉 "+card.discard+" 張手牌");
-if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免"+((me.char==="beast"&&me.summons&&me.summons.length)?"；獸群守望使打英雄本體部分 +"+Math.min(2*me.summons.length,4):""));
+if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免"+(beastBonusOf(me)?"；"+(me.route==="B"?"獸王獨奏":"獸群守望")+"使打英雄本體部分 +"+beastBonusOf(me):""));
 return notes;
 }
 function targetRowsHTML(me){
@@ -3780,10 +3800,10 @@ prev="預覽 <b>"+pv.total+" 傷害</b>"+(pv.hits>1?"（"+pv.perHit+"×"+pv.hits
 +(lethal?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命")
 +"<br><small>"+pv.parts.join("、")+"</small>";
 }else if(!isCard&&mySummon){
-var beastB=(me.char==="beast"&&me.summons)?Math.min(2*me.summons.length,4):0;
+var beastB=beastBonusOf(me);
 var dmg=Math.max(1,viewEffAtk(mySummon)-(me.weak?3:0)-(viewFieldKind()==="fog"?2:0))+beastB;
 var blocked=Math.min(o.shield,dmg);
-prev="預覽 <b>"+dmg+" 傷害</b>"+(viewFieldKind()==="lava"?"（攻擊 "+mySummon.atk+"＋熔岩場 1）":"")+(me.weak?"（弱化 −3）":"")+(viewFieldKind()==="fog"?"（霧場濃霧 −2）":"")+(beastB?"（獸群守望 +"+beastB+"）":"")
+prev="預覽 <b>"+dmg+" 傷害</b>"+(viewFieldKind()==="lava"?"（攻擊 "+mySummon.atk+"＋熔岩場 1）":"")+(me.weak?"（弱化 −3）":"")+(viewFieldKind()==="fog"?"（霧場濃霧 −2）":"")+(beastB?"（"+(me.route==="B"?"獸王獨奏":"獸群守望")+" +"+beastB+"）":"")
 +(blocked?"・護盾擋 "+blocked:"")
 +"・<b>實際扣血 "+(dmg-blocked)+"</b>・目標剩 "+Math.max(0,o.hp-(dmg-blocked))+" 血"
 +((dmg-blocked)>=o.hp?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命");
