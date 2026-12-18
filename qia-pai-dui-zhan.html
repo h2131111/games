@@ -1087,7 +1087,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     </ul>
     <h3 style="margin:16px 0 8px;font-size:16px">11 位牌手定位與強弱項</h3>
     <ul>
-      <li><b>暗影妮亞</b>（貓人・28 血・疾爪連鎖）：低費連打疊連鎖搶節奏，招牌牌偏多段與貼身爆發；血少怕嘲諷牆與反擊陷阱，強牌要自傷或棄牌。</li>
+      <li><b>暗影妮亞</b>（貓人・28 血・疾爪連鎖）：低費連打疊連鎖搶節奏，招牌牌偏多段與貼身爆發；燃血影步第 2 張起每張扣 1 血，連越兇傷越重；血少怕嘲諷牆與反擊陷阱，強牌要自傷或棄牌。</li>
       <li><b>霧裡小啞</b>（幽靈・28 血・霧影消耗）：不正面硬拚，靠毒、弱化、陷阱與穿透小傷慢慢磨；爆發低，怕被快攻壓血。</li>
       <li><b>鐵鬍巴頓</b>（矮人・33 血・鐵盾反擊）：護盾越厚反擊越痛，招牌牌把護盾換成傷害與治療；怕穿透與中毒。</li>
       <li><b>鐵衛九號</b>（機器人・46 血・程序死守）：全場最硬，嘲諷牆加反彈陷阱拖長局；輸出最慢，怕穿透與獻祭斬殺。</li>
@@ -1766,7 +1766,7 @@ if(owner.char==="orc"&&owner.route==="B"&&owner.summons.length>=3&&!owner._packB
    充能：造成＋受到英雄傷害都累積，每回合上限 12；滿 42 可覺醒，每場最多 2 次，第二次需 54，不吃能量。 */
 var AWAKE_NEED=42, AWAKE_NEED2=54, CHARGE_ROUND_CAP=12;
 var SKILLS={
- cat:{passive:{name:"影步連打",desc:"被動：本回合打出第 4 張牌時，回復 1 點能量（每回合 1 次）。"},
+ cat:{passive:{name:"燃血影步",desc:"被動：本回合打出第 2 張起，每張扣 1 血；打出第 4 張牌時，回復 1 點能量（每回合 1 次）。"},
       small:{name:"影縫",desc:"小技能・1 能量・每回合 1 次：對敵方生命最低的召喚物造成 1 點傷害（沒有召喚物時打敵方英雄 1 點）。"},
       awake:{name:"影縫突襲",desc:"覺醒：對所有敵方英雄與召喚物造成 2 點傷害，每擊破 1 隻召喚物抽 1 張牌（最多 2 張）。"}},
  ghost:{passive:{name:"霧裡低語",desc:"被動：你施加的中毒持續 3 回合（一般 2 回合）。"},
@@ -1804,11 +1804,11 @@ var SKILLS={
 var ROUTES={
  cat:{A:{name:"疾爪連打",desc:"低費多段連打疊連鎖，靠里程碑抽牌接續。怕嘲諷牆與反擊陷阱，續航差。",
    swap:{add:["ct1","ct6"],remove:["ct2","ct3"]},
-   passive:"被動：本回合第 4 張牌起，攻擊牌傷害 +1。",
+   passive:"被動：本回合第 4 張牌起，攻擊牌傷害 +1。燃血：第 2 張起每張扣 1 血。",
    awake:"覺醒：本回合所有攻擊牌費用 -1。"},
   B:{name:"夜幕毒陷",desc:"毒與陷阱消耗慢慢磨。爆發低，怕快攻壓血與回復。",
    swap:{add:["ct3","ct5"],remove:["ct6","ctu8"]},
-   passive:"被動：對手中毒時，你回合開始抽 1 張牌並獲得 2 點護盾。",
+   passive:"被動：對手中毒時，你回合開始抽 1 張牌並獲得 2 點護盾。燃血：第 2 張起每張扣 1 血。",
    awake:"覺醒：引爆所有中毒（立即結算全部毒傷），並從牌庫蓋一張陷阱。"}},
  orc:{A:{name:"靈狼獻祭",desc:"鋪狼再獻祭換穿透大傷。血最少，怕清場後無牌。",
    swap:{add:["oc3","oc1"],remove:["ocu4","ocu6"]},
@@ -2686,7 +2686,7 @@ var chainBefore=G.chain;
 var sameBonus=p.hand.filter(function(x){return x===cardId}).length; /* 同名共鳴：手牌每多1張同名，傷害+1（已移除打出這張） */
 G.chain++;
 if(p.char==="cat"&&G.chain===4&&!p._catTriggered){p._catTriggered=true;p.energy+=1;
-log("<b>"+esc(p.name)+"</b> 影步連打：第 4 張牌，回復 1 點能量。")}
+log("<b>"+esc(p.name)+"</b> 燃血影步：第 4 張牌，回復 1 點能量。")}
 if(G.typesPlayed.indexOf(card.t)<0)G.typesPlayed.push(card.t);
 var resonance=(chainBefore>=2&&G.round>=2)?2:0; /* 第3張起 +2；第1輪共鳴未啟動，給對手反制空間 */
 log("<b>"+esc(p.name)+"</b> 打出「"+esc(card.n)+"」"+(G.chain>1?"（連鎖 ×"+G.chain+"）":"")+"。");
@@ -2811,6 +2811,7 @@ log("異式連鎖成立！<b>"+esc(p.name)+"</b> 額外抽 1 張牌。");
 }
 if(G.chain===3&&p.alive){drawCard(p,false);log("🔥 combo 里程碑：第 3 張，<b>"+esc(p.name)+"</b> 抽 1 張牌。");fx("draw",p.id,0)}
 if(G.chain===5&&p.alive){drawCard(p,false);p.energy+=1;log("🔥 combo 里程碑：第 5 張，<b>"+esc(p.name)+"</b> 抽 1 張牌並回復 1 點能量。");fx("draw",p.id,0)}
+if(p.char==="cat"&&G.chain>=2&&p.alive){p.hp-=1;addCharge(p,1);log("🩸 <b>"+esc(p.name)+"</b> 燃血影步：本回合第 "+G.chain+" 張，扣 1 血（剩 "+Math.max(0,p.hp)+" 血）。");fx("hit",p.id,1);checkDeath(p,null)}
 if(card.t==="atk"||card.t==="spell"||card.t==="summon"||card.r==="legend")speakVoice(p.char,"attack");
 if(G.phase==="play"&&!cur().alive)advanceTurn();
 return null;
