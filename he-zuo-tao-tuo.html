@@ -572,7 +572,7 @@ function roleById(id){for(var i=0;i<ROLES.length;i++)if(ROLES[i].id===id)return 
    進房時把所選造型同步給房主，遊戲中全隊都看得到。
    舊版解鎖紀錄（只存角色 id）視為已解鎖第一套付費造型。 */
 var SKIN_PRICES=[0,300,600,1000,2000];
-var SKIN_SWIM={locksmith:{name:"霧尾海灘蕾絲三點式",face:"50% 22%"},scholar:{name:"星詠海灘蕾絲三點式",face:"50% 18%"}};
+var SKIN_SWIM={locksmith:{name:"霧尾海灘蕾絲三點式",face:"50% 22%"},scholar:{name:"星詠海灘蕾絲三點式",face:"50% 18%"},engineer:{name:"鉚釘海灘蕾絲三點式",face:"52% 16%"}};
 var SKIN_EXTRA={
  locksmith:[{name:"霓虹夜市",face:"50% 26%"},{name:"千鎖之主",face:"50% 34%"}],
  scholar:[{name:"櫻庭茶會",face:"50% 24%"},{name:"禁書守護者",face:"58% 34%"}],
@@ -611,7 +611,8 @@ var SKIN_IMG={
 "skin3-athlete":"__IMG34__",
 "skin3-musician":"__IMG35__",
 "skin4-locksmith":"__IMG39__",
-"skin4-scholar":"__IMG40__"
+"skin4-scholar":"__IMG40__",
+"skin4-engineer":"__IMG41__"
 };
 function validSkin(v){v=+v;return v>=1&&v<=4?Math.floor(v):0;}
 function clampSkinFor(r,v){return Math.min(validSkin(v),roleSkins(r).length-1);}
@@ -633,7 +634,7 @@ var SKIN_LINES={
  locksmith:[null,"祭典的燈籠都亮了，今晚的鎖，也該乖乖開喵。","霓虹底下沒有我撬不開的門，只有還沒談好價錢的。","千把鎖都向我低頭，這公館的門算哪根蔥？","海邊的鎖最好撬了喵——蕾絲跟尾巴都藏不住，陪我下水！"],
  scholar:[null,"星圖已經排好了，命運這次站在我們這邊。","茶還沒涼，謎題就該解完了——這是禮儀。","禁書在我手裡，公館的秘密，一頁都別想藏。","星圖映在海面上，今晚的潮汐也站在我們這邊。"],
  detective:[null,"霧再濃，也遮不住真相的鞋印。","雨夜巡查，腳步聲就是最好的證詞。","真相只有一個，而我，負責宣判。"],
- engineer:[null,"嗶——黃銅管家為您服務，逃脫路線已擦亮。","港灣的風都修得好，這座公館算什麼。","星艦核心全開，公館的電路只是玩具，嗶。"],
+ engineer:[null,"嗶——黃銅管家為您服務，逃脫路線已擦亮。","港灣的風都修得好，這座公館算什麼。","星艦核心全開，公館的電路只是玩具，嗶。","嗶——海灘模式啟動，蕾絲與齒輪都保養好了，陪我下水！"],
  medic:[null,"雪原的藥最苦，也最救命，喝下去。","春天的草藥都採好了，你們只管往前衝。","熔爐都燒不化我的藥箱，公館也別想留下誰。"],
  medium:[null,"月光落在白紗上，牆裡的聲音變溫柔了……","燈塔的光照著我們，霧裡也有路。","冥河我都渡過了，這道門，算什麼……"],
  athlete:[null,"冠軍登場！這公館的門，先熱身吧！","山林裡的獵手，從不被獵物困住。","雷霆一擊，門也好牆也好，都給我讓開！"],
@@ -2711,7 +2712,7 @@ function renderSkinModal(){
     '<div class="skinmodal-body"><div class="skinmodal-who">'+r.charName+'・'+r.race+r.name+'</div>'+
     '<h3 class="skinmodal-name" id="skinModalName">'+(owned?"":"🔒 ")+sk.name+'</h3>'+
     '<p class="skinmodal-meta">'+meta+'</p>'+act+
-    '<div class="skinmodal-dots">'+[0,1,2,3].map(function(v){return '<i class="'+(v===pv.val?"on":"")+'"></i>';}).join("")+'</div></div></div>';
+    '<div class="skinmodal-dots">'+roleSkins(r).map(function(sk2,v){return '<i class="'+(v===pv.val?"on":"")+'"></i>';}).join("")+'</div></div></div>';
   m.querySelector("#skinModalClose").addEventListener("click",closeSkinPreview);
   m.querySelector("#skinPrev").addEventListener("click",function(){stepSkinPreview(-1);});
   m.querySelector("#skinNext").addEventListener("click",function(){stepSkinPreview(1);});
@@ -2792,7 +2793,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
   '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（4–8 人自動 +5 分；6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。人少自動補時：1 人 +15 分、2 人 +10 分、3 人 +5 分。隊友離線時身上物品會掉進共享背包、私人紙條公開，不會卡死；共享謎題選取有鎖定與答錯冷卻，防誤觸/惡作劇扣光時間。<br>'+
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
-  '每位角色共有 4 套造型（原造型＋3 套主題造型，霧尾凜與賽菈另有蕾絲三點式泳裝），點造型可放大預覽，用樂幣分級解鎖（300／600／1000／泳裝 2000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
+  '每位角色共有 4 套造型（原造型＋3 套主題造型，霧尾凜、賽菈與鉚釘七號另有蕾絲三點式泳裝），點造型可放大預覽，用樂幣分級解鎖（300／600／1000／泳裝 2000 樂幣，解鎖後永久保留）。造型純外觀，不影響時間、能力或任何數值；<br>'+
   '流程環環相扣但多題可同時進行：開書房＋拼三張密碼卡→解碼推理書架拿鏡片與保險絲→開地下室＋轉輪對色→解碼推理接線＋裝保險絲通電→三人分守溫室／書房／地下室同時操作解電磁鎖→解形狀鎖與守則鎖＋推理密碼開保險箱→最後三處拉桿同步。物品組合（蠟燭＋打火機、齒輪＋潤滑油、鏡片＋手電筒）貫穿全程。2 人時同步任兩處、單人依序操作（窗口拉長）。卡住可用分級提示：一級給方向、二級給方法、三級給一小部分，越具體扣時越多（偵探可免費提示）。燃燒的蠟燭能照暗角與木箱、燒藤蔓；每位角色能力都有代價，且只給約束不給答案。'+
   '</div></details></div>';
 
