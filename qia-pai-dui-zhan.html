@@ -838,6 +838,24 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .skillbtn{border:1.5px solid #7fd4ff;border-radius:11px;padding:10px 14px;font-size:13.5px;font-weight:900;color:#dff4ff;background:linear-gradient(135deg,rgba(43,127,184,.85),rgba(20,60,96,.9));white-space:nowrap;box-shadow:0 0 12px rgba(127,212,255,.45)}
 .skillbtn:disabled{opacity:.45;box-shadow:none}
 .skillbtn.passive{border-color:var(--vio);color:var(--vio2);background:rgba(38,32,64,.85);box-shadow:none}
+.awakebtn{border:1.5px solid #d8a84e;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:900;color:#ffe9b8;background:linear-gradient(135deg,rgba(120,72,20,.9),rgba(64,36,10,.92));white-space:nowrap;position:relative;overflow:hidden}
+.awakebtn i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,196,64,.45),rgba(255,150,40,.55));pointer-events:none}
+.awakebtn span{position:relative;z-index:1}
+.awakebtn:disabled{opacity:.75}
+.awakebtn.ready{box-shadow:0 0 16px rgba(255,196,64,.85);color:#fff3d6;animation:awakePulse 1s ease-in-out infinite alternate}
+@keyframes awakePulse{from{transform:scale(1)}to{transform:scale(1.045)}}
+@media (orientation:portrait){.awakebtn{padding:9px 6px;font-size:11px;flex:none}.skillbtn{padding:9px 8px;font-size:12px;flex:none}}
+.card .c-same{position:absolute;top:5px;right:5px;z-index:3;min-width:24px;height:19px;padding:0 5px;border-radius:99px;background:linear-gradient(135deg,#f6c453,#d97706);border:1px solid #ffe9b8;color:#3a2403;font-weight:900;font-size:12px;line-height:17px;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.6),0 0 8px rgba(246,196,83,.7);pointer-events:none}
+.mulligan-panel{width:min(96vw,640px)}
+.mulligan-cards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.mulligan-cards .card{width:118px;max-width:118px;height:176px;min-height:176px;cursor:pointer}
+.mulligan-cards .card.mull-sel{outline:3px solid #f6c453;outline-offset:2px;filter:brightness(1.12)}
+.mulligan-cards .card .mull-tag{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);z-index:4;background:rgba(58,36,3,.88);border:1.5px solid #f6c453;color:#ffe9b8;font-weight:900;font-size:15px;padding:3px 10px;border-radius:8px;pointer-events:none}
+.awake-overlay{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(80,40,0,.25),rgba(5,3,10,.82) 75%);pointer-events:none;animation:awakeIn .45s ease-out}
+.awake-overlay img{width:min(62vw,300px);height:min(62vw,300px);object-fit:cover;object-position:50% 22%;border-radius:50%;border:3px solid #f6c453;box-shadow:0 0 60px rgba(255,196,64,.8)}
+.awake-overlay .aw-name{margin-top:16px;font-family:"Noto Serif TC",serif;font-size:34px;font-weight:900;letter-spacing:.18em;color:#ffe9b8;text-shadow:0 2px 18px rgba(255,170,40,.9)}
+.awake-overlay .aw-sub{margin-top:4px;font-size:15px;font-weight:800;color:#f2d492;letter-spacing:.3em}
+@keyframes awakeIn{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}
 .skill-tag{cursor:pointer;color:#ffe2e2;border-color:rgba(255,90,90,.65)}
 .me-panel .skill-tag{color:#dff4ff;border-color:rgba(127,212,255,.65)}
 .p-skill{margin-top:7px;font-size:12px;line-height:1.55;color:var(--dim);background:rgba(16,13,28,.72);border:1px solid var(--line);border-radius:10px;padding:7px 9px;text-align:left}
@@ -1037,12 +1055,14 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     <summary>規則總覽（點開）</summary>
     <ul>
       <li><b>目標</b>：把其他玩家的生命打到 0，最後存活者獲勝。2–4 人混戰，可自由選擇攻擊對象；倒下後進入觀戰，等最後存活者出現。</li>
-      <li><b>2v2 組隊</b>：4 人分兩隊，開局前在房間點「換隊」自由選藍／紅隊（各 2 人）。不能攻擊隊友；全體傷害只打敵隊。隊友隨從一起擋：要打敵方英雄，必須先清掉他和他隊友的全部隨從（「直接攻擊英雄」的牌除外）；任一敵人有嘲諷隨從，就必須先打嘲諷。部分主動技能可幫隊友（軍令如山、霧／月象、獸群已滿時）。一隊全倒，另一隊獲勝；自己倒下先觀戰，隊友還活著就還沒輸。</li>
+      <li><b>2v2 組隊</b>：4 人分兩隊，開局前在房間點「換隊」自由選藍／紅隊（各 2 人）。不能攻擊隊友；全體傷害只打敵隊。隊友隨從一起擋：要打敵方英雄，必須先清掉他和他隊友的全部隨從（「直接攻擊英雄」的牌除外）；任一敵人有嘲諷隨從，就必須先打嘲諷。部分技能可幫隊友（軍令如山覺醒全隊再攻擊）。一隊全倒，另一隊獲勝；自己倒下先觀戰，隊友還活著就還沒輸。</li>
+      <li><b>開局換牌</b>：開局 4 張，可選最多 3 張換掉（換下的洗回牌庫），不換也可直接開始；全員確認後才開始第一回合。</li>
       <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：1v1／2v2 非先手牌手開局護盾 5（先手 2），且第一回合能量 +1；<b>混戰座位補償</b>依座位遞減（4 人：生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1），越晚行動資訊越多，補償越少。</li>
       <li><b>五種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加，<b>護盾上限 13</b>；回合開始時護盾超過 9 的部分衰減 2，龜縮疊盾會慢慢漏掉）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從站上中央場地（下回合起可攻擊，每人場上最多 3 隻）；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）。場地由系統自動輪替（見下），不在牌組裡。</li>
       <li><b>中央場地</b>：戰場中央是場地區，雙方召喚物實體站在場上對峙（上方敵方、下方我方），有攻擊／生命、可以攻擊與被攻擊，只要場上有召喚物，對手就不能直接攻擊你的英雄，必須先清掉小生物；嘲諷召喚物還會逼對手先打它。寫明「直接攻擊英雄」的牌可越過召喚物打英雄，全體傷害也照常命中。點自己可攻擊的隨從（發光）再點目標，它會衝過去打；隨從互打會互相反擊。每種召喚物都有自己的效果（進場／回合開始／死亡／光環），卡面有寫，點場上的召喚物或召喚物列旁的「狀態」鈕，可看狀態面板（血量、可否攻擊、中毒剩餘回合以綠色毒滴加小數字表示，沒中毒不顯示）與效果說明。</li>
       <li><b>場地輪替</b>：場地不是玩家牌組裡的牌。開局系統自動抽 1 個場地全場生效，之後<b>每 3 輪自動抽新場地</b>取代（第 4、7、10…輪開始隨機換場，不會抽到與目前相同的），效果、整個戰鬥背景與音樂氛圍跟著換。戰場橫幅會<b>提前預告下一場地</b>的名稱、效果與換場倒數，先想好怎麼應對。四種場地：<b>霧場・霧林</b>：單體傷害打到牌手本體 −2，穿透無視濃霧，隨從互打不受影響。<b>熔岩場・熔岩裂谷</b>：隨從攻擊 +1，但每位牌手回合開始其隨從各受 1 點熔岩傷害。<b>月光場・月光湖</b>：每位牌手回合開始回復 2 生命、隨從回復 1 生命。<b>雷嵐場・雷嵐天</b>：所有卡牌造成的傷害 +1（隨從攻擊不變）。場地對全場一視同仁。</li>
-      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：非先手牌手開局 5 點護盾、第一回合能量 +1（混戰改依座位遞減，見上），第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
+      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：非先手牌手開局 5 點護盾、第一回合能量 +1（混戰改依座位遞減，見上），第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）；<b>combo 里程碑</b>：一回合打出第 3 張抽 1 張、第 5 張抽 1 張並回復 1 點能量，不鎖上限，連打下去。<b>同名共鳴</b>：打出傷害牌時，手牌中每多 1 張同名牌傷害 +1（手牌右上角金色數字顯示加成）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
+      <li><b>技能三層</b>：每位英雄有被動觸發（身分打法）、小技能（1 能量、每回合 1 次）、覺醒大招。造成與受到傷害都會累積覺醒充能（每回合上限 12），滿 42 可在自己回合免費施放覺醒（每場最多 2 次，第二次需 54），有造型演出與語音。點玩家面板的被動標籤或能量列旁按鈕看三層說明。</li>
       <li><b>稀有度</b>：普通（灰）＜ 稀有（藍）＜ 史詩（紫）＜ 傳說（粉），每套牌組都有一張傳說王牌。</li>
       <li><b>狀態</b>：中毒在回合開始扣血（無視護盾）；弱化使下一次攻擊傷害 −3；召喚物在場時，對手不能直接攻擊英雄，必須先清掉小生物（直接攻擊英雄的牌與全體傷害除外）；嘲諷召喚物在場時還必須先攻擊它。</li>
       <li><b>全體傷害</b>：寫「所有敵方牌手與其隨從」的牌，本體與隨從都會命中；本體可被護盾／陷阱減免（穿透牌的護盾減免無效，陷阱仍可觸發），隨從直接扣血。實際傷害與減免都會寫在戰鬥紀錄裡。</li>
@@ -1692,125 +1712,234 @@ function applySummonFx(owner,sm,kind){
 }
 function killSummon(owner,sm,msg){
   owner.summons=owner.summons.filter(function(x){return x.uid!==sm.uid});
+  if(owner.char==="beast"&&owner.alive&&G&&owner._beastDrawRound!==G.round){
+    owner._beastDrawRound=G.round;
+    log("<b>"+esc(owner.name)+"</b> 獸群守望：召喚物死亡，抽 1 張牌。");
+    drawCard(owner,false);
+  }
   log(esc(sm.n)+" "+(msg||"被擊破！"));
   var f=SUMMON_FX[sm.fxId];
   if(f&&f.auraAtk)owner.summons.forEach(function(x){x.atk=Math.max(0,x.atk-f.auraAtk)});
   applySummonFx(owner,sm,"death");
 }
 function summonEnterFx(owner,sm){
+  if(owner.char==="commander"&&owner.alive)gainShield(owner,1,"軍團壁壘：");
   var f=SUMMON_FX[sm.fxId];
   owner.summons.forEach(function(x){var xf=SUMMON_FX[x.fxId];if(x.uid!==sm.uid&&xf&&xf.auraAtk)sm.atk+=xf.auraAtk});
   if(f&&f.auraAtk)owner.summons.forEach(function(x){if(x.uid!==sm.uid)x.atk+=f.auraAtk});
   applySummonFx(owner,sm,"enter");
 }
 
-/* ===== 英雄技能特色：每位一個，有些主動、有些被動 ===== */
+/* ===== 英雄技能三層：被動觸發（身分）＋小技能（1費每回合一次）＋覺醒大招（充能） =====
+   充能：造成＋受到英雄傷害都累積，每回合上限 12；滿 42 可覺醒，每場最多 2 次，第二次需 54，不吃能量。 */
+var AWAKE_NEED=42, AWAKE_NEED2=54, CHARGE_ROUND_CAP=12;
 var SKILLS={
- cat:{type:"active",name:"影縫突襲",cost:2,cd:3,desc:"主動・2 能量・冷卻 3 回合：對敵方生命最低的小生物造成 4 點傷害（沒有小生物時打敵方英雄），擊破時抽 1 張牌。"},
- ghost:{type:"passive",name:"霧裡低語",desc:"被動：你施加的中毒持續 3 回合（一般 2 回合），霧會替小啞把毒留久一點。"},
- dwarf:{type:"passive",name:"鐵鬍酒意",desc:"被動：你的回合開始時，若護盾至少 8，回復 1 點生命。"},
- robot:{type:"passive",name:"程序死守",desc:"被動：你有護盾時，每次受到的傷害減少 1 點（至少受 1 點）；你的回合開始時獲得 1 點護盾。"},
- elf:{type:"active",name:"星紋預判",cost:1,cd:1,desc:"主動・1 能量・冷卻 1 回合：抽 2 張牌，隨機棄掉 1 張手牌。"},
- dragon:{type:"active",name:"燼鱗龍息",cost:3,cd:3,desc:"主動・3 能量・冷卻 3 回合：所有敵方小生物受 2 點傷害、敵方英雄受 1 點傷害，自己受 1 點傷害。"},
- orc:{type:"passive",name:"獸契共鳴",desc:"被動：你每回合第一次打出召喚牌時，回復 1 點生命。"},
- slime:{type:"passive",name:"溶骨酸液",desc:"被動：你的回合開始時，所有敵方小生物受 1 點酸液傷害。"},
- element:{type:"active",name:"四象共鳴",cost:1,cd:2,desc:"主動・1 能量・冷卻 2 回合：依目前場地觸發元素——霧場獲得 6 護盾（2v2 隊友 +3）、熔岩場對敵方生命最低的小生物（或英雄）造成 5 傷害、月光場回復 6 生命（2v2 隊友回復 3）、雷嵐場抽 2 張牌。"},
- beast:{type:"active",name:"獸群號令",cost:2,cd:3,desc:"主動・2 能量・冷卻 3 回合：召喚 2/3 的霧狼崽（場上最多 3 隻；已滿時改為回復 3 點生命，2v2 隊友回復 2）。"},
- commander:{type:"active",name:"軍令如山",cost:3,cd:3,desc:"主動・3 能量・冷卻 3 回合：你的小生物本回合可再次攻擊，並獲得 2 點護盾（2v2：隊友的小生物也再次攻擊、隊友也獲得 2 護盾）。"}
+ cat:{passive:{name:"影步連打",desc:"被動：本回合打出第 4 張牌時，回復 1 點能量（每回合 1 次）。"},
+      small:{name:"影縫",desc:"小技能・1 能量・每回合 1 次：對敵方生命最低的召喚物造成 1 點傷害（沒有召喚物時打敵方英雄 1 點）。"},
+      awake:{name:"影縫突襲",desc:"覺醒：對所有敵方英雄與召喚物造成 2 點傷害，每擊破 1 隻召喚物抽 1 張牌（最多 2 張）。"}},
+ ghost:{passive:{name:"霧裡低語",desc:"被動：你施加的中毒持續 3 回合（一般 2 回合）。"},
+      small:{name:"霧語",desc:"小技能・1 能量・每回合 1 次：生命最低的敵方英雄中毒 1（持續 3 回合）。"},
+      awake:{name:"霧裡低語・覺醒",desc:"覺醒：所有敵方英雄中毒 3（持續 3 回合），敵方召喚物受 2 點傷害。"}},
+ dwarf:{passive:{name:"鐵鬍酒意",desc:"被動：回合開始護盾至少 8 回復 1 生命；攻擊牌傷害 +護盾/4（上限 +2）。"},
+      small:{name:"酒意",desc:"小技能・1 能量・每回合 1 次：獲得 2 點護盾。"},
+      awake:{name:"鐵鬍酒意・覺醒",desc:"覺醒：獲得 8 點護盾、回復 4 生命，敵方召喚物受 3 點傷害。"}},
+ robot:{passive:{name:"程序死守",desc:"被動：有護盾時每次受到傷害減少 1（至少受 1）；回合開始獲得 1 點護盾。"},
+      small:{name:"修復",desc:"小技能・1 能量・每回合 1 次：你的召喚物各回復 2 生命（沒有召喚物時獲得 2 點護盾）。"},
+      awake:{name:"程序死守・覺醒",desc:"覺醒：召喚 4/6 嘲諷鐵衛傀儡（場滿改全召喚 +2/+2），獲得 4 點護盾。"}},
+ elf:{passive:{name:"星紋流轉",desc:"被動：本回合抽滿 3 張牌時，對生命最低的敵方英雄造成 3 點傷害（每回合 1 次）。"},
+      small:{name:"預判",desc:"小技能・1 能量・每回合 1 次：抽 1 張牌，獲得 2 點護盾。"},
+      awake:{name:"星紋預判",desc:"覺醒：抽 3 張牌，對所有敵方英雄與召喚物造成 2 點傷害。"}},
+ dragon:{passive:{name:"燼鱗怒火",desc:"被動：生命 ≤ 一半攻擊牌傷害 +1，≤ 四分之一 +2。"},
+      small:{name:"燼鱗",desc:"小技能・1 能量・每回合 1 次：對敵方生命最低的召喚物造成 2 點傷害（沒有時打敵方英雄 1 點），自己受 1 點傷害。"},
+      awake:{name:"燼鱗龍息",desc:"覺醒：對所有敵方英雄與召喚物造成 3 點傷害，自己受 2 點傷害。"}},
+ orc:{passive:{name:"獸契共鳴",desc:"被動：每回合第一次打出召喚牌時，回復 1 點生命。"},
+      small:{name:"獸契",desc:"小技能・1 能量・每回合 1 次：你生命最低的召喚物攻擊 +1（沒有召喚物時回復 1 生命）。"},
+      awake:{name:"獸契共鳴・覺醒",desc:"覺醒：召喚 2/3 契獸補滿場上，你的召喚物攻擊 +1，回復 2 生命。"}},
+ slime:{passive:{name:"溶骨酸液",desc:"被動：回合開始時，所有敵方召喚物受 1 點酸液傷害。"},
+      small:{name:"酸液",desc:"小技能・1 能量・每回合 1 次：對敵方生命最低的召喚物造成 2 點傷害（沒有時打敵方英雄 1 點）。"},
+      awake:{name:"溶骨酸液・覺醒",desc:"覺醒：敵方召喚物受 3 點傷害，所有敵方英雄中毒 2，回復 3 生命。"}},
+ element:{passive:{name:"四象輪轉",desc:"被動：場地輪替時依新場地觸發：霧場 +3 護盾、熔岩場敵召喚 1 傷、月光場回 3 生命、雷嵐場抽 1 張。"},
+      small:{name:"四象",desc:"小技能・1 能量・每回合 1 次：依目前場地——霧場 +4 護盾、熔岩場 3 點傷害、月光場回 3 生命、雷嵐場抽 1 張並 +2 護盾。"},
+      awake:{name:"四象共鳴",desc:"覺醒：四象齊發——獲得 6 點護盾、對所有敵人造成 2 點傷害、回復 6 生命、抽 2 張牌。"}},
+ beast:{passive:{name:"獸群守望",desc:"被動：每輪第一次你的召喚物死亡時，抽 1 張牌。"},
+      small:{name:"號令",desc:"小技能・1 能量・每回合 1 次：召喚 2/3 狼崽（場滿時回復 2 生命）。"},
+      awake:{name:"獸群號令",desc:"覺醒：召喚 2/3 霧狼崽補滿場上，你的召喚物 +1/+1，回復 5 生命。"}},
+ commander:{passive:{name:"軍團壁壘",desc:"被動：你的召喚物進場時，你獲得 1 點護盾。"},
+      small:{name:"軍令",desc:"小技能・1 能量・每回合 1 次：獲得 4 點護盾，你的召喚物各回復 2 生命。"},
+      awake:{name:"軍令如山",desc:"覺醒：全隊召喚物 +1/+1 且本回合可再次攻擊，你與隊友各獲得 4 點護盾。"}}
 };
 function skillOf(charId){return SKILLS[charId]||null}
+function awakeNeed(p){return (p.awakeUsed||0)>=1?AWAKE_NEED2:AWAKE_NEED}
+function awakeReady(p){return p.alive&&(p.awakeUsed||0)<2&&(p.awakeCharge||0)>=awakeNeed(p)}
+function addCharge(p,amt){
+  if(!p||!p.alive||amt<=0||(p.awakeUsed||0)>=2)return;
+  var rk=G?G.round:0;
+  if(p._chargeRound!==rk){p._chargeRound=rk;p._chargeGain=0}
+  var room=CHARGE_ROUND_CAP-(p._chargeGain||0);
+  if(room<=0)return;
+  var add=Math.min(room,amt);
+  p._chargeGain=(p._chargeGain||0)+add;
+  p.awakeCharge=Math.min(awakeNeed(p),(p.awakeCharge||0)+add);
+}
+function weakestEnemySummon(p){
+  var best=null;
+  aliveOpponents(p).forEach(function(o){o.summons.forEach(function(sm){if(!best||sm.hp<best.sm.hp)best={o:o,sm:sm}})});
+  return best;
+}
+function hitWeakestSummonOrHero(p,dmg,heroDmg){
+  var t=weakestEnemySummon(p);
+  if(t){t.sm.hp-=dmg;addCharge(p,dmg);log(esc(t.sm.n)+" 受 "+dmg+" 點技能傷害（剩 "+Math.max(0,t.sm.hp)+" 血）。");fx("hit",t.o.id,dmg);
+    if(t.sm.hp<=0){killSummon(t.o,t.sm);return true}return false}
+  var opps=aliveOpponents(p);
+  if(opps.length){var tgt=opps.slice().sort(function(a,b){return a.hp-b.hp})[0];dealDamage(p,tgt,heroDmg==null?dmg:heroDmg,{})}
+  return false;
+}
+function healPlayer(p,amt,label){
+  var b=p.hp;p.hp=Math.min(p.maxHp,p.hp+amt);
+  if(p.hp>b){log("<b>"+esc(p.name)+"</b> "+(label||"")+"回復 "+(p.hp-b)+" 生命。");fx("heal",p.id,p.hp-b)}
+}
+function gainShield(p,amt,label){
+  var b=p.shield;p.shield=Math.min(SHIELD_CAP,p.shield+amt);
+  log("<b>"+esc(p.name)+"</b> "+(label||"")+"獲得 "+(p.shield-b)+" 點護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,p.shield-b);
+}
 function engineSkill(playerId){
   if(!G||G.phase!=="play")return "對戰已結束";
   var p=cur(); if(p.id!==playerId)return "還沒輪到你";
-  var sk=SKILLS[p.char]; if(!sk||sk.type!=="active")return "這位英雄是被動特色，沒有主動技能";
-  if(p.skillCd>0)return "技能冷卻中（還剩 "+p.skillCd+" 回合）";
-  if(p.energy<sk.cost)return "能量不足（技能需要 "+sk.cost+"）";
-  p.energy-=sk.cost; p.skillCd=sk.cd;
-  log("<b>"+esc(p.name)+"</b> 施放技能「"+sk.name+"」。");
+  var sk=SKILLS[p.char];
+  if(p.skillUsed)return "小技能本回合已用過";
+  if(p.energy<1)return "能量不足（小技能需要 1）";
+  p.energy-=1; p.skillUsed=true;
+  log("<b>"+esc(p.name)+"</b> 施放小技能「"+sk.small.name+"」。");
   fx("spell",p.id,0); speakVoice(p.char,"attack");
   var opps=aliveOpponents(p);
-  function weakestSummon(){
-    var best=null;
-    opps.forEach(function(o){o.summons.forEach(function(sm){if(!best||sm.hp<best.sm.hp)best={o:o,sm:sm}})});
-    return best;
+  if(p.char==="cat")hitWeakestSummonOrHero(p,1,1);
+  else if(p.char==="ghost"){
+    if(opps.length){var t=opps.slice().sort(function(a,b){return a.hp-b.hp})[0];
+      t.poison=Math.max(t.poison,1);t.poisonTurns=Math.max(t.poisonTurns,3);
+      log("<b>"+esc(t.name)+"</b> 中毒 1（持續 3 回合）。");fx("spell",t.id,0)}
   }
-  function hitSummonOrHero(dmg){
-    var t=weakestSummon();
-    if(t){
-      t.sm.hp-=dmg; log(esc(t.sm.n)+" 受 "+dmg+" 點技能傷害（剩 "+Math.max(0,t.sm.hp)+" 血）。"); fx("hit",t.o.id,dmg);
-      if(t.sm.hp<=0){killSummon(t.o,t.sm);return true}
-      return false;
-    }
-    if(opps.length)dealDamage(p,opps[0],dmg,{});
-    return false;
+  else if(p.char==="dwarf")gainShield(p,2,"酒意：");
+  else if(p.char==="robot"){
+    if(p.summons.length){p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+2)});log("<b>"+esc(p.name)+"</b> 修復召喚物，各回復 2 生命。");fx("heal",p.id,2)}
+    else gainShield(p,2,"修復：");
   }
-  if(p.char==="cat"){ if(hitSummonOrHero(4))drawCard(p,false); }
-  else if(p.char==="elf"){ drawCard(p,false); drawCard(p,false);
-    if(p.hand.length){var di=Math.floor(Math.random()*p.hand.length);log("<b>"+esc(p.name)+"</b> 星紋預判，棄掉 1 張手牌。");p.hand.splice(di,1);p.discard++} }
-  else if(p.char==="dragon"){
-    opps.forEach(function(o){
-      o.summons.slice().forEach(function(sm){sm.hp-=2;log(esc(sm.n)+" 被龍息灼傷（剩 "+Math.max(0,sm.hp)+" 血）。");if(sm.hp<=0)killSummon(o,sm)});
-      dealDamage(p,o,1,{});
-    });
-    p.hp-=1; log("<b>"+esc(p.name)+"</b> 龍息反噬，自己受 1 點傷害。"); checkDeath(p,null);
+  else if(p.char==="elf"){drawCard(p,false);gainShield(p,2,"預判：");log("<b>"+esc(p.name)+"</b> 預判：抽 1 張牌。")}
+  else if(p.char==="dragon"){hitWeakestSummonOrHero(p,2,1);
+    p.hp-=1;addCharge(p,1);log("<b>"+esc(p.name)+"</b> 燼鱗反噬，自己受 1 點傷害。");fx("hit",p.id,1);checkDeath(p,null)}
+  else if(p.char==="orc"){
+    if(p.summons.length){var w=p.summons.slice().sort(function(a,b){return a.hp-b.hp})[0];w.atk+=1;
+      log(esc(w.n)+" 獸契強化 攻擊 +1（攻 "+w.atk+"／血 "+w.hp+"）。");fx("shield",p.id,1)}
+    else healPlayer(p,1,"獸契：");
   }
+  else if(p.char==="slime")hitWeakestSummonOrHero(p,2,1);
   else if(p.char==="element"){
     var fk=fieldKind();
-    if(fk==="fog"){p.shield=Math.min(SHIELD_CAP,p.shield+6);log("<b>"+esc(p.name)+"</b> 霧象護體，獲得護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,4);
-      aliveAllies(p).forEach(function(a){a.shield=Math.min(SHIELD_CAP,a.shield+3);log("霧象也護住隊友 <b>"+esc(a.name)+"</b>，護盾 +3（共 "+a.shield+"/"+SHIELD_CAP+"）。");fx("shield",a.id,3)})}
-    else if(fk==="lava"){hitSummonOrHero(5)}
-    else if(fk==="moon"){var b=p.hp;p.hp=Math.min(p.maxHp,p.hp+6);log("<b>"+esc(p.name)+"</b> 月象滋養，回復 "+(p.hp-b)+" 生命。");fx("heal",p.id,p.hp-b);
-      aliveAllies(p).forEach(function(a){var ab=a.hp;a.hp=Math.min(a.maxHp,a.hp+3);if(a.hp>ab){log("月象也滋養隊友 <b>"+esc(a.name)+"</b>，回復 "+(a.hp-ab)+" 生命。");fx("heal",a.id,a.hp-ab)}})}
-    else{drawCard(p,false);drawCard(p,false);log("<b>"+esc(p.name)+"</b> 雷象疾走，抽 2 張牌。")}
+    if(fk==="fog")gainShield(p,4,"霧象：");
+    else if(fk==="lava")hitWeakestSummonOrHero(p,3,2);
+    else if(fk==="moon")healPlayer(p,3,"月象：");
+    else{drawCard(p,false);gainShield(p,2,"雷象：");log("<b>"+esc(p.name)+"</b> 雷象疾走，抽 1 張牌。")}
   }
   else if(p.char==="beast"){
-    if(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"霧狼崽",atk:2,hp:3,maxHp:3,taunt:0,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});log("<b>"+esc(p.name)+"</b> 號令獸群，召喚 2/3 的霧狼崽。");fx("summon",p.id,0);summonEnterFx(p,p.summons[p.summons.length-1])}
-    else{var b2=p.hp;p.hp=Math.min(p.maxHp,p.hp+3);log("<b>"+esc(p.name)+"</b> 獸群已滿，回復 "+(p.hp-b2)+" 生命。");fx("heal",p.id,p.hp-b2);
-      aliveAllies(p).forEach(function(a){var ab=a.hp;a.hp=Math.min(a.maxHp,a.hp+2);if(a.hp>ab){log("獸群也守護隊友 <b>"+esc(a.name)+"</b>，回復 "+(a.hp-ab)+" 生命。");fx("heal",a.id,a.hp-ab)}})}
+    if(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"狼崽",atk:2,hp:3,maxHp:3,taunt:0,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});
+      log("<b>"+esc(p.name)+"</b> 號令獸群，召喚 2/3 狼崽。");fx("summon",p.id,0);summonEnterFx(p,p.summons[p.summons.length-1])}
+    else healPlayer(p,2,"獸群已滿：");
+  }
+  else if(p.char==="commander"){gainShield(p,4,"軍令：");
+    p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+2)})}
+  if(G.phase==="play"&&!cur().alive)advanceTurn();
+  return null;
+}
+function engineAwake(playerId){
+  if(!G||G.phase!=="play")return "對戰已結束";
+  var p=cur(); if(p.id!==playerId)return "還沒輪到你";
+  var sk=SKILLS[p.char];
+  if((p.awakeUsed||0)>=2)return "覺醒本場已用完（最多 2 次）";
+  if((p.awakeCharge||0)<awakeNeed(p))return "覺醒充能不足（"+(p.awakeCharge||0)+"／"+awakeNeed(p)+"）";
+  p.awakeCharge=0; p.awakeUsed=(p.awakeUsed||0)+1;
+  log("🌟 <b>"+esc(p.name)+"</b> 覺醒！「"+sk.awake.name+"」——"+esc(skinQuoteOf(p)));
+  fx("awake",p.id,0,{char:p.char,skin:clampSkin(p.skin),awakeName:sk.awake.name});
+  speakVoice(p.char,"attack");
+  var opps=aliveOpponents(p);
+  function enemySummonsDmg(d){opps.forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=d;addCharge(p,d);
+    log(esc(sm.n)+" 受 "+d+" 點覺醒傷害（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,d);
+    if(sm.hp<=0)killSummon(o,sm)})})}
+  if(p.char==="cat"){
+    var before=opps.reduce(function(a,o){return a+o.summons.length},0);
+    dealAoE(p,2,null,false);
+    var after=aliveOpponents(p).reduce(function(a,o){return a+o.summons.length},0);
+    var draws=Math.min(2,Math.max(0,before-after));
+    for(var i=0;i<draws;i++)drawCard(p,false);
+    if(draws)log("<b>"+esc(p.name)+"</b> 影縫突襲擊破召喚，抽 "+draws+" 張牌。");
+  }
+  else if(p.char==="ghost"){
+    opps.forEach(function(o){o.poison=Math.max(o.poison,3);o.poisonTurns=Math.max(o.poisonTurns,3);
+      log("<b>"+esc(o.name)+"</b> 中毒 3（持續 3 回合）。");fx("spell",o.id,0)});
+    enemySummonsDmg(2);
+  }
+  else if(p.char==="dwarf"){gainShield(p,8,"鐵鬍酒意：");healPlayer(p,4,"");enemySummonsDmg(3)}
+  else if(p.char==="robot"){
+    if(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"鐵衛傀儡",atk:4,hp:6,maxHp:6,taunt:1,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-golem"});
+      log("<b>"+esc(p.name)+"</b> 召喚 4/6 嘲諷鐵衛傀儡。");fx("summon",p.id,0);summonEnterFx(p,p.summons[p.summons.length-1])}
+    else{p.summons.forEach(function(sm){sm.atk+=2;sm.hp+=2;sm.maxHp+=2});log("<b>"+esc(p.name)+"</b> 召喚物全體 +2/+2。")}
+    gainShield(p,4,"程序死守：");
+  }
+  else if(p.char==="elf"){drawCard(p,false);drawCard(p,false);drawCard(p,false);
+    log("<b>"+esc(p.name)+"</b> 星紋預判，抽 3 張牌。");dealAoE(p,2,null,false)}
+  else if(p.char==="dragon"){dealAoE(p,3,null,false);
+    p.hp-=2;addCharge(p,2);log("<b>"+esc(p.name)+"</b> 龍息反噬，自己受 2 點傷害。");fx("hit",p.id,2);checkDeath(p,null)}
+  else if(p.char==="orc"){
+    while(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"契獸",atk:2,hp:3,maxHp:3,taunt:0,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});
+      summonEnterFx(p,p.summons[p.summons.length-1])}
+    p.summons.forEach(function(sm){sm.atk+=1});
+    log("<b>"+esc(p.name)+"</b> 獸契共鳴：契獸補滿場上，召喚物攻擊 +1。");fx("summon",p.id,0);
+    healPlayer(p,2,"");
+  }
+  else if(p.char==="slime"){enemySummonsDmg(3);
+    opps.forEach(function(o){o.poison=Math.max(o.poison,2);o.poisonTurns=Math.max(o.poisonTurns,2);
+      log("<b>"+esc(o.name)+"</b> 中毒 2。")});
+    healPlayer(p,3,"");
+  }
+  else if(p.char==="element"){gainShield(p,6,"四象齊發：");dealAoE(p,2,null,false);healPlayer(p,6,"");
+    drawCard(p,false);drawCard(p,false);log("<b>"+esc(p.name)+"</b> 四象共鳴，抽 2 張牌。")}
+  else if(p.char==="beast"){
+    while(p.summons.length<3){p.summons.push({uid:uidSeq++,n:"霧狼崽",atk:2,hp:3,maxHp:3,taunt:0,ready:false,attacked:false,prof:p.prof,char:p.char,skin:p.skin,art:null,fxId:"skill-wolf"});
+      summonEnterFx(p,p.summons[p.summons.length-1])}
+    p.summons.forEach(function(sm){sm.atk+=1;sm.hp+=1;sm.maxHp+=1});
+    log("<b>"+esc(p.name)+"</b> 獸群號令：霧狼崽補滿場上，召喚物 +1/+1。");fx("summon",p.id,0);
+    healPlayer(p,5,"");
   }
   else if(p.char==="commander"){
-    p.summons.forEach(function(sm){sm.ready=true;sm.attacked=false});
-    p.shield=Math.min(SHIELD_CAP,p.shield+2);
-    log("<b>"+esc(p.name)+"</b> 軍令如山：小生物可再次攻擊，獲得護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,2);
-    aliveAllies(p).forEach(function(a){a.summons.forEach(function(sm){sm.ready=true;sm.attacked=false});
-      a.shield=Math.min(SHIELD_CAP,a.shield+2);
-      log("軍令也傳到隊友 <b>"+esc(a.name)+"</b>：小生物可再次攻擊，護盾 +2（共 "+a.shield+"/"+SHIELD_CAP+"）。");fx("shield",a.id,2)});
+    [p].concat(aliveAllies(p)).forEach(function(a){
+      a.summons.forEach(function(sm){sm.ready=true;sm.attacked=false;sm.atk+=1});
+      gainShield(a,3,"軍令如山：")});
+    log("<b>"+esc(p.name)+"</b> 軍令如山：全隊召喚物可再次攻擊，攻擊 +1。");
   }
   if(G.phase==="play"&&!cur().alive)advanceTurn();
   return null;
 }
-function aiLevel(p){return (p&&p.aiDiff)||aiDiff||"normal"}
 function aiMaybeSkill(p){
-  var sk=SKILLS[p.char];
-  if(!sk||sk.type!=="active"||p.skillCd>0||p.energy<sk.cost)return false;
   var lv=aiLevel(p);
-  if(lv==="weak"){ /* 弱 AI：每回合先擲一次，35% 忘記用技能（整回合不補用） */
+  if(awakeReady(p)){
+    var opps0=aliveOpponents(p);
+    var enemySummons0=opps0.reduce(function(a,o){return a+o.summons.length},0);
+    var useAwake=G.round>=4||enemySummons0>=2||opps0.some(function(o){return o.hp<=6});
+    if(lv==="weak"&&Math.random()<0.3)useAwake=false;
+    if(useAwake)return !engineAwake(p.id);
+  }
+  if(p.skillUsed||p.energy<1)return false;
+  if(lv==="weak"){
     var k=(G?G.round:0)+"_"+(G?G.turnIdx:0);
     if(p._aiSkillKey!==k){p._aiSkillKey=k;p._aiSkillSkip=Math.random()<0.35}
     if(p._aiSkillSkip)return false;
   }
-  var opps=aliveOpponents(p);
-  var enemySummons=opps.reduce(function(a,o){return a+o.summons.length},0);
-  var use=false;
-  if(lv==="strong"){ /* 強 AI：技能抓更好的時機，該用就用 */
-    if(p.char==="cat")use=opps.some(function(o){return o.summons.some(function(sm){return sm.hp<=6})})||p.energy>=5;
-    else if(p.char==="elf")use=p.hand.length<=5&&p.deck.length>=6;
-    else if(p.char==="dragon")use=enemySummons>=1||p.energy>=6;
-    else if(p.char==="element")use=p.energy>=3&&!(fieldKind()==="storm"&&p.deck.length<6);
-    else if(p.char==="beast")use=p.summons.length<3;
-    else if(p.char==="commander")use=p.summons.some(function(sm){return sm.attacked})||aliveAllies(p).some(function(a){return a.summons.some(function(sm){return sm.attacked})})||(p.summons.length>=1&&p.energy>=5);
-  }else{
-    if(p.char==="cat")use=opps.some(function(o){return o.summons.some(function(sm){return sm.hp<=4})})||p.energy>=6;
-    else if(p.char==="elf")use=p.hand.length<=4&&p.deck.length>=8;
-    else if(p.char==="dragon")use=enemySummons>=1||p.energy>=7;
-    else if(p.char==="element")use=p.energy>=4&&!(fieldKind()==="storm"&&p.deck.length<8);
-    else if(p.char==="beast")use=p.summons.length<3;
-    else if(p.char==="commander")use=p.summons.some(function(sm){return sm.attacked})||aliveAllies(p).some(function(a){return a.summons.some(function(sm){return sm.attacked})})||(p.summons.length>=2&&p.energy>=6);
-  }
+  /* 小技能填曲線：能量有餘裕才按，不搶大牌費用 */
+  var playableCost=p.hand.map(function(cid){return CARDS[cid].c}).filter(function(c){return c<=p.energy});
+  var use=p.energy>=3||(p.energy>=1&&!playableCost.length)||(p.char==="elf"&&p.hand.length<=4&&p.energy>=2)
+    ||(p.char==="beast"&&p.summons.length<3&&p.energy>=2)||(p.char==="ghost"&&p.energy>=2);
   if(!use)return false;
   return !engineSkill(p.id);
 }
-
+function aiLevel(p){return (p&&p.aiDiff)||aiDiff||"normal"}
 /* ================= 全域狀態 ================= */
 var myName="旅人", myProf="shadow", myChar="cat", aiCount=1;
 var soloMode="ffa"; /* ffa 自由混戰 | team 2v2 組隊 */
@@ -1824,6 +1953,7 @@ var G=null; // 主機/單人權威狀態
 var view=null; // 渲染用狀態（guest 為主機傳來的）
 var selCard=-1; // 選中的手牌 index
 var selSkillInfo=null; // 正在預覽技能的玩家 id
+var mulliganSel=[]; // 開局換牌選中的手牌 index（最多3）
 var selSummonInfo=null; // {owner,uid} 正在看效果的召喚物
 var targeting=null; // {kind:'card'|'summon', handIndex, summonUid}
 var peer=null, hostConn=null, guestConns={}; // peerId -> {conn, playerId}
@@ -2032,12 +2162,12 @@ var sk=clampSkin(skin);
 var chHp=CHARS[chId].hp;
 return {id:id,name:name,prof:CHARS[chId].prof,char:chId,skin:sk,isAI:!!isAI,team:(team===0||team===1)?team:null,aiDiff:(aiDiffLv==="weak"||aiDiffLv==="strong")?aiDiffLv:"normal",hp:chHp,maxHp:chHp,
 shield:2,energy:0,maxEnergy:2,firstTurnEnergy:0,hand:[],deck:buildDeck(chId),discard:0,
-summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0,skillCd:0};
+summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0,skillUsed:false,awakeCharge:0,awakeUsed:0,mulliganDone:false};
 }
 function startGame(playerDefs,opts){
 var teamMode=!!(opts&&opts.teamMode&&playerDefs.length===4);
 G={players:playerDefs.map(function(d,i){return newPlayer(d.id,d.name,d.prof,d.isAI,d.char,d.skin,d.aiDiff,teamMode?((d.team===0||d.team===1)?d.team:i%2):null)}),
-turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"play",winnerId:null,teamMode:teamMode,winnerTeam:null,log:[],fx:[],field:null,nextField:null,fieldChangeRound:4};
+turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"mulligan",winnerId:null,teamMode:teamMode,winnerTeam:null,log:[],fx:[],field:null,nextField:null,fieldChangeRound:4};
 /* 後手補償：1v1／2v2 非先手開局護盾 5（先手 2）＋第一回合能量 +1（護盾上限下修後先手勝率上升，補回 1 點）。
    混戰（3 人以上非組隊）座位越後勝率越高（1000 場 20.7→30.4%），補償依座位遞減：
    補償用生命而非厚盾（厚盾會被集火）：4 人生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1；3 人生命 +4／+2／+0、護盾 4／3／2。 */
@@ -2065,12 +2195,44 @@ log("場地輪替：開局自動抽出場地<b>"+FIELDS[firstField].name+"</b>�
 G.players.forEach(function(pl){var ch=charOf(pl),sd=skinDefOf(ch,pl.skin);
 log(ch.emblem+" <b>"+esc(pl.name)+"</b>・"+ch.race+"「"+ch.name+"」：「"+esc(skinQuoteOf(pl))+"」"
 +(clampSkin(pl.skin)>0?"（造型「"+esc(sd.name)+"」）":""))});
+log("開局換牌：每人可換最多 3 張（換下的洗回牌庫），全員確認後開始。");
+G.players.forEach(function(pl){if(pl.isAI){aiMulligan(pl);pl.mulliganDone=true}});
+if(G.players.every(function(pl){return pl.mulliganDone}))finishStart();
+else afterChange();
+}
+function finishStart(){
+G.phase="play";
 beginTurn(true);
 voiceEnterDone=true;
 var meP=G.players.filter(function(pl){return pl.id===myId})[0];
 if(meP)speakVoice(meP.char,"enter",true,meP.skin);
 if(musicOn)startMusic();
 afterChange();
+}
+function aiMulligan(p){
+var idx=p.hand.map(function(cid,i){return i}).sort(function(a,b){return CARDS[p.hand[b]].c-CARDS[p.hand[a]].c});
+var swap=idx.filter(function(i){return CARDS[p.hand[i]].c>=4}).slice(0,3);
+if(!swap.length&&p.hand.every(function(cid){return CARDS[cid].c>=3}))swap=idx.slice(0,2);
+doMulligan(p,swap);
+}
+function doMulligan(p,indices){
+var removed=indices.slice().sort(function(a,b){return b-a}).map(function(i){return p.hand.splice(i,1)[0]});
+for(var i=0;i<removed.length;i++){if(p.deck.length)p.hand.push(p.deck.pop())}
+removed.forEach(function(cid){p.deck.push(cid)});
+shuffle(p.deck);
+if(removed.length)log("<b>"+esc(p.name)+"</b> 換了 "+removed.length+" 張牌。");
+}
+function engineMulligan(playerId,indices){
+if(!G||G.phase!=="mulligan")return "現在不是換牌階段";
+var p=byId(playerId); if(!p)return "玩家不存在";
+if(p.mulliganDone)return "你已確認換牌";
+indices=Array.isArray(indices)?indices.filter(function(i){return Number.isInteger(i)&&i>=0&&i<p.hand.length}):[];
+indices=indices.filter(function(v,i){return indices.indexOf(v)===i});
+if(indices.length>3)return "最多只能換 3 張";
+doMulligan(p,indices);
+p.mulliganDone=true;
+if(G.players.every(function(pl){return pl.mulliganDone}))finishStart();
+return null;
 }
 function cur(){return G.players[G.turnIdx]}
 function byId(id){for(var i=0;i<G.players.length;i++)if(G.players[i].id===id)return G.players[i];return null}
@@ -2095,12 +2257,21 @@ G.fieldChangeRound=G.round+3;
 log("場地輪替！"+(old?old.short+"退場，":"")+"自動抽出新場地<b>"+FIELDS[kind].name+"</b>："+FIELDS[kind].rule
   +"（全場生效，效果、背景與音樂跟著換）。下一場地預告<b>"+FIELDS[G.nextField].name+"</b>，第 "+G.fieldChangeRound+" 輪換場。");
 fx("field","",0,{fieldKind:kind});
+G.players.forEach(function(pl){
+  if(pl.char!=="element"||!pl.alive)return;
+  if(kind==="fog")gainShield(pl,3,"四象輪轉・霧：");
+  else if(kind==="lava"){aliveOpponents(pl).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;addCharge(pl,1);
+    log(esc(sm.n)+" 被四象輪轉・熔岩灼傷（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);
+    if(sm.hp<=0)killSummon(o,sm)})})}
+  else if(kind==="moon")healPlayer(pl,3,"四象輪轉・月：");
+  else{drawCard(pl,false);log("<b>"+esc(pl.name)+"</b> 四象輪轉・雷：抽 1 張牌。")}
+});
 }
 
 function drawCard(p,silent){
 if(!p.alive)return;
 if(p.deck.length===0){
-p.fatigue++; var fdmg=Math.min(2,p.fatigue); p.hp-=fdmg;
+p.fatigue++; var fdmg=Math.min(2,p.fatigue); p.hp-=fdmg; addCharge(p,fdmg);
 log("<b>"+esc(p.name)+"</b> 牌庫已空，疲勞傷害 "+fdmg+"！");
 fx("hit",p.id,fdmg); checkDeath(p,null); return;
 }
@@ -2108,10 +2279,20 @@ var c=p.deck.pop();
 if(p.hand.length>=8){p.discard++;if(!silent)log("<b>"+esc(p.name)+"</b> 手牌已滿，抽到的牌被棄掉。");return}
 p.hand.push(c);
 if(!silent)fx("draw",p.id,0);
+if(G&&G.phase==="play"&&cur()&&cur().id===p.id){
+  p._drawsTurn=(p._drawsTurn||0)+1;
+  if(p.char==="elf"&&p._drawsTurn>=3&&!p._elfTriggered){
+    p._elfTriggered=true;
+    var _opps=aliveOpponents(p);
+    if(_opps.length){var _t=_opps.slice().sort(function(a,b){return a.hp-b.hp})[0];
+      log("<b>"+esc(p.name)+"</b> 星紋流轉：本回合抽滿 3 張，星紋爆發！");
+      dealDamage(p,_t,3,{})}
+  }
+}
 }
 function beginTurn(first){
 var p=cur();
-G.chain=0; G.typesPlayed=[]; G.chainDrawn=false; p._orcHealed=false;
+G.chain=0; G.typesPlayed=[]; G.chainDrawn=false; p._orcHealed=false; p.skillUsed=false; p._drawsTurn=0; p._elfTriggered=false; p._catTriggered=false;
 p.summons.forEach(function(s){s.ready=true;s.attacked=false});
 if(p.alive)p.summons.slice().forEach(function(sm){if(p.summons.indexOf(sm)>=0)applySummonFx(p,sm,"turn")});
 /* 場地回合效果：熔岩燒隨從／月光回復（在中毒結算前，月光有機會救回） */
@@ -2129,11 +2310,10 @@ mHealed.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+1)});
 if(p.hp>mBefore||mHealed.length){log("月光場灑落：<b>"+esc(p.name)+"</b> 回復 "+(p.hp-mBefore)+" 生命"+(mHealed.length?"，隨從各回復 1 生命":"")+"。");fx("heal",p.id,p.hp-mBefore)}
 }
 if(p.poison>0&&p.poisonTurns>0){
-p.hp-=p.poison; log("<b>"+esc(p.name)+"</b> 中毒發作，受 "+p.poison+" 點傷害。");
+p.hp-=p.poison; addCharge(p,p.poison); log("<b>"+esc(p.name)+"</b> 中毒發作，受 "+p.poison+" 點傷害。");
 fx("hit",p.id,p.poison); p.poisonTurns--; if(p.poisonTurns<=0)p.poison=0;
 if(checkDeath(p,null)){advanceTurn();return}
 }
-if(p.skillCd>0)p.skillCd--;
 if(p.char==="dwarf"&&p.shield>=8&&p.alive){var dBefore=p.hp;p.hp=Math.min(p.maxHp,p.hp+1);if(p.hp>dBefore){log("<b>"+esc(p.name)+"</b> 鐵鬍酒意：護盾厚實，回復 "+(p.hp-dBefore)+" 生命。");fx("heal",p.id,p.hp-dBefore)}}
 /* 護盾衰減：回合開始護盾超過 9 的部分 -2（上限 13），疊滿龜縮每輪漏掉，逼進攻收尾 */
 if(p.alive&&SHIELD_DECAY_AMT>0&&p.shield>SHIELD_DECAY_OVER){var _dcy=Math.min(SHIELD_DECAY_AMT,p.shield-SHIELD_DECAY_OVER);p.shield-=_dcy;
@@ -2219,6 +2399,8 @@ if(!opts.pierce&&target.shield>0){
 blocked=Math.min(target.shield,dmg); target.shield-=blocked; dmg-=blocked;
 }
 target.hp-=dmg;
+if(src&&src.id!==target.id)addCharge(src,dmg+blocked);
+addCharge(target,dmg+blocked);
 fx(dmg>=10?"big":"hit",target.id,dmg+blocked);
 if(blocked>0)log("<b>"+esc(target.name)+"</b> 護盾擋下 "+blocked+"，實際受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
 else log("<b>"+esc(target.name)+"</b> 受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
@@ -2281,7 +2463,10 @@ if(teamSummons(tgt).length&&!card.direct)return teamModeOn()?"對方隊伍有召
 p.hand.splice(handIndex,1); p.discard++;
 p.energy-=card.c;
 var chainBefore=G.chain;
+var sameBonus=p.hand.filter(function(x){return x===cardId}).length; /* 同名共鳴：手牌每多1張同名，傷害+1（已移除打出這張） */
 G.chain++;
+if(p.char==="cat"&&G.chain===4&&!p._catTriggered){p._catTriggered=true;p.energy+=1;
+log("<b>"+esc(p.name)+"</b> 影步連打：第 4 張牌，回復 1 點能量。")}
 if(G.typesPlayed.indexOf(card.t)<0)G.typesPlayed.push(card.t);
 var resonance=(chainBefore>=2&&G.round>=2)?2:0; /* 第3張起 +2；第1輪共鳴未啟動，給對手反制空間 */
 log("<b>"+esc(p.name)+"</b> 打出「"+esc(card.n)+"」"+(G.chain>1?"（連鎖 ×"+G.chain+"）":"")+"。");
@@ -2313,8 +2498,10 @@ killSummon(p,weakest,"被獻祭！");
 sacrificed=true;
 log("<b>"+esc(p.name)+"</b> 獻祭了 "+weakest.n+"。");
 }
+var passiveBonus=(p.char==="dwarf"?Math.min(2,Math.floor(p.shield/4)):0)
++(p.char==="dragon"?(p.hp<=p.maxHp/4?2:p.hp<=p.maxHp/2?1:0):0);
 if(card.dmg&&tgt){
-var dmg=card.dmg+resonance-weakCut;
+var dmg=card.dmg+resonance-weakCut+sameBonus+passiveBonus;
 var stormBonus=fieldKind()==="storm"?1:0; dmg+=stormBonus;
 var fogCut=(!tgtSummon&&!card.pierce&&fieldKind()==="fog")?2:0; dmg-=fogCut;
 var chainBonus=(card.chainBonus&&chainBefore>=1&&!resonance)?card.chainBonus:0; /* 連鎖加成與共鳴不疊加 */
@@ -2326,6 +2513,8 @@ if(card.condNoShield&&!tgtSummon&&tgt.shield===0)dmg+=card.condNoShield;
 dmg=Math.max(1,dmg);
 var dmgParts=["基礎 "+card.dmg];
 if(resonance)dmgParts.push("共鳴 +"+resonance);
+if(sameBonus)dmgParts.push("同名共鳴 +"+sameBonus);
+if(passiveBonus)dmgParts.push("被動 +"+passiveBonus);
 if(weakCut)dmgParts.push("弱化減免 −"+weakCut);
 if(chainBonus)dmgParts.push("連鎖加成 +"+chainBonus);
 else if(card.chainBonus&&chainBefore>=1&&resonance)dmgParts.push("連鎖加成與共鳴不疊加");
@@ -2341,7 +2530,7 @@ var hits=card.hits||1;
 var hitHero=!tgtSummon; /* 原本打召喚就只打召喚，擊殺後毒/弱化不轉英雄 */
 for(var h=0;h<hits;h++){
 if(tgtSummon){
-tgtSummon.hp-=dmg;
+tgtSummon.hp-=dmg; addCharge(p,dmg);
 log(esc(tgtSummon.n)+" 受 "+dmg+" 點傷害（剩 "+Math.max(0,tgtSummon.hp)+" 血）。");
 fx("hit",tgt.id,dmg);
 if(tgtSummon.hp<=0){killSummon(tgt,tgtSummon);tgtSummon=null;break}
@@ -2356,13 +2545,13 @@ if(card.weak){tgt.weak=1;log("<b>"+esc(tgt.name)+"</b> 被弱化。")}
 }
 }
 if(card.dmgAll){
-var allDmg=Math.max(1,card.dmgAll+resonance-weakCut+(fieldKind()==="storm"?1:0));
+var allDmg=Math.max(1,card.dmgAll+resonance-weakCut+sameBonus+passiveBonus+(fieldKind()==="storm"?1:0));
 aoeCalcLog("「"+card.n+"」全體傷害",card.dmgAll,resonance,weakCut,allDmg);
 if(card.pierce)log("「"+esc(card.n)+"」穿透護盾：牌手本體的護盾無法減免這次全體傷害（陷阱仍可觸發）。");
 dealAoE(p,allDmg,null,card.pierce);
 }
 if(card.dmgOthers&&tgt){
-var otherDmg=Math.max(1,card.dmgOthers+resonance-weakCut+(fieldKind()==="storm"?1:0));
+var otherDmg=Math.max(1,card.dmgOthers+resonance-weakCut+sameBonus+passiveBonus+(fieldKind()==="storm"?1:0));
 aoeCalcLog("「"+card.n+"」波及傷害（主目標以外的敵人）",card.dmgOthers,resonance,weakCut,otherDmg);
 dealAoE(p,otherDmg,tgt.id);
 }
@@ -2370,7 +2559,7 @@ if(card.shield){var sh=card.shield+resonance;var shBefore=p.shield;p.shield=Math
 if(card.heal){var heal=card.heal+resonance;var before=p.hp;p.hp=Math.min(p.maxHp,p.hp+heal);log("<b>"+esc(p.name)+"</b> 回復 "+(p.hp-before)+" 點生命。");fx("heal",p.id,p.hp-before)}
 if(card.drain){var b2=p.hp;p.hp=Math.min(p.maxHp,p.hp+card.drain);fx("heal",p.id,p.hp-b2)}
 if(card.energy){p.energy+=card.energy;log("<b>"+esc(p.name)+"</b> 獲得 "+card.energy+" 點能量。")}
-if(card.self){p.hp-=card.self;log("<b>"+esc(p.name)+"</b> 付出血契代價，受 "+card.self+" 點傷害。");fx("hit",p.id,card.self);checkDeath(p,null)}
+if(card.self){p.hp-=card.self;addCharge(p,card.self);log("<b>"+esc(p.name)+"</b> 付出血契代價，受 "+card.self+" 點傷害。");fx("hit",p.id,card.self);checkDeath(p,null)}
 if(card.draw){for(var d=0;d<card.draw;d++)drawCard(p,false);log("<b>"+esc(p.name)+"</b> 抽了 "+card.draw+" 張牌。")}
 if(card.discard){
 var discardedCount=0;
@@ -2385,6 +2574,8 @@ if(!G.chainDrawn&&G.typesPlayed.length>=3){
 G.chainDrawn=true; drawCard(p,false);
 log("異式連鎖成立！<b>"+esc(p.name)+"</b> 額外抽 1 張牌。");
 }
+if(G.chain===3&&p.alive){drawCard(p,false);log("🔥 combo 里程碑：第 3 張，<b>"+esc(p.name)+"</b> 抽 1 張牌。");fx("draw",p.id,0)}
+if(G.chain===5&&p.alive){drawCard(p,false);p.energy+=1;log("🔥 combo 里程碑：第 5 張，<b>"+esc(p.name)+"</b> 抽 1 張牌並回復 1 點能量。");fx("draw",p.id,0)}
 if(card.t==="atk"||card.t==="spell"||card.t==="summon"||card.r==="legend")speakVoice(p.char,"attack");
 if(G.phase==="play"&&!cur().alive)advanceTurn();
 return null;
@@ -2413,7 +2604,7 @@ if(!tgtSummon&&fieldKind()==="fog"&&dmg>1){dmg=Math.max(1,dmg-2);log("霧場濃�
 log("<b>"+esc(p.name)+"</b> 的 "+s.n+"（攻 "+effAtk(s)+(fieldKind()==="lava"?"，含熔岩場 +1":"")+"）衝向 "+(tgtSummon?esc(tgtSummon.n):"<b>"+esc(tgt.name)+"</b>")+" 發動攻擊！");
 fx("lunge",tgt.id,dmg,{srcUid:s.uid,srcOwner:p.id,tgtUid:tgtSummon?tgtSummon.uid:0});
 if(tgtSummon){
-tgtSummon.hp-=dmg; s.hp-=effAtk(tgtSummon);
+tgtSummon.hp-=dmg; addCharge(p,dmg); s.hp-=effAtk(tgtSummon);
 log(esc(tgtSummon.n)+" 受 "+dmg+" 點傷害，"+esc(s.n)+" 受反擊 "+effAtk(tgtSummon)+" 點。");
 fx("hit",tgt.id,dmg);
 if(tgtSummon.hp<=0)killSummon(tgt,tgtSummon);
@@ -2555,7 +2746,7 @@ function aiEvalState(pid){
   }
   var me=me0,score=0;
   function side(pl,w){var v=pl.hp*3+pl.shield*1.15+pl.hand.length*1.6+pl.traps.length*3.2+pl.energy*0.25
-    -pl.poison*2.2-(pl.weak?2:0);
+    -pl.poison*2.2-(pl.weak?2:0)+(pl.awakeCharge||0)*0.18+((pl.awakeUsed||0)<2&&pl.awakeCharge>=awakeNeed(pl)?6:0);
     pl.summons.forEach(function(sm){v+=sm.atk*2.3+sm.hp*1.15+(sm.taunt?2.2:0)+(sm.ready&&!sm.attacked?1.2:0)});
     return v*w}
   score+=side(me,1);
@@ -2576,8 +2767,8 @@ function aiStrongStep(p){
   p.summons.filter(function(sm){return sm.ready&&!sm.attacked}).forEach(function(sm){
     actions.push({kind:"summon",uid:sm.uid,target:aiPickTarget(p,Math.max(1,effAtk(sm)-(p.weak?3:0)-(fieldKind()==="fog"?2:0)))});
   });
-  var sk=SKILLS[p.char];
-  if(sk&&sk.type==="active"&&p.skillCd<=0&&p.energy>=sk.cost)actions.push({kind:"skill"});
+  if(!p.skillUsed&&p.energy>=1)actions.push({kind:"skill"});
+  if(awakeReady(p))actions.push({kind:"awake"});
   actions.push({kind:"end"});
   var realG=G,realUid=uidSeq,realVoice=speakVoice,best=null,bestScore=-Infinity;
   actions.forEach(function(a){
@@ -2591,6 +2782,7 @@ function aiStrongStep(p){
     if(a.kind==="card")err=enginePlay(p.id,a.i,a.target);
     else if(a.kind==="summon")err=engineSummonAttack(p.id,a.uid,a.target);
     else if(a.kind==="skill")err=engineSkill(p.id);
+    else if(a.kind==="awake")err=engineAwake(p.id);
     if(!err&&a.kind!=="end"){
       var guard=0;
       while(G.phase==="play"&&cur().id===p.id&&cp.alive&&guard++<24){if(!aiStepOnce(cp))break}
@@ -2604,6 +2796,7 @@ function aiStrongStep(p){
   if(best.kind==="card")err2=enginePlay(p.id,best.i,best.target);
   else if(best.kind==="summon")err2=engineSummonAttack(p.id,best.uid,best.target);
   else if(best.kind==="skill")err2=engineSkill(p.id);
+  else if(best.kind==="awake")err2=engineAwake(p.id);
   return !err2;
 }
 function aiStepOnce(p){
@@ -2674,7 +2867,7 @@ function publicState(forId){
     turnId:cur().id,log:G.log.slice(-14),fx:G.fx.slice(),
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
-        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,weak:p.weak,skillCd:p.skillCd||0,
+        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,mulliganDone:!!p.mulliganDone,
         handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
         summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof,char:s.char,skin:clampSkin(s.skin),art:s.art,fxId:s.fxId||null,poison:s.poison||0,poisonTurns:s.poisonTurns||0}}),
@@ -2767,6 +2960,8 @@ function hostOnData(pid,conn,msg){
     if(a.kind==="play")err=enginePlay(pid,a.handIndex,a.target);
     else if(a.kind==="summonAtk")err=engineSummonAttack(pid,a.summonUid,a.target);
     else if(a.kind==="skill")err=engineSkill(pid);
+    else if(a.kind==="awake")err=engineAwake(pid);
+    else if(a.kind==="mulligan")err=engineMulligan(pid,a.indices);
     else if(a.kind==="end")err=engineEndTurn(pid);
     if(err){if(conn.open)conn.send({t:"err",msg:err})}
     else afterChange();
@@ -2781,6 +2976,8 @@ function hostOnDisconnect(pid){
     if(p&&p.alive&&!p.isAI){
       p.isAI=true; p.aiDiff="normal"; p.name=p.name+"（AI接手）";
       log("<b>"+esc(p.name)+"</b> 斷線，由 AI 接手。");
+      if(G.phase==="mulligan"&&!p.mulliganDone){aiMulligan(p);p.mulliganDone=true;
+        if(G.players.every(function(pl){return pl.mulliganDone})){finishStart();return}}
       afterChange();
     }
   }
@@ -2823,7 +3020,7 @@ if(!st||!Array.isArray(st.players))return null;
 st.log=Array.isArray(st.log)?st.log.map(function(l){return String(l).slice(0,300)}):[];
 st.typesPlayed=Array.isArray(st.typesPlayed)?st.typesPlayed.filter(function(t){return TYPE_NAME[t]}):[];
 st.fx=Array.isArray(st.fx)?st.fx.filter(function(f){return f&&typeof f.kind==="string"}).map(function(f){
-return {kind:f.kind,targetId:String(f.targetId||""),amount:Number(f.amount)||0,srcUid:parseInt(f.srcUid,10)||0,tgtUid:parseInt(f.tgtUid,10)||0,srcOwner:String(f.srcOwner||"").slice(0,40),fieldKind:FIELDS[f.fieldKind]?f.fieldKind:null}}):[];
+return {kind:f.kind,targetId:String(f.targetId||""),amount:Number(f.amount)||0,srcUid:parseInt(f.srcUid,10)||0,tgtUid:parseInt(f.tgtUid,10)||0,srcOwner:String(f.srcOwner||"").slice(0,40),fieldKind:FIELDS[f.fieldKind]?f.fieldKind:null,char:CHARS[f.char]?f.char:null,skin:clampSkin(f.skin),awakeName:String(f.awakeName||"").slice(0,20)}}):[];
 st.chain=Math.max(0,parseInt(st.chain,10)||0);
 st.teamMode=!!st.teamMode; st.winnerTeam=(st.winnerTeam===0||st.winnerTeam===1)?st.winnerTeam:null;
 st.field=(st.field&&FIELDS[st.field.kind])?{kind:st.field.kind,byId:String(st.field.byId||"").slice(0,40),byName:String(st.field.byName||"").slice(0,20),round:Math.max(1,parseInt(st.field.round,10)||1),auto:!!st.field.auto}:null;
@@ -2837,7 +3034,7 @@ return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20
 team:(p.team===0||p.team===1)?p.team:null,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",
 hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
 energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
-poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,weak:p.weak?1:0,skillCd:Math.max(0,parseInt(p.skillCd,10)||0),
+poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,weak:p.weak?1:0,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),mulliganDone:!!p.mulliganDone,
 handCount:Number(p.handCount)||0,
 hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
 deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
@@ -2894,6 +3091,8 @@ function sendAction(action){
   if(action.kind==="play")err=enginePlay(myId,action.handIndex,action.target);
   else if(action.kind==="summonAtk")err=engineSummonAttack(myId,action.summonUid,action.target);
   else if(action.kind==="skill")err=engineSkill(myId);
+  else if(action.kind==="awake")err=engineAwake(myId);
+  else if(action.kind==="mulligan")err=engineMulligan(myId,action.indices);
   else if(action.kind==="end")err=engineEndTurn(myId);
   if(err)toast(err);
   else afterChange();
@@ -3031,6 +3230,8 @@ return '<button class="'+cls+'" '+(opts.attrs||"")+' aria-label="'+esc(c.n)+'">'
 +'<div class="c-shade"></div>'
 +'<div class="c-cost" title="費用 '+c.c+' 能量"><svg viewBox="0 0 20 28" aria-hidden="true"><polygon points="12,1 3,16 8.5,16 6,27 17,11 11,11" fill="#eaf7ff" stroke="rgba(8,40,100,.35)" stroke-width="1" stroke-linejoin="round"/></svg><span>'+c.c+'</span></div>'
 +'<div class="c-rarity">'+RARITY_NAME[c.r]+'</div>'
++(opts.sameBonus?'<div class="c-same" title="同名共鳴：傷害 +'+opts.sameBonus+'">+'+opts.sameBonus+'</div>':"")
++(opts.mullSel?'<div class="mull-tag">換掉</div>':"")
 +'<div class="c-body"><div class="c-name">'+esc(c.n)+'</div>'
 +'<div class="c-type">'+TYPE_NAME[c.t]+chainNote+'</div>'
 +'<div class="c-desc">'+esc(c.desc)+((c.shield||(c.trap&&c.trap.kind==="reflectShield"))?' <span class="c-cap">護盾上限 '+SHIELD_CAP+'。</span>':"")+'</div></div></button>';
@@ -3177,7 +3378,7 @@ return '<div class="'+cls+'" id="pp-'+esc(p.id)+'" data-player="'+esc(p.id)+'"'+
 +'<div class="pp-quote">「'+esc(skinQuoteOf(p))+'」</div></div>'
 +'<div class="pp-hpnum">'+p.hp+'<small> / '+p.maxHp+' 生命</small></div></div>'
 +'<div class="hpbar"><i style="width:'+Math.max(0,p.hp/p.maxHp*100)+'%"></i></div>'
- +'<div class="pp-meta">'+metaTags(p,isMe)+'<button class="mtag skill-tag" data-skill-info="'+esc(p.id)+'">'+(SKILLS[p.char].type==="active"?"主動":"被動")+'「'+SKILLS[p.char].name+'」'+(SKILLS[p.char].type==="active"?(p.skillCd>0?"・冷卻 "+p.skillCd:"・可用"):"")+'</button></div></div>';
+ +'<div class="pp-meta">'+metaTags(p,isMe)+'<button class="mtag skill-tag" data-skill-info="'+esc(p.id)+'">被動「'+SKILLS[p.char].passive.name+'」・覺醒 '+(p.awakeCharge||0)+'/'+(p.awakeNeed||42)+'</button></div></div>';
 }
 var endConfirm=false;
 var zoomState={s:1,x:0,y:0};
@@ -3194,10 +3395,14 @@ if(view.chain>=2)return "共鳴生效中：這是本回合第 "+(view.chain+1)+"
 if(view.chain===1)return "共鳴進度 1/3：這是第 2 張，尚未共鳴；下一張（第 3 張）起 +2";
 return "共鳴進度 0/3：第 3 張起傷害／護盾／治療 +2";
 }
-function previewCardDamage(me,card,tgt,tgtSummon){
+function previewCardDamage(me,card,tgt,tgtSummon,cardId){
 var parts=["基礎 "+card.dmg],dmg=card.dmg;
 var resonance=(view.chain>=2&&view.round>=2)?2:0;
 if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
+var sameB=cardId&&me.hand?Math.max(0,me.hand.filter(function(x){return x===cardId}).length-1):0;
+if(sameB){dmg+=sameB;parts.push("同名共鳴 +"+sameB)}
+var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0);
+if(passB){dmg+=passB;parts.push("被動 +"+passB)}
 if(me.weak){dmg-=3;parts.push("弱化 −3")}
 if(card.chainBonus&&view.chain>=1&&!resonance){dmg+=card.chainBonus;parts.push("連鎖加成 +"+card.chainBonus)}
 else if(card.chainBonus&&view.chain>=1&&resonance)parts.push("連鎖加成與共鳴不疊加");
@@ -3242,7 +3447,7 @@ var teamSummonCount=teamMates.reduce(function(a,x){return a+x.summons.length},0)
 var bodyBlocked=teamSummonCount>0&&!(card&&card.direct);
 var prev="";
 if(isCard&&card.dmg){
-var pv=previewCardDamage(me,card,o,null);
+var pv=previewCardDamage(me,card,o,null,me.hand[targeting.handIndex]);
 var lethal=pv.hpLoss>=o.hp;
 prev="預覽 <b>"+pv.total+" 傷害</b>"+(pv.hits>1?"（"+pv.perHit+"×"+pv.hits+" 段）":"")
 +(card.pierce?"・<b>穿透護盾</b>（無視 "+o.shield+" 護盾）":"")
@@ -3268,7 +3473,7 @@ h+='<button class="target-row" data-target-player="'+esc(o.id)+'" '+(bodyBlocked
 o.summons.forEach(function(sm){
 var sprev="";
 if(isCard&&card.dmg){
-var pv2=previewCardDamage(me,card,o,sm);
+var pv2=previewCardDamage(me,card,o,sm,me.hand[targeting.handIndex]);
 sprev="預覽 <b>"+pv2.total+" 傷害</b>"+(pv2.hits>1?"（"+pv2.perHit+"×"+pv2.hits+" 段）":"")
 +"・隨從剩 "+Math.max(0,sm.hp-pv2.total)+" 血"+(pv2.total>=sm.hp?"（擊破）":"")
 +"<br><small>"+pv2.parts.join("、")+"</small>";
@@ -3286,6 +3491,21 @@ var smBlocked=taunts.length&&!sm.taunt&&!(card&&card.pierce);
 return h+"</div>";
 }
 function floatPanelHTML(me,myTurn){
+if(view.phase==="mulligan"&&me){
+var waiting=view.players.filter(function(x){return !x.mulliganDone&&x.id!==me.id}).map(function(x){return esc(x.name)}).join("、");
+if(me.mulliganDone||!me.hand){
+return '<div class="card-preview-backdrop"></div><div class="float-panel card-preview mulligan-panel" role="dialog" aria-label="等待換牌"><div class="cp-info"><div class="d-txt"><b>開局換牌</b><br>你已確認，等待：'+waiting+'…</div></div></div>';
+}
+var cards=me.hand.map(function(cid,i){
+var sel=mulliganSel.indexOf(i)>=0;
+return cardHTML(cid,me.prof,{sel:sel,mullSel:sel,attrs:'data-mulligan="'+i+'"'});
+}).join("");
+return '<div class="card-preview-backdrop"></div><div class="float-panel card-preview mulligan-panel" role="dialog" aria-label="開局換牌"><div class="cp-info"><div class="d-txt"><b>開局換牌</b>：點選要換掉的牌（最多 3 張），換下的洗回牌庫。<br><span style="color:var(--dim)">已選 '+mulliganSel.length+'／3 張'+(waiting?'・等待：'+waiting:'')+'</span></div>'
++'<div class="mulligan-cards">'+cards+'</div>'
++'<div class="cp-btns"><button class="cancelbtn" id="btn-mulligan-none">不換，直接開始</button>'
++'<button class="playbtn" id="btn-mulligan-confirm">換牌（'+mulliganSel.length+' 張）</button></div></div></div>';
+}
+
 if(selSummonInfo){
 var sop=view.players.filter(function(x){return x.id===selSummonInfo.owner})[0];
 if(sop&&sop.summons.length){
@@ -3313,13 +3533,19 @@ if(selSkillInfo){
 var sp=view.players.filter(function(x){return x.id===selSkillInfo})[0];
 if(sp){
 var sk=SKILLS[sp.char], isOwn=sp.id===myId;
-var canCast=isOwn&&myTurn&&sk.type==="active"&&!sp.skillCd&&me.energy>=sk.cost;
+var canSmall=isOwn&&myTurn&&!sp.skillUsed&&me.energy>=1;
+var canAwake=isOwn&&myTurn&&(sp.awakeUsed||0)<2&&(sp.awakeCharge||0)>=(sp.awakeNeed||42);
 return '<div class="card-preview-backdrop" id="skill-backdrop"></div>'
 +'<div class="float-panel card-preview" role="dialog" aria-label="技能預覽"><div class="cp-info"><div class="d-txt">'
-+'<b>'+esc(charOf(sp).name)+'・'+(sk.type==="active"?"主動技能":"被動特色")+'「'+sk.name+'」</b><br>'+esc(sk.desc)
-+(sk.type==="active"?'<br><span style="color:var(--dim)">'+(sp.skillCd>0?"冷卻中，還剩 "+sp.skillCd+" 回合。":isOwn?(myTurn?"純預覽中，尚未施放、不扣能量。":"還沒輪到你。"):"目前可用。")+'</span>':"")
++'<b>'+esc(charOf(sp).name)+'・技能三層</b><br>'
++'🌀 <b>被動「'+sk.passive.name+'」</b>：'+esc(sk.passive.desc)+'<br>'
++'⚡ <b>小技能「'+sk.small.name+'」</b>：'+esc(sk.small.desc)+(sp.skillUsed?'（本回合已用）':'')+'<br>'
++'🌟 <b>覺醒「'+sk.awake.name+'」</b>：'+esc(sk.awake.desc)
++'<br><span style="color:var(--dim)">覺醒充能 '+(sp.awakeCharge||0)+'／'+(sp.awakeNeed||42)+'（造成＋受到傷害累積，每回合上限 12；每場最多 2 次，已用 '+(sp.awakeUsed||0)+' 次）'
++(isOwn?(myTurn?"。純預覽中，尚未施放。":"。還沒輪到你。"):"。")+'</span>'
 +'</div><div class="cp-btns"><button class="cancelbtn" id="btn-skill-close">取消</button>'
-+(isOwn&&sk.type==="active"?'<button class="playbtn" id="btn-skill-cast" '+(canCast?"":"disabled")+'>施放（'+sk.cost+' 能量）</button>':"")
++(isOwn?'<button class="playbtn" id="btn-skill-cast" '+(canSmall?"":"disabled")+'>小技能（1 能量）</button>':"")
++(isOwn?'<button class="playbtn" id="btn-awake-cast" '+(canAwake?"":"disabled")+'>🌟 覺醒</button>':"")
 +'</div></div></div>';
 }
 }
@@ -3399,7 +3625,7 @@ var chainDots=[0,1,2].map(function(i){return '<i class="'+(view.chain>i?"on":"")
 var h='<div class="zoom-stage" style="transform:translate('+zoomState.x+'px,'+zoomState.y+'px) scale('+zoomState.s+')">';
 h+='<div class="topbar"><button class="chipbtn" id="btn-quit">離開</button>'
  +'<div class="turn-banner"><span class="round">第 '+view.round+' 輪'+(view.teamMode?"・2v2 組隊":view.players.length>=3?"・自由混戰":"")+'</span><br>'
-+(view.phase==="over"?"對戰結束":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
++(view.phase==="over"?"對戰結束":view.phase==="mulligan"?"開局換牌":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
 +'<button class="chipbtn'+(zoomState.s>1.02?" on":"")+'" id="btn-zoom-reset">重置視角</button>'
 +'<button class="chipbtn'+(musicOn?" on":"")+'" id="btn-music2">音樂：'+(musicOn?"開":"關")+'</button>'
 +'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效：'+(sfxOn?"開":"關")+'</button>'
@@ -3414,7 +3640,7 @@ h+='<div class="arena g-arena"><div class="logbox" id="logbox">'
 +'</div><div class="chainbox"><div class="c-num">×'+view.chain+'</div><div class="c-lab">連鎖</div>'
 +'<div class="c-dots">'+chainDots+'</div>'
 +'<div class="c-hint"><div>'+chainLines[0]+'</div><div>'+chainLines[1]+'</div>'
-+'<div>類型 '+view.typesPlayed.length+'/3</div><div>異式連鎖抽 1</div></div></div></div>';
++'<div>類型 '+view.typesPlayed.length+'/3・異式抽1</div><div>第3張抽1・第5張抽1+回能</div></div></div></div>';
 if(me){
 h+='<div class="g-me">'+playerPanel(me,true,myTurn)+'</div>';
 }
@@ -3427,9 +3653,8 @@ h+='<div class="energy-strip"><div class="me-row"><div class="energy" role="img"
 +'<div><div class="e-segs">'
 +Array.from({length:eSegN},function(_,i){return '<span class="e-seg'+(i>=me.energy?" off":i>=me.maxEnergy?" over":"")+'"></span>'}).join("")
 +'</div><div class="e-lab">能量 · 上限 '+me.maxEnergy+'</div></div></div>'
-+(SKILLS[me.char].type==="active"
-  ?'<button class="skillbtn" id="btn-skill" '+((myTurn&&!me.skillCd&&me.energy>=SKILLS[me.char].cost)?"":"disabled")+'>技能「'+SKILLS[me.char].name+'」'+SKILLS[me.char].cost+' 能量'+(me.skillCd>0?"・冷卻 "+me.skillCd:"")+'</button>'
-  :'<button class="skillbtn passive" id="btn-skill">被動「'+SKILLS[me.char].name+'」</button>')
++'<button class="skillbtn" id="btn-skill" '+((myTurn&&!me.skillUsed&&me.energy>=1)?"":"disabled")+'>⚡'+SKILLS[me.char].small.name+' 1</button>'
++'<button class="awakebtn'+(((me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42))?" ready":"")+'" id="btn-awake" '+((myTurn&&(me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42))?"":"disabled")+'><i style="width:'+Math.min(100,Math.round((me.awakeCharge||0)/(me.awakeNeed||42)*100))+'%"></i><span>🌟覺醒 '+(me.awakeCharge||0)+'/'+(me.awakeNeed||42)+'</span></button>'
 +'<button class="endbtn" id="btn-end" '+(myTurn?"":"disabled")+'>結束回合</button></div></div>';
 }
 if(me){
@@ -3437,7 +3662,8 @@ h+='<div class="hand-dock"><div class="hand" id="hand">'
 +(me.hand&&me.hand.length?me.hand.map(function(cid,i){
 var c=CARDS[cid];
 var isSel=i===selCard||(targeting&&targeting.kind==="card"&&targeting.handIndex===i);
-return cardHTML(cid,me.prof,{playable:myTurn&&!canPlayWhy(me,c,myTurn),sel:isSel,dim:!myTurn||!!canPlayWhy(me,c,myTurn),attrs:'data-hand="'+i+'"'});
+var sameB=(c.dmg||c.dmgAll||c.dmgOthers)?Math.max(0,me.hand.filter(function(x){return x===cid}).length-1):0;
+return cardHTML(cid,me.prof,{playable:myTurn&&!canPlayWhy(me,c,myTurn),sel:isSel,dim:!myTurn||!!canPlayWhy(me,c,myTurn),sameBonus:sameB,attrs:'data-hand="'+i+'"'});
 }).join(""):'<div class="hand-empty">手牌空了，結束回合抽 2 張新牌。</div>')
 +'</div></div>';
 h+=floatPanelHTML(me,myTurn);
@@ -3531,6 +3757,7 @@ if(!view||!view.fx||!view.fx.length)return;
 view.fx.forEach(function(f,i){
 setTimeout(function(){
 if(f.kind==="lunge"){animateLunge(f);return}
+if(f.kind==="awake"){showAwakeOverlay(f);sfx("spell");return}
 sfx(f.kind);
 var el=f.kind==="field"?$("battlefield"):$("pp-"+f.targetId);
 if(el)spawnFxVisual(f.kind,el);
@@ -3547,6 +3774,13 @@ setTimeout(function(){d.remove()},1350);
 },i*140);
 });
 view.fx=[];
+}
+function showAwakeOverlay(f){
+var ch=CHARS[f.char]; if(!ch)return;
+var ov=document.createElement("div"); ov.className="awake-overlay";
+ov.innerHTML='<img src="'+charImg(ch,f.skin||0)+'" alt=""><div class="aw-sub">覺 醒</div><div class="aw-name">'+esc(f.awakeName||"")+'</div>';
+document.body.appendChild(ov);
+setTimeout(function(){ov.style.transition="opacity .4s";ov.style.opacity="0";setTimeout(function(){ov.remove()},420)},2100);
 }
 function bindGameEvents(me,myTurn){
 var quit=$("btn-quit");
@@ -3572,6 +3806,17 @@ document.querySelectorAll("[data-skill-info]").forEach(function(el){el.onclick=f
 var skc=$("btn-skill-close"); if(skc)skc.onclick=function(){selSkillInfo=null;renderGame()};
 var skbd=$("skill-backdrop"); if(skbd)skbd.onclick=function(){selSkillInfo=null;renderGame()};
 var skcast=$("btn-skill-cast"); if(skcast)skcast.onclick=function(){selSkillInfo=null;sendAction({kind:"skill"})};
+var awcast=$("btn-awake-cast"); if(awcast)awcast.onclick=function(){selSkillInfo=null;sendAction({kind:"awake"})};
+var awb=$("btn-awake"); if(awb)awb.onclick=function(){selSkillInfo=myId;selCard=-1;targeting=null;renderGame()};
+document.querySelectorAll("[data-mulligan]").forEach(function(el){el.onclick=function(){
+var i=parseInt(el.getAttribute("data-mulligan"),10),at=mulliganSel.indexOf(i);
+if(at>=0)mulliganSel.splice(at,1);
+else if(mulliganSel.length<3)mulliganSel.push(i);
+else toast("最多只能換 3 張");
+renderGame();
+}});
+var mnc=$("btn-mulligan-none"); if(mnc)mnc.onclick=function(){var sel=[];mulliganSel=[];sendAction({kind:"mulligan",indices:sel})};
+var mcc=$("btn-mulligan-confirm"); if(mcc)mcc.onclick=function(){var sel=mulliganSel.slice();mulliganSel=[];sendAction({kind:"mulligan",indices:sel})};
 var smc=$("btn-summon-close"); if(smc)smc.onclick=function(){selSummonInfo=null;renderGame()};
 var smbd=$("summon-backdrop"); if(smbd)smbd.onclick=function(){selSummonInfo=null;renderGame()};
 document.querySelectorAll("[data-summon-panel]").forEach(function(el){el.onclick=function(ev){ev.stopPropagation();var oid=el.getAttribute("data-summon-panel");var op=view.players.filter(function(x){return x.id===oid})[0];if(op&&op.summons.length){selSummonInfo={owner:oid,uid:op.summons[0].uid};renderGame()}}});
