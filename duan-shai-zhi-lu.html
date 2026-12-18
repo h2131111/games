@@ -269,6 +269,36 @@ body.leInGame #leFsBtn{display:none!important}
  .rollBtns{display:flex;gap:8px}
  .rollBtns .btn{flex:1 1 0;min-width:0;padding:8px 2px!important;font-size:12.5px!important;line-height:1.25}
 }
+/* 委託 D7：市場/委託分頁、委託卡、釘選收集目標列 */
+.shopTabs{display:flex;gap:8px;margin-bottom:8px}
+.shopTabs button{flex:1;padding:9px 4px;border-radius:12px;border:1.5px solid #c98a4b;background:rgba(20,10,4,.55);color:#ffe9c4;font-weight:900;font-size:15px}
+.shopTabs button.on{background:linear-gradient(180deg,#ff9a3c,#e86a10);color:#fff7e8;border-color:#ffd9a8}
+.orderGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.orderCard{background:linear-gradient(180deg,rgba(74,45,28,.97),rgba(52,32,20,.97));border:1.5px solid #c98a4b;border-radius:14px;padding:8px 6px;text-align:center;position:relative;min-width:0}
+.orderCard.starOrder{border-color:#ffc93c;box-shadow:0 0 0 1.5px rgba(255,201,60,.55),0 4px 14px rgba(30,16,6,.4)}
+.orderCard.pinned{outline:2.5px solid #ff9a3c;outline-offset:-2.5px}
+.orderCard .oTier{font-size:12px;font-weight:900;color:#ffd9a8;padding:0 26px;white-space:nowrap}
+.orderCard .oPts{font-size:21px;font-weight:900;color:#ffc93c;line-height:1.25}
+.orderCard .oPts small{font-size:11px;color:#f3e2c2;text-decoration:line-through}
+.orderCard .oCost{font-size:14px;font-weight:900;color:#fff3d6;line-height:1.55}
+.orderCard .oCost .resLine{display:block;white-space:nowrap}
+.orderCard .oCost .lack{color:#ff8a7a}
+.orderCard .oCost .starNeed{background:rgba(255,201,60,.22);border-radius:7px;padding:0 4px}
+.orderCard .oHave{font-size:11px;color:#f3e2c2;font-weight:700}
+.orderCard .oBtn{width:100%;margin-top:6px;padding:8px 2px;border-radius:10px;border:1.5px solid #ffd9a8;background:linear-gradient(180deg,#ff9a3c,#e86a10);color:#fff7e8;font-weight:900;font-size:13.5px}
+.orderCard .oBtn:disabled{background:rgba(20,10,4,.55);color:#cbb59a;border-color:#8a6a4b;opacity:.75}
+.orderCard .pinBtn{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:1.5px solid #c98a4b;background:rgba(20,10,4,.65);font-size:13px;padding:0;line-height:1}
+.orderNote{font-size:12px;color:#f3e2c2;font-weight:700;line-height:1.55;margin-top:8px;background:rgba(20,10,4,.45);border:1px solid rgba(201,138,75,.6);border-radius:11px;padding:7px 9px}
+.pinStrip{display:flex;align-items:center;gap:7px;background:linear-gradient(180deg,rgba(96,58,24,.97),rgba(64,38,18,.97));border:1.5px solid #ffc93c;border-radius:12px;padding:6px 9px;margin-bottom:7px;font-size:12.5px;font-weight:900;color:#fff3d6;cursor:pointer;text-align:left;width:100%}
+.pinStrip .psMain{flex:1;min-width:0;line-height:1.4}
+.pinStrip .lack{color:#ff8a7a}
+.pinStrip .ok{color:#8fe6a8}
+.pinStrip .psGo{color:#ffc93c;white-space:nowrap}
+@media(max-width:900px) and (orientation:portrait){
+ .pinStrip{padding:4px 7px;margin-bottom:5px;font-size:11.5px}
+ .orderCard .oPts{font-size:18px}.orderCard .oCost{font-size:12.5px}
+ .shopTabs button{padding:7px 2px;font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -276,7 +306,7 @@ body.leInGame #leFsBtn{display:none!important}
  <section id="scr-home">
   <img class="cover" id="coverImg" alt="鍛骰之路封面">
   <h1>🎲 鍛骰之路</h1>
-  <p class="sub">2–4 人・10 輪・約 25 分。輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火），每輪事件卡、公開目標搶先＋個人密令；買骰面越擲越強，搶限量、🥷偷資源、集火領先者。資源只有礦石・神火・星屑，遊戲內不用樂幣。</p>
+  <p class="sub">2–4 人・10 輪・約 25 分。輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火），每輪事件卡、公開目標搶先＋個人密令、公開委託交貨拿分；買骰面越擲越強，搶限量、🥷偷資源、集火領先者。資源只有礦石・神火・星屑，遊戲內不用樂幣。</p>
   <div id="slotBar"></div>
   <div class="card mechar">
    <img id="meImg" alt="我的鍛造師">
@@ -337,12 +367,20 @@ body.leInGame #leFsBtn{display:none!important}
  <div class="battleGrid">
    <div class="zonePlayers"><div class="zoneT">玩家資訊欄</div><div class="players" id="playerStrip"></div></div>
    <div class="zoneShop"><div class="shopArt" id="shopArt"><span>鍛造商店・鐵砧爐火陳列架</span></div>
+    <div class="shopTabs"><button id="tab-market" type="button">🛒 市場</button><button id="tab-orders" type="button">📜 委託板</button></div>
+    <div id="ordersWrap" class="hidden">
+     <div class="zoneT">📜 公開委託（先交先得・交完補新・每回合最多交 1 張）</div>
+     <div class="orderGrid" id="orderGrid"></div>
+     <div class="orderNote">交貨佔 1 個購買名額（每回合買＋交共 2 樣）。分數遞減：第 1–2 單全分、3–4 單 −1、5 單起 −2；領先者交貨再 −1；每人上限 8 單。<br>📌 點委託右上角釘選，擲骰時常駐收集目標列。委託約 2 資源 1 分，終局剩資源清倉每 6 個 1 分——主動交貨明顯划算。</div>
+    </div>
+    <div id="marketWrap">
     <div class="zoneT">💎 高級骰面（需要✨星屑）</div>
     <div class="shopGrid marketRow" id="rowPremium"></div>
     <div class="zoneT" style="margin-top:8px">🔨 普通骰面（需要⛏礦石）</div>
     <div class="shopGrid marketRow" id="rowNormal"></div>
     <div class="zoneT" style="margin-top:8px">🃏 效果卡（字＝獲得・圖＝需要）</div>
     <div class="shopGrid marketRow" id="rowCards"></div>
+    </div>
    </div>
    <div class="zoneMine"><div class="zoneT">我的資源與骰子</div><div class="mineBox" id="mineBox"></div></div>
    <div class="bottombar">
@@ -438,7 +476,7 @@ var CARDS=[
  {id:"collect",nm:"面具收藏",ic:"🎭",cat:"終局",cost:{moon:3,star:1},copies:1,kind:"end",perUp:1,desc:"每升級面終局＋1 分"},
  {id:"cardmaster",nm:"卡牌大師",ic:"🃏",cat:"終局",cost:{moon:2,star:2},copies:1,kind:"end",perCard:2,desc:"每張卡終局＋2 分"},
  {id:"crown",nm:"星屑王冠",ic:"👑",cat:"終局",cost:{star:4},copies:1,kind:"end",flat:11,desc:"終局＋11 分"},
- {id:"tycoon",nm:"資源大亨",ic:"💎",cat:"終局",cost:{moon:4,star:1},copies:1,kind:"end",tycoon:true,desc:"剩資源每 2 換 1 分"}
+ {id:"tycoon",nm:"資源大亨",ic:"💎",cat:"終局",cost:{moon:4,star:1},copies:1,kind:"end",tycoon:true,desc:"終局清倉每 3 換 1 分（一般每 6 換 1）"}
 ];
 function cardOf(id){return CARDS.filter(function(c){return c.id===id})[0]}
 /* 事件卡：每輪一張、全員同規則，預告下輪；只改資源/價格/重擲，不直接送分 */
@@ -485,7 +523,7 @@ if(key&&g[key]&&!used){g[key]+=1;used=true}
 return g;
 });
 }
-/* 目標卡：公開 3 張先達成拿分；個人密令開局 2 選 1，終局達成 +3 */
+/* 目標卡：公開 3 張先達成拿分；個人密令開局 2 選 1，終局達成 +4 */
 var PUBLIC_GOALS=[
 {id:"gFire",ic:"🔥",nm:"神火收藏家",desc:"擲到神火面 4 次",key:"moonFaces",target:4,pts:4},
 {id:"gThief",ic:"🥷",nm:"小偷王",desc:"累計偷 5 資源",key:"steals",target:5,pts:4},
@@ -497,16 +535,51 @@ var PUBLIC_GOALS=[
 {id:"gVp",ic:"⭐",nm:"榮耀獵手",desc:"擲面累計拿分數 6",key:"vpGained",target:6,pts:4}
 ];
 var SECRET_GOALS=[
-{id:"sPrem",ic:"💎",nm:"高級鍛造師",desc:"買過 2 張高級面",key:"premiumBought",target:2,pts:3},
-{id:"sCard",ic:"🃏",nm:"卡牌密令",desc:"買過 3 張效果卡",key:"cardsBought",target:3,pts:3},
-{id:"sThief",ic:"🥷",nm:"影子小偷",desc:"累計偷 4 資源",key:"steals",target:4,pts:3},
-{id:"sFire",ic:"🔥",nm:"神火信徒",desc:"擲到神火面 6 次",key:"moonFaces",target:6,pts:3},
-{id:"sUp",ic:"🔨",nm:"全骰鍛造",desc:"升級面達 6 面",key:"upgraded",target:6,pts:3},
-{id:"sEnd",ic:"🏆",nm:"終局收藏",desc:"持有 2 張終局卡",key:"endCards",target:2,pts:3},
-{id:"sRes",ic:"💰",nm:"資源囤積",desc:"終局剩資源達 12",key:"resTotal",target:12,pts:3},
-{id:"sStar",ic:"✨",nm:"星屑囤積",desc:"終局剩星屑達 4",key:"star",target:4,pts:3}
+{id:"sPrem",ic:"💎",nm:"高級鍛造師",desc:"買過 2 張高級面",key:"premiumBought",target:2,pts:4},
+{id:"sCard",ic:"🃏",nm:"卡牌密令",desc:"買過 3 張效果卡",key:"cardsBought",target:3,pts:4},
+{id:"sThief",ic:"🥷",nm:"影子小偷",desc:"累計偷 4 資源",key:"steals",target:4,pts:4},
+{id:"sFire",ic:"🔥",nm:"神火信徒",desc:"擲到神火面 6 次",key:"moonFaces",target:6,pts:4},
+{id:"sUp",ic:"🔨",nm:"全骰鍛造",desc:"升級面達 6 面",key:"upgraded",target:6,pts:4},
+{id:"sEnd",ic:"🏆",nm:"終局收藏",desc:"持有 2 張終局卡",key:"endCards",target:2,pts:4},
+{id:"sRes",ic:"💰",nm:"資源囤積",desc:"終局剩資源達 12",key:"resTotal",target:12,pts:4},
+{id:"sStar",ic:"✨",nm:"星屑囤積",desc:"終局剩星屑達 4",key:"star",target:4,pts:4}
 ];
 function goalOf(id){return PUBLIC_GOALS.concat(SECRET_GOALS).filter(function(g){return g.id===id})[0]}
+/* 委託 D7：公開板 3 張先交先得、板上必有星屑單（第 1 格）、小+4中+6大+9 */
+var ORDERS=[
+{tier:"小單",cost:{ore:3,moon:2,star:1},pts:4},{tier:"小單",cost:{moon:3,star:2},pts:4},{tier:"小單",cost:{ore:6,moon:2},pts:4},
+{tier:"中單",cost:{ore:5,moon:3,star:3},pts:6},{tier:"中單",cost:{moon:4,star:4},pts:6},{tier:"中單",cost:{ore:8,moon:4},pts:6},
+{tier:"大單",cost:{ore:8,moon:5,star:5},pts:9},{tier:"大單",cost:{moon:6,star:6},pts:9},{tier:"大單",cost:{ore:11,moon:6},pts:9}
+];
+function drawOrder(st,rng,starOnly){
+ rng=rng||Math.random;
+ var pool;
+ if(starOnly)pool=ORDERS.filter(function(o){return (o.cost.star||0)>=3});
+ else{var r=rng();pool=r<0.45?ORDERS.slice(0,3):(r<0.8?ORDERS.slice(3,6):ORDERS.slice(6));}
+ var o=pool[Math.floor(rng()*pool.length)];
+ st.orderSeq=(st.orderSeq||0)+1;
+ return{uid:st.orderSeq,tier:o.tier,cost:Object.assign({},o.cost),pts:o.pts};
+}
+function orderPts(st,p,o){
+ var d=p.deliveries||0;if(d>=8)return 0;
+ var pts=o.pts-(d>=4?2:(d>=2?1:0));
+ if(leaderId(st)===p.id)pts-=1;
+ return Math.max(1,pts);
+}
+function orderAfford(p,o){return["ore","moon","star"].every(function(r){return p[r]>=(o.cost[r]||0)})}
+function deliverOrder(st,pid,idx,rng){
+ if(st.phase!=="shop"||st.pending||curPlayer(st).id!==pid)return false;
+ if(st.deliveredThisTurn||st.buysLeft<=0)return false;
+ var p=pById(st,pid),o=st.orders&&st.orders[idx];
+ if(!p||!o||!orderAfford(p,o))return false;
+ var pts=orderPts(st,p,o);if(!pts)return false;
+ ["ore","moon","star"].forEach(function(r){p[r]-=o.cost[r]||0});
+ p.vp+=pts;p.deliveries=(p.deliveries||0)+1;p.deliveryPts=(p.deliveryPts||0)+pts;
+ st.buysLeft--;st.deliveredThisTurn=true;
+ addLog(st,"📜 "+p.name+" 交付"+o.tier+"（"+faceLabel(o.cost)+"）+"+pts+" 分（第 "+p.deliveries+" 單）","good");
+ st.orders[idx]=drawOrder(st,rng,idx===0);
+ checkPublicGoals(st);afterBuy(st);return true;
+}
 function goalProgress(st,p,g){
 if(!p||!g)return 0;
 var s=p.stats||{};
@@ -568,7 +641,7 @@ function newGame(players,seed){
  var st={round:1,phase:"goalpick",players:[],faceStock:{},cardStock:{},faceTotal:{},cardTotal:{},
 attacks:[],pending:null,turnIdx:0,buysLeft:CFG.buysPerTurn,log:[],winner:null,scores:null,seed:seed,
 market:{premium:[null,null,null],normal:[null,null,null],cards:[null,null,null]},lastDestroy:null,
-events:[],event:null,publicGoals:[],rollsUsed:0,rollLocked:[false,false]};
+events:[],event:null,publicGoals:[],rollsUsed:0,rollLocked:[false,false],orders:[],orderSeq:0,deliveredThisTurn:false};
  FACES.forEach(function(f){
   st.faceStock[f.id]=f.tier==="cheap"?Math.max(2,Math.ceil(n*0.8)):Math.max(1,Math.ceil(n*0.5));});
  CARDS.forEach(function(c){st.cardStock[c.id]=c.copies});
@@ -579,7 +652,7 @@ events:[],event:null,publicGoals:[],rollsUsed:0,rollLocked:[false,false]};
    ore:CFG.start.ore+(CFG.seatOreBonus[i]||0),moon:CFG.start.moon+(CFG.seatMoonBonus[i]||0),star:CFG.start.star,vp:0,
  dice:startDice(),cards:[],roll:[null,null],steals:0,stolen:0,upgraded:0,
 stats:{moonFaces:0,oreFaces:0,starBest:0,vpGained:0,premiumBought:0,cardsBought:0,facesBought:0},
-secret:null,secretOptions:[],secretDone:false};
+secret:null,secretOptions:[],secretDone:false,deliveries:0,deliveryPts:0};
  });
  var rng0=mulberry(seed);
 /* 事件序列：10 輪＋預告，不連續重複 */
@@ -596,9 +669,10 @@ p.secretOptions=shuffleIds(SECRET_GOALS.map(function(g){return g.id}),rng0).slic
 if(p.isAI)p.secret=p.secretOptions[Math.floor(rng0()*2)];
 });
 refillMarket(st,rng0);
+st.orders=[drawOrder(st,rng0,true),drawOrder(st,rng0),drawOrder(st,rng0)];
 addLog(st,"🎯 公開目標："+st.publicGoals.map(function(pg){var g=goalOf(pg.id);return g.ic+g.nm+"（"+g.desc+"，+"+g.pts+"分）"}).join("、"));
 if(st.players.every(function(p){return p.secret}))doRoll(st,rng0);
-else addLog(st,"🤫 每人選一張個人密令（2 選 1，終局達成 +3 分）");
+else addLog(st,"🤫 每人選一張個人密令（2 選 1，終局達成 +4 分）");
 return st;
 }
 function pById(st,id){return st.players.filter(function(p){return p.id===id})[0]}
@@ -612,8 +686,9 @@ function endValue(st,p){
  return v;
 }
 function hasTycoon(p){return p.cards.indexOf("tycoon")>=0}
+function clearancePts(p){return Math.floor(resTotal(p)/(hasTycoon(p)?3:6))}
 function scoreOf(st,p){
- return p.vp+endValue(st,p)+Math.floor(resTotal(p)/(hasTycoon(p)?2:3));
+ return p.vp+endValue(st,p)+clearancePts(p);
 }
 function leaderId(st){
  if(st.round<2)return null;
@@ -641,7 +716,7 @@ function gainRes(p,g){
 function startPlayerTurn(st,rng){
 rng=rng||Math.random;
 var p=curPlayer(st);
-st.attacks=[];st.pending=null;st.buysLeft=CFG.buysPerTurn;
+st.attacks=[];st.pending=null;st.buysLeft=CFG.buysPerTurn;st.deliveredThisTurn=false;
 st.rollsUsed=1;st.rollLocked=[false,false];
 p.roll=p.dice.map(function(die){return Math.floor(rng()*6)});
 st.phase="roll";
@@ -1001,7 +1076,7 @@ function aiBuyOptions(st,p){
    if(c.flat)v=c.flat*2.4;
    if(c.perUp)v=c.perUp*(p.upgraded+2)*2.4;
    if(c.perCard)v=c.perCard*(p.cards.length+1)*2.4;
-   if(c.tycoon)v=Math.max(2,resTotal(p)/2)*2.4;
+   if(c.tycoon)v=Math.max(1.5,resTotal(p)/6)*2.4;
   }
   var net=v-(cost.moon*RES_W.moon+cost.star*RES_W.star)*1.55;
   if(st.cardStock[c.id]===1)net+=0.8;
@@ -1084,6 +1159,27 @@ return rerollDice(st,rp.id,rng,pay);
  var p=curPlayer(st);
  if(!p.isAI)return false;
  var opts=aiBuyOptions(st,p);
+ /* 委託 D7：AI 會交單（積極換分，與模擬同邏輯；弱 AI 隨機） */
+ if(!st.deliveredThisTurn&&st.buysLeft>0&&(p.deliveries||0)<8&&st.orders){
+  var affordIdx=[];
+  st.orders.forEach(function(o,i){if(orderAfford(p,o))affordIdx.push(i)});
+  if(affordIdx.length){
+   if(p.diff==="weak"){
+    if(rng()<0.5)return deliverOrder(st,p.id,affordIdx[Math.floor(rng()*affordIdx.length)],rng);
+   }else{
+    var K=[0,0.9,0.85,0.72,0.6,0.48,0.4,0.33,0.28,0.25,0.22];
+    var bestO=null;
+    affordIdx.forEach(function(i){
+     var o=st.orders[i],pts=orderPts(st,p,o);
+     var wc=(o.cost.ore||0)*RES_W.ore+(o.cost.moon||0)*RES_W.moon+(o.cost.star||0)*RES_W.star;
+     var net=pts*2.4-K[st.round]*wc+(rng()-0.5)*(p.diff==="strong"?1.2:3.2);
+     if(!bestO||net>bestO.net)bestO={i:i,net:net};
+    });
+    var buyNet=opts.length?Math.max.apply(null,opts.map(function(o){return o.net}))+(rng()-0.5)*3.2:-99;
+    if(bestO&&bestO.net>0.15&&bestO.net>buyNet)return deliverOrder(st,p.id,bestO.i,rng);
+   }
+  }
+ }
  if(p.diff==="weak"){
   opts.forEach(function(o){o.net+=(rng()-0.5)*7});
   opts.sort(function(a,b){return b.net-a.net});
@@ -1108,7 +1204,7 @@ return rerollDice(st,rp.id,rng,pay);
  return endTurn(st,p.id);
 }
 function simulate(n,np,diffs,seed0){
- var wins={},scoreSum=0,stealSum=0,firstWins=0,midLastWins=0,midLastCount=0,spreadSum=0,midGapSum=0,pubTaken=0,secretDone=0;
+ var wins={},scoreSum=0,stealSum=0,firstWins=0,midLastWins=0,midLastCount=0,spreadSum=0,midGapSum=0,pubTaken=0,secretDone=0,delivSum=0,delivPtsSum=0,leftSum=0,leftStarSum=0,clearSum=0,unfinished=0;
  for(var g=0;g<n;g++){
   var players=[];
   for(var i=0;i<np;i++)players.push({id:"p"+i,name:"P"+i,char:CHAR_KEYS[i%8],isAI:true,diff:diffs[i%diffs.length]});
@@ -1121,10 +1217,11 @@ while(st.phase!=="over"&&guard++<6000){
   }
   if(midLast){midLastCount++;midGapSum+=midGap;if(st.winner===midLast)midLastWins++}
   spreadSum+=scoreGap(st);
+  if(st.phase!=="over")unfinished++;
   var w=pById(st,st.winner);
   wins[w.seat]=(wins[w.seat]||0)+1;
   if(w.seat===0)firstWins++;
- st.players.forEach(function(p){scoreSum+=scoreOf(st,p);stealSum+=p.steals;if(p.secretDone)secretDone++});
+ st.players.forEach(function(p){scoreSum+=scoreOf(st,p);stealSum+=p.steals;delivSum+=p.deliveries||0;delivPtsSum+=p.deliveryPts||0;leftSum+=resTotal(p);leftStarSum+=p.star;clearSum+=clearancePts(p);if(p.secretDone)secretDone++});
 pubTaken+=st.publicGoals.filter(function(pg){return pg.takenBy}).length;
  }
  var winRate={};
@@ -1135,9 +1232,12 @@ pubTaken+=st.publicGoals.filter(function(pg){return pg.takenBy}).length;
   midLastWinRate:midLastCount?+(midLastWins/midLastCount).toFixed(4):null,
   avgMidGap:midLastCount?+(midGapSum/midLastCount).toFixed(2):null,
  avgFinalSpread:+(spreadSum/n).toFixed(2),
-avgPublicTaken:+(pubTaken/n).toFixed(2),secretDoneRate:+(secretDone/(n*np)).toFixed(4)};
+avgPublicTaken:+(pubTaken/n).toFixed(2),secretDoneRate:+(secretDone/(n*np)).toFixed(4),
+  deliveriesPerPlayer:+(delivSum/(n*np)).toFixed(2),deliveryPtsPerPlayer:+(delivPtsSum/(n*np)).toFixed(2),
+  leftResPerPlayer:+(leftSum/(n*np)).toFixed(2),leftStarPerPlayer:+(leftStarSum/(n*np)).toFixed(2),
+  clearancePerPlayer:+(clearSum/(n*np)).toFixed(2),unfinished:unfinished};
 }
-window.__diceSim={simulate:simulate,CFG:CFG,FACES:FACES,CARDS:CARDS,EVENTS:EVENTS,PUBLIC_GOALS:PUBLIC_GOALS,SECRET_GOALS:SECRET_GOALS,
+window.__diceSim={simulate:simulate,CFG:CFG,FACES:FACES,CARDS:CARDS,EVENTS:EVENTS,PUBLIC_GOALS:PUBLIC_GOALS,SECRET_GOALS:SECRET_GOALS,ORDERS:ORDERS,
  cardCopiesTotal:CARDS.reduce(function(a,c){return a+c.copies},0)};
 
 /* ---------- 樂幣 ---------- */
@@ -1162,6 +1262,7 @@ var mode="home",peer=null,roomCode="",hostConn=null,conns={};
 var lobby=null,myId="host",G=null,view=null;
 var gameKey="",coinAwarded=false,selectFrom="home";
 var selFace=null; /* 已點選待換上的市場骰面 id */
+var shopTab="market",pinnedUid=null; /* 委託分頁與釘選收集目標 */
 var lastDestroySeen=0,aiTimer=null;
 function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;
  document.body.appendChild(t);setTimeout(function(){t.remove()},3200)}
@@ -1370,7 +1471,7 @@ function startGame(){
  if(!lobby||lobby.players.length<2)return;
  if(lobby.players.length>4){toast("鍛骰之路最多 4 人");return}
  var seed=Math.floor(Math.random()*1e9);
- gameKey="dice-"+roomCode+"-"+seed;coinAwarded=false;selFace=null;lastDestroySeen=0;modalShownFor="";
+ gameKey="dice-"+roomCode+"-"+seed;coinAwarded=false;selFace=null;shopTab="market";pinnedUid=null;lastDestroySeen=0;modalShownFor="";
  G=newGame(lobby.players,seed);
  slotSave("第 1 輪・"+lobby.players.length+" 人");
  broadcastView();onView();scheduleAI();
@@ -1406,6 +1507,7 @@ function hostAct(pid,act){
  if(act.k==="attack")ok=resolveAttack(G,act.target);
  else if(act.k==="buyFace")ok=buyFace(G,pid,act.face,act.die,act.idx);
  else if(act.k==="buyCard")ok=buyCard(G,pid,act.card);
+ else if(act.k==="deliver")ok=deliverOrder(G,pid,act.idx,Math.random);
  else if(act.k==="steal")ok=resolvePendingSteal(G,pid,act.target);
  else if(act.k==="destroy")ok=resolveDestroy(G,pid,act.target,Math.random);
  else if(act.k==="melt")ok=resolveMelt(G,pid,act.die,act.idx);
@@ -1452,7 +1554,7 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
   phaseTxt=atk?(atk.pid===myId?"🥷 你擲到小偷面，選偷誰":"🥷 "+pById(view,atk.pid).name+" 偷資源中…"):"偷資源結算";
  }else if(view.phase==="shop"){
   var cur=curPlayer(view);
-  phaseTxt=cur.id===myId?"🔨 輪到你（還可買 "+view.buysLeft+" 樣）":"等 "+cur.name+" 做完…";
+  phaseTxt=cur.id===myId?"🔨 輪到你（還可買/交 "+view.buysLeft+" 樣）":"等 "+cur.name+" 做完…";
  }
  $("phaseLabel").textContent=phaseTxt;
  $("playerStrip").innerHTML=view.players.map(function(p){
@@ -1468,7 +1570,7 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
  if(last&&scoreGap(view)>=CFG.catchGap)hot+="🛟 "+esc(pById(view,last).name)+" 落後追尾（補資源・買東西折扣） ";
  if(view.lastDestroy&&view.lastDestroy.round===view.round)
   hot+="💥 "+esc(view.lastDestroy.target)+" 擲到 "+esc(view.lastDestroy.face)+" 面被銷毀 ";
- $("hotLine").innerHTML=hot||"共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收）→收手拿資源→偷→買最多 2 樣→補市場，換下一位；小偷面只偷資源不偷分數。";
+ $("hotLine").innerHTML=hot||"共 3 擲鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火）→收手→偷→買/交委託最多 2 樣→補市場，換下一位；小偷面只偷資源。";
  $("logBox").innerHTML=view.log.slice(-4).map(function(l){
   return '<div class="'+(l.k||"")+'">'+esc(l.t)+"</div>"}).join("");
  var endBtn=$("btn-endturn");
@@ -1490,7 +1592,7 @@ var taker=pg.takenBy?pById(view,pg.takenBy):null;
 return '<div class="goalRow'+(pg.takenBy?" done":"")+'"><span class="gNm">'+g.ic+" "+g.nm+" +"+g.pts+'</span>'
 +'<span class="gProg">'+(taker?"✓ "+esc(taker.name)+" 已拿":prog)+"</span></div>";
 }).join("")+"</div>";
-h+='<div class="egBox secretBox"><div class="egT">🤫 我的密令（終局 +3）</div>';
+h+='<div class="egBox secretBox"><div class="egT">🤫 我的密令（終局 +4）</div>';
 if(m&&m.secret){
 var sg=goalOf(m.secret);
 h+='<div class="egMain" style="font-size:14.5px">'+sg.ic+" "+sg.nm+'</div><div class="egSub">'
@@ -1498,7 +1600,7 @@ h+='<div class="egMain" style="font-size:14.5px">'+sg.ic+" "+sg.nm+'</div><div c
 }else if(m&&m.secretOptions&&m.secretOptions.length){
 h+=m.secretOptions.map(function(id){
 var g=goalOf(id);
-return '<button class="secretBtn" data-secret="'+id+'">'+g.ic+" "+g.nm+"："+g.desc+"（+3 分）</button>";
+return '<button class="secretBtn" data-secret="'+id+'">'+g.ic+" "+g.nm+"："+g.desc+"（+4 分）</button>";
 }).join("");
 }else h+='<div class="egSub">—</div>';
 h+="</div>";
@@ -1557,7 +1659,55 @@ function cardTile(cid){
   +'<div class="gainTxt">'+esc(c.desc)+"</div>"
   +needCapsule(cost,false)+"</button>";
 }
+function orderCostHtml(p,o,extra){
+ extra=extra||{ore:0,moon:0,star:0};
+ var ic={ore:"⛏",moon:"🌙",star:"✨"};
+ return ["ore","moon","star"].filter(function(r){return o.cost[r]}).map(function(r){
+  var have=p[r]+(extra[r]||0),lack=o.cost[r]-have;
+  var txt=ic[r]+have+"/"+o.cost[r]+(lack>0?" 缺"+lack:" ✓");
+  if(r==="star")txt='<span class="starNeed">'+txt+"</span>";
+  return '<span class="resLine'+(lack>0?" lack":"")+'">'+txt+"</span>";
+ }).join(" ");
+}
+function pinnedOrder(){
+ if(!view||!view.orders)return null;
+ var o=view.orders.filter(function(x){return x.uid===pinnedUid})[0];
+ return o||view.orders[0]||null;
+}
+function renderOrders(){
+ var m=me(),pend=pendingMine();
+ $("tab-market").className=shopTab==="market"?"on":"";
+ $("tab-orders").className=shopTab==="orders"?"on":"";
+ $("marketWrap").classList.toggle("hidden",shopTab!=="market");
+ $("ordersWrap").classList.toggle("hidden",shopTab!=="orders");
+ $("tab-market").onclick=function(){shopTab="market";renderGame()};
+ $("tab-orders").onclick=function(){shopTab="orders";renderGame()};
+ var pin=pinnedOrder();
+ $("orderGrid").innerHTML=(view.orders||[]).map(function(o,i){
+  var pts=orderPts(view,m,o),afford=orderAfford(m,o);
+  var can=myTurn()&&!pend&&afford&&!view.deliveredThisTurn&&view.buysLeft>0&&(m.deliveries||0)<8;
+  var reason="📦 交付拿分";
+  if((m.deliveries||0)>=8)reason="已交滿 8 單";
+  else if(view.deliveredThisTurn&&curPlayer(view).id===myId)reason="本回合已交過";
+  else if(!afford){var ic={ore:"⛏",moon:"🌙",star:"✨"};
+   reason="還缺 "+["ore","moon","star"].filter(function(r){return (o.cost[r]||0)>m[r]})
+    .map(function(r){return ic[r]+(o.cost[r]-m[r])}).join(" ");}
+  else if(!myTurn())reason="輪到你才能交";
+  return '<div class="orderCard'+((o.cost.star||0)>=3?" starOrder":"")+(pin&&pin.uid===o.uid?" pinned":"")+'">'
+   +'<button class="pinBtn" data-pin="'+o.uid+'" title="釘選收集目標">'+(pin&&pin.uid===o.uid?"📌":"📍")+"</button>"
+    +'<div class="oTier">'+o.tier+((o.cost.star||0)>=3?" ✨":"")+"</div>"
+   +'<div class="oPts">+'+pts+" 分"+(pts!==o.pts?' <small>+'+o.pts+"</small>":"")+"</div>"
+   +'<div class="oCost">'+orderCostHtml(m,o)+"</div>"
+   +'<div class="oHave">你已交 '+(m.deliveries||0)+"/8 單</div>"
+   +'<button class="oBtn" data-deliver="'+i+'"'+(can?"":" disabled")+">"+reason+"</button></div>";
+ }).join("");
+ Array.prototype.forEach.call($("orderGrid").querySelectorAll("[data-pin]"),function(b){
+  b.onclick=function(){pinnedUid=+b.getAttribute("data-pin");renderGame()}});
+ Array.prototype.forEach.call($("orderGrid").querySelectorAll("[data-deliver]"),function(b){
+  b.onclick=function(){sendAct({k:"deliver",idx:+b.getAttribute("data-deliver")})}});
+}
 function renderMarket(){
+ renderOrders();
  $("rowPremium").innerHTML=view.market.premium.map(faceTile).join("");
  $("rowNormal").innerHTML=view.market.normal.map(faceTile).join("");
  $("rowCards").innerHTML=view.market.cards.map(cardTile).join("");
@@ -1573,7 +1723,17 @@ function renderMarket(){
 function renderMine(){
  var m=me(),pend=pendingMine();
  var pickable=!!selFace||(pend&&(pend.kind==="melt"||pend.kind==="wash"));
- var html='<div class="resRow">'
+ var html="";
+ var pin=pinnedOrder();
+ if(pin){
+  var extra={ore:0,moon:0,star:0};
+  if(view.phase==="roll"&&curPlayer(view).id===myId){var pv=rollPreview(view,m);extra={ore:pv.ore,moon:pv.moon,star:pv.star};}
+  var allOk=["ore","moon","star"].every(function(r){return m[r]+extra[r]>=(pin.cost[r]||0)});
+  html+='<button class="pinStrip" id="pinStrip"><span>📌</span><span class="psMain">收集目標：'+pin.tier+" +"+orderPts(view,m,pin)+" 分・"+orderCostHtml(m,pin,extra)
+   +(view.phase==="roll"&&curPlayer(view).id===myId?(allOk?' <span class="ok">收手後可交貨！</span>':"（含這擲預覽）"):(allOk?' <span class="ok">可交貨！</span>':""))
+   +'</span><span class="psGo">委託板 ›</span></button>';
+ }
+ html+='<div class="resRow">'
   +'<div class="res">⛏ '+m.ore+'<small>礦石</small></div>'
   +'<div class="res">🌙 '+m.moon+'<small>神火</small></div>'
   +'<div class="res">✨ '+m.star+'<small>星屑</small></div>'
@@ -1626,7 +1786,9 @@ var rr=$("btn-reroll");if(rr)rr.onclick=function(){sendAct({k:"reroll"})};
 var rro=$("btn-reroll-ore");if(rro)rro.onclick=function(){sendAct({k:"reroll",pay:"ore"})};
 var rrm=$("btn-reroll-moon");if(rrm)rrm.onclick=function(){sendAct({k:"reroll",pay:"moon"})};
 var stBtn=$("btn-settle");if(stBtn)stBtn.onclick=function(){sendAct({k:"settle"})};
-var cancel=$("btn-cancel-face");
+ var ps=$("pinStrip");if(ps)ps.onclick=function(){shopTab="orders";renderGame();
+  var ow=$("ordersWrap");if(ow)ow.scrollIntoView({behavior:"smooth",block:"center"})};
+ var cancel=$("btn-cancel-face");
  if(cancel)cancel.onclick=function(){selFace=null;renderGame()};
 }
 /* ---------- 彈窗：攻擊偷人／卡牌偷襲／碎面指定／洗面選面 ---------- */
@@ -1660,10 +1822,10 @@ key="pend-"+pend.kind+"-"+view.round+"-"+view.log.length;
  if(key===modalShownFor)return;
  modalShownFor=key;
 if(view.phase==="goalpick"&&me()&&!me().secret){
-openModal("<h2>🤫 選你的個人密令</h2><p class='sub'>2 選 1，只有你看得到。終局達成 +3 分。</p>"
+openModal("<h2>🤫 選你的個人密令</h2><p class='sub'>2 選 1，只有你看得到。終局達成 +4 分。</p>"
 +me().secretOptions.map(function(id){var g=goalOf(id);
 return '<button class="pickbtn" data-secretpick="'+id+'"><span style="font-size:24px">'+g.ic
-+'</span><span>'+g.nm+"<br><small style='color:var(--mut)'>"+g.desc+"・終局 +3 分</small></span></button>"}).join(""));
++'</span><span>'+g.nm+"<br><small style='color:var(--mut)'>"+g.desc+"・終局 +4 分</small></span></button>"}).join(""));
 Array.prototype.forEach.call(document.querySelectorAll("[data-secretpick]"),function(b){
 b.onclick=function(){closeModal();modalShownFor="";sendAct({k:"secret",goal:b.getAttribute("data-secretpick")})}});
 return;
@@ -1705,12 +1867,13 @@ function showOver(){
  var win=view.players.filter(function(p){return p.id===view.winner})[0];
  var iWon=view.winner===myId;
  $("overTitle").textContent=iWon?"🏆 你鍛出傳說之骰！":"🏆 "+win.name+" 鍛出傳說之骰";
-$("overSub").textContent="10 輪結束・總分＝⭐分（含公開目標/密令）＋終局卡＋剩資源每 3 換 1 分";
+$("overSub").textContent="10 輪結束・總分＝⭐分（含公開目標/密令/委託）＋終局卡＋剩資源清倉每 6 換 1 分";
  $("rankList").innerHTML=sorted.map(function(p,i){
   return '<div class="rank"><img src="'+charImg(p.char)+'" alt="">'
    +'<div class="grow"><b>'+(i+1)+". "+esc(p.name)+(p.id===myId?"（我）":"")+"</b>"
  +'<div class="sub" style="margin:2px 0">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"・升級面 "+p.upgraded+"・偷到 "+p.steals+"・被偷 "+p.stolen
-+(p.secret&&goalOf(p.secret)?"<br>🤫密令「"+goalOf(p.secret).nm+"」"+(p.secretDone?"達成 +3":"未達成"):"")
++"<br>📜委託 "+(p.deliveries||0)+" 單 +"+(p.deliveryPts||0)+" 分・🧹清倉 +"+clearancePts(p)+" 分（剩 "+resTotal(p)+" 資源）"
++(p.secret&&goalOf(p.secret)?"<br>🤫密令「"+goalOf(p.secret).nm+"」"+(p.secretDone?"達成 +4":"未達成"):"")
 +"</div></div>"
    +'<b style="font-size:19px">'+scoreOf(view,p)+" 分</b></div>"}).join("");
  if(!coinAwarded){
@@ -1779,25 +1942,26 @@ else setTimeout(go,400);})();
 if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  title:"鍛骰之路",sub:"👥 2–4 人　⏱ 約 25 分・10 輪・3 擲鎖骰・事件/目標卡",
  detail:[
- {t:"🎯目標",rows:[["🎲","2–4 人各當鍛造師，10 輪後總分最高者勝"],["🔨","共 3 擲可鎖骰重擲，買新骰面換掉舊面，骰子越擲越強"],["🎪","每輪事件卡改規則、公開目標搶先拿分、個人密令終局 +3"],["🏴","搶限量市場、攻擊面偷人、集火領先者、追尾落後者，互動拉滿"]]},
- {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢，純外觀先不用造型"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"]]},
+ {t:"🎯目標",rows:[["🎲","2–4 人各當鍛造師，10 輪後總分最高者勝"],["🔨","共 3 擲可鎖骰重擲，買新骰面換掉舊面，骰子越擲越強"],["🎪","每輪事件卡改規則、公開目標搶先拿分、個人密令終局 +4"],["📜","公開委託交貨拿分：交資源換分比終局清倉划算，星屑要交不要囤"],["🏴","搶限量市場、攻擊面偷人、集火領先者、追尾落後者，互動拉滿"]]},
+ {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢，純外觀先不用造型"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"],["📜","委託板 3 張公開委託（小+4／中+6／大+9），板上必有 1 張星屑單"]]},
  {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師 → 輸入名字"],["🤖","單人：選人數 2–4 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–4 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位補償：1 號神火+2、2 號神火+1礦石+1、3 號神火+1（平衡先後手）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
  {t:"🖥界面",rows:[["1️⃣","上方列：第幾輪／10、現在階段（攻擊選人／誰選購）、離開"],["2️⃣","玩家區：⭐目前分與 ⛏🌙✨，金框＋「輪到他」＝當前玩家、👑＝領先被集火、🛟＝落後追尾"],["3️⃣","市場三排：💎高級面／🔨普通面大圖＝骰面效果，下方膠囊圖＝需要（價格）；🃏效果卡字＝獲得、圖＝需要；每排 3 個，右上「×X」是總庫存（買了不變）"],["4️⃣","我的資源與骰子：方形圖標＝骰面，紅框＋「擲到」標＝這次擲到的那一格（只圈擲到的那格，同種類其他面不圈）；買面先點市場面，再點自己骰子上一面換掉"],["5️⃣","底欄：領先/追尾/碎面提示與紀錄，買完按大顆「結束回合」"],["📱","橫屏一屏三分區；直屏改上下排：玩家→我的骰子→市場→底欄"]]},
- {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 1 次重擲免費，第 2 次重擲（擲第 3 擲）付 1 礦石或 1 神火（自己選付哪種，星屑不收，只能用庫存付，礦石和神火都沒有就付不起、只能收手）；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購：同一位玩家接著買，一回合最多買 2 樣（骰面/卡合計）"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
+ {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 1 次重擲免費，第 2 次重擲（擲第 3 擲）付 1 礦石或 1 神火（自己選付哪種，星屑不收，只能用庫存付，礦石和神火都沒有就付不起、只能收手）；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購/交貨：同一位玩家接著行動，一回合買＋交共最多 2 樣，交委託最多 1 張"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
 {t:"🎪事件卡",rows:[["🔥","熔爐暴走：本輪神火面 +1 神火（每回合上限 +1，兩顆都擲到神火面也只多 1）"],["🌠","星雨：本輪星屑面 +1 星屑（每回合上限 +1），高級面需要 +1 星屑"],["⛏️","礦脈湧現：本輪礦石面 +1 礦石（每回合上限 +1）"],["🥷","小偷之夜：本輪偷資源 +1，領先者免疫被偷"],["🏷️","大拍賣：本輪效果卡需要 -1"],["🌑","神火熄滅：本輪少 1 次重擲（共 2 擲）"],["🎪","事件只改資源/價格/重擲，不直接送分；受影響的市場卡會標「事件」標籤"]]},
-{t:"🎯目標卡",rows:[["🎯","開局翻 3 張公開目標（神火收藏家/小偷王/星屑獵手等），先達成拿 +4～5 分，目標消失；全員進度都看得到"],["🤫","個人密令：開局每人 2 選 1，只有自己看得到，終局達成 +3 分（高級鍛造師/資源囤積等）"],["🏁","公開目標只發一次防滾雪球；密令結局才公開"]]},
+{t:"📜委託交貨",rows:[["📜","公開委託板 3 張先交先得、交完補新，板上必有 1 張星屑單；小單+4、中單+6、大單+9（例：中單 ⛏5🌙3✨3）"],["👆","購買階段切「委託板」分頁交貨，佔 1 個購買名額，每回合最多交 1 張"],["📉","分數遞減：第 1–2 單全分、3–4 單 −1、5 單起 −2；領先者交貨再 −1；每人上限 8 單，防有錢人滾雪球"],["📌","點委託右上角釘選，擲骰時常駐收集目標列（需求/目前/還缺/這擲預覽），不看商店也知道收集什麼"],["🧹","終局只算交完委託後真正剩下的資源清倉：每 6 個 1 分（資源大亨每 3 個 1 分）。委託約 2 資源 1 分，主動交貨/做目標明顯比囤資源划算"]]},
+{t:"🎯目標卡",rows:[["🎯","開局翻 3 張公開目標（神火收藏家/小偷王/星屑獵手等），先達成拿 +4～5 分，目標消失；全員進度都看得到"],["🤫","個人密令：開局每人 2 選 1，只有自己看得到，終局達成 +4 分（高級鍛造師/資源囤積等）"],["🏁","公開目標只發一次防滾雪球；密令結局才公開"]]},
  {t:"🔨骰面",rows:[["🔨","普通堆（需要⛏）：礦石3面3、神火2面3、礦2神火1面5、分數2面5、🥷攻擊面偷1面4、礦石4面6、神火3面6"],["💎","高級堆（需要✨）：星屑2面2、礦2星1面2、星屑3面3、神火2星1面2、礦石5面3、分數3面4、🥷掠奪面偷1面2、🥷狂攻面偷2面4"],["👆","點市場骰面 → 點自己骰子任一面換掉它（舊面消失）；市場每排只有 3 個，限量先到先得"],["🥷","小偷面擲到：攻擊/掠奪偷 1、狂攻偷 2，只偷資源不偷分數，先偷✨再🌙再⛏"],["⭐","榮耀/傳說面擲到直接 +2/+3 分"]]},
- {t:"🃏效果卡",rows:[["⚡","即時資源（需要→獲得）：礦脈爆發神火2→礦石6、神火湧星屑1→神火4、星雨神火3→星屑3＋分數2、英雄宴神火4→分數6"],["🔨","換骰面：免費鍛面需要神火1星屑1、雙面鍛造神火2星屑2、洗面術神火1把一面變礦石3/神火2/星屑2、熔面換分神火1銷毀自己一面換分數2–5"],["🏴","偷資源互動：劫掠令神火2星屑1偷3、影手神火1星屑1偷2＋分數2、集火號令星屑2偷領先者4、碎面錘神火1星屑1銷毀骰面"],["🏆","終局計分：大師徽記星屑3→+8、星屑王冠星屑4→+11、面具收藏神火3星屑1每升級面+1、卡牌大師神火2星屑2每張卡+2、資源大亨神火4星屑1剩資源每2換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
+ {t:"🃏效果卡",rows:[["⚡","即時資源（需要→獲得）：礦脈爆發神火2→礦石6、神火湧星屑1→神火4、星雨神火3→星屑3＋分數2、英雄宴神火4→分數6"],["🔨","換骰面：免費鍛面需要神火1星屑1、雙面鍛造神火2星屑2、洗面術神火1把一面變礦石3/神火2/星屑2、熔面換分神火1銷毀自己一面換分數2–5"],["🏴","偷資源互動：劫掠令神火2星屑1偷3、影手神火1星屑1偷2＋分數2、集火號令星屑2偷領先者4、碎面錘神火1星屑1銷毀骰面"],["🏆","終局計分：大師徽記星屑3→+8、星屑王冠星屑4→+11、面具收藏神火3星屑1每升級面+1、卡牌大師神火2星屑2每張卡+2、資源大亨神火4星屑1清倉每3換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
  {t:"⚔️互動",rows:[["🏴","搶限量：市場三排各 3 個，別人買走你就沒了；每輪起始玩家輪替"],["🥷","小偷面/偷襲卡：指定一位玩家偷資源（不偷分數），被偷的人資源直接少"],["💥","碎面錘：買牌者指定一位玩家，該玩家擲一顆骰，擲到哪一面就銷毀那一面變回⛏1弱面；擲到空白面落空。全場會看到提示擲到哪面"],["👑","領先被集火：第 2 輪起唯一最高分是領先者，被偷多偷 1、買任何東西 +1 領先稅（介面👑明示）"],["🛟","追尾補償：落後者與領先差 ≥6 分，輪開始 +⛏2🌙1、買東西 -1 折扣；差 ≥10 分 +⛏3🌙2✨1，後面追得上"]]},
- {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡給的）＋終局卡分＋剩餘資源每 3 換 1 分（資源大亨每 2 換 1）"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣（平台幣，遊戲內不用）：贏對手 1/2/3 人得 60/90/120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋大師徽記8＋剩資源7換2分＝24 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，買高級面還折 1✨，下輪擲出翻盤"]]},
- {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合最多買 2 樣（面+卡合計）"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
+ {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡/公開目標/密令/委託給的）＋終局卡分＋剩餘資源清倉每 6 換 1 分（資源大亨每 3 換 1）；結算分開列委託分與清倉分"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣（平台幣，遊戲內不用）：贏對手 1/2/3 人得 60/90/120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋委託17＋大師徽記8＋剩資源12清倉2分＝41 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，買高級面還折 1✨，下輪擲出翻盤"]]},
+ {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合買＋交委託共最多 2 樣"],["📜","委託交不起會顯示還缺什麼；交完立刻補新單，星屑單永遠在板上"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師無能力差別，純外觀先不用造型"]]}
  ],
  simplePages:[
  {t:"🎯 目標",rows:[["🎲","2–4 人・10 輪，總分最高勝"],["🔨","擲骰賺資源，買骰面換舊面越擲越強"]]},
  {t:"🧰 準備",rows:[["💾","選儲存格 → 選鍛造師"],["🤖","單人加 AI，或房號連線 2–4 人"],["💰","開局 ⛏3 🌙2 ✨1，2 顆弱骰"]]},
- {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源；第 1 次重擲免費，第 2 次付 1 礦石或神火（星屑不收）"],["🎪","每輪事件卡改規則（神火/礦石/星屑 +1 每回合上限 +1、大拍賣、小偷之夜等），預告下輪"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +3"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合最多買 2 樣，買完補市場換下一位"]]},
+ {t:"🔄 回合流程",rows:[["🎲","共 3 擲：鎖住想要的骰、重擲沒鎖的，隨時收手拿資源；第 1 次重擲免費，第 2 次付 1 礦石或神火（星屑不收）"],["🎪","每輪事件卡改規則（神火/礦石/星屑 +1 每回合上限 +1、大拍賣、小偷之夜等），預告下輪"],["🎯","公開目標先達成拿分；個人密令 2 選 1，終局 +4"],["📜","委託板交資源拿分（小+4中+6大+9），每回合最多交 1 張、佔購買名額"],["🥷","小偷面指定玩家偷資源，不偷分數"],["🏪","市場三排各 3 個：骰面圖＝獲得、膠囊＝需要；效果卡字＝獲得、圖＝需要"],["👆","一回合買＋交共最多 2 樣，買完補市場換下一位"]]},
  {t:"⚔️ 互動",rows:[["👑","領先被集火：被偷+1、買+1稅"],["🛟","落後差≥6：補資源、買東西折扣"],["💥","碎面錘：指定玩家擲骰，銷毀擲到的面"]]},
- {t:"🏆 勝利條件",rows:[["🧮","⭐分＋終局卡＋剩資源每3換1分"],["🪙","贏得樂幣，對手越多越多"]]}
+ {t:"🏆 勝利條件",rows:[["🧮","⭐分（含委託）＋終局卡＋剩資源清倉每6換1分"],["🪙","贏得樂幣，對手越多越多"]]}
  ]});
 </script>
 <script src="art-ui.js?v=12"></script></body>
