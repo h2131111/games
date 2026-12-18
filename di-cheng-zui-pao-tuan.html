@@ -1401,7 +1401,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <div class="deco-div" aria-hidden="true"><span>✦ ✧ ✦</span></div>
 <div class="card">
 <div class="banner"><img data-img="decor-herohall" alt="" decoding="async" loading="lazy"><span class="cap">🦸 選你的英雄</span></div>
-<p class="small" style="margin-top:0" id="poolHint">點一位英雄看完整介紹、技能與技能點分配，確認後才算選好。等級、金幣、物品、技能點都接續上次進度。</p>
+<p class="small" style="margin-top:0" id="poolHint">先選劇本方向，點英雄滑造型</p>
 <div class="lm-tools"><input class="lm-search" id="heroSearch" type="search" placeholder="搜尋英雄（名字／職業）" aria-label="搜尋英雄"><button class="lm-toggle" id="heroOwnedToggle">◆ 已擁有造型</button><span class="lm-coin">◉ <span id="heroCoins">0</span> 樂幣</span></div><div class="lm-cats" id="heroCats"></div><div class="herogrid clean" id="heroGrid"></div>
 <div id="myInvBox" style="margin-top:12px"></div>
 </div>
@@ -2361,9 +2361,10 @@ function renderSaveBox(){ var box=$("saveBox");if(!box)return; var slots=loadCam
  var html='<div class="save-title">💾 儲存槽</div><div class="slot-list">';
  for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);var mt=slotMeta(i);
   var last=(sv&&sv.savedAt)||mt.lastPlayed||0;
-  var title=slotTeamName(i,sv)||(sv?(sv.advName||"冒險"):"空格");
+  var team=slotTeamName(i,sv);
+  var title=sv?(team||sv.advName||"冒險"):(hs.count?(team?team+"（英雄 Lv."+hs.maxLevel+" 保留）":"新團（英雄 Lv."+hs.maxLevel+" 保留）"):(team||"新團"));
   var sub=sv?("場景 "+(sv.resumeIdx+1)+"/"+sv.scenes.length+(last?" · 上次 "+fmtSaveTime(last):""))
-        :(hs.count?("英雄 Lv."+hs.maxLevel+(last?" · 上次 "+fmtSaveTime(last):"")):"開新團");
+        :("開新團"+(last?" · 上次 "+fmtSaveTime(last):""));
   html+='<button type="button" class="slot-row'+(i===sel?" sel":"")+'" data-slot="'+i+'" aria-label="儲存槽第 '+i+' 格">'
    +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+esc(title)+'</b><small>'+sub+'</small></span>'
    +'<span class="slot-tag">'+(i===sel?"✓":"")+'</span></button>';}
@@ -5703,8 +5704,8 @@ var poolHeroes=HEROES.filter(function(h){
  return true;});
 var poolHint=$("poolHint");
 if(poolHint)poolHint.textContent=poolGenre==="all"
- ?"先決定劇本方向，選角只出現該方向專屬角色。點一位英雄左右滑造型大圖，按「穿戴」就選好；完整介紹、技能與技能點在詳情裡。進度依角色永久保存。"
- :"本次是「"+GENRES[poolGenre]+"」方向，只出現該方向專屬角色（"+poolHeroes.length+" 位）。點一位英雄左右滑造型大圖，按「穿戴」就選好；完整介紹、技能與技能點在詳情裡。進度依角色永久保存。";
+ ?"先選劇本方向，點英雄滑造型"
+ :GENRES[poolGenre]+"方向・"+poolHeroes.length+" 位，點英雄滑造型";
 var sig=myHero+"|"+poolGenre+"|"+mobaSearch+"|"+mobaRole+"|"+mobaOwnedOnly+"|"+(G?G.players.map(function(p){return p.id+":"+p.hero+":"+p.name;}).join(";"):"")
  +"|"+poolHeroes.map(function(h){return saves[h.id]?num(saves[h.id].level,1):0;}).join(",")+"|"+poolHeroes.map(function(h){return selectedOutfit(h.id);}).join("");
 if(sig===_heroGridSig&&grid.children.length)return; /* 選角狀態沒變就不重建，縮圖不重解碼 */
