@@ -281,7 +281,21 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 @media (orientation:landscape) and (max-height:540px){.chatSheet{padding-bottom:calc(48px + env(safe-area-inset-bottom))}.chatTabs button{padding:7px 0}}
 </style>
 <style>/*landscape-fix-2026-12-16*/@media (orientation:landscape) and (max-height:540px){
- .card{padding:12px 16px}h1{font-size:22px}}</style></head>
+ .card{padding:12px 16px}h1{font-size:22px}}</style><style>/*platform-pack-2026-12-18 準備勾/邀請QR/資訊列/再來一局*/
+.infoStrip{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;background:rgba(29,25,48,.82);border:1px solid rgba(167,139,250,.35);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#e9e4ff}
+.infoStrip .ichip{background:rgba(124,58,237,.28);border:1px solid rgba(196,181,253,.45);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.infoStrip .ichip.game{background:rgba(219,39,119,.30);border-color:rgba(244,114,182,.55);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.infoStrip button{margin-left:auto;background:#2b2542;color:#e9e4ff;border:1px solid #453d66;border-radius:9px;padding:5px 10px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.slot{position:relative}
+.readyCheck{position:absolute;bottom:36px;right:6px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#db2777);border:2px solid #fff;color:#fff;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(219,39,119,.55);z-index:3}
+.startBtn.locked{background:linear-gradient(135deg,#3b3554,#4a4368);color:#b8b0d8;box-shadow:none}
+#btnRematch{width:100%;padding:15px;border-radius:16px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(135deg,#db2777,#f472b6);margin:0 0 14px;box-shadow:0 10px 28px rgba(219,39,119,.45)}
+#btnRematch:active{transform:scale(.98)}
+#qrBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0 4px}
+#qrCanvas{background:#fff;border-radius:14px;padding:0;width:196px;height:196px;image-rendering:pixelated}
+#qrBox .qrSub{font-size:12.5px;color:#a8a3c0;font-weight:700}
+#invitePanel{overflow-y:auto}
+</style></head>
 <body>
 <div id="bgArt"></div><div class="orb a"></div><div class="orb b"></div>
 
@@ -334,12 +348,14 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
       <button class="hbtn vbtn" id="btnHear" title="喇叭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5a3.6 3.6 0 0 1 0 5M18.4 7a7 7 0 0 1 0 10"/><line class="slash" x1="4" y1="20" x2="20" y2="4" stroke="#fb7185" stroke-width="2.4"/></svg></button>
       <button class="hbtn" id="btnLeaveRoom">離開</button>
     </div>
+    <div class="infoStrip" id="infoStrip"><span class="ichip" id="infoCount">👥 0/8 人</span><span class="ichip" id="infoVis">公開房</span><span class="ichip game" id="infoGame">尚未選遊戲</span><button id="btnCopyCode2">複製房號</button></div>
     <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">語音準備中…</div>
     <div class="grid" id="slotGrid"></div>
     <div class="sec" id="modeTitle">選遊戲（左右滑）</div>
     <div class="pickToggle" id="pickToggle"></div>
     <div class="modes" id="modeList"></div>
     <button class="startBtn" id="btnStart">開始遊戲</button>
+    <button id="btnRematch" style="display:none">🔁 再來一局</button>
     <button class="chatBar" id="chatBar"><span class="cbIcon">💬</span><span id="chatPreview">點此聊天…</span><span class="cbUnread" id="chatUnread">0</span></button>
     <details style="margin-top:16px"><summary style="color:#8b85ad;font-size:13px;cursor:pointer">測試紀錄</summary>
     <div class="log" id="logBox" style="margin-top:8px"></div></details>
@@ -371,6 +387,8 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
   <h3>邀請朋友</h3>
   <p class="sub">把房號或連結傳給朋友，點連結直接帶房號進來。</p>
   <div class="code" id="inviteCode">----</div>
+  <div id="qrBox"><canvas id="qrCanvas" width="196" height="196"></canvas><div class="qrSub">朋友掃 QR 直接進房</div></div>
+  <button class="big" id="btnShareInvite">分享邀請</button>
   <button class="big" id="btnCopyLink">複製邀請連結</button>
   <button class="ghost" id="btnCopyCode">複製房號</button>
   <p class="sub" style="margin-top:16px">好友列表一鍵邀請：正式版接平台好友（看誰在線、直接邀進房），測試版先用房號/連結。</p>
@@ -403,6 +421,7 @@ var calls={};                    // peerId -> MediaConnection
 var remoteAudios={};
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
 var pickMode='direct',votes={},myVote=''; /* direct=房主直接選 vote=投票 */
+var lastGame='',lastPickMode='direct'; /* 再來一局沿用設定 */
 var kicked=false;
 var roomPw='',roomPublic=true; /* 大廳公開/鎖碼：密碼只在 hello 由房主驗，不進公開清單 */
 /* 平台頭像格式：emoji / hero:N（英雄縮圖）/ data:（自傳裁切圖），後面可帶 |頭像框。
@@ -592,14 +611,15 @@ function renderMembers(){
     var m=roster[i];
     if(!m){html+='<div class="slot empty" data-invite="1"><div class="q">?</div><div class="inv">邀請朋友</div></div>';continue}
     var stat=m.host?'<div class="sstat hostst">房 主</div>'
-      :(m.ready?'<div class="sstat ready">完成準備</div>':'<div class="sstat">未準備</div>');
+      :(m.ready?'<div class="sstat ready">✓ 完成準備</div>':'<div class="sstat">未準備</div>');
+    var rcheck=(!m.host&&m.ready)?'<div class="readyCheck">✓</div>':'';
     var _ai=avaImg(m.ava);
     var ava=escapeHtml(avaTxt(m.ava,m.name))+(_ai?'<img class="avaImg" alt="" src="'+_ai+'" onerror="this.remove()">':'');
     var hue=slotHue(m.name||'');
     var kick=(isHost&&!m.host)?'<button class="kickBtn" data-kick="'+escapeHtml(m.id)+'" title="剔除">✕</button>':'';
     html+='<div class="slot'+(m.host?' host':'')+'" data-id="'+escapeHtml(m.id)+'" style="background:linear-gradient(165deg,hsl('+hue+',55%,32%),hsl('+((hue+50)%360)+',60%,16%) 70%)">'+
       '<div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+kick+
-      (m.host?'<div class="crown">👑</div>':'')+
+      (m.host?'<div class="crown">👑</div>':'')+rcheck+
       '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+MIC_SVG+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="喇叭'+(m.hear===false?'關':'開')+'">'+HEAR_SVG+'</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
@@ -694,6 +714,25 @@ function renderModes(){
     };
   });
 }
+function notReadyList(){return roster.filter(function(r){return !r.host&&!r.ready})}
+function allReady(){return roster.length>0&&notReadyList().length===0}
+function inviteUrl(){var u=location.origin+location.pathname+'?join='+roomCode+'&auto=1';if(roomPw)u+='&pw='+encodeURIComponent(roomPw);return u}
+function renderInfo(){
+  var c=$('infoCount');if(!c)return;
+  c.textContent='👥 '+roster.length+'/8 人';
+  $('infoVis').textContent=(roomPublic?'🌐 公開房':'🔒 不公開')+(roomPw?'・鎖碼':'');
+  var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
+  var g=GAMES.filter(function(x){return x.id===gid})[0];
+  $('infoGame').textContent=g?(g.name+(pickMode==='vote'?'（投票中）':'')):'尚未選遊戲';
+  renderRematch();
+}
+function renderRematch(){
+  var b=$('btnRematch');if(!b)return;
+  if(!lastGame||curGame){b.style.display='none';return}
+  var g=GAMES.filter(function(x){return x.id===lastGame})[0];if(!g){b.style.display='none';return}
+  b.style.display='';
+  b.textContent=isHost?('🔁 再來一局《'+g.name+'》沿用設定'):('🔁 等房主再來一局《'+g.name+'》');
+}
 function updateStartBtn(){
   var b=$('btnStart');if(!b)return;
   var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
@@ -704,11 +743,15 @@ function updateStartBtn(){
       b.textContent=lead?'▶ 開始最高票《'+lg.name+'》（'+voteCounts()[lead]+' 票）'+(notReady?'（'+notReady+' 人未準備）':'')
         :'🗳 等大家投票…';
     }else b.textContent='▶ 開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');
+    if(notReady){var nr=notReadyList().map(function(r){return r.name}).join('、');
+      b.textContent='⏳ 等 '+nr+' 準備';b.classList.add('locked')}
+    else b.classList.remove('locked');
     b.classList.remove('readyOn');
   }else{
     b.textContent=myReady?'✓ 已準備（點我取消）':'準備';
-    b.classList.toggle('readyOn',myReady);
+    b.classList.toggle('readyOn',myReady);b.classList.remove('locked');
   }
+  renderInfo();
 }
 var activeExpr={},exprSfxPlays=0;
 function isEmojiOnly(t){return t.length<=8&&/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2764}\u{2B50}]+$/u.test(t)}
@@ -829,7 +872,7 @@ function applyState(msg,fromId){
   else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
   else if(msg.type==='chat'){setTyping(fromId,false);showMsgBubble(fromId,msg.text);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
-  else if(msg.type==='game'){pickedGame=msg.game;
+  else if(msg.type==='game'){pickedGame=msg.game;lastGame=msg.game;lastPickMode=pickMode;
     try{localStorage.setItem('leyou-slot-choice',JSON.stringify({game:msg.game,slot:msg.slot||1,team:msg.team||'',at:Date.now()}))}catch(e){}
     if(window.LeSlots&&msg.slot)LeSlots.setActive(msg.game,msg.slot);
     enterGame(msg.game)}
@@ -848,6 +891,87 @@ function applyState(msg,fromId){
   }
 }
 function hostSyncRoster(){broadcast({type:'roster',roster:roster});renderMembers();meshVoice();updateVoiceStat()}
+
+
+/* 邀請 QR：內嵌編碼器（byte mode / EC M / 版本1-6），不靠外部服務 */
+var QR_T={1:[26,10,1,16,0,[]],2:[44,16,1,28,7,[6,18]],3:[70,26,1,44,7,[6,22]],4:[100,18,2,32,7,[6,26]],5:[134,24,2,43,7,[6,30]],6:[172,16,4,27,7,[6,34]]};
+var QR_EXP=[],QR_LOG=[];(function(){var x=1;for(var i=0;i<255;i++){QR_EXP[i]=x;QR_LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}for(var j=255;j<512;j++)QR_EXP[j]=QR_EXP[j-255]})();
+function qrMul(a,b){return(!a||!b)?0:QR_EXP[QR_LOG[a]+QR_LOG[b]]}
+function qrGenPoly(n){var p=[1];for(var i=0;i<n;i++){var q=[1,QR_EXP[i]],r=[];for(var j=0;j<p.length+q.length-1;j++)r[j]=0;
+  for(var a=0;a<p.length;a++)for(var b=0;b<q.length;b++)r[a+b]^=qrMul(p[a],q[b]);p=r}return p}
+function qrEC(data,n){var g=qrGenPoly(n),res=data.slice();for(var i=0;i<n;i++)res.push(0);
+  for(var i2=0;i2<data.length;i2++){var coef=res[i2];if(coef)for(var j=0;j<g.length;j++)res[i2+j]^=qrMul(g[j],coef)}
+  return res.slice(data.length)}
+function qrMatrix(text){
+  var bytes=[];for(var i=0;i<text.length;i++){var c=text.charCodeAt(i);if(c<128)bytes.push(c);
+    else if(c<2048){bytes.push(0xc0|(c>>6),0x80|(c&63))}else{bytes.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63))}}
+  var ver=0;for(var v=1;v<=6;v++){if(bytes.length+2<=QR_T[v][2]*QR_T[v][3]){ver=v;break}}
+  if(!ver)return null;
+  var T=QR_T[ver],nBlocks=T[2],dataPer=T[3],ecPer=T[1],cap=nBlocks*dataPer;
+  var bits=[];function put(val,len){for(var k=len-1;k>=0;k--)bits.push((val>>k)&1)}
+  put(4,4);put(bytes.length,8);bytes.forEach(function(b){put(b,8)});
+  var capBits=cap*8;for(var t=0;t<4&&bits.length<capBits;t++)bits.push(0);
+  while(bits.length%8)bits.push(0);
+  var data=[];for(var d=0;d<bits.length;d+=8){var byte=0;for(var k2=0;k2<8;k2++)byte=(byte<<1)|bits[d+k2];data.push(byte)}
+  var pads=[0xec,0x11],pi=0;while(data.length<cap)data.push(pads[pi++%2]);
+  var blocks=[],ecs=[];
+  for(var b2=0;b2<nBlocks;b2++){var blk=data.slice(b2*dataPer,(b2+1)*dataPer);blocks.push(blk);ecs.push(qrEC(blk,ecPer))}
+  var final=[];for(var x=0;x<dataPer;x++)for(var b3=0;b3<nBlocks;b3++)final.push(blocks[b3][x]);
+  for(var y=0;y<ecPer;y++)for(var b4=0;b4<nBlocks;b4++)final.push(ecs[b4][y]);
+  var size=17+4*ver,m=[],fn=[];
+  for(var r=0;r<size;r++){m.push(new Array(size).fill(0));fn.push(new Array(size).fill(false))}
+  function set(r,c,val){if(r>=0&&r<size&&c>=0&&c<size){m[r][c]=val;fn[r][c]=true}}
+  function finder(r0,c0){for(var dr=-1;dr<=7;dr++)for(var dc=-1;dc<=7;dc++){
+    var v=(dr>=0&&dr<=6&&(dc===0||dc===6))||(dc>=0&&dc<=6&&(dr===0||dr===6))||(dr>=2&&dr<=4&&dc>=2&&dc<=4)?1:0;
+    set(r0+dr,c0+dc,v)}}
+  finder(0,0);finder(0,size-7);finder(size-7,0);
+  for(var i3=8;i3<size-8;i3++){set(6,i3,i3%2===0?1:0);set(i3,6,i3%2===0?1:0)}
+  var centers=T[5];
+  centers.forEach(function(cr){centers.forEach(function(cc){
+    if(fn[cr][cc])return;
+    for(var dr=-2;dr<=2;dr++)for(var dc=-2;dc<=2;dc++)
+      set(cr+dr,cc+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1?1:0)})});
+  set(size-8,8,1); /* dark module */
+  for(var f=0;f<9;f++){if(!fn[8][f])set(8,f,0);if(!fn[f][8])set(f,8,0)}
+  for(var f2=0;f2<8;f2++){set(8,size-1-f2,0);set(size-1-f2,8,0)}
+  /* data placement, mask 0: (r+c)%2==0 flip */
+  var fbits=[];final.forEach(function(b5){for(var k3=7;k3>=0;k3--)fbits.push((b5>>k3)&1)});
+  for(var rb=0;rb<T[4];rb++)fbits.push(0);
+  var idx=0,up=true;
+  for(var col=size-1;col>0;col-=2){
+    if(col===6)col=5;
+    for(var step=0;step<size;step++){
+      var row=up?size-1-step:step;
+      for(var dc2=0;dc2<2;dc2++){
+        var cc2=col-dc2;
+        if(fn[row][cc2])continue;
+        var bit=idx<fbits.length?fbits[idx++]:0;
+        if((row+cc2)%2===0)bit^=1;
+        m[row][cc2]=bit;
+      }
+    }
+    up=!up;
+  }
+  /* format info: EC M=00, mask 0 */
+  var fdata=(0<<3)|0,rem=fdata;
+  for(var s2=0;s2<10;s2++)rem=(rem<<1)^(((rem>>9)&1)*0x537);
+  var fmt=((fdata<<10)|(rem&0x3ff))^0x5412;
+  function fbit(i4){return (fmt>>i4)&1}
+  var pos1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  for(var p1=0;p1<15;p1++)m[pos1[p1][0]][pos1[p1][1]]=fbit(14-p1);
+  for(var p2=0;p2<8;p2++)m[8][size-1-p2]=fbit(14-p2);
+  for(var p3=0;p3<7;p3++)m[size-7+p3][8]=fbit(6-p3);
+  m[size-8][8]=1;
+  return m;
+}
+function drawInviteQR(){
+  var cv=$('qrCanvas');if(!cv||!roomCode)return;
+  var m=qrMatrix(inviteUrl());if(!m)return;
+  var n=m.length,quiet=4,scale=Math.floor(196/(n+quiet*2)),off=Math.floor((196-scale*(n+quiet*2))/2);
+  var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,196,196);ctx.fillStyle='#14101f';
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(m[r][c])
+    ctx.fillRect(off+(c+quiet)*scale,off+(r+quiet)*scale,scale,scale);
+}
 
 /* ---------- 建房 / 加入 ---------- */
 function peerReady(){
@@ -870,7 +994,7 @@ function enterRoomUI(){
   renderModes();
   $('tbCode').textContent='房號 '+roomCode;
   $('tbLobby').style.display=isHost?'':'none';
-  renderMembers();updateVoiceStat();
+  renderMembers();updateVoiceStat();renderInfo();
 }
 $('btnCreate').onclick=function(){
   myName=$('nameIn').value.trim();if(!myName){err('先輸入名字');return}
@@ -956,7 +1080,7 @@ function leaveRoom(){
   Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
   if(peer){try{peer.destroy()}catch(e){}peer=null}
-  roster=[];isHost=false;roomCode='';curGame=null;gameCodeSent='';hostConn=null;guestConns={};analysers={};pickMode='direct';votes={};myVote='';roomPw='';roomPublic=true;
+  roster=[];isHost=false;roomCode='';curGame=null;gameCodeSent='';hostConn=null;guestConns={};analysers={};pickMode='direct';votes={};myVote='';roomPw='';roomPublic=true;lastGame='';myReady=false;
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('scrRoom').classList.add('hidden');$('scrHome').classList.remove('hidden');
@@ -991,6 +1115,7 @@ function pickGameWithSlot(gameId,thenStart){
 }
 function startPickedGame(){
   var g=GAMES.filter(function(x){return x.id===pickedGame})[0];if(!g)return;
+  lastGame=g.id;lastPickMode=pickMode;
   log('房主開始《'+g.name+'》'+slotLabel(g.id)+'，全員進遊戲');
   broadcast({type:'game',game:g.id,slot:window.LeSlots?LeSlots.active(g.id):1,
     team:window.LeSlots?(LeSlots.slot(g.id,LeSlots.active(g.id)).teamName||''):''});
@@ -998,6 +1123,8 @@ function startPickedGame(){
 }
 $('btnStart').onclick=function(){
   if(isHost){
+    if(!allReady()){var nr=notReadyList().map(function(r){return r.name}).join('、');
+      log('還有人未準備：'+nr);chatSys('等 '+nr+' 按準備才能開始');return}
     if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}
       pickGameWithSlot(lead,true);return}
     if(slotPickedFor!==pickedGame){pickGameWithSlot(pickedGame,true);return}
@@ -1089,7 +1216,7 @@ function sendChat(){
   $('slotGrid').addEventListener('click',function(ev){
     var k=ev.target.closest('[data-kick]');
     if(k){kickPlayer(k.dataset.kick);return}
-    if(ev.target.closest('[data-invite]'))$('invitePanel').classList.add('open');
+    if(ev.target.closest('[data-invite]')){$('invitePanel').classList.add('open');drawInviteQR()}
   });
 })();
 $('btnChat').onclick=sendChat;
@@ -1119,7 +1246,7 @@ function sendTyping(on){
 }
 $('chatIn').addEventListener('input',function(){sendTyping(!!$('chatIn').value.trim())});
 $('chatIn').addEventListener('blur',function(){if(!$('chatIn').value.trim())sendTyping(false)});
-$('btnInvite').onclick=function(){$('invitePanel').classList.add('open')};
+$('btnInvite').onclick=function(){$('invitePanel').classList.add('open');drawInviteQR()};
 $('btnInviteClose').onclick=function(){$('invitePanel').classList.remove('open')};
 function copyText(t,label){
   function done(){log(label+'已複製');chatSys(label+'已複製，傳給朋友吧')}
@@ -1127,8 +1254,23 @@ function copyText(t,label){
   else prompt(label,t);
 }
 $('btnCopyCode').onclick=function(){copyText(roomCode,'房號 ')};
+$('btnCopyCode2').onclick=function(){copyText(roomCode,'房號 ')};
+$('btnRematch').onclick=function(){
+  if(!isHost||!lastGame)return;
+  if(!allReady()){var nr=notReadyList().map(function(r){return r.name}).join('、');
+    log('再來一局：等 '+nr+' 準備');chatSys('等 '+nr+' 按準備才能再來一局');return}
+  pickedGame=lastGame;pickMode=lastPickMode;slotPickedFor=lastGame;
+  renderPickToggle();renderModes();updateStartBtn();
+  log('再來一局，沿用設定');
+  startPickedGame();
+};
+$('btnShareInvite').onclick=function(){
+  var u=inviteUrl();
+  if(navigator.share){navigator.share({title:'樂遊戲平台',text:'來我的房間一起玩，房號 '+roomCode,url:u}).catch(function(){})}
+  else copyText(u,'邀請連結 ');
+};
 $('btnCopyLink').onclick=function(){
-  copyText(location.origin+location.pathname+'?join='+roomCode,'邀請連結 ');
+  copyText(inviteUrl(),'邀請連結 ');
 };
 function showGameUI(){
   $('mainWrap').style.display='none';
@@ -1225,6 +1367,7 @@ $('tbLobby').onclick=function(){
 function backToLobby(){
   clearInterval(codePoll);
   curGame=null;gameCodeSent='';
+  renderInfo();
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('waitOverlay').style.display='none';
@@ -1235,7 +1378,7 @@ function backToLobby(){
 /* 測試用狀態出口 */
 window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,roster:roster.map(function(r){return r.name}),
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
-  frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
+  frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,allReady:allReady(),lastGame:lastGame,inviteUrl:roomCode?inviteUrl():'',infoText:($('infoStrip')?$('infoStrip').textContent.replace(/\s+/g,' '):''),rematchShown:($('btnRematch')&&$('btnRematch').style.display!=='none'),slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>
