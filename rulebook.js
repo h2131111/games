@@ -95,6 +95,11 @@ function css(){
  "#rbBody{padding:8px 16px 4px;overflow-y:auto;min-height:0}#rbBody h4{margin:4px 0 10px;font-size:18px}"+
  ".rbRow{display:flex;gap:10px;align-items:flex-start;background:#201a36;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:16px;line-height:1.45}"+
  ".rbRow span:first-child{font-size:20px;line-height:1.2}"+
+ /* 2026-12-18 使用者：規則書圖標深棕底金色小圖標，不用彩色方塊（覆寫 art-ui .le-ic，僅 #rbMask 範圍） */
+ "#rbMask .le-ic{width:1.3em;height:1.3em;margin-right:.3em;border-radius:8px;color:#e8c476;background:linear-gradient(155deg,#4a2f1a,#2b1a0e 72%);box-shadow:inset 0 0 0 1px rgba(224,163,92,.65),inset 0 1px 0 rgba(255,225,180,.35),0 2px 6px rgba(0,0,0,.45)}"+
+ "#rbMask .le-ic svg{width:.78em;height:.78em}"+
+ "#rbMask .rbRow>span:first-child{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:17px;color:#e8c476;background:linear-gradient(155deg,#4a2f1a,#2b1a0e 72%);box-shadow:inset 0 0 0 1px rgba(224,163,92,.65),inset 0 1px 0 rgba(255,225,180,.35)}"+
+ "#rbMask .rbRow>span:first-child .le-ic{width:1.25em;height:1.25em;margin:0;background:none;box-shadow:none}"+
  "#rbFoot{display:flex;align-items:center;gap:10px;padding:10px 14px 14px}"+
  "#rbFoot button{background:#2a2247;color:#fff;border:1px solid #7c5cff;border-radius:12px;padding:10px 14px;font-size:16px;white-space:nowrap;font-weight:800;cursor:pointer}"+
  "#rbFoot button:disabled{opacity:.35}#rbDots{flex:1;text-align:center;color:#8f84bd;letter-spacing:.35em;font-size:13px}";
@@ -105,7 +110,7 @@ function render(){
  var pages=curPages();if(page>=pages.length)page=pages.length-1;var p=pages[page];
  m.querySelector("#rbTabs").innerHTML=pages.map(function(x,i){
   return '<button data-rb-tab="'+i+'" class="'+(i===page?"on":"")+'">'+esc(x.t)+"</button>"}).join("");
- m.querySelector("#rbBody").innerHTML="<h4>"+esc(p.t)+"</h4>"+p.rows.map(function(r){
+ m.querySelector("#rbBody").innerHTML="<h4>"+esc(p.t.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/,""))+"</h4>"+p.rows.map(function(r){
   return '<div class="rbRow"><span>'+esc(r[0])+"</span><span>"+esc(r[1])+"</span></div>"}).join("");
  m.querySelector("#rbPrev").disabled=page===0;
  m.querySelector("#rbNext").disabled=page===pages.length-1;
@@ -117,7 +122,7 @@ function open(id){
  var d=DATA[id]||cur;if(!d)return;cur=d;page=0;try{mode=localStorage.getItem('le-rulebook-mode')||'detail'}catch(e){mode='detail'}if(!d.detail)mode='simple';css();
  close();
  var m=document.createElement("div");m.id="rbMask";
- m.innerHTML='<div id="rbCard"><div id="rbHead"><h3>📖 《'+esc(d.title)+'》規則書</h3><p>'+esc(d.sub||"")+'</p><button id="rbX" aria-label="關閉">✕</button></div>'+
+ m.innerHTML='<div id="rbCard"><div id="rbHead"><h3>📖 《'+esc(d.title)+'》規則書</h3><p>'+esc(d.sub||"").replace(/([\u{1F000}-\u{1FAFF}\u2600-\u27BF])(\uFE0F)?/gu,'<span style="color:#e8c476">$1\uFE0E</span>')+'</p><button id="rbX" aria-label="關閉">✕</button></div>'+
  '<div id="rbMode"><button data-rb-mode="detail">📚 詳細版</button><button data-rb-mode="simple">⚡ 簡約版</button></div><div id="rbTabs"></div><div id="rbBody"></div>'+
  '<div id="rbFoot"><button id="rbPrev">‹ 上一頁</button><div id="rbDots"></div><button id="rbNext">下一頁 ›</button></div></div>';
  document.body.appendChild(m);
