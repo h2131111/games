@@ -71,10 +71,28 @@ border-top:1px solid #c79a5233;padding-top:8px}
 .foe-note{font-size:14px;line-height:1.65;color:#d8e8e3;border-top:1px dashed #c79a5266;padding-top:9px}
 .foe-close{position:absolute;top:8px;right:10px;width:36px;height:36px;padding:0;border:none;background:transparent;color:#f3e7cf;font-size:24px;line-height:1;box-shadow:none}
 text{user-select:none;pointer-events:none}
+.party-setup{border:1px solid #c79a5266;border-radius:14px;padding:10px 12px;margin:0 0 10px;background:linear-gradient(160deg,rgba(58,44,20,.55),rgba(12,36,46,.75))}
+.party-setup h3{margin:0 0 8px;font-size:16px;color:#ffe2a3;letter-spacing:.06em}
+.party-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:14.5px}
+.party-row .lbl{min-width:76px;font-weight:800;color:#f3e7cf}
+.party-row button{padding:4px 13px;border-radius:999px;font-size:16px}
+.party-row .num{min-width:26px;text-align:center;font-size:18px;font-weight:900;color:#ffe2a3}
+.party-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.party-chip{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid #3d8a8f;background:#12333d}
+.party-chip.ai{border-color:#a88ad8;background:#241a3d;color:#e2d4ff}
+.party-chip.me{border-color:#ffe9bb;background:#3a2c14;color:#ffe9bb;font-weight:900}
+.party-diff{font-size:13.5px;line-height:1.6;color:#ffd98a;margin-top:6px}
+.party-note{font-size:12.5px;line-height:1.6;color:#bcd8d4;margin-top:4px}
+#partyInfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#ffe2a3;border:1px solid #c79a5233;border-radius:12px;padding:7px 10px;margin-bottom:10px;background:rgba(11,32,41,.55)}
+#partyInfo button{padding:4px 12px;border-radius:999px;font-size:13px}
+#partyInfo button.on{background:linear-gradient(180deg,#8a6d2c,#5c4514);color:#fff3d6;border-color:#ffe9bb}
+.ai-badge{position:absolute;top:-9px;right:22px;z-index:2;background:linear-gradient(180deg,#4a3577,#2c1e4d);color:#e2d4ff;border:1px solid #a88ad8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:900;box-shadow:0 2px 8px #000a}
+.chip .ai-badge{position:static;margin-left:5px;padding:0 6px;font-size:11px}
 </style><link rel="manifest" href="manifest.json?v=10"><link rel="icon" type="image/svg+xml" href="icon-v10.svg"><link rel="apple-touch-icon" href="icon-v10.svg"></head><body><div class="wrap">
 <header><h1>沉鐘戰線</h1><span class="tag">第一章・沉鐘初響（試玩版）</span><span class="tag" id="roundTag">第 1 輪</span></header>
 <div class="story" id="story">
 <p>沉鐘第一次響起，潮水倒灌鐘樓。守鐘人困在內室，銅鑰匙在鐘衛長手上。先清外室、推開銅門，再決定——救人，還是奪鑰匙？</p>
+<div class="party-setup" id="partySetup"></div>
 <div class="choices">
 <button data-obj="rescue">救守鐘人</button>
 <button data-obj="key" class="ghost">奪銅鑰匙</button>
@@ -91,7 +109,8 @@ text{user-select:none;pointer-events:none}
 <section class="panel">
 <div id="phase">先選本章目標</div>
 <div id="order"></div><div id="elems" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-<div class="traits"><b>你的角色</b> 金色「你」徽章＋腳下光圈標記；房間依座位自動分配，點角色卡右上☆可換。<br><b>六位夥伴</b> 磬守守鐘坦克・鉚生鐵鏈拉推・霧梭霧行刺客・燭芯燈火治療・汐羽獵標狙擊・滄瀾潮術範圍<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。</div>
+<div class="traits"><b>你的角色</b> 金色「你」徽章＋腳下光圈標記；房間依座位自動分配，點角色卡右上☆可換。<br><b>隊伍</b> 開章前選真人＋AI 隊友（共 1–6 人），預設你只選自己的牌、AI 自動行動；熟悉的玩家可開「一人控全部」手控全隊。敵人數量／血量／攻擊依總人數調整。<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。</div>
+<div id="partyInfo"></div>
 <div class="heroes" id="heroes"></div>
 <div class="cards" id="cards"></div>
 <div class="row">
@@ -200,21 +219,43 @@ function flipMod(u){ // returns {label,apply(n)}
    setTimeout(()=>{},0);}
  return v;}
 let S;
+const QPARAM=new URLSearchParams(location.search);
+const PARTY={humans:Math.min(6,Math.max(1,+QPARAM.get("humans")||1)),
+             ai:Math.min(5,Math.max(0,QPARAM.has("ai")?+QPARAM.get("ai"):2)),
+             manualAll:QPARAM.get("manual")==="1"};
+if(PARTY.humans+PARTY.ai>6)PARTY.ai=6-PARTY.humans;
+if(PARTY.humans+PARTY.ai<1)PARTY.humans=1;
+const SCALE={1:{outer:2,inner:2,hp:-3,atk:-1,bossHp:9,level:1},
+             2:{outer:2,inner:3,hp:-2,atk:-1,bossHp:12,level:1},
+             3:{outer:3,inner:3,hp:0,atk:0,bossHp:15,level:2},
+             4:{outer:4,inner:3,hp:0,atk:0,bossHp:16,level:2},
+             5:{outer:4,inner:4,hp:1,atk:0,bossHp:18,level:3},
+             6:{outer:4,inner:4,hp:3,atk:1,bossHp:22,level:3}};
+const HERO_DEFS={bellguard:["磬守","守鐘坦克",16,2,3,"#c79a52"],rivet:["鉚生","打撈人",13,2,6,"#57a7ab"],
+ mist:["霧梭","霧行刺客",9,3,4,"#b8c8d8"],candle:["燭芯","提燈人",10,1,4,"#e8b95c"],
+ tide:["汐羽","潮汐獵手",9,0,2,"#7ab8a0"],wave:["滄瀾","潮術元素師",9,0,6,"#6a9ad8"]};
+function partyIds(){
+ const order=QPARAM.get("room")?HERO_ORDER.slice():[MY_HERO,...HERO_ORDER.filter(id=>id!==MY_HERO)];
+ return order.slice(0,PARTY.humans+PARTY.ai);}
+function isAI(u){return !!(u&&u.side==="hero"&&u.aiSeat&&!PARTY.manualAll);}
+function humanHeroes(){return heroes().filter(u=>!isAI(u));}
 function reset(){
  uid=0;
+ const total=PARTY.humans+PARTY.ai,sc=SCALE[total];
+ const partyUnits=partyIds().map((id,i)=>{const d=HERO_DEFS[id];
+   const u=hero(id,d[0],d[1],d[2],d[3],d[4],d[5]);u.aiSeat=i>=PARTY.humans;return u;});
+ const outerT=[["鏽衛",6,4,2,2,2,41],["骸鐘徒",5,4,5,2,3,33],["鏽傀",9,3,6,3,1,58],["骸鐘徒",5,4,1,2,3,33]];
+ const innerT=[["鏽衛",7,7,2,2,2,41],["骸鐘徒",6,8,5,2,3,33],["鏽傀",10,7,6,3,1,58],["鐘衛長",18,9,4,3,2,52,true]];
+ const pickIdx=(n,inner)=>inner?(n===2?[1,3]:n===3?[0,1,3]:[0,1,2,3]):(n===2?[0,1]:n===3?[0,1,3]:[0,1,2,3]);
+ const foeUnits=[...pickIdx(sc.outer,false).map(i=>({t:outerT[i],inner:false})),
+                 ...pickIdx(sc.inner,true).map(i=>({t:innerT[i],inner:true}))].map(({t,inner})=>{
+   const u=foe(t[0],t[7]?sc.bossHp:Math.max(3,t[1]+sc.hp),t[2],t[3],Math.max(1,t[4]+sc.atk),t[5],t[6],t[7]);
+   u.hidden=inner;return u;});
  S={obj:null,gold:0,xp:0,doorOpen:false,foeMod:modDeck(),elems:{tide:0,ember:0,mist:0,rust:0,star:0,bell:0},pendingElem:[],round:1,phase:"story",selHero:null,order:[],turnIdx:-1,cur:null,
-    actions:[],actIdx:0,hl:new Map(),over:false,
-    units:[hero("bellguard","磬守","守鐘坦克",16,2,3,"#c79a52"),
-           hero("rivet","鉚生","打撈人",13,2,6,"#57a7ab"),
-           hero("mist","霧梭","霧行刺客",9,3,4,"#b8c8d8"),
-           hero("candle","燭芯","提燈人",10,1,4,"#e8b95c"),
-           hero("tide","汐羽","潮汐獵手",9,0,2,"#7ab8a0"),
-           hero("wave","滄瀾","潮術元素師",9,0,6,"#6a9ad8"),
-           foe("鏽衛",6,4,2,2,2,41),foe("骸鐘徒",5,4,5,2,3,33),
-           foe("鏽傀",9,3,6,3,1,58),foe("骸鐘徒",5,4,1,2,3,33),
-           foe("鏽衛",7,7,2,2,2,41),foe("骸鐘徒",6,8,5,2,3,33),
-           foe("鏽傀",10,7,6,3,1,58),foe("鐘衛長",18,9,4,3,2,52,true)]};
- S.units.slice(10).forEach(u=>u.hidden=true);
+    actions:[],actIdx:0,hl:new Map(),over:false,aiToken:0,
+    party:{humans:PARTY.humans,ai:PARTY.ai,total},scale:sc,foeLevel:sc.level,
+    units:[...partyUnits,...foeUnits]};
+ S.selHero=partyUnits.find(u=>!isAI(u))||partyUnits[0];
  S.units.filter(u=>u.side==="hero").forEach(u=>drawHand(u));
  render();}
 function drawHand(u){ // hand of 5, deck of 12
@@ -234,7 +275,11 @@ try{const saved=localStorage.getItem("chenzhong-my-hero");if(HERO_ORDER.includes
 window.__chenMyHeroId=()=>MY_HERO;
 window.__chenSetMyHero=(id,opt={})=>{if(!HERO_ORDER.includes(id))return;MY_HERO=id;
  try{localStorage.setItem("chenzhong-my-hero",id);}catch(e){}
- if(opt.render!==false&&S)render();};
+ if(opt.render!==false&&S){if(S.phase==="story"&&!QPARAM.get("room"))reset();else render();}};
+window.__chenSetHumans=n=>{n=Math.min(6,Math.max(1,n|0));
+ if(!S||S.phase!=="story"||n===PARTY.humans)return;
+ PARTY.humans=n;if(PARTY.humans+PARTY.ai>6)PARTY.ai=6-PARTY.humans;reset();};
+window.__chenParty=()=>({humans:PARTY.humans,ai:PARTY.ai,total:PARTY.humans+PARTY.ai,manualAll:PARTY.manualAll,foeLevel:S?S.foeLevel:null,foes:S?S.units.filter(u=>u.side==="foe").length:null});
 
 document.querySelectorAll("[data-obj]").forEach(b=>b.onclick=()=>{
  S.obj=b.dataset.obj;S.phase="route";S.routeIdx=0;
@@ -242,7 +287,7 @@ document.querySelectorAll("[data-obj]").forEach(b=>b.onclick=()=>{
   ?"<p>目標：<span id='obj'>擊退所有敵人，救出守鐘人</span>。第 16 輪鐘聲落下前完成。</p>"
   :"<p>目標：<span id='obj'>擊倒鐘衛長，奪下銅鑰匙</span>。第 16 輪鐘聲落下前完成。</p>";
  log(S.obj==="rescue"?"選擇救守鐘人。":"選擇奪銅鑰匙。");
- S.selHero=heroes()[0];render();});
+ S.selHero=humanHeroes()[0]||heroes()[0];render();maybeAdvanceAI();});
 $("restart").onclick=()=>location.reload();
 
 const FOE_INFO={
@@ -264,7 +309,7 @@ function fillFoeInfo(){
  const status=[u.burn>0?"燃燒（行動前受"+(u.burnHot?2:1)+"傷）":"",u.slow>0?"緩速（下次移動 -"+u.slow+"）":"",u.mark?"獵標（汐羽打它加傷）":""].filter(Boolean).join("、")||"無";
  const art=(window.CHEN_IMG||{})[foeArtKey(u)]||"";
  card.innerHTML=`<button type="button" class="foe-close" data-close-foe aria-label="關閉">✕</button>
-  <h2>${u.name}</h2><div class="foe-sub">${info.kind}・第一章・章節等級 1</div>
+  <h2>${u.name}</h2><div class="foe-sub">${info.kind}・第一章・敵人等級 Lv${S.foeLevel}（${S.party.total} 人隊伍）</div>
   ${art?`<img class="foe-img" src="${art}" alt="${u.name}">`:""}
   <div class="foe-stats">
    <div class="foe-stat"><b>血量</b>${Math.max(0,u.hp)} / ${u.maxhp}</div>
@@ -282,53 +327,201 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFoeInfo();});
 function phaseText(){
  if(S.over)return"本章結束";
  if(S.phase==="story")return"先選本章目標";
- if(S.phase==="route"){const u=heroes()[S.routeIdx];return u?("選打法路線（"+(S.routeIdx+1)+"/"+heroes().length+"）："+u.name+"（"+u.role+"）選一種，整章照這個打法"):"";}
- if(S.phase==="build"){const u=heroes()[S.buildIdx];return u?("組牌（"+(S.buildIdx+1)+"/"+heroes().length+"）："+u.name+" 點2張不帶（已選 "+(u.exclude?u.exclude.length:0)+"/2），帶10張進場"):"";}
- if(S.phase==="pick"){const left=heroes().filter(u=>u.alive&&!u.rested&&u.picked.length<2).length;
-  return "選牌：每位角色選 2 張（先點的數字決定行動順序）"+(left?"・還剩 "+left+" 位":"");}
+ if(S.phase==="route"){const u=heroes()[S.routeIdx];return u?(isAI(u)?"AI 隊友 "+u.name+" 自動選打法路線…":"選打法路線（"+(S.routeIdx+1)+"/"+heroes().length+"）："+u.name+"（"+u.role+"）選一種，整章照這個打法"):"";}
+ if(S.phase==="build"){const u=heroes()[S.buildIdx];return u?(isAI(u)?"AI 隊友 "+u.name+" 自動組牌…":"組牌（"+(S.buildIdx+1)+"/"+heroes().length+"）："+u.name+" 點2張不帶（已選 "+(u.exclude?u.exclude.length:0)+"/2），帶10張進場"):"";}
+ if(S.phase==="pick"){const left=humanHeroes().filter(u=>u.alive&&!u.rested&&u.picked.length<2).length;
+  const aiN=heroes().filter(u=>isAI(u)&&u.alive).length;
+  return "選牌：你選自己的 2 張（先點的數字決定行動順序）"+(aiN?"・AI 隊友已自動選好":"")+(left?"・還剩 "+left+" 位真人":"");}
  if(S.phase==="act"&&S.cur){
   const a=S.actions[S.actIdx];
-  return S.cur.name+" 行動中"+(a?"：點亮起的格子執行「"+a.label+"」，或跳過":"");}
+  return S.cur.name+(isAI(S.cur)?"（AI）自動行動中…":" 行動中"+(a?"：點亮起的格子執行「"+a.label+"」，或跳過":""));}
  return"";}
+function scaleText(){const sc=S.scale;
+ const hp=sc.hp===0?"血量不變":("血量 "+(sc.hp>0?"+":"")+sc.hp);
+ const atk=sc.atk===0?"攻擊不變":("攻擊 "+(sc.atk>0?"+":"")+sc.atk);
+ return "敵人等級 Lv"+sc.level+"・敵人 "+(sc.outer+sc.inner)+" 隻（外室 "+sc.outer+"＋內室 "+sc.inner+"）・"+hp+"・"+atk+"・鐘衛長 "+sc.bossHp+" 血";}
+function renderParty(){
+ const guest=!!QPARAM.get("room")&&QPARAM.get("host")!=="1";
+ const box=$("partySetup");
+ if(box&&S.phase==="story"){
+  const total=PARTY.humans+PARTY.ai;
+  const dis=(cond)=>guest||cond?"disabled":"";
+  box.innerHTML=`<h3>隊伍組成（開章前選）</h3>
+   <div class="party-row"><span class="lbl">真人</span><button data-party="humans:-1" ${dis(PARTY.humans<=1)}>−</button><span class="num">${PARTY.humans}</span><button data-party="humans:1" ${dis(total>=6)}>＋</button>
+   </div>
+   <div class="party-row"><span class="lbl">AI 隊友</span><button data-party="ai:-1" ${dis(PARTY.ai<=0)}>−</button><span class="num">${PARTY.ai}</span><button data-party="ai:1" ${dis(total>=6)}>＋</button>
+   <b>共 ${total} 人</b></div>
+   <div class="party-chips">${heroes().map(u=>`<span class="party-chip ${isAI(u)?"ai":u.id===MY_HERO?"me":""}">${u.name}・${isAI(u)?"AI":PARTY.manualAll&&u.aiSeat?"手控":"真人"}${u.id===MY_HERO?"（你）":""}</span>`).join("")}</div>
+   <div class="party-diff">難度（依總人數）：${scaleText()}</div>
+   <div class="party-note">1 人可單打（AI 0）或帶 AI 隊友。預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動，不用控全部角色。${QPARAM.get("room")?"房主依實際真人數設定，朋友進房會自動更新真人數。":""}</div>`;
+  box.querySelectorAll("[data-party]").forEach(b=>b.onclick=()=>{
+   const[k,d]=b.dataset.party.split(":");PARTY[k]+=+d;
+   PARTY.humans=Math.min(6,Math.max(1,PARTY.humans));PARTY.ai=Math.min(5,Math.max(0,PARTY.ai));
+   if(PARTY.humans+PARTY.ai>6)PARTY.ai=6-PARTY.humans;
+   if(PARTY.humans+PARTY.ai<1)PARTY.humans=1;
+   reset();});
+ }
+ const info=$("partyInfo");
+ if(info){
+  info.innerHTML=`<span>本場 ${S.party.total} 人（真人 ${S.party.humans}＋AI ${S.party.ai}）・${scaleText()}</span>
+   <button id="manualAllBtn" class="${PARTY.manualAll?"on":""}" title="熟悉玩家可切換手控全部角色">一人控全部：${PARTY.manualAll?"開":"關"}</button>`;
+  const btn=$("manualAllBtn");
+  if(btn)btn.onclick=()=>{PARTY.manualAll=!PARTY.manualAll;S.aiToken++;
+   log(PARTY.manualAll?"一人控全部：開，全部角色改由你手控。":"一人控全部：關，AI 隊友恢復自動行動。");
+   if(S.phase==="pick"&&!PARTY.manualAll)aiPickAll();
+   if(S.phase==="pick")S.selHero=humanHeroes().find(u=>u.alive&&!u.rested&&u.picked.length<2)||S.selHero;
+   render();maybeAdvanceAI();
+   if(!PARTY.manualAll&&S.phase==="act"&&S.cur&&isAI(S.cur)&&!S.actions.length)setTimeout(aiTurn,400);};
+ }
+}
 function render(){
+ renderParty();
  $("roundTag").textContent="第 "+S.round+" 輪 / 16";
  $("elems").innerHTML=ELEMS.map(([k,n,c])=>`<span class="chip" style="border-color:${c};${S.elems[k]?"background:#3a2c14;color:#ffe2a3":"opacity:.55"}">${n} ${S.elems[k]===2?"強盛":S.elems[k]===1?"衰減":"惰性"}</span>`).join("");
  $("phase").textContent=phaseText();
  // order chips
  $("order").innerHTML=S.order.map((o,i)=>{
   const u=o.u,mine=u.side==="hero"&&u.id===MY_HERO;
-  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:`data-foe="${u.uid}" title="點看敵人資訊"`}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}</span>`;}).join("");
+  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:`data-foe="${u.uid}" title="點看敵人資訊"`}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}</span>`;}).join("");
   document.querySelectorAll("[data-foe]").forEach(el=>el.onclick=()=>openFoeInfo(+el.dataset.foe));
  // heroes
+ $("heroes").style.gridTemplateColumns="repeat("+Math.min(3,Math.max(1,heroes().length))+",1fr)";
  $("heroes").innerHTML=heroes().map(u=>
   `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
-   ${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
+   ${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
    <img src="${(window.CHEN_IMG||{})[u.id]||''}" alt="" style="width:100%;height:86px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 3px #0008)"><b>${u.name}</b> 血 ${Math.max(0,u.hp)}/${u.maxhp}${u.shield?" 盾"+u.shield:""}
    <small>${u.role}・牌庫${u.deck.length+u.hand.length+u.discard.length}・手牌${u.hand.length}・已選${u.picked.length}/2${u.lost&&u.lost.length?"・已消耗"+u.lost.length:""}${u.routeName?"・"+u.routeName:""}${u.id==="candle"?"・燈火"+u.lamp:""}</small></button>`).join("");
  document.querySelectorAll("[data-mine]").forEach(el=>el.onclick=e=>{e.stopPropagation();window.__chenSetMyHero(el.dataset.mine);});
  document.querySelectorAll("[data-hero]").forEach(b=>b.onclick=()=>{
   if(S.phase!=="pick")return;
-  S.selHero=S.units.find(u=>u.uid==b.dataset.hero);render();});
+  const u=S.units.find(x=>x.uid==b.dataset.hero);
+  if(isAI(u))return; // AI 隊友自動選牌，不用點
+  S.selHero=u;render();});
  if(openFoeUid!=null)fillFoeInfo();
  renderCards();renderBoard();
- $("confirm").disabled=!(S.phase==="pick"&&heroes().every(u=>!u.alive||u.rested||u.picked.length===2));
- $("skip").disabled=!(S.phase==="act"&&S.actions[S.actIdx]);
- $("rest").disabled=!(S.phase==="pick"&&S.selHero&&S.selHero.alive&&S.selHero.picked.length<2&&!S.selHero.rested);}
+ $("confirm").disabled=!(S.phase==="pick"&&humanHeroes().every(u=>!u.alive||u.rested||u.picked.length===2)&&heroes().every(u=>!u.alive||u.rested||u.picked.length===2));
+ $("skip").disabled=!(S.phase==="act"&&S.cur&&!isAI(S.cur)&&S.actions[S.actIdx]);
+ $("rest").disabled=!(S.phase==="pick"&&S.selHero&&!isAI(S.selHero)&&S.selHero.alive&&S.selHero.picked.length<2&&!S.selHero.rested);}
+function chooseRoute(u,rt){
+ u.route=rt.id;u.routeName=rt.name;
+ const all=[...DECKS[u.id].slice(0,10),...rt.cards];
+ u.deck=all.map(d=>({name:d[0],init:d[1],top:d[2],bot:d[3],loss:LOSS.has(d[0])}));u.hand=[];u.discard=[];u.lost=[];shuffle(u.deck);drawHand(u);
+ log((isAI(u)?"AI 隊友 ":"")+u.name+" 選擇打法路線「"+rt.name+"」。");
+ S.routeIdx++;
+ if(S.routeIdx>=heroes().length){S.phase="build";S.buildIdx=0;heroes().forEach(h=>h.exclude=[]);S.selHero=humanHeroes()[0]||heroes()[0];
+  log("組牌：每位從12張牌池選2張不帶，本章帶10張進場。AI 隊友自動組牌，你只組自己的。");}
+ render();maybeAdvanceAI();}
+function finishBuild(u){
+ const pool=[...u.deck,...u.hand];
+ const kept=pool.filter((_,i)=>!u.exclude.includes(i));
+ log((isAI(u)?"AI 隊友 ":"")+u.name+" 組牌完成：不帶「"+u.exclude.map(i=>pool[i].name).join("、")+"」，帶10張。");
+ u.deck=kept;shuffle(u.deck);u.hand=[];u.discard=[];drawHand(u);
+ S.buildIdx++;
+ if(S.buildIdx>=heroes().length){S.phase="pick";S.selHero=humanHeroes().find(h=>h.alive)||heroes()[0];
+  log("組牌完成，開始第一輪選牌。你只選自己的牌，AI 隊友自動選。");}
+ else S.selHero=heroes()[S.buildIdx];
+ render();maybeAdvanceAI();}
+function aiRouteIdx(u){
+ if(u.id==="candle")return S.party.total>=3?0:1;
+ if(u.id==="bellguard")return S.party.total<=2?0:1;
+ if(u.id==="tide")return 0;
+ if(u.id==="wave")return S.party.total>=4?1:0;
+ return S.party.total>=4?1:0;}
+function aiBuild(u){
+ const pool=[...u.deck,...u.hand];
+ u.exclude=pool.map((card,i)=>({i,score:card.init-(card.loss?100:0)-((card.top.t==="heal"||card.bot.t==="heal"||card.top.t==="mend"||card.bot.t==="mend")?15:0)}))
+  .sort((a,b)=>b.score-a.score).slice(0,2).map(x=>x.i);
+ finishBuild(u);}
+function aiActionScore(u,a,ctx={}){
+ const aliveFoes=foes().filter(f=>f.alive);
+ const nd=aliveFoes.length?Math.min(...aliveFoes.map(f=>dist(u,f))):9;
+ const missing=Math.max(0,...heroes().filter(h=>h.alive).map(h=>h.maxhp-h.hp));
+ if(a.t==="atk"){const inRange=aliveFoes.some(f=>dist(u,f)<=a.range+(ctx.moveN||0));
+  return inRange?40+a.n*5+(a.pierce?6:0)+(a.aoe?6:0)+(a.mark?4:0)+(a.burn?4:0)+(a.pull?5:0)+(a.push?3:0):3+a.n;}
+ if(a.t==="move"){let v=nd>2?16+Math.min(a.n,nd)*4:nd===2?8:4;
+  if(!S.doorOpen&&dist(u,{c:5,r:4})<=a.n+1)v+=12;return v;}
+ if(a.t==="heal"||a.t==="mend")return missing>0?18+Math.min(missing,6)*5:2;
+ if(a.t==="lampHeal")return (u.lamp||0)>0&&missing>0?20+Math.min(missing,6)*5:2;
+ if(a.t==="shield")return a.range?(missing>0?20:12)+a.n*2:14+a.n*2+(u.hp<=u.maxhp/2?8:0);
+ if(a.t==="lamp")return (u.lamp||0)<2?14+a.n*3:5;
+ if(a.t==="lampShield")return S.party.total>=2?22+(u.lamp||0)*4:8;
+ if(a.t==="bloodShield")return u.hp>7?20:2;
+ return 5;}
+function lossPenalty(card){return card.loss?(S.round<8?16:S.round<12?7:0):0;}
+function aiPick(u){
+ if(!u.alive||u.rested||u.picked.length===2)return;
+ if(u.hand.length<2){u.rested=true;u.picked=[];u.hp=Math.min(u.maxhp,u.hp+2);
+  const pool=[...u.discard];u.discard=[];
+  if(pool.length){shuffle(pool);u.lost.push(pool.pop());u.deck.push(...pool);}
+  log("AI 隊友 "+u.name+" 長休回血回收棄牌。");return;}
+ const scored=u.hand.map((card,i)=>({i,score:Math.max(aiActionScore(u,card.top),aiActionScore(u,card.bot))
+   +0.4*Math.min(aiActionScore(u,card.top),aiActionScore(u,card.bot))-lossPenalty(card)-card.init*0.05}))
+  .sort((a,b)=>b.score-a.score).slice(0,2).map(x=>x.i);
+ scored.sort((a,b)=>u.hand[a].init-u.hand[b].init);
+ u.picked=scored;}
+function aiPickAll(){heroes().filter(u=>isAI(u)).forEach(aiPick);}
+function maybeAdvanceAI(){
+ if(!S||S.over)return;
+ const token=++S.aiToken;
+ if(S.phase==="route"){const u=heroes()[S.routeIdx];
+  if(u&&isAI(u))setTimeout(()=>{if(S.aiToken===token&&S.phase==="route"&&heroes()[S.routeIdx]===u&&isAI(u))chooseRoute(u,ROUTES[u.id][aiRouteIdx(u)]);},450);}
+ else if(S.phase==="build"){const u=heroes()[S.buildIdx];
+  if(u&&isAI(u))setTimeout(()=>{if(S.aiToken===token&&S.phase==="build"&&heroes()[S.buildIdx]===u&&isAI(u))aiBuild(u);},450);}
+ else if(S.phase==="pick"){aiPickAll();render();
+  const humanLeft=humanHeroes().some(u=>u.alive&&!u.rested&&u.picked.length<2);
+  if(!humanLeft&&heroes().every(u=>!u.alive||u.rested||u.picked.length===2))
+   setTimeout(()=>{if(S.aiToken===token&&S.phase==="pick"&&!$("confirm").disabled)$("confirm").click();},500);}}
+function aiBestCell(u,a){
+ const cells=[...S.hl.keys()];
+ const ideal={tide:3,wave:3,candle:2,mist:1,bellguard:1,rivet:1}[u.id]||1;
+ let best=cells[0],bestScore=-1e9;
+ for(const k of cells){const[c,r]=k.split(",").map(Number);const t=unitAt(c,r);let score=0;
+  if(a.t==="atk"&&t)score=(t.hp<=a.n?100:0)+(t.boss?30:0)-t.hp*2+(t.mark?5:0)-(a.pierce?0:t.shield*3);
+  else if(a.t==="move"){const aliveFoes=foes().filter(f=>f.alive);
+   const d=aliveFoes.length?Math.min(...aliveFoes.map(f=>dist({c,r},f))):9;
+   score=-Math.abs(d-ideal)*10-(d===0?50:0);
+   if(!S.doorOpen){score-=dist({c,r},{c:5,r:4})*3;if(dist({c,r},{c:5,r:4})<=1)score+=25;}}
+  else if(t)score=(t.maxhp-t.hp)*10-t.hp;
+  if(score>bestScore){bestScore=score;best=k;}}
+ return best;}
+function aiStep(token,first){
+ const u=S.cur;
+ if(!u||!isAI(u)||S.over||S.aiToken!==token)return;
+ if(first)startAction();
+ if(!S.cur||!isAI(S.cur)||S.over||S.aiToken!==token)return;
+ if(S.actIdx>=S.actions.length)return;
+ const a=S.actions[S.actIdx];
+ if(S.hl.size)cellClick(aiBestCell(u,a),true);
+ else{log("AI 隊友 "+u.name+" 的「"+a.label+"」沒有目標，跳過。");finishAction();render();}
+ if(S.cur&&isAI(S.cur)&&!S.over&&S.aiToken===token&&S.actIdx<S.actions.length)
+  setTimeout(()=>aiStep(token,false),450);}
+function aiTurn(){
+ const u=S.cur;if(!u||!isAI(u)||S.over||!u.played||u.played.length<2)return;
+ let best=null;
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){if(i===j)continue;
+  for(const hi of["top","bot"])for(const hj of["top","bot"]){
+   const a1=u.played[i][hi],a2=u.played[j][hj];
+   const moveN=Math.max(a1.t==="move"?a1.n:0,a2.t==="move"?a2.n:0);
+   let score=aiActionScore(u,a1,{moveN})+aiActionScore(u,a2,{moveN})
+     -lossPenalty(u.played[i])-lossPenalty(u.played[j]);
+   const foeInAtkRange=a=>a.t==="atk"&&foes().some(f=>f.alive&&dist(u,f)<=a.range);
+   if(a1.t==="move"&&a2.t==="atk"&&!foeInAtkRange(a2))score+=12;
+   if(foeInAtkRange(a1))score+=6;
+   if((a1.t==="heal"||a1.t==="mend"||a1.t==="lampHeal")&&heroes().some(h=>h.alive&&h.hp<=h.maxhp/3))score+=6;
+   if(!best||score>best.score)best={score,actions:[{...a1,card:i,half:hi},{...a2,card:j,half:hj}]};}}
+ S.actions=best.actions;S.actIdx=0;
+ log("AI 隊友 "+u.name+" 自動行動：「"+best.actions[0].label+"」→「"+best.actions[1].label+"」。");
+ render();
+ const token=S.aiToken;
+ setTimeout(()=>aiStep(token,true),350);}
 function renderCards(){
  const box=$("cards");
  if(S.phase==="route"){
   const u=heroes()[S.routeIdx];
   box.innerHTML=u?ROUTES[u.id].map((rt,i)=>`<button class="card" data-route="${i}"><h3>${rt.name}</h3><div class="half">${rt.desc}</div><div class="half">招牌牌：${rt.cards.map(c=>c[0]).join("、")}<small>點選</small></div></button>`).join(""):"";
   box.querySelectorAll("[data-route]").forEach(b=>b.onclick=()=>{
-   const rt=ROUTES[u.id][+b.dataset.route];u.route=rt.id;u.routeName=rt.name;
-   // route signature cards replace last 2 base cards: deck stays 12, hand redrawn
-   const all=[...DECKS[u.id].slice(0,10),...rt.cards];
-   u.deck=all.map(d=>({name:d[0],init:d[1],top:d[2],bot:d[3],loss:LOSS.has(d[0])}));u.hand=[];u.discard=[];u.lost=[];shuffle(u.deck);drawHand(u);
-   log(u.name+" 選擇打法路線「"+rt.name+"」。");
-   S.routeIdx++;
-   if(S.routeIdx>=heroes().length){S.phase="build";S.buildIdx=0;heroes().forEach(h=>h.exclude=[]);S.selHero=heroes()[0];
-     log("組牌：每位從12張牌池選2張不帶，本章帶10張進場。路線不同，帶的牌就不同。");}
-   render();});
+   if(isAI(u))return;
+   chooseRoute(u,ROUTES[u.id][+b.dataset.route]);});
  }else if(S.phase==="build"){
   const u=heroes()[S.buildIdx];
   const pool=[...u.deck,...u.hand];
@@ -339,18 +532,12 @@ function renderCards(){
     <div class="half">${card.bot.label}<small>下半</small></div>
     <div class="half">${u.exclude.includes(i)?"✕ 本章不帶":"帶進場"}</div></button>`).join(""):"";
   box.querySelectorAll("[data-exclude]").forEach(b=>b.onclick=()=>{
+   if(isAI(u))return;
    const i=+b.dataset.exclude;
    if(u.exclude.includes(i))u.exclude.splice(u.exclude.indexOf(i),1);
    else if(u.exclude.length<2)u.exclude.push(i);
-   if(u.exclude.length===2){
-     const kept=pool.filter((_,i)=>!u.exclude.includes(i));
-     log(u.name+" 組牌完成：不帶「"+u.exclude.map(i=>pool[i].name).join("、")+"」，帶10張。");
-     u.deck=kept;shuffle(u.deck);u.hand=[];u.discard=[];drawHand(u);
-     S.buildIdx++;
-     if(S.buildIdx>=heroes().length){S.phase="pick";S.selHero=heroes()[0];log("六位夥伴組牌完成，開始第一輪選牌。");}
-     else S.selHero=heroes()[S.buildIdx];
-   }
-   render();});
+   if(u.exclude.length===2)finishBuild(u);
+   else render();});
  }else if(S.phase==="pick"&&S.selHero){
   const u=S.selHero;
   box.innerHTML=u.hand.map((card,i)=>
@@ -362,8 +549,10 @@ function renderCards(){
    const i=+b.dataset.card,p=u.picked;
    if(p.includes(i))p.splice(p.indexOf(i),1);
    else if(p.length<2)p.push(i);
-   if(p.length===2){const nx=heroes().find(h=>h.alive&&h.picked.length<2);if(nx)S.selHero=nx;}
+   if(p.length===2){const nx=humanHeroes().find(h=>h.alive&&!h.rested&&h.picked.length<2);if(nx)S.selHero=nx;}
    render();});
+ }else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"&&isAI(S.cur)){
+  box.innerHTML=`<div class="card"><h3>${S.cur.name}（AI）自動行動</h3><div class="half">${S.cur.played.map(c=>c.name).join("＋")}<small>不用你控</small></div></div>`;
  }else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"){
   box.innerHTML=S.cur.played.map((card,ci)=>
    `<div class="card"><h3>${card.name}${card.loss?"・消耗":""}<b>${card.init}</b></h3>
@@ -461,16 +650,18 @@ function renderBoard(){
  svg.innerHTML=s;
  svg.querySelectorAll("[data-cell]").forEach(p=>p.onclick=()=>cellClick(p.dataset.cell));}
 
-$("rest").onclick=()=>{const u=S.selHero;if(!u)return;
+$("rest").onclick=()=>{const u=S.selHero;if(!u||isAI(u))return;
  u.rested=true;u.picked=[];u.hp=Math.min(u.maxhp,u.hp+2);
  const pool=[...u.discard];u.discard=[];
  if(pool.length){shuffle(pool);const lost=pool.pop();u.lost.push(lost);u.deck.push(...pool);
    log(u.name+" 長休：回血2，回收棄牌，永久失去「"+lost.name+"」。");}
  else log(u.name+" 長休：回血2（無棄牌可回收）。");
- const nx=heroes().find(h=>h.alive&&!h.rested&&h.picked.length<2);if(nx)S.selHero=nx;render();};
+ const nx=humanHeroes().find(h=>h.alive&&!h.rested&&h.picked.length<2);if(nx)S.selHero=nx;render();maybeAdvanceAI();};
 $("confirm").onclick=()=>{
+ aiPickAll();
  S.order=[];
  heroes().filter(u=>u.alive).forEach(u=>{
+  if(u.rested){u.played=[];S.order.push({u,init:99});return;}
   u.played=u.picked.map(i=>u.hand[i]);
   u.played.forEach(card=>{(card.loss?u.lost:u.discard).push(card);if(card.loss)log(u.name+" 的強牌「"+card.name+"」用完消耗，本章不再回來。");});
   u.hand=u.hand.filter((_,i)=>!u.picked.includes(i));
@@ -493,6 +684,8 @@ function nextTurn(){
  if(S.turnIdx>=S.order.length)return endRound();
  S.cur=S.order[S.turnIdx].u;
  if(S.cur.side==="foe"){render();setTimeout(enemyTurn,450);}
+ else if(S.cur.rested){log(S.cur.name+" 長休中，跳過本輪。");render();setTimeout(nextTurn,350);}
+ else if(isAI(S.cur)){log("AI 隊友 "+S.cur.name+" 的回合，自動行動。");render();setTimeout(aiTurn,500);}
  else{log(S.cur.name+" 的回合：各選一張牌的上半或下半（共兩個行動）。");render();}}
 function startAction(){
  const a=S.actions[S.actIdx],u=S.cur;S.hl.clear();
@@ -515,15 +708,17 @@ function reachable(u,n){
    if(seen.has(k)||walls.has(k)||(unitAt(nb.c,nb.r)&&!unitAt(nb.c,nb.r).hidden))continue; if(!S.doorOpen&&nb.c>5)continue;
    seen.set(k,p.d+1);out.push(nb);q.push({...nb,d:p.d+1});}}
  return out;}
-function cellClick(k){
+function cellClick(k,byAI){
  const[c0,r0]=k.split(",").map(Number),occ=unitAt(c0,r0);
- const canAct=S.phase==="act"&&S.cur&&S.cur.side==="hero"&&S.actions[S.actIdx]&&S.hl.has(k);
+ const canAct=S.phase==="act"&&S.cur&&S.cur.side==="hero"&&(!isAI(S.cur)||byAI)&&S.actions[S.actIdx]&&S.hl.has(k);
  if(!canAct){if(occ&&occ.side==="foe"&&occ.alive&&!occ.hidden)openFoeInfo(occ.uid);return;}
  const a=S.actions[S.actIdx];
  const[c,r]=k.split(",").map(Number),u=S.cur;
  if(a.t==="move"){u.c=c;u.r=r;log(u.name+" 移動到新位置。");
-   if(!S.doorOpen&&dist(u,{c:5,r:4})<=1){S.doorOpen=true;S.units.forEach(x=>x.hidden=false);
-     log("🚪 銅門推開！內室敵人現身：鏽衛、骸鐘徒、鏽傀、鐘衛長。");S.xp+=2;}}
+   if(!S.doorOpen&&dist(u,{c:5,r:4})<=1){S.doorOpen=true;
+     const inner=S.units.filter(x=>x.side==="foe"&&x.hidden).map(x=>x.name);
+     S.units.forEach(x=>x.hidden=false);
+     log("🚪 銅門推開！內室敵人現身："+inner.join("、")+"。");S.xp+=2;}}
  if(a.t==="atk"){const t=unitAt(c,r);if(t)damage(u,t,a.n,a);}
  if(a.t==="shield"){const t=unitAt(c,r);if(t){const v=a.n+((u.route==="lampGuard"||u.route==="immovable"||u.route==="divert")?1:0);t.shield+=v;log(u.name+" 給 "+t.name+" 護盾 "+v+"。");}}
  if(a.t==="mend"){const t=unitAt(c,r);if(t){const v=a.n+((u.route==="lampGuard"||u.route==="divert")?1:0);t.hp=Math.min(t.maxhp,t.hp+v);t.shield+=a.m;log(u.name+" 治療 "+t.name+" "+v+" 並給盾 "+a.m+"。");}}
@@ -598,11 +793,11 @@ function endRound(){
  heroes().forEach(u=>{u.picked=[];u.played=null;if(u.alive){drawHand(u);if(u.hand.length<2){u.alive=false;log(u.name+" 牌用光，力竭退場。");}}});
  S.round++;S.order=[];S.turnIdx=-1;S.cur=null;
  if(S.round>16)return finish(false,"第十六聲鐘響落下，塔門沉入水底。");
- S.phase="pick";S.selHero=heroes().find(u=>u.alive);
- log("—— 第 "+S.round+" 輪，重新選牌 ——");render();}
+ S.phase="pick";S.selHero=humanHeroes().find(u=>u.alive)||heroes().find(u=>u.alive);
+ log("—— 第 "+S.round+" 輪，重新選牌（你只選自己的，AI 自動）——");render();maybeAdvanceAI();}
 function checkEnd(){
  if(S.over)return true;
- if(!heroes().some(u=>u.alive)){finish(false,"六位夥伴都倒下了，沉鐘繼續下沉。");return true;}
+ if(!heroes().some(u=>u.alive)){finish(false,"夥伴都倒下了，沉鐘繼續下沉。");return true;}
  if(S.obj==="key"&&S.doorOpen&&foes().find(u=>u.boss)&&!foes().find(u=>u.boss).alive){
   finish(true,"鐘衛長倒下，銅鑰匙落入手中——塔門的鎖，開了。");return true;}
  if(S.obj==="rescue"&&S.doorOpen&&!foes().some(u=>u.alive)){
@@ -612,7 +807,7 @@ function finish(win,text){
  S.over=true;S.phase="over";S.hl.clear();
  $("end").style.display="block";
  $("endTitle").textContent=win?"本章完成":"本章失敗";
- $("endText").textContent=text+"（第 "+S.round+" 輪）";
+ $("endText").textContent=text+"（第 "+S.round+" 輪・"+S.party.total+" 人隊伍：真人 "+S.party.humans+"＋AI "+S.party.ai+"・敵人等級 Lv"+S.foeLevel+"）";
  if(win){S.gold+=8;S.xp+=10;}
  const save=JSON.parse(localStorage.getItem("chenzhong-save")||'{"gold":0,"xp":0,"ch1":false}');
  save.gold+=S.gold;save.xp+=S.xp;if(win)save.ch1=true;
@@ -630,32 +825,35 @@ function finish(win,text){
    sv.items=(sv.items||[]);sv.items.push(names[+b.dataset.shop]);
    localStorage.setItem("chenzhong-save",JSON.stringify(sv));b.disabled=true;b.textContent="已買："+names[+b.dataset.shop];});}
 reset();
-log("第一章：選目標→選路線→每位選2張牌，小數字先動。清外室、推銅門、打內室。");
+log("第一章：先選隊伍（真人＋AI）→選目標→選路線→選2張牌，小數字先動。預設你只控自己的角色，AI 隊友自動行動。");
 // headless self-test: ?auto=1 plays random legal choices to an ending
 if(new URLSearchParams(location.search).has("auto")){
  document.querySelector("[data-obj=rescue]").click();
  let guard=0;
  const timer=setInterval(()=>{
-  if(S.over||++guard>3000){clearInterval(timer);
+  if(S.over||++guard>6000){clearInterval(timer);
    document.title="AUTO_DONE "+(S.over?"over":"guard")+" round="+S.round;
    const d=document.createElement("div");d.id="auto-result";
-   d.textContent=document.title+" "+$("endTitle").textContent;document.body.appendChild(d);return;}
-  if(S.phase==="route"){const el=document.querySelectorAll("[data-route]")[Math.random()<0.5?0:1];if(el)el.click();}
-  else if(S.phase==="build"){const els=document.querySelectorAll("[data-exclude]");if(els.length)els[Math.floor(Math.random()*els.length)].click();}
+   d.textContent=document.title+" "+$("endTitle").textContent+" party="+S.party.total+"(h"+S.party.humans+"+ai"+S.party.ai+") foes="+S.units.filter(u=>u.side==="foe").length+" lv="+S.foeLevel;
+   document.body.appendChild(d);return;}
+  if(S.phase==="route"){const u=heroes()[S.routeIdx];
+   if(u&&!isAI(u)){const el=document.querySelectorAll("[data-route]")[Math.random()<0.5?0:1];if(el)el.click();}}
+  else if(S.phase==="build"){const u=heroes()[S.buildIdx];
+   if(u&&!isAI(u)){const els=document.querySelectorAll("[data-exclude]");if(els.length)els[Math.floor(Math.random()*els.length)].click();}}
   else if(S.phase==="pick"){
-   heroes().forEach(u=>{if(u.alive&&u.picked.length<2)
-     u.picked=[0,1].filter(i=>i<u.hand.length);});
-   render();$("confirm").click();}
-  else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"){
+   humanHeroes().forEach(u=>aiPick(u)); // auto driver plays manual heroes competently
+   render();if(!$("confirm").disabled)$("confirm").click();}
+  else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"&&!isAI(S.cur)){
    if(S.actions.length<2){
     const used=S.actions.map(x=>x.card);
     const ci=[0,1].find(i=>!used.includes(i));
-    const half=Math.random()<0.5?"top":"bot";
+    const card=S.cur.played[ci];
+    const half=aiActionScore(S.cur,card.top)>=aiActionScore(S.cur,card.bot)?"top":"bot";
     const el=document.querySelector(`[data-half="${ci}:${half}"]`);
     if(el)el.click();
    }else if(S.actions[S.actIdx]){
     const cells=[...S.hl.keys()];
-    if(cells.length)cellClick(cells[Math.floor(Math.random()*cells.length)]);
+    if(cells.length)cellClick(aiBestCell(S.cur,S.actions[S.actIdx]));
     else $("skip").click();
    }}},30);}
 </script>
@@ -701,9 +899,11 @@ if(new URLSearchParams(location.search).has("auto")){
   var peer=new Peer("leyou-chen-"+room),conns=[],nextSeat=1;
   peer.on("open",function(){bar.textContent="房間 "+room+"・你是房主，你的角色是"+HERO_NAMES[HERO_ORDER[0]]+"（金色「你」標記，語音在左下）"});
   peer.on("connection",function(c){conns.push(c);var seat=Math.min(nextSeat++,5);
+    if(window.__chenSetHumans)window.__chenSetHumans(conns.length+1);
    c.on("open",function(){c.send({t:"seat",seat:seat});c.send({t:"snap",html:snap()})});
    c.on("data",function(d){if(d&&d.t==="click"){var el=document.body;d.path.forEach(function(i){el=el&&el.children[i]});if(el)el.click();}});
-   c.on("close",function(){conns=conns.filter(function(x){return x!==c})});});
+   c.on("close",function(){conns=conns.filter(function(x){return x!==c});
+     if(window.__chenSetHumans)window.__chenSetHumans(conns.length+1)});});
   var last="";setInterval(function(){var h=snap();if(h!==last){last=h;conns.forEach(function(c){if(c.open)c.send({t:"snap",html:h})})}},700);
  }else{
   var peer2=new Peer();peer2.on("open",function(){var c=peer2.connect("leyou-chen-"+room,{reliable:true});
@@ -718,6 +918,7 @@ if(new URLSearchParams(location.search).has("auto")){
     if(star){e.preventDefault();e.stopPropagation();
      if(window.__chenSetMyHero)window.__chenSetMyHero(star.dataset.mine,{render:false});
      bar.textContent="房間 "+room+"・你的角色是"+HERO_NAMES[star.dataset.mine]+"（金色「你」標記，語音在左下）";applyMine();return;}
+    if(e.target.closest("#partySetup"))return; // 隊伍組成由房主設定
     var el=e.target.closest("button,[data-cell],[data-foe]");if(!el)return;e.preventDefault();e.stopPropagation();if(c.open)c.send({t:"click",path:pathOf(el)});},true);
   });peer2.on("error",function(){bar.textContent="房間 "+room+"・連房主失敗，請房主先開始再重新整理"});
  }
@@ -726,10 +927,10 @@ if(new URLSearchParams(location.search).has("auto")){
 
 <script src="rulebook.js"></script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"]]},
-{t:"準備",rows:[["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
+{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
-{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，房間依座位分配，點角色卡☆可換"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、能力牌、狀態）"],["🎧","語音在房間左下，全體／團隊可切"]]}]});</script>
+{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，房間依座位分配，點角色卡☆可換"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、能力牌、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"]]}]});</script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('chen1');</script>
 <script src="bottomnav.js?v=2" defer></script>
 <script>
