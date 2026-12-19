@@ -32,7 +32,15 @@ button.ghost{background:#10262e;color:#cfe6e1;border-color:#3d8a8f}
 .chip.dead{opacity:.4;text-decoration:line-through}
 .traits{font-size:13px;line-height:1.65;color:#d8e8e3;border:1px solid #c79a5233;border-radius:12px;padding:8px 10px;margin-bottom:10px}.traits b{color:#ffd98a}
 .heroes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.hero{border:1px solid #3d8a8f;border-radius:12px;padding:8px;background:#102e38;text-align:left;color:#f3e7cf}
+.hero{position:relative;border:1px solid #3d8a8f;border-radius:12px;padding:8px;background:#102e38;text-align:left;color:#f3e7cf}
+.hero.mine{outline:3px solid #ffe9bb;background:linear-gradient(160deg,#3a2c14,#173a44);box-shadow:0 0 0 2px #c79a52,0 0 18px #f0cd8a66}
+.chip.mine{outline:2px solid #ffe9bb;background:#3a2c14;color:#ffe9bb;font-weight:900}
+.my-badge{position:absolute;top:-9px;left:-6px;z-index:2;background:linear-gradient(180deg,#ffe9bb,#e8b95c);color:#3a2405;
+ border:1px solid #fff3d6;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:900;box-shadow:0 2px 8px #000a}
+.chip .my-badge{position:static;margin-left:5px;padding:0 6px;font-size:11px}
+.mine-toggle{position:absolute;top:-10px;right:-5px;z-index:2;width:25px;height:25px;border-radius:50%;background:#0b2029;border:1px solid #c79a52;font-size:16px;line-height:23px;text-align:center;color:#ffe9bb;cursor:pointer}
+@keyframes myPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.my-ring{animation:myPulse 1.1s ease-in-out infinite}
 .hero.sel{outline:2px solid #f0cd8a}.hero.done{opacity:.55}
 .hero b{font-size:16px}.hero small{display:block;color:#bcd8d4;margin-top:2px;line-height:1.45}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -66,12 +74,12 @@ text{user-select:none;pointer-events:none}
 <span><i style="background:#7a2e2e"></i>可攻擊</span>
 <span><i style="background:#274b52;border:1px solid #57a7ab"></i>我方</span>
 <span><i style="background:#571c28;border:1px solid #a84a56"></i>敵人</span>
-<span>▦ 斷牆</span></div>
+<span>▦ 斷牆</span><span style="color:#ffe9bb;font-weight:900">◎ 你＝你的角色</span></div>
 </section>
 <section class="panel">
 <div id="phase">先選本章目標</div>
 <div id="order"></div><div id="elems" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-<div class="traits"><b>六位夥伴</b> 燭芯燈火治療・鉚生鐵鏈拉推・汐羽獵標狙擊・磬守守鐘坦克・霧梭霧行刺客・滄瀾潮術範圍<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。</div>
+<div class="traits"><b>你的角色</b> 金色「你」徽章＋腳下光圈標記；房間依座位自動分配，點角色卡右上☆可換。<br><b>六位夥伴</b> 燭芯燈火治療・鉚生鐵鏈拉推・汐羽獵標狙擊・磬守守鐘坦克・霧梭霧行刺客・滄瀾潮術範圍<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。</div>
 <div class="heroes" id="heroes"></div>
 <div class="cards" id="cards"></div>
 <div class="row">
@@ -206,6 +214,13 @@ function log(m){const el=$("log");el.innerHTML+="<div>"+m+"</div>";el.scrollTop=
 function unitAt(c,r){return S.units.find(u=>u.alive&&u.c===c&&u.r===r);}
 function heroes(){return S.units.filter(u=>u.side==="hero");}
 function foes(){return S.units.filter(u=>u.side==="foe"&&!u.hidden);}
+const HERO_ORDER=["bellguard","rivet","mist","candle","tide","wave"];
+let MY_HERO="bellguard";
+try{const saved=localStorage.getItem("chenzhong-my-hero");if(HERO_ORDER.includes(saved))MY_HERO=saved;}catch(e){}
+window.__chenMyHeroId=()=>MY_HERO;
+window.__chenSetMyHero=(id,opt={})=>{if(!HERO_ORDER.includes(id))return;MY_HERO=id;
+ try{localStorage.setItem("chenzhong-my-hero",id);}catch(e){}
+ if(opt.render!==false&&S)render();};
 
 document.querySelectorAll("[data-obj]").forEach(b=>b.onclick=()=>{
  S.obj=b.dataset.obj;S.phase="route";S.routeIdx=0;
@@ -234,12 +249,15 @@ function render(){
  $("phase").textContent=phaseText();
  // order chips
  $("order").innerHTML=S.order.map((o,i)=>{
-  const u=o.u;return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"}"><b>${o.init}</b> ${u.name}</span>`;}).join("");
+  const u=o.u,mine=u.side==="hero"&&u.id===MY_HERO;
+  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:""}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}</span>`;}).join("");
  // heroes
  $("heroes").innerHTML=heroes().map(u=>
-  `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""}" data-hero="${u.uid}" ${!u.alive?"disabled":""}>
+  `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
+   ${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
    <b>${u.name}</b> 血 ${Math.max(0,u.hp)}/${u.maxhp}${u.shield?" 盾"+u.shield:""}
    <small>${u.role}・牌庫${u.deck.length+u.hand.length+u.discard.length}・手牌${u.hand.length}・已選${u.picked.length}/2${u.lost&&u.lost.length?"・已消耗"+u.lost.length:""}${u.routeName?"・"+u.routeName:""}${u.id==="candle"?"・燈火"+u.lamp:""}</small></button>`).join("");
+ document.querySelectorAll("[data-mine]").forEach(el=>el.onclick=e=>{e.stopPropagation();window.__chenSetMyHero(el.dataset.mine);});
  document.querySelectorAll("[data-hero]").forEach(b=>b.onclick=()=>{
   if(S.phase!=="pick")return;
   S.selHero=S.units.find(u=>u.uid==b.dataset.hero);render();});
@@ -335,12 +353,18 @@ function renderBoard(){
    const ring=S.cur===u?"#ffe9bb":(u.side==="hero"?"#bcd8d4":"#e8a0a8");
    const artKey=u.side==="hero"?u.id:({"鏽衛":"rustguard","骸鐘徒":"cultist","鏽傀":"golem","鐘衛長":"warden"}[u.name]||"cultist");
    const art=(window.CHEN_IMG||{})[artKey];
+   const mine=u.side==="hero"&&u.id===MY_HERO;
+   s+=`<g class="unit ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}" data-cx="${cx}" data-cy="${cy}"`:""}>`;
    s+=`<ellipse cx="${cx}" cy="${cy+20}" rx="24" ry="8" fill="#000" opacity=".45"/>`;
+   if(mine)s+=`<ellipse class="my-ring" cx="${cx}" cy="${cy+20}" rx="36" ry="12.5" fill="none" stroke="#ffe9bb" stroke-width="4"/><ellipse class="my-ring" cx="${cx}" cy="${cy+20}" rx="26" ry="8.5" fill="none" stroke="#57e6e0" stroke-width="2"/>`;
    if(art)s+=`<image href="${art}" x="${cx-34}" y="${cy-86}" width="68" height="108" preserveAspectRatio="xMidYMax meet" style="pointer-events:none;filter:drop-shadow(0 3px 3px #000a)"/>`;
    else s+=`<circle cx="${cx}" cy="${cy-4}" r="21" fill="${u.color}" stroke="${ring}" stroke-width="2"/><text x="${cx}" y="${cy+3}" text-anchor="middle" font-size="19" font-weight="900" fill="#fff">${u.name[0]}</text>`;
    s+=`<circle cx="${cx}" cy="${cy+20}" r="4" fill="none" stroke="${ring}" stroke-width="${S.cur===u?3.5:2}"/>`;
    s+=`<rect x="${cx-17}" y="${cy+19}" width="34" height="15" rx="7" fill="#0b2029" stroke="#c79a52"/>`;
-   s+=`<text x="${cx}" y="${cy+31}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffe2a3">${Math.max(0,u.hp)}${u.shield?"+"+u.shield:""}</text>`;}}
+   s+=`<text x="${cx}" y="${cy+31}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffe2a3">${Math.max(0,u.hp)}${u.shield?"+"+u.shield:""}</text>`;
+   if(mine){const bx=cx>600?cx-34:cx+34;
+    s+=`<g class="my-token-badge"><circle cx="${bx}" cy="${cy-70}" r="19" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2.5"/><text x="${bx}" y="${cy-64}" text-anchor="middle" font-size="18" font-weight="900" fill="#3a2405">你</text><polygon points="${bx-6},${cy-57} ${bx+6},${cy-57} ${cx},${cy-38}" fill="#f0cd8a"/></g>`;}
+   s+=`</g>`;}}
  svg.innerHTML=s;
  svg.querySelectorAll("[data-cell]").forEach(p=>p.onclick=()=>cellClick(p.dataset.cell));}
 
@@ -546,22 +570,60 @@ if(new URLSearchParams(location.search).has("auto")){
  var bar=document.createElement("div");bar.style.cssText="position:sticky;top:0;z-index:50;background:#0b2029ee;border-bottom:1px solid #c79a52;padding:7px 12px;font-size:13px;color:#ffe2a3";
  bar.textContent=room?("房間 "+room+"・連線中…"):"單人試玩（從房間進來可跟朋友同步＋語音）";
  document.body.prepend(bar);
- if(!room||!window.Peer)return;
  window.roomCode=room;
+ var HERO_ORDER=["bellguard","rivet","mist","candle","tide","wave"];
+ var HERO_NAMES={bellguard:"磬守",rivet:"鉚生",mist:"霧梭",candle:"燭芯",tide:"汐羽",wave:"滄瀾"};
+ function applyMine(){
+  var id=window.__chenMyHeroId&&window.__chenMyHeroId();if(!id)return;
+  document.querySelectorAll(".my-badge,.my-token-badge,.my-ring").forEach(function(e){e.remove()});
+  document.querySelectorAll(".mine").forEach(function(e){e.classList.remove("mine")});
+  document.querySelectorAll('[data-hero-id="'+id+'"]').forEach(function(el){
+   el.classList.add("mine");
+   if(el.classList.contains("hero")){var b=document.createElement("span");b.className="my-badge";b.textContent="你的角色";el.appendChild(b);}
+   else if(el.classList.contains("chip")){var b2=document.createElement("span");b2.className="my-badge";b2.textContent="你";el.appendChild(b2);}
+   else if(el.tagName.toLowerCase()==="g"){
+    var cx=+el.dataset.cx,cy=+el.dataset.cy,NS="http://www.w3.org/2000/svg";
+    [[36,12.5,"#ffe9bb",4],[26,8.5,"#57e6e0",2]].forEach(function(r){
+     var e=document.createElementNS(NS,"ellipse");e.setAttribute("class","my-ring");
+     e.setAttribute("cx",cx);e.setAttribute("cy",cy+20);e.setAttribute("rx",r[0]);e.setAttribute("ry",r[1]);
+     e.setAttribute("fill","none");e.setAttribute("stroke",r[2]);e.setAttribute("stroke-width",r[3]);el.appendChild(e);});
+    var bx=cx>600?cx-34:cx+34,g=document.createElementNS(NS,"g");g.setAttribute("class","my-token-badge");
+    var c=document.createElementNS(NS,"circle");c.setAttribute("cx",bx);c.setAttribute("cy",cy-70);c.setAttribute("r",19);
+    c.setAttribute("fill","#f0cd8a");c.setAttribute("stroke","#fff3d6");c.setAttribute("stroke-width",2.5);g.appendChild(c);
+    var t=document.createElementNS(NS,"text");t.setAttribute("x",bx);t.setAttribute("y",cy-64);
+    t.setAttribute("text-anchor","middle");t.setAttribute("font-size",18);t.setAttribute("font-weight",900);
+    t.setAttribute("fill","#3a2405");t.textContent="你";g.appendChild(t);
+    var poly=document.createElementNS(NS,"polygon");
+    poly.setAttribute("points",(bx-6)+","+(cy-57)+" "+(bx+6)+","+(cy-57)+" "+cx+","+(cy-38));
+    poly.setAttribute("fill","#f0cd8a");g.appendChild(poly);el.appendChild(g);}});
+  document.querySelectorAll("[data-mine]").forEach(function(el){el.textContent=el.dataset.mine===id?"★":"☆";});}
+ window.__chenApplyMine=applyMine;
+ if(!room||!window.Peer)return;
  function snap(){var w=document.querySelector(".wrap");return w?w.innerHTML:""}
  function pathOf(el){var p=[];while(el&&el!==document.body){var par=el.parentElement;if(!par)break;p.unshift(Array.prototype.indexOf.call(par.children,el));el=par}return p}
  if(host){
-  var peer=new Peer("leyou-chen-"+room),conns=[];
-  peer.on("open",function(){bar.textContent="房間 "+room+"・你是房主，朋友畫面會同步（語音在左下）"});
-  peer.on("connection",function(c){conns.push(c);c.on("open",function(){c.send({t:"snap",html:snap()})});
+  if(window.__chenSetMyHero)window.__chenSetMyHero(HERO_ORDER[0]);
+  var peer=new Peer("leyou-chen-"+room),conns=[],nextSeat=1;
+  peer.on("open",function(){bar.textContent="房間 "+room+"・你是房主，你的角色是"+HERO_NAMES[HERO_ORDER[0]]+"（金色「你」標記，語音在左下）"});
+  peer.on("connection",function(c){conns.push(c);var seat=Math.min(nextSeat++,5);
+   c.on("open",function(){c.send({t:"seat",seat:seat});c.send({t:"snap",html:snap()})});
    c.on("data",function(d){if(d&&d.t==="click"){var el=document.body;d.path.forEach(function(i){el=el&&el.children[i]});if(el)el.click();}});
    c.on("close",function(){conns=conns.filter(function(x){return x!==c})});});
   var last="";setInterval(function(){var h=snap();if(h!==last){last=h;conns.forEach(function(c){if(c.open)c.send({t:"snap",html:h})})}},700);
  }else{
   var peer2=new Peer();peer2.on("open",function(){var c=peer2.connect("leyou-chen-"+room,{reliable:true});
    c.on("open",function(){bar.textContent="房間 "+room+"・已同步房主畫面，點選會送到房主（語音在左下）"});
-   c.on("data",function(d){if(d&&d.t==="snap"){var w=document.querySelector(".wrap");if(w&&w.innerHTML!==d.html)w.innerHTML=d.html;}});
-   document.addEventListener("click",function(e){var el=e.target.closest("button,[data-cell]");if(!el)return;e.preventDefault();e.stopPropagation();if(c.open)c.send({t:"click",path:pathOf(el)});},true);
+   c.on("data",function(d){
+    if(d&&d.t==="seat"){var hid=HERO_ORDER[d.seat]||HERO_ORDER[0];
+     if(window.__chenSetMyHero)window.__chenSetMyHero(hid,{render:false});
+     bar.textContent="房間 "+room+"・你的角色是"+HERO_NAMES[hid]+"（金色「你」標記，語音在左下）";applyMine();}
+    if(d&&d.t==="snap"){var w=document.querySelector(".wrap");if(w&&w.innerHTML!==d.html){w.innerHTML=d.html;applyMine();}}});
+   document.addEventListener("click",function(e){
+    var star=e.target.closest("[data-mine]");
+    if(star){e.preventDefault();e.stopPropagation();
+     if(window.__chenSetMyHero)window.__chenSetMyHero(star.dataset.mine,{render:false});
+     bar.textContent="房間 "+room+"・你的角色是"+HERO_NAMES[star.dataset.mine]+"（金色「你」標記，語音在左下）";applyMine();return;}
+    var el=e.target.closest("button,[data-cell]");if(!el)return;e.preventDefault();e.stopPropagation();if(c.open)c.send({t:"click",path:pathOf(el)});},true);
   });peer2.on("error",function(){bar.textContent="房間 "+room+"・連房主失敗，請房主先開始再重新整理"});
  }
 })();
@@ -571,7 +633,7 @@ if(new URLSearchParams(location.search).has("auto")){
 {t:"準備",rows:[["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
-{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["🎧","語音在房間左下，全體／團隊可切"]]}]});</script>
+{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，房間依座位分配，點角色卡☆可換"],["🎧","語音在房間左下，全體／團隊可切"]]}]});</script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('select');</script>
 <script src="bottomnav.js?v=2" defer></script>
 </body></html>
