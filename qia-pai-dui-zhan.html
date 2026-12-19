@@ -1675,6 +1675,16 @@ deckOf=function(charId){
   var d=HERO_DECKS[charId]||HERO_DECKS.cat;
   return d.map(function(pair){return [pair[0],pair[1]]});
 };
+/* 2026-12-19 總覽備註調整：赫拉燼鱗・終焉秘紋 15 傷抽1棄1自傷3真傷；瑟蘭銀河・雷紋連鎖全體4不穿透＋全體弱化−1（原護盾+3移除） */
+(function(){
+  Object.keys(CARDS).forEach(function(id){
+    var c=CARDS[id];
+    if(c.n==="燼鱗・終焉秘紋"){c.dmg=15;c.draw=1;c.discard=1;c.self=3;
+      c.desc="造成 15 點傷害，抽 1 張牌。代價：隨機棄掉 1 張手牌，自己受 3 點真實傷害（無視護盾）。"+HERO_THEME.dragon.flavor;}
+    if(c.n==="銀河・雷紋連鎖"){c.dmgAll=4;delete c.pierce;delete c.shield;c.weakAll=1;
+      c.desc="對所有敵方牌手與其隨從造成 4 點傷害（不穿透，本體可被護盾減免），所有敵方英雄弱化（下一次攻擊 −1）。"+HERO_THEME.elf.flavor;}
+  });
+})();
 
 
 
@@ -2855,6 +2865,7 @@ var allDmg=Math.max(1,card.dmgAll+resonance-weakCut+sameBonus+passiveBonus+(fiel
 aoeCalcLog("「"+card.n+"」全體傷害",card.dmgAll,resonance,weakCut,allDmg);
 if(card.pierce)log("「"+esc(card.n)+"」穿透護盾：牌手本體的護盾無法減免這次全體傷害（陷阱仍可觸發）。");
 dealAoE(p,allDmg,null,card.pierce);
+if(card.weakAll){aliveOpponents(p).forEach(function(o){o.weak=Math.max(o.weak||0,card.weakAll);log("<b>"+esc(o.name)+"</b> 被弱化（下一次攻擊 −"+o.weak+"）。")})}
 }
 if(card.dmgOthers&&tgt){
 var otherDmg=Math.max(1,card.dmgOthers+resonance-weakCut+sameBonus+passiveBonus+(fieldKind()==="storm"?1:0));
@@ -3027,7 +3038,7 @@ function aiScore(p,card){
     if(p.shield>=SHIELD_CAP&&card.shield>=7&&!card.dmg)s-=40;
   }
   if(card.heal)s+=p.hp<p.maxHp*.6?card.heal*2.6:card.heal*.4;
-  if(card.poison)s+=8; if(card.weak)s+=card.weak*2;
+  if(card.poison)s+=8; if(card.weak)s+=card.weak*2; if(card.weakAll)s+=card.weakAll*2*Math.max(1,opps.length);
   if(needsTarget(card)&&!card.dmg&&!card.direct&&opps.length&&opps.every(function(o){return teamSummons(o).length}))s-=50;
   s-=card.c*1.5;
   var lv=aiLevel(p);
@@ -3776,6 +3787,7 @@ if(card.summon&&viewFieldKind()==="lava")notes.push("熔岩場：召喚物攻擊
 if(card.dmgAll&&viewFieldKind()==="storm")notes.push("雷嵐場：全體傷害 +1");
 if(card.poison)notes.push("目標中毒 "+card.poison+"/回合・2 回合");
 if(card.weak)notes.push("目標弱化（下次攻擊 −"+card.weak+"）");
+if(card.weakAll)notes.push("所有敵方英雄弱化（下次攻擊 −"+card.weakAll+"）");
 if(card.drain)notes.push("自己回復 "+card.drain+" 生命");
 if(card.self)notes.push("自己受 "+card.self+" 點傷害");
 if(card.dmgOthers)notes.push("其他敵人受 "+card.dmgOthers+" 點傷害");
