@@ -1346,7 +1346,7 @@ document.querySelectorAll('.modal .sheet').forEach(function(s){
 </script>
 <script src="moba-select.js"></script>
 <script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script><script src="private-chat.js" defer></script>
-<script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('casual');</script><script src="bottomnav.js" defer></script>
+<script src="sound.js"></script><script src="music.js?v=2"></script><script>if(window.LeMusic)LeMusic.play('casual');</script><script src="bottomnav.js" defer></script>
 <script src="lobby-rooms.js"></script>
 <script>/*room-lobby-main*/
 (function(){"use strict";
@@ -1548,6 +1548,7 @@ function myName(){var n=(document.getElementById('rlName').value||'').trim().sli
  if(!n){try{n=(localStorage.getItem('leyou-room-name')||'').slice(0,12)}catch(e){}}
  return n}
 function openRoom(q){
+ if(window.LeMusic)LeMusic.stop(); /* 進房間停大廳曲，房間殼播自己的，避免兩邊同曲疊音 */
  var name=myName();if(name){try{localStorage.setItem('leyou-room-name',name);localStorage.setItem('leyou-name',name)}catch(e){}}
  var p=new URLSearchParams(q);p.set('embed','1');var sig=new URLSearchParams(location.search).get('sig');if(sig&&!p.get('sig'))p.set('sig',sig);if(name&&!p.get('name'))p.set('name',name);
  var chip=document.getElementById('chipName');var acct=(chip?chip.textContent.trim():'')||p.get('name')||name||'';document.getElementById('roomFrameAcct').textContent=acct?('帳號：'+acct):'未登入也可玩';
@@ -1556,6 +1557,7 @@ function openRoom(q){
  try{history.pushState({v5room:1},'',location.pathname+location.search+'#room')}catch(e){}
 }
 function closeRoom(){
+ if(window.LeMusic)LeMusic.play('casual'); /* 回大廳續播休閒曲 */
  wrap.classList.remove('open');wrap.setAttribute('aria-hidden','true');document.body.classList.remove('v5RoomOpen');
  frame.src='about:blank';loaded=false;inRoom=false;
  try{var u=new URL(location.href);u.searchParams.delete('join');u.searchParams.delete('pw');u.searchParams.delete('auto');u.searchParams.delete('back');u.searchParams.delete('room');u.searchParams.delete('host');u.hash='';history.replaceState(null,'',u.pathname+u.search)}catch(e){}

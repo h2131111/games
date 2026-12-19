@@ -67,7 +67,10 @@ function start(key){
   var old=curEl;
   curEl=el;
   if(document.hidden||targetVol()<=0||!unlocked)return;
-  var p=el.play();if(p&&p.catch)p.catch(function(){});
+  var p=el.play();if(p&&p.catch)p.catch(function(){
+   /* pointerdown 當下還不算使用者啟用，play 會被拒；解鎖旗標退回，
+      等 pointerup/click 真正啟用後下一個手勢事件重試，不要一次失敗就永遠無聲 */
+   if(cur===key&&el.paused)unlocked=false;});
   fadeTo(el,targetVol(),1400);
   if(old&&old!==el){(function(o){fadeTo(o,0,1400,function(){o.pause();});})(old);}
  });
@@ -155,12 +158,13 @@ function settle(win){
  startSettleSfx();
 }
 function unlock(){
- if(unlocked)return;unlocked=true;
+ if(unlocked&&curEl&&!curEl.paused)return; /* 已真的在播才不用重試 */
+ unlocked=true;
  if(settleSt&&settleSt.phase==='sfx')startSettleSfx();
  else if(cur&&wantPlay&&!document.hidden)start(cur);
 }
-document.addEventListener('pointerdown',unlock,true);
-document.addEventListener('keydown',unlock,true);
+['pointerdown','pointerup','click','touchend','keydown'].forEach(function(ev){
+ document.addEventListener(ev,unlock,true);});
 document.addEventListener('le-sound-change',applyVol);
 document.addEventListener('le-sound-hidden',function(){
  Object.keys(els).forEach(function(k){els[k].pause();});
