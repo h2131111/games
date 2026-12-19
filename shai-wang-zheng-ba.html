@@ -41,17 +41,17 @@
 @media(max-width:700px){.board{grid-template-columns:1fr}.portrait{min-height:240px}.cells{grid-template-columns:1fr 1fr;padding:9px;gap:7px}.cell{min-height:84px;padding:8px}.cell .cn{font-size:15px}.hero img{height:240px}.hero h1{font-size:34px}.fighters{min-height:260px;padding:10px}.fighter img{height:150px}.die{width:54px;height:54px}}
 </style></head><body><div class="wrap">
 <section id="home"><div class="hero"><img src="dice-img/cover.jpg" onerror="this.style.display='none'"><div class="t"><h1>骰王爭霸</h1><p>30位英雄（攻擊/爆發/輔助/回血/防禦/陷阱型）・每位27張牌組（專屬＋通用）・專屬骰面與招式・大招不可防</p><p>🪙 樂幣 <b id="coins">0</b></p></div></div>
-<div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
+<div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count" onchange="syncModeOptions()"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode" onchange="syncModeOptions()"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
 <div class="row" style="margin-top:10px"><button onclick="soloStart()">單人＋AI補位</button><button onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button class="ghost" onclick="joinRoom()">加入房間</button></div>
-<p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位。每位英雄血量不同，人數越多血量比例越低（3–4人約七成、5–6人約六成，組隊2v2全額、3v3約七成）。</p>
+<p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
 <div class="card"><h2>選英雄（30）</h2><div class="grid" id="heroes"></div></div>
 <div class="card"><h2>英雄板</h2><div id="heroBoard"></div></div>
-<div class="card"><h3>規則</h3><p class="small">每位英雄有自己的27張牌組（攻擊/爆發型升級4種、輔助/回血/防禦/陷阱型升級5種，每種各2張，含防禦升級線；專屬行動每種1張＋通用牌11種各1張（解除/轉移狀態、擲骰賺錢、改骰面、直接防禦、再擲、賺戰鬥點），補足27張。回合：狀態結算→收入（+1戰鬥點、抽1牌，先手首回合除外）→主階段出牌/升級/賣牌→擲5顆專屬骰最多3次保留重擲，擲骰牌改骰加傷→選招式與目標→對方防禦結算前可出即時牌（減傷/閃避/反擊，隊友可替擋），再擲防禦骰→第二主階段→棄牌至6張。點手牌放大預覽，確認才出。改骰／重擲牌由玩家自行選骰：重擲2次可兩顆各重擲一次、或同一顆重擲兩次；雙百搭可兩顆各改一次、或同一顆改兩次（AI自動挑最佳）。對方防禦骰改「空」／重擲也由出牌者選哪一顆。占卜留牌、抽牌後棄牌、被迫棄牌、手牌上限棄牌、移除／轉移哪個狀態、目標敵人／隊友、採集抽牌或回血、調和藥劑回血或護盾、墨衡防禦「藥」回血或減傷、赫爾魔血用不用、薇拉盾擊轉多少護盾、武器棄哪張牌，全由玩家自行選，沒選程式不自動代選（AI自動）。升級牌永久生效，同名第二張升Ⅱ級，滿級可賣1戰鬥點。升級Ⅱ級多數有特殊效果、少數純數值，跟技能本身附帶效果分開寫在英雄板（本身附帶／Ⅱ級特殊）。邊框分時機：金=升級、藍=主階段、橘=擲骰、紅=即時，技能名下左邊是牌種、右邊是費用，右下角編號旁標專屬牌。戰鬥點上限15，起手4牌、2戰鬥點。傷害分五種：普通（可擲防禦骰、可加成）、不可防（不擲防禦骰，但即時牌/護盾可擋、可加成）、真傷（不擲防禦骰、攻擊加成不能改，即時牌/護盾可擋）、附屬傷害（打其他敵人、不擲防禦骰、固定值不加成、不算攻擊）、大招（五顆6，完全不可擋不可回應）。每位6招普通技能（門檻分好抽1、常用2、特色2、強招1，英雄板格子標示）＋大招＋防禦＋被動，每位不同，血量歸零淘汰。30位都有專屬武器，開局就持有、別人不能拿：英雄板武器格點開預覽效果與代價，確認才發動；舊20位每回合限1次，新10位每2回合限1次（森語、璃音、墨衡每3回合限1次）。武器不改大招，目標／棄牌／骰子由玩家自行選。凍結累積2層觸發少重擲＋2傷，燃燒會解凍。防拖疲勞：第15回合結束後，第16回合開始每回合全員受1、2、3…點疲勞傷害（不可防、護盾不擋），逐回合加傷；同歸於盡時疲勞前血量比例高者勝，比例相同和局。</p></div></section>
+<div class="card"><h3>規則</h3><p class="small">每位英雄有自己的27張牌組（攻擊/爆發型升級4種、輔助/回血/防禦/陷阱型升級5種，每種各2張，含防禦升級線；專屬行動每種1張＋通用牌11種各1張（解除/轉移狀態、擲骰賺錢、改骰面、直接防禦、再擲、賺戰鬥點），補足27張。回合：狀態結算→收入（+1戰鬥點、抽1牌，先手首回合除外）→主階段出牌/升級/賣牌→擲5顆專屬骰最多3次保留重擲，擲骰牌改骰加傷→選招式與目標→對方防禦結算前可出即時牌（減傷/閃避/反擊，隊友可替擋），再擲防禦骰→第二主階段→棄牌至6張。點手牌放大預覽，確認才出。改骰／重擲牌由玩家自行選骰：重擲2次可兩顆各重擲一次、或同一顆重擲兩次；雙百搭可兩顆各改一次、或同一顆改兩次（AI自動挑最佳）。對方防禦骰改「空」／重擲也由出牌者選哪一顆。占卜留牌、抽牌後棄牌、被迫棄牌、手牌上限棄牌、移除／轉移哪個狀態、目標敵人／隊友、採集抽牌或回血、調和藥劑回血或護盾、墨衡防禦「藥」回血或減傷、赫爾魔血用不用、薇拉盾擊轉多少護盾、武器棄哪張牌，全由玩家自行選，沒選程式不自動代選（AI自動）。升級牌永久生效，同名第二張升Ⅱ級，滿級可賣1戰鬥點。升級Ⅱ級多數有特殊效果、少數純數值，跟技能本身附帶效果分開寫在英雄板（本身附帶／Ⅱ級特殊）。邊框分時機：金=升級、藍=主階段、橘=擲骰、紅=即時，技能名下左邊是牌種、右邊是費用，右下角編號旁標專屬牌。戰鬥點上限15，起手4牌、2戰鬥點。傷害分五種：普通（可擲防禦骰、可加成）、不可防（不擲防禦骰，但即時牌/護盾可擋、可加成）、真傷（不擲防禦骰、攻擊加成不能改，即時牌/護盾可擋）、附屬傷害（打其他敵人、不擲防禦骰、固定值不加成、不算攻擊）、大招（五顆6，完全不可擋不可回應）。真傷/不可防基礎傷害比普通招低；爆發型（白羽、赫爾、影刃、達克、燼玥、剎那）普通招命中蓄1顆「蓄勢」（上限2），真傷/不可防招自行選花幾顆、每顆傷害+2；也可花蓄勢用第二用途(不限次數,每種效果設整場上限):白羽花1顆重擲1顆攻擊骰(整場2顆)、赫爾花1顆移除1個負面狀態(整場2個)、影刃花2顆本次受傷-2(血量18以下或致命時、整場總減2,大招不能減)、達克花2顆第二主階段選2護盾(照角色護盾上限,最高10)或回1血(單次上限1、不超過起始血量、整場總量3),保命型要蓄滿、跟加傷取捨、燼玥花1顆抽1牌(手牌2張以下、整場1張)、剎那花1顆+2戰鬥點(上限15、整場+4),花不花全由玩家選。附屬傷害主傷高或好抽的招只1點。輔助型好抽期望低的才補傷（曜澄淨光6傷不可防），輔助效果二選一（淨光打人或淨化、墨衡調和藥劑回血或護盾），不全面加傷。望舒「月夢」、諾亞「星軌」token可給隊友：組隊時普通招命中蓄1顆（自己上限2），主階段自行選給哪位隊友，給的次數不限、隊友最多囤2顆，隊友自行選何時花（月夢重擲1顆攻擊骰、星軌本次受傷-2，大招不能減）；沒隊友不蓄。升級費用依增傷期望定價：好抽招+2/+3傷與全招+2傷的升級線I級2戰鬥點、II級3戰鬥點，其餘升級多為2點、強防禦3點。每位6招普通技能（門檻分好抽1、常用2、特色2、強招1，英雄板格子標示）＋大招＋防禦＋被動，每位不同，血量歸零淘汰。30位都有專屬武器，開局就持有、別人不能拿：英雄板武器格點開預覽效果與代價，確認才發動；舊20位每回合限1次，新10位每2回合限1次（森語、璃音、墨衡每3回合限1次）。武器不改大招，目標／棄牌／骰子由玩家自行選。凍結累積2層觸發少重擲＋2傷，燃燒會解凍。暈眩：該回合少1次重擲、招式傷害-1，暈過後免疫暈眩1回合不連控。護盾上限10（薇拉/磐守/塞蓮升級後達10），回血不超過起始血量。5–6人只組隊不亂鬥（6人3v3、5人2v3）；5人時2人隊每回合少1次行動，開局固定補平衡：血量×1.4（七成→約滿血）、+4戰鬥點（起手6點）、+2手牌（起手6張）、普通/不可防招傷害+2（真傷/大招不加），資源怎麼花由玩家自行決定。混戰（3–4人）打中血量最高的領先者（唯一）得1戰鬥點，每回合限1次。1v1後手開局+1戰鬥點補償先手優勢。強武器（直接加傷/真傷/控制）都要付代價：戰鬥點、棄牌、自傷或冷卻，沒有免費引擎。防拖疲勞：第15回合結束後，第16回合開始每回合全員受1、2、3…點疲勞傷害（不可防、護盾不擋），逐回合加傷；同歸於盡時疲勞前血量比例高者勝，比例相同和局。</p></div></section>
 
 <section id="game" class="hidden"><div class="arena"><img class="bg" src="dice-img/arena.jpg" onerror="this.style.display='none'"><div class="fighters" id="fighters"></div></div>
 <div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="location.reload()">離開</button></div>
-<div id="targetRow" class="row"></div><h3>骰子</h3><div class="dice" id="dice"></div><div class="row" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
+<div id="targetRow" class="row"></div><h3>骰子</h3><div class="dice" id="dice"></div><div class="row" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="burstBtn" class="ghost" onclick="previewBurst()">蓄勢第二用途</button><button id="giftBtn" class="ghost" onclick="previewGift()">輔助token</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
 <h3>英雄板招式（預覽，確認才打）</h3><div id="boardInfo"></div><div class="abil" id="abils"></div><div id="preview" class="card hidden"></div>
 <h3>手牌（點牌放大預覽，確認才出）</h3><div class="hand" id="hand"></div><h3>紀錄</h3><div class="log" id="log"></div></div></section>
 </div>
@@ -62,43 +62,43 @@ function A(n,req,dmg,o){return Object.assign({n,req,dmg:dmg||0},o||{})}
 function H(name,race,hp,faces,passive,defense,abilities){return{name,race,hp,faces:faces.split(" "),passive:{n:passive[0],desc:passive[1]},defense,abilities}}
 const HERO_TYPES=["攻擊型","陷阱型","爆發型","回血型","防禦型","攻擊型","陷阱型","陷阱型","爆發型","防禦型","回血型","爆發型","輔助型","輔助型","回血型","攻擊型","爆發型","陷阱型","防禦型","輔助型","爆發型","輔助型","陷阱型","回血型","防禦型","攻擊型","爆發型","輔助型","陷阱型","防禦型"];
 const HEROES=[
-H("巴魯克","牛頭人重錘手",65,"錘 錘 錘 角 怒 空",["碎盾","打中護盾時，額外扣對方 2 點護盾"],{n:"厚皮",dice:3,prevent:{角:2,怒:1}},[A("碎骨擊","錘3",8,{tier:"好抽"}),A("裂地","錘2怒1",6,{tier:"常用",status:"stun"}),A("怒吼","怒2",4,{tier:"特色",shield:4}),A("橫掃千軍","錘4",10,{tier:"常用",self:1,collateral:2}),A("牛角衝撞","錘1角2",6,{tier:"特色",shieldReduceTarget:2}),A("斷角決鬥","角2怒1",9,{tier:"強招",undefendable:true,self:2}),A("崩山・大招","U",17,{self:4,status:"stun",ult:true})]),
+H("巴魯克","牛頭人重錘手",67,"錘 錘 錘 角 怒 空",["碎盾","打中護盾時，額外扣對方 2 點護盾"],{n:"厚皮",dice:3,prevent:{角:2,怒:1}},[A("碎骨擊","錘3",8,{tier:"好抽"}),A("裂地","錘2怒1",6,{tier:"常用",status:"stun"}),A("怒吼","怒2",4,{tier:"特色",shield:4}),A("橫掃千軍","錘4",10,{tier:"常用",self:1,collateral:2}),A("牛角衝撞","錘1角2",6,{tier:"特色",shieldReduceTarget:2}),A("斷角決鬥","角2怒1",8,{tier:"強招",undefendable:true,self:2}),A("崩山・大招","U",17,{self:4,status:"stun",ult:true})]),
 H("緋音","狐妖幻術師",48,"狐 狐 幻 幻 尾 空",["鏡身","成功防禦後，下回合 1 顆「幻」算「狐」"],{n:"鏡身",dice:3,prevent:{幻:2,尾:1}},[A("狐火","狐2",7,{tier:"好抽",status:"burn"}),A("幻尾","幻2尾1",6,{tier:"常用",status:"burn",statusTurns:3}),A("魅影","幻3尾1",5,{tier:"特色",stealCp:2,cp:1}),A("九尾連環","狐4",11,{tier:"強招",status:"burn",collateral:1}),A("幻步移形","幻1尾1",5,{tier:"常用",reduceCapSelf:4}),A("幻舞連環","S4",10,{tier:"特色",status:"burn",statusTurns:1}),A("百尾焚・大招","U",13,{status:"burn",statusTurns:3,ult:true})]),
-H("白羽","骷髏弓手",43,"箭 箭 箭 骨 眼 空",["穿心","招式無視對方 2 點護盾"],{n:"骨牆",dice:3,prevent:{骨:2,眼:2}},[A("連珠","箭3",10,{tier:"好抽"}),A("鷹眼","箭2眼1",7,{tier:"常用",pure:true}),A("骨箭雨","箭4",12,{tier:"常用"}),A("靜默射擊","眼2",6,{tier:"特色",status:"stun"}),A("碎骨箭","箭1骨2",10,{tier:"特色",collateral:1}),A("死眼鎖定","箭2眼2",11,{tier:"強招",undefendable:true,discardSelf:1}),A("墜星・大招","U",16,{pierce:99,ult:true})]),
-H("汐蘿","人魚歌者",43,"歌 歌 潮 潮 珠 空",["潮音","用含「歌」的招式時回 2 血（每回合限 1 次）"],{n:"水幕",dice:4,prevent:{潮:1,珠:2},heal:{歌:1}},[A("潮音箭","歌2",3,{tier:"好抽",heal:2}),A("安魂曲","歌2潮1",5,{tier:"常用",heal:2}),A("深海漩渦","潮3",6,{tier:"常用",status:"stun"}),A("珍珠風暴","歌1珠2",7,{tier:"特色",collateral:2}),A("珍珠連彈","珠3",11,{tier:"強招"}),A("逆潮歌","歌1潮3",6,{tier:"特色",healAlly:2,allyHealSoloShield:1}),A("深海合唱・大招","U",11,{heal:6,shield:4,ult:true})]),
-H("磐守","石像鬼守衛",54,"石 石 翼 翼 爪 空",["石膚","防禦骰「石」每顆多減傷 1"],{n:"石膚",dice:3,prevent:{石:2,翼:1}},[A("石拳","石2",5,{tier:"好抽"}),A("震翼","翼2爪1",7,{tier:"常用",status:"stun",collateral:1}),A("守護姿態","石3",3,{tier:"常用",shield:6}),A("反擊爪","石1爪2",7,{tier:"特色"}),A("爪痕撕裂","爪2",8,{tier:"特色",shieldReduceTarget:2}),A("石翼俯衝","翼4",9,{tier:"強招",collateral:1,self:1}),A("墜塔・大招","U",15,{shield:6,ult:true})]),
+H("白羽","骷髏弓手",43,"箭 箭 箭 骨 眼 空",["穿心","招式無視對方 2 點護盾"],{n:"骨牆",dice:3,prevent:{骨:2,眼:2}},[A("連珠","箭3",10,{tier:"好抽"}),A("鷹眼","箭2眼1",5,{tier:"常用",pure:true}),A("骨箭雨","箭4",12,{tier:"常用"}),A("靜默射擊","眼2",6,{tier:"特色",status:"stun"}),A("碎骨箭","箭1骨2",10,{tier:"特色",collateral:1}),A("死眼鎖定","箭2眼2",8,{tier:"強招",undefendable:true,discardSelf:1}),A("墜星・大招","U",16,{pierce:99,ult:true})]),
+H("汐蘿","人魚歌者",40,"歌 歌 潮 潮 珠 空",["潮音","用含「歌」的招式時回 2 血（每回合限 1 次）"],{n:"水幕",dice:4,prevent:{潮:1,珠:2},heal:{歌:1}},[A("潮音箭","歌2",3,{tier:"好抽",heal:2}),A("安魂曲","歌2潮1",5,{tier:"常用",heal:2}),A("深海漩渦","潮3",3,{tier:"常用",status:"stun"}),A("珍珠風暴","歌1珠2",7,{tier:"特色",collateral:2}),A("珍珠連彈","珠3",9,{tier:"強招"}),A("逆潮歌","歌1潮3",6,{tier:"特色",healAlly:2,allyHealSoloShield:1}),A("深海合唱・大招","U",11,{heal:6,shield:4,ult:true})]),
+H("磐守","石像鬼守衛",54,"石 石 翼 翼 爪 空",["石膚","防禦骰「石」每顆多減傷 1"],{n:"石膚",dice:3,prevent:{石:2,翼:1}},[A("石拳","石2",5,{tier:"好抽"}),A("震翼","翼2爪1",4,{tier:"常用",status:"stun",collateral:1}),A("守護姿態","石3",3,{tier:"常用",shield:6}),A("反擊爪","石1爪2",7,{tier:"特色"}),A("爪痕撕裂","爪2",8,{tier:"特色",shieldReduceTarget:2}),A("石翼俯衝","翼4",9,{tier:"強招",collateral:1,self:1}),A("墜塔・大招","U",15,{shield:6,ult:true})]),
 H("嵐澈","人類劍士",43,"劍 劍 劍 風 炎 空",["疾風","小順傷害 +2"],{n:"格擋",dice:3,prevent:{劍:1,風:2}},[A("疾風斬","劍2風1",10,{tier:"常用"}),A("烈焰劍","劍2炎1",8,{tier:"常用",status:"burn"}),A("疾風連斬","S4",8,{tier:"特色"}),A("旋風劍舞","風2",7,{tier:"特色",cp:1,collateral:2}),A("風刃三連","劍3",10,{tier:"好抽"}),A("蒼嵐大順","S5",14,{tier:"強招",status:"burn",statusTurns:1}),A("蒼穹一閃・大招","U",15,{status:"burn",ult:true})]),
-H("艾莉絲","精靈弓手",38,"羽 羽 風 風 眼 空",["風眼","大順只需 4 連號（傷害較低版）"],{n:"風牆",dice:3,prevent:{風:2,眼:1},evadeSym:"眼",evadeNeed:2},[A("連射","羽2",9,{tier:"好抽"}),A("穿雲箭","羽2眼1",8,{tier:"常用",pure:true}),A("風眼連珠","眼3",8,{tier:"強招",cp:2,draw:1}),A("風眼大順","S4",11,{tier:"特色"}),A("羽落陷阱","羽1風2",9,{tier:"常用",rerollPenaltyTarget:1}),A("逆風貫穿","風3眼1",11,{tier:"特色",undefendable:true,discardSelf:1}),A("星墜之矢・大招","U",14,{status:"stun",ult:true})]),
-H("傘翁","蘑菇長老",45,"菌 菌 傘 傘 孢 空",["孢子","被打中時，對方下回合少 1 次重擲（每場限 3 次）"],{n:"菌傘",dice:3,prevent:{傘:1,菌:1},heal:{孢:1}},[A("孢子噴","菌2",4,{tier:"好抽",status:"poison"}),A("菌毯","菌1傘2",5,{tier:"常用",heal:2,shield:1}),A("迷幻孢","孢2",3,{tier:"特色",status:"stun"}),A("萬菌齊發","菌4",5,{tier:"強招",status:"poison",collateral:2}),A("傘蓋重壓","傘1孢1",8,{tier:"常用",shield:2}),A("孢子寄生","菌1孢2",6,{tier:"特色",status:"poison",poisonAmt:1,healIfPoison:2}),A("萬菌朝宗・大招","U",12,{status:"poison",heal:5,ult:true})]),
-H("赫爾","魔族術士",39,"焰 焰 焰 咒 血 空",["魔血","大招時可自行選自傷 3 換傷害 +4（血量高於 12 才能選）"],{n:"魔障",dice:2,prevent:{咒:2,血:2},reflect:{焰:1}},[A("暗焰","焰3",10,{tier:"好抽",status:"burn",self:1}),A("詛咒","咒2",4,{tier:"特色",status:"burn",statusTurns:3,cp:1}),A("血祭","焰1血2",8,{tier:"特色",self:3,pure:true}),A("煉獄鏈","焰2咒1",8,{tier:"常用",status:"burn"}),A("咒火交換","焰1咒1",6,{tier:"常用",stealCp:1}),A("血焰爆發","焰2血2",12,{tier:"強招",collateral:1,self:3}),A("煉獄門・大招","U",15,{status:"burn",self:3,ult:true})]),
-H("薇拉","人類騎士",40,"槍 槍 盾 盾 光 空",["聖盾","護盾上限 +4；盾擊可自行選轉多少護盾成傷害（上限 4）"],{n:"聖盾",dice:3,prevent:{盾:2,光:1},shieldGain:{光:1}},[A("聖槍","槍3",8,{tier:"常用"}),A("盾擊","槍3盾1",5,{tier:"特色",convertShield:4}),A("聖光","光2",4,{tier:"特色",heal:4,shield:2}),A("黎明突進","槍2光1",10,{tier:"常用"}),A("槍盾連擊","盾2",8,{tier:"好抽",shield:2}),A("黎明審判","光3",10,{tier:"強招",undefendable:true,heal:2,costCp:1}),A("黎明衝鋒・大招","U",14,{shield:6,heal:3,ult:true})]),
+H("艾莉絲","精靈弓手",43,"羽 羽 風 風 眼 空",["風眼","大順只需 4 連號（傷害較低版）"],{n:"風牆",dice:3,prevent:{風:2,眼:1},evadeSym:"眼",evadeNeed:2},[A("連射","羽2",9,{tier:"好抽"}),A("穿雲箭","羽2眼1",7,{tier:"常用",pure:true}),A("風眼連珠","眼3",8,{tier:"強招",cp:2,draw:1}),A("風眼大順","S4",11,{tier:"特色"}),A("羽落陷阱","羽1風2",9,{tier:"常用",rerollPenaltyTarget:1}),A("逆風貫穿","風3眼1",10,{tier:"特色",undefendable:true,discardSelf:1}),A("星墜之矢・大招","U",14,{status:"stun",ult:true})]),
+H("傘翁","蘑菇長老",48,"菌 菌 傘 傘 孢 空",["孢子","被打中時，對方下回合少 1 次重擲（每場限 3 次）"],{n:"菌傘",dice:3,prevent:{傘:1,菌:1},heal:{孢:1}},[A("孢子噴","菌2",5,{tier:"好抽",status:"poison"}),A("菌毯","菌1傘2",5,{tier:"常用",heal:2,shield:1}),A("迷幻孢","孢2",3,{tier:"特色",status:"stun"}),A("萬菌齊發","菌4",5,{tier:"強招",status:"poison",collateral:2}),A("傘蓋重壓","傘1孢1",8,{tier:"常用",shield:2}),A("孢子寄生","菌1孢2",6,{tier:"特色",status:"poison",poisonAmt:1,healIfPoison:2}),A("萬菌朝宗・大招","U",12,{status:"poison",heal:5,ult:true})]),
+H("赫爾","魔族術士",39,"焰 焰 焰 咒 血 空",["魔血","大招時可自行選自傷 3 換傷害 +4（血量高於 12 才能選）"],{n:"魔障",dice:2,prevent:{咒:2,血:2},reflect:{焰:1}},[A("暗焰","焰3",10,{tier:"好抽",status:"burn",self:1}),A("詛咒","咒2",4,{tier:"特色",status:"burn",statusTurns:3,cp:1}),A("血祭","焰1血2",6,{tier:"特色",self:3,pure:true}),A("煉獄鏈","焰2咒1",8,{tier:"常用",status:"burn"}),A("咒火交換","焰1咒1",6,{tier:"常用",stealCp:1}),A("血焰爆發","焰2血2",12,{tier:"強招",collateral:1,self:3}),A("煉獄門・大招","U",15,{status:"burn",self:3,ult:true})]),
+H("薇拉","人類騎士",40,"槍 槍 盾 盾 光 空",["聖盾","護盾上限 10；盾擊可自行選轉多少護盾成傷害（上限 4）"],{n:"聖盾",dice:3,prevent:{盾:2,光:1},shieldGain:{光:1}},[A("聖槍","槍3",8,{tier:"常用"}),A("盾擊","槍3盾1",5,{tier:"特色",convertShield:4}),A("聖光","光2",4,{tier:"特色",heal:4,shield:2}),A("黎明突進","槍2光1",10,{tier:"常用"}),A("槍盾連擊","盾2",8,{tier:"好抽",shield:2}),A("黎明審判","光3",9,{tier:"強招",undefendable:true,heal:2,costCp:1}),A("黎明衝鋒・大招","U",14,{shield:6,heal:3,ult:true})]),
 H("塞蓮","精靈祭司",52,"光 光 羽 羽 祈 空",["祝福","治療溢出轉護盾"],{n:"聖幕",dice:3,prevent:{羽:2,祈:1},heal:{光:1}},[A("光彈","光2",4,{tier:"好抽"}),A("祝福","祈3",1,{tier:"強招",heal:6}),A("審判","光3羽1",8,{tier:"特色",collateral:1}),A("羽翼庇護","羽3",3,{tier:"常用",shield:5,heal:2}),A("祈禱反擊","光1祈1",6,{tier:"常用",shield:3}),A("羽刃風暴","光2羽2",5,{tier:"特色",collateral:1}),A("聖光審判・大招","U",12,{heal:5,ult:true})]),
-H("影刃","影族刺客",34,"刃 刃 刃 影 影 空",["背刺","對方本回合防禦減傷為 0 時傷害 +3"],{n:"煙幕",dice:2,prevent:{影:2,刃:2},evadeSym:"影",evadeNeed:2},[A("背刺","刃3",8,{tier:"好抽"}),A("影縛","刃2影2",7,{tier:"常用",status:"stun"}),A("無聲步","影3",5,{tier:"常用",cp:2,draw:1}),A("連環刺","K4",7,{tier:"強招",pure:true}),A("影刃雙切","刃1影3",10,{tier:"特色"}),A("影舞連閃","S4",10,{tier:"特色"}),A("無聲殺・大招","U",16,{ult:true})]),
-H("諾亞","星靈族法師",41,"星 星 月 月 軌 空",["星軌","每回合可把 1 顆「空」改「星」（限 1 次）"],{n:"法師護甲",dice:3,prevent:{月:2,軌:1},cpGain:{星:1}},[A("星火","星3",9,{tier:"常用",status:"burn"}),A("奧術爆","星2軌2",10,{tier:"強招",self:1,costCp:1,pure:true}),A("月蝕","月3",6,{tier:"常用",status:"stun"}),A("星軌回路","軌2",3,{tier:"特色",cp:3,draw:1}),A("月軌偏折","月2",7,{tier:"好抽",rerollPenaltyTarget:1}),A("星月同輝","星2月2",11,{tier:"特色",status:"burn",statusTurns:1,self:1,costCp:1}),A("隕星術・大招","U",15,{status:"burn",ult:true})]),
-H("森語","樹精德魯伊",57,"根 根 葉 葉 花 空",["根鬚","回合結束有護盾時回 1 血"],{n:"樹皮",dice:3,prevent:{根:1,葉:1},heal:{花:1}},[A("根擊","根3",8,{tier:"常用"}),A("春芽","花2",3,{tier:"特色",heal:3}),A("藤蔓纏","根1葉2",6,{tier:"常用",status:"stun"}),A("荊棘爆發","根2葉2",9,{tier:"特色",collateral:2}),A("葉刃旋風","葉2",7,{tier:"好抽",collateral:1}),A("古樹重擊","根2花2",8,{tier:"強招",heal:2}),A("萬木生長・大招","U",12,{heal:6,shield:4,ult:true})]),
+H("影刃","影族刺客",36,"刃 刃 刃 影 影 空",["背刺","對方本回合防禦減傷為 0 時傷害 +3"],{n:"煙幕",dice:2,prevent:{影:2,刃:2},evadeSym:"影",evadeNeed:2},[A("背刺","刃3",8,{tier:"好抽"}),A("影縛","刃2影2",7,{tier:"常用",status:"stun"}),A("無聲步","影3",5,{tier:"常用",cp:2,draw:1}),A("連環刺","K4",5,{tier:"強招",pure:true}),A("影刃雙切","刃1影3",10,{tier:"特色"}),A("影舞連閃","S4",10,{tier:"特色"}),A("無聲殺・大招","U",16,{ult:true})]),
+H("諾亞","星靈族法師",41,"星 星 月 月 軌 空",["星軌","每回合可把 1 顆「空」改「星」（限 1 次）"],{n:"法師護甲",dice:3,prevent:{月:2,軌:1},cpGain:{星:1}},[A("星火","星3",9,{tier:"常用",status:"burn"}),A("奧術爆","星2軌2",9,{tier:"強招",self:1,costCp:1,pure:true}),A("月蝕","月3",6,{tier:"常用",status:"stun"}),A("星軌回路","軌2",3,{tier:"特色",cp:3,draw:1}),A("月軌偏折","月2",7,{tier:"好抽",rerollPenaltyTarget:1}),A("星月同輝","星2月2",11,{tier:"特色",status:"burn",statusTurns:1,self:1,costCp:1}),A("隕星術・大招","U",15,{status:"burn",ult:true})]),
+H("森語","樹精德魯伊",57,"根 根 葉 葉 花 空",["根鬚","回合結束有護盾時回 1 血"],{n:"樹皮",dice:3,prevent:{根:1,葉:1},heal:{花:1}},[A("根擊","根3",8,{tier:"常用"}),A("春芽","花2",3,{tier:"特色",heal:3}),A("藤蔓纏","根1葉2",3,{tier:"常用",status:"stun"}),A("荊棘爆發","根2葉2",9,{tier:"特色",collateral:2}),A("葉刃旋風","葉2",7,{tier:"好抽",collateral:1}),A("古樹重擊","根2花2",8,{tier:"強招",heal:2}),A("萬木生長・大招","U",12,{heal:6,shield:4,ult:true})]),
 H("血爵","蝙蝠吸血貴族",51,"爪 爪 血 血 翼 空",["血宴","造成傷害的 1/4 回血（每回合上限 3）"],{n:"夜翼",dice:3,prevent:{翼:1,血:1}},[A("爪擊","爪3",8,{tier:"常用"}),A("血宴","爪1血2",6,{tier:"常用",heal:1}),A("夜襲","翼2",5,{tier:"特色",status:"stun",cp:1}),A("猩紅盛宴","血4",9,{tier:"強招",self:2,heal:4}),A("血翼俯衝","爪1翼2",9,{tier:"特色"}),A("血債血償","血2",8,{tier:"好抽",dmgIfLowHp:4}),A("猩紅月・大招","U",14,{heal:6,ult:true})]),
 H("芙蕾","精靈劍舞者",44,"舞 舞 舞 花 風 空",["花影","小招（傷害 6 以下）連打第二段，半傷"],{n:"花幕",dice:3,prevent:{花:2,風:2},evadeSym:"風",evadeNeed:2},[A("旋舞斬","舞3",10,{tier:"好抽"}),A("花影步","舞1花2",5,{tier:"特色",status:"stun"}),A("千花連舞","S4",11,{tier:"特色"}),A("疾風連舞","舞2風1",5,{tier:"常用"}),A("花瓣飛刃","舞2花1",8,{tier:"常用",draw:1}),A("千花大順","S5",14,{tier:"強招",status:"stun"}),A("千花繚亂・大招","U",14,{status:"stun",ult:true})]),
-H("達克","魔族角鬥士",50,"斧 斧 斧 斧 血 空",["魔血沸騰","血低於一半時傷害 +2、受傷 +1（真傷除外）"],{n:"魔鱗",dice:2,prevent:{斧:1,血:2}},[A("裂斧","斧4",8,{tier:"好抽",self:1}),A("血怒","斧2血1",8,{tier:"常用",self:2}),A("王座挑戰","斧3血1",10,{tier:"常用",self:3,costCp:2,pure:true}),A("嗜血","血2",5,{tier:"特色",heal:4}),A("角鬥士踢擊","斧1血2",10,{tier:"特色",discardTarget:1}),A("血斧旋風","斧1血3",14,{tier:"強招",collateral:2,self:3}),A("王座碎擊・大招","U",18,{self:4,ult:true})]),
-H("莉莉絲","魔族魅術師",42,"魅 魅 毒 毒 蝠 空",["毒吻","她造成的中毒不自然衰減（仍可淨化）"],{n:"蝠翼幕",dice:3,prevent:{蝠:1,魅:1}},[A("魅惑","魅2",5,{tier:"好抽",stealCp:1}),A("毒吻","魅1毒2",5,{tier:"常用",status:"poison"}),A("夜宴","魅3",6,{tier:"常用",heal:3,cp:1}),A("劇毒之擁","毒4",7,{tier:"強招",status:"poison"}),A("蝠群騷擾","蝠2",8,{tier:"特色",stealCp:1}),A("毒魅連環","魅2毒2",7,{tier:"特色",status:"poison",poisonAmt:1,heal:2}),A("夜宴終章・大招","U",12,{status:"poison",heal:4,ult:true})]),
+H("達克","魔族角鬥士",50,"斧 斧 斧 斧 血 空",["魔血沸騰","血低於一半時傷害 +2、受傷 +1（真傷除外）"],{n:"魔鱗",dice:2,prevent:{斧:1,血:2}},[A("裂斧","斧4",8,{tier:"好抽",self:1}),A("血怒","斧2血1",8,{tier:"常用",self:2}),A("王座挑戰","斧3血1",7,{tier:"常用",self:3,costCp:2,pure:true}),A("嗜血","血2",5,{tier:"特色",heal:4}),A("角鬥士踢擊","斧1血2",10,{tier:"特色",discardTarget:1}),A("血斧旋風","斧1血3",14,{tier:"強招",collateral:1,self:3}),A("王座碎擊・大招","U",18,{self:4,ult:true})]),
+H("莉莉絲","魔族魅術師",45,"魅 魅 毒 毒 蝠 空",["毒吻","她造成的中毒不自然衰減（仍可淨化）"],{n:"蝠翼幕",dice:3,prevent:{蝠:1,魅:1}},[A("魅惑","魅2",5,{tier:"好抽",stealCp:1}),A("毒吻","魅1毒2",5,{tier:"常用",status:"poison"}),A("夜宴","魅3",6,{tier:"常用",heal:3,cp:1}),A("劇毒之擁","毒4",7,{tier:"強招",status:"poison"}),A("蝠群騷擾","蝠2",8,{tier:"特色",stealCp:1}),A("毒魅連環","魅2毒2",7,{tier:"特色",status:"poison",poisonAmt:1,heal:2}),A("夜宴終章・大招","U",12,{status:"poison",heal:4,ult:true})]),
 H("爐心","修長矮人鐵匠",47,"鍛 鍛 鐵 鐵 火 空",["淬火","每用一次防禦，下招傷害 +1（上限 +3，用後歸零）"],{n:"鐵圍裙",dice:3,prevent:{鐵:1,火:1},shieldGain:{鍛:1}},[A("錘擊","鍛3",6,{tier:"常用"}),A("淬火擊","鍛1火2",6,{tier:"特色",status:"burn",shield:2}),A("熔心","鍛2火2",10,{tier:"強招",self:2,collateral:2}),A("鐵壁反擊","鐵3",5,{tier:"常用",shield:3}),A("鐵鉗夾擊","鍛2",7,{tier:"好抽",shieldReduceTarget:2}),A("爐火噴發","火2",8,{tier:"特色",status:"burn",statusTurns:1,collateral:1,self:2}),A("熔心一擊・大招","U",15,{status:"burn",shield:4,ult:true})]),
-H("望舒","月兔占星師",40,"月 月 星 星 夢 空",["月暈","大順成功時額外震暈"],{n:"月暈",dice:3,prevent:{月:2,夢:2},cpGain:{星:1}},[A("月砂","月2",9,{tier:"好抽"}),A("星軌占","月1星2",10,{tier:"常用",cp:2}),A("夢境","夢2",6,{tier:"特色",status:"stun",heal:3}),A("月暈大順","S5",14,{tier:"強招",collateral:2}),A("夢星引","星1夢1",8,{tier:"常用",draw:1,heal:1}),A("月蝕占卜","月1夢2",8,{tier:"特色",undefendable:true,rerollPenaltyTarget:1}),A("墜月・大招","U",14,{status:"stun",heal:3,ult:true})]),
-H("燼玥","龍族公主",42,"龍 龍 焰 焰 鱗 空",["逆鱗","受到真傷或大招傷害後，下一個非真傷招式傷害 +3（每回合限觸發 1 次）"],{n:"龍鱗",dice:2,prevent:{鱗:3,焰:1},reflect:{龍:2}},[A("龍焰吐息","龍2焰1",8,{tier:"常用",status:"burn"}),A("鱗甲反擊","龍1鱗1",5,{tier:"常用",shield:2,counterSelf:3}),A("焚天","焰4",8,{tier:"強招",pure:true,self:3}),A("龍威","K3",6,{tier:"特色",collateral:2,stunChance:0.5}),A("龍爪撕裂","龍2",8,{tier:"好抽",shieldReduceTarget:2}),A("逆鱗爆發","焰1鱗2",8,{tier:"特色",self:2,counterSelf:3}),A("萬龍朝燼・大招","U",16,{self:4,status:"burn",ult:true})]),
-H("曜澄","翼族守望者",46,"羽 羽 光 光 環 空",["羽落","自己或隊友每回合第一次受傷 -2（大招除外），觸發後曜澄下招傷害 -1"],{n:"守望環",dice:3,prevent:{羽:1},shieldGain:{環:2}},[A("光羽箭","羽1光3",6,{tier:"特色",draw:1}),A("守望之環","光1環1",3,{tier:"常用",shield:3,allyShield:3}),A("淨光","光2",5,{tier:"好抽",undefendable:true,cleanseSelf:1}),A("羽落","羽1環1",5,{tier:"常用",collateral:1,healAlly:2}),A("環光衝擊","環2",6,{tier:"特色",shield:2}),A("天羽連射","羽4",8,{tier:"強招",draw:1,collateral:1}),A("天穹守望・大招","U",9,{heal:5,shield:4,allyShield:4,ult:true})]),
-H("璃音","晶族折光師",44,"晶 晶 折 折 棱 空",["折射","防禦骰減傷達 3 以上時，偷攻擊者 1 戰鬥點"],{n:"棱鏡折射",dice:3,prevent:{晶:2},reflect:{折:1},reflectCap:3},[A("折光刺","晶4",8,{tier:"強招",dmgVsShield:3}),A("棱鏡陷阱","折2",6,{tier:"好抽",rerollPenaltyTarget:1}),A("碎晶雨","晶1棱1",5,{tier:"常用",collateral:2}),A("幻晶分身","折1棱1",6,{tier:"常用",evadeCapSelf:6}),A("棱光切割","棱2",10,{tier:"特色"}),A("折射連鎖","晶1折3",11,{tier:"特色",collateral:2}),A("萬棱齊折・大招","U",13,{stealCp:2,ult:true})]),
-H("沈夢","夢族織夢者",39,"夢 夢 眠 眠 鈴 空",["入夢","自己回合結束時，若自上回合結束後沒受過傷，回 3 血"],{n:"夢眠",dice:3,prevent:{夢:1},heal:{眠:1}},[A("夢鈴擊","夢4",9,{tier:"強招",heal:2}),A("織夢","眠2",3,{tier:"好抽",heal:4,shield:2}),A("夢魘低語","夢2鈴1",9,{tier:"常用",undefendable:true,rerollPenaltyTarget:1}),A("安眠曲","眠1鈴1",5,{tier:"常用",collateral:1,heal:2}),A("鈴音震盪","鈴2",9,{tier:"特色",rerollPenaltyTarget:1}),A("夢境吞噬","夢1眠3",11,{tier:"特色",healIfStun:3}),A("長夢不醒・大招","U",12,{heal:7,status:"stun",ult:true})]),
+H("望舒","月兔占星師",40,"月 月 星 星 夢 空",["月暈","大順成功時額外震暈"],{n:"月暈",dice:3,prevent:{月:2,夢:2},cpGain:{星:1}},[A("月砂","月2",9,{tier:"好抽"}),A("星軌占","月1星2",10,{tier:"常用",cp:2}),A("夢境","夢2",6,{tier:"特色",status:"stun",heal:3}),A("月暈大順","S5",14,{tier:"強招",collateral:1}),A("夢星引","星1夢1",8,{tier:"常用",draw:1,heal:1}),A("月蝕占卜","月1夢2",7,{tier:"特色",undefendable:true,rerollPenaltyTarget:1}),A("墜月・大招","U",14,{status:"stun",heal:3,ult:true})]),
+H("燼玥","龍族公主",42,"龍 龍 焰 焰 鱗 空",["逆鱗","受到真傷或大招傷害後，下一個非真傷招式傷害 +3（每回合限觸發 1 次）"],{n:"龍鱗",dice:2,prevent:{鱗:3,焰:1},reflect:{龍:2}},[A("龍焰吐息","龍2焰1",8,{tier:"常用",status:"burn"}),A("鱗甲反擊","龍1鱗1",5,{tier:"常用",shield:2,counterSelf:3}),A("焚天","焰4",6,{tier:"強招",pure:true,self:3}),A("龍威","K3",6,{tier:"特色",collateral:2,stunChance:0.5}),A("龍爪撕裂","龍2",8,{tier:"好抽",shieldReduceTarget:2}),A("逆鱗爆發","焰1鱗2",8,{tier:"特色",self:2,counterSelf:3}),A("萬龍朝燼・大招","U",16,{self:4,status:"burn",ult:true})]),
+H("曜澄","翼族守望者",46,"羽 羽 光 光 環 空",["羽落","自己或隊友每回合第一次受傷 -2（大招除外），觸發後曜澄下招傷害 -1"],{n:"守望環",dice:3,prevent:{羽:1},shieldGain:{環:2}},[A("光羽箭","羽1光3",6,{tier:"特色",draw:1}),A("守望之環","光1環1",3,{tier:"常用",shield:3,allyShield:3}),A("淨光","光2",6,{tier:"好抽",undefendable:true,cleanseSelf:1,supportChoice:1}),A("羽落","羽1環1",5,{tier:"常用",collateral:1,healAlly:2}),A("環光衝擊","環2",6,{tier:"特色",shield:2}),A("天羽連射","羽4",8,{tier:"強招",draw:1,collateral:1}),A("天穹守望・大招","U",9,{heal:5,shield:4,allyShield:4,ult:true})]),
+H("璃音","晶族折光師",46,"晶 晶 折 折 棱 空",["折射","防禦骰減傷達 3 以上時，偷攻擊者 1 戰鬥點"],{n:"棱鏡折射",dice:3,prevent:{晶:2},reflect:{折:1},reflectCap:3},[A("折光刺","晶4",8,{tier:"強招",dmgVsShield:3}),A("棱鏡陷阱","折2",6,{tier:"好抽",rerollPenaltyTarget:1}),A("碎晶雨","晶1棱1",5,{tier:"常用",collateral:2}),A("幻晶分身","折1棱1",6,{tier:"常用",evadeCapSelf:6}),A("棱光切割","棱2",10,{tier:"特色"}),A("折射連鎖","晶1折3",11,{tier:"特色",collateral:1}),A("萬棱齊折・大招","U",13,{stealCp:2,ult:true})]),
+H("沈夢","夢族織夢者",42,"夢 夢 眠 眠 鈴 空",["入夢","自己回合結束時，若自上回合結束後沒受過傷，回 3 血"],{n:"夢眠",dice:3,prevent:{夢:1},heal:{眠:1}},[A("夢鈴擊","夢4",9,{tier:"強招",heal:2}),A("織夢","眠2",3,{tier:"好抽",heal:4,shield:2}),A("夢魘低語","夢2鈴1",8,{tier:"常用",undefendable:true,rerollPenaltyTarget:1}),A("安眠曲","眠1鈴1",5,{tier:"常用",collateral:1,heal:2}),A("鈴音震盪","鈴2",9,{tier:"特色",rerollPenaltyTarget:1}),A("夢境吞噬","夢1眠3",11,{tier:"特色",healIfStun:3}),A("長夢不醒・大招","U",12,{heal:7,status:"stun",ult:true})]),
 H("洛樞","機巧族機關師",55,"齒 齒 簧 簧 鑰 空",["蓄簧","防禦骰「簧」每顆蓄 1 點彈簧（上限 3），下一個非真傷招式傷害 +彈簧點數並歸零"],{n:"齒輪機關",dice:4,prevent:{齒:2},springGain:{簧:1}},[A("齒輪碾壓","齒2",6,{tier:"好抽",shieldScale:4}),A("蓄簧拳","齒1簧3",6,{tier:"特色",springDouble:true}),A("鑰匙開鎖","齒1鑰1",5,{tier:"常用",stealCp:1,draw:1}),A("機關連弩","齒2簧1",7,{tier:"常用",collateral:2}),A("鑰匙飛鏢","鑰2",8,{tier:"特色",stealCp:1}),A("齒簧連動","簧4",8,{tier:"強招",springGainSelf:1}),A("全機關啟動・大招","U",13,{shield:6,collateral:2,ult:true})]),
-H("凜雪","霜族獵手",53,"霜 霜 冰 冰 雪 空",["凍結","凍結累積 2 層時，對方下回合少 1 次重擲並受 2 傷，之後清除；燃燒會先解凍"],{n:"冰雪防線",dice:3,prevent:{冰:2},freezeAttacker:{冰:1},drawGain:{雪:1}},[A("霜箭","霜2",5,{tier:"好抽",freeze:1}),A("冰原陷阱","冰3",4,{tier:"常用",freeze:1,rerollPenaltyTarget:1}),A("碎冰擊","霜2冰1",7,{tier:"常用",dmgVsFreeze:4}),A("暴風雪","霜1雪2",6,{tier:"特色",collateral:2,freezeAll:1}),A("雪原追獵","霜2雪2",9,{tier:"強招",draw:1}),A("冰封連射","霜2冰2",7,{tier:"特色",freeze:1}),A("永凍之心・大招","U",14,{freeze:2,ult:true})]),
-H("剎那","夜叉族浪人",40,"叉 叉 鬼 鬼 刃 空",["修羅","血低於三分之一時，招式傷害 +3、受傷 +1"],{n:"鬼面閃避",dice:2,prevent:{鬼:2,叉:1},reflect:{叉:1}},[A("夜叉突刺","叉2",9,{tier:"好抽"}),A("鬼面威嚇","鬼3",7,{tier:"常用",discardTarget:1,stealCp:1}),A("一閃","刃2",9,{tier:"特色",pure:true,discardSelf:1}),A("血刃連斬","叉2鬼1",8,{tier:"常用",extraHit:3,self:2}),A("刃風斬","叉1刃2",9,{tier:"特色",collateral:1}),A("修羅連閃","鬼2刃2",13,{tier:"強招",undefendable:true,self:3,discardSelf:1}),A("羅剎門・大招","U",19,{self:5,ult:true})]),
+H("凜雪","霜族獵手",53,"霜 霜 冰 冰 雪 空",["凍結","凍結累積 2 層時，對方下回合少 1 次重擲並受 2 傷，之後清除；燃燒會先解凍"],{n:"冰雪防線",dice:3,prevent:{冰:2},freezeAttacker:{冰:1},drawGain:{雪:1}},[A("霜箭","霜2",6,{tier:"好抽",freeze:1}),A("冰原陷阱","冰3",4,{tier:"常用",freeze:1,rerollPenaltyTarget:1}),A("碎冰擊","霜2冰1",7,{tier:"常用",dmgVsFreeze:4}),A("暴風雪","霜1雪2",6,{tier:"特色",collateral:2,freezeAll:1}),A("雪原追獵","霜2雪2",9,{tier:"強招",draw:1}),A("冰封連射","霜2冰2",7,{tier:"特色",freeze:1}),A("永凍之心・大招","U",14,{freeze:2,ult:true})]),
+H("剎那","夜叉族浪人",40,"叉 叉 鬼 鬼 刃 空",["修羅","血低於三分之一時，招式傷害 +3、受傷 +1"],{n:"鬼面閃避",dice:2,prevent:{鬼:2,叉:1},reflect:{叉:1}},[A("夜叉突刺","叉2",9,{tier:"好抽"}),A("鬼面威嚇","鬼3",7,{tier:"常用",discardTarget:1,stealCp:1}),A("一閃","刃2",7,{tier:"特色",pure:true,discardSelf:1}),A("血刃連斬","叉2鬼1",8,{tier:"常用",extraHit:3,self:2}),A("刃風斬","叉1刃2",9,{tier:"特色",collateral:1}),A("修羅連閃","鬼2刃2",9,{tier:"強招",undefendable:true,self:3,discardSelf:1}),A("羅剎門・大招","U",19,{self:5,ult:true})]),
 H("墨衡","人類鍊金術士",57,"瓶 瓶 藥 藥 金 空",["調和","賣牌時額外 +1 戰鬥點（每回合限 1 次）"],{n:"藥瓶防線",dice:3,choiceHealPrevent:{藥:1},cpGain:{瓶:1}},[A("藥瓶投擲","瓶1藥3",6,{tier:"特色",randomStatus:1}),A("調和藥劑","藥2",4,{tier:"好抽",healShieldChoice:4}),A("點金術","藥1金1",7,{tier:"常用",cp:2,draw:1}),A("酸霧","瓶1藥2",8,{tier:"常用",collateral:1,shieldReduceTarget:2}),A("金粉爆閃","金2",11,{tier:"特色",rerollPenaltyTarget:1}),A("藥劑連投","瓶4",13,{tier:"強招",collateral:1,randomStatus:1}),A("賢者之石・大招","U",11,{heal:6,draw:2,ult:true})]),
-H("霧航","幽靈族船長",45,"霧 霧 錨 錨 燈 空",["霧隱","開局有霧隱，之後每 2 回合獲得霧隱：下一次受傷減半（最多減 4，大招除外），被打中後消失"],{n:"霧燈閃避",dice:3,prevent:{霧:2,燈:1},drawGain:{燈:1}},[A("霧中突刺","霧4",7,{tier:"強招",mistBonus:3}),A("沉錨","錨2",5,{tier:"好抽",rerollPenaltyTarget:1}),A("鬼燈引路","錨1燈1",5,{tier:"常用",stealCp:1,draw:1}),A("幽靈炮擊","霧1錨2",7,{tier:"常用",collateral:2}),A("霧錨鈎索","霧1錨3",6,{tier:"特色",stealCp:1}),A("亡者炮火","錨1燈2",8,{tier:"特色",undefendable:true,collateral:1}),A("亡者艦隊・大招","U",13,{collateral:2,rerollPenaltyTarget:1,ult:true})]),
-H("巖心","巨人族守山人",72,"拳 拳 岩 岩 心 空",["大地","護盾不會被碎盾、酸霧等效果額外移除；每回合最多獲得 4 護盾"],{n:"山岩防線",dice:4,prevent:{岩:1},heal:{心:1}},[A("巨拳","拳4",8,{tier:"強招"}),A("山崩","岩2",5,{tier:"好抽",collateral:2,stunChance:0.5}),A("守山姿態","岩1心1",3,{tier:"常用",shield:3,counterSelf:2}),A("地脈汲取","拳1心1",5,{tier:"常用",heal:3}),A("岩拳連打","拳1岩3",8,{tier:"特色"}),A("心脈震盪","拳1心2",5,{tier:"特色",heal:3,shield:2}),A("山嶽傾倒・大招","U",15,{selfRerollPenalty:1,ult:true})])
+H("霧航","幽靈族船長",48,"霧 霧 錨 錨 燈 空",["霧隱","開局有霧隱，之後每 2 回合獲得霧隱：下一次受傷減半（最多減 4，大招除外），被打中後消失"],{n:"霧燈閃避",dice:3,prevent:{霧:2,燈:1},drawGain:{燈:1}},[A("霧中突刺","霧4",7,{tier:"強招",mistBonus:3}),A("沉錨","錨2",5,{tier:"好抽",rerollPenaltyTarget:1}),A("鬼燈引路","錨1燈1",5,{tier:"常用",stealCp:1,draw:1}),A("幽靈炮擊","霧1錨2",8,{tier:"常用",collateral:2}),A("霧錨鈎索","霧1錨3",6,{tier:"特色",stealCp:1}),A("亡者炮火","錨1燈2",7,{tier:"特色",undefendable:true,collateral:1}),A("亡者艦隊・大招","U",13,{collateral:2,rerollPenaltyTarget:1,ult:true})]),
+H("巖心","巨人族守山人",67,"拳 拳 岩 岩 心 空",["大地","護盾不會被碎盾、酸霧等效果額外移除；每回合最多獲得 4 護盾"],{n:"山岩防線",dice:4,prevent:{岩:1},heal:{心:1}},[A("巨拳","拳4",8,{tier:"強招"}),A("山崩","岩2",6,{tier:"好抽",collateral:1,stunChance:0.5}),A("守山姿態","岩1心1",3,{tier:"常用",shield:3,counterSelf:2}),A("地脈汲取","拳1心1",5,{tier:"常用",heal:3}),A("岩拳連打","拳1岩3",8,{tier:"特色"}),A("心脈震盪","拳1心2",5,{tier:"特色",heal:3,shield:2}),A("山嶽傾倒・大招","U",15,{selfRerollPenalty:1,ult:true})])
 ].map((h,i)=>Object.assign(h,{id:i,img:((i+1>=22&&i+1<=28)?"https://raw.githubusercontent.com/h2131111/games/assets-v1/dice-img/h":"dice-img/h")+(i+1)+".jpg",type:HERO_TYPES[i]}));
 /* 專屬牌組：每位 8 種 ×（升級2種各2張、主階段2種各3張、擲骰2種各3張、即時2種各2張）＝20張，取代通用牌 */
 function C(n,cost,timing,desc,fx){return{n,cost,timing,desc,fx:fx||{}}}
 const TIMING_ZH={up:"升級",main:"主階段",roll:"擲骰",inst:"即時"};
 const DECKS=[
 [ /*1 巴魯克 b1-8*/
-C("碎骨擊・強化",2,"up","I級「碎骨擊」傷害9→11。II級傷害再+1（共12），特殊：擲出4顆同點時「碎骨擊」額外暈眩（本身無狀態）。",{up:1}),
+C("碎骨擊・強化",2,"up","I級「碎骨擊」傷害8→10。II級傷害再+1（共11），特殊：擲出4顆同點時「碎骨擊」額外暈眩（本身無狀態）。",{up:1,priceII:1}),
 C("厚角磨礪",2,"up","I級防禦骰+1顆。II級特殊：防禦擲出2顆以上「角」得2護盾（本身「角」只減傷）。",{up:2}),
 C("戰吼破盾",1,"main","本回合招式無視2護盾。",{pierceNext:2}),
 C("怒氣蓄勢",0,"main","+2戰鬥點，下回合少1次重擲。",{cp:2,rerollPenaltySelf:1}),
@@ -116,7 +116,7 @@ C("尾尖火苗",1,"roll","本招燃燒多1回合。",{burnNext:1}),
 C("鏡花碎裂",2,"inst","本次受傷減半。",{halve:1}),
 C("狐尾替身",3,"inst","完全閃避本次攻擊，下回合少1次重擲。",{evade:1,rerollPenaltySelf:1})],
 [ /*3 白羽 h3*/
-C("連珠・強化",2,"up","I級「連珠」傷害9→11。II級傷害再+1（共12），特殊：「連珠」命中抽1牌（本身無附帶效果）。",{up:1}),
+C("連珠・強化",2,"up","I級「連珠」傷害10→12。II級傷害再+1（共13），特殊：「連珠」命中抽1牌（本身無附帶效果）。",{up:1,priceII:1}),
 C("鷹眼・強化",2,"up","I級招式無視護盾改為4。II級「鷹眼」真傷再+1，特殊：命中對方下回合少1次重擲（本身是真傷）。",{up:2}),
 C("破盾骨箭",1,"main","本回合招式無視2護盾。",{pierceNext:2}),
 C("骷髏起身",0,"main","移除自己1個狀態。",{cleanse:1}),
@@ -170,7 +170,7 @@ C("孢子爆發",1,"roll","自行選擇1顆「空」改「菌」。",{changeFrom
 C("傘下避雨",2,"inst","被打中時對攻擊者中毒。",{counterPoison:1}),
 C("萬菌護體",3,"inst","本次受傷減半並回2血。",{halve:1,heal:2})],
 [ /*9 赫爾 h9*/
-C("暗焰・強化",2,"up","招式傷害+2。II級招式自傷取消。",{up:1}),
+C("暗焰・強化",2,"up","招式傷害+2。II級招式自傷取消。",{up:1,priceII:1}),
 C("血契・強化",2,"up","魔血改自傷2換傷害+5。II級大招燃燒多1回合。",{up:2}),
 C("詛咒書頁",0,"main","自傷2，+3戰鬥點。",{selfHarm:2,cp:3}),
 C("煉獄鏈",1,"main","對方下回合招式傷害-2。",{atkDebuffTarget:2}),
@@ -197,7 +197,7 @@ C("審判",1,"roll","本招傷害+3，若對方有中毒／燃燒再+2。",{dmgN
 C("聖幕",2,"inst","本次受傷-4並移除1狀態。",{reduce:4,cleanse:1}),
 C("復甦之光",3,"inst","回6血，溢出照常轉護盾。",{heal:6})],
 [ /*12 影刃 h12*/
-C("背刺・強化",2,"up","每級「背刺」傷害+2。II級防禦減傷≤2也觸發背刺被動。",{up:1}),
+C("背刺・強化",2,"up","每級「背刺」傷害+2。II級防禦減傷≤2也觸發背刺被動。",{up:1,priceII:1}),
 C("影遁・強化",2,"up","每回合多抽1牌。II級每回合多得1戰鬥點。",{up:2}),
 C("磨刃",1,"main","下次被攻擊時防禦骰+1顆。",{defDiceNext:1}),
 C("影縛",0,"main","本回合招式傷害+1。",{dmgNext:1}),
@@ -242,7 +242,7 @@ C("花影縛",1,"roll","本招震暈多1回合。",{stunNext:1}),
 C("花影閃",2,"inst","完全閃避本次攻擊（每場1次）。",{evade:1,evadeOnce:1}),
 C("千花反擊",3,"inst","被打中後反擊4傷。",{counter:4})],
 [ /*17 達克 h17*/
-C("裂斧・強化",2,"up","招式傷害+2。II級招式戰鬥點費用-1。",{up:1}),
+C("裂斧・強化",2,"up","招式傷害+2。II級招式戰鬥點費用-1。",{up:1,priceII:1}),
 C("血怒・強化",2,"up","低血傷害改+3。II級低血受傷不再+1。",{up:2}),
 C("角鬥嗜血",1,"main","+2戰鬥點，自傷1。",{cp:2,selfHarm:1}),
 C("嗜血",1,"main","本回合招式命中回3血。",{healOnHit:3}),
@@ -260,7 +260,7 @@ C("魅影牽引",1,"roll","對方下次防禦骰1顆改「空」。",{oppDefEmpt
 C("蝠翼幕",2,"inst","本次受傷-3，對攻擊者中毒。",{reduce:3,counterPoison:1}),
 C("夜宴終章蓄勢",3,"inst","對方中毒時，下招傷害+4。",{dmgVsPoison:4})],
 [ /*19 爐心 h19*/
-C("錘擊・強化",2,"up","招式傷害+2。II級招式自傷取消。",{up:1}),
+C("錘擊・強化",2,"up","招式傷害+2。II級招式自傷取消。",{up:1,priceII:1}),
 C("淬火・強化",2,"up","淬火上限改+5。II級防禦同時得1護盾。",{up:2}),
 C("鍛打",1,"main","本回合招式傷害+2。",{dmgNext:2}),
 C("鐵壁",1,"main","得3護盾。",{shield:3}),
@@ -383,12 +383,12 @@ const NEW_UP=[
 [U("珍珠風暴・強化",2,"覆蓋「珍珠風暴」：I級附屬傷害2→3。II級特殊：命中回2血。",{ability:"珍珠風暴",collateral:1,onHitII:{heal:2}}),
  U("深海漩渦・強化",2,"覆蓋「深海漩渦」：I級傷害6→8（本身附帶暈眩）。II級特殊：命中抽1牌。",{ability:"深海漩渦",dmg:2,onHitII:{draw:1}}),
  U("水幕・強化",2,"覆蓋防禦「水幕」：I級「潮」每顆減傷1→2。II級特殊：防禦擲出「珠」每顆得1護盾。",{defense:1,prevent:{潮:1},shieldDefII:{珠:1}})],
-[U("石拳・強化",2,"覆蓋「石拳」：I級傷害5→8。II級特殊：命中得2護盾。",{ability:"石拳",dmg:3,onHitII:{shield:2}}),
+[U("石拳・強化",2,"覆蓋「石拳」：I級傷害5→8。II級特殊：命中得2護盾。",{priceII:1,ability:"石拳",dmg:3,onHitII:{shield:2}}),
  U("震翼・強化",2,"覆蓋「震翼」：I級附屬傷害1→2（本身附帶暈眩）。II級特殊：命中抽1牌。",{ability:"震翼",collateral:1,onHitII:{draw:1}}),
  U("守護姿態・強化",2,"覆蓋「守護姿態」：I級護盾6→7。II級護盾再+1（共8），無特殊、純數值。",{ability:"守護姿態",shield:1,shieldII:1})],
 [U("旋風劍舞・強化",2,"覆蓋「旋風劍舞」：I級附屬傷害2→3（本身得1戰鬥點）。II級特殊：得戰鬥點1→2。",{ability:"旋風劍舞",collateral:1,cpII:1}),
  U("格擋・強化",2,"覆蓋防禦「格擋」：I級防禦骰+1顆。II級特殊：防禦擲出2顆以上「風」抽1牌。",{defense:1,defDice:1,drawOnII:{sym:"風",count:2,amt:1}})],
-[U("連射・強化",2,"覆蓋「連射」：I級傷害8→10。II級特殊：命中得1戰鬥點。",{ability:"連射",dmg:2,onHitII:{cp:1}}),
+[U("連射・強化",2,"覆蓋「連射」：I級傷害9→11。II級特殊：命中得1戰鬥點。",{priceII:1,ability:"連射",dmg:2,onHitII:{cp:1}}),
  U("風眼連珠・強化",2,"覆蓋「風眼連珠」：I級抽牌1→2（本身得2戰鬥點）。II級傷害+2，無特殊、純數值。",{ability:"風眼連珠",draw:1,dmgII:2}),
  U("風牆・強化",2,"覆蓋防禦「風牆」：I級防禦骰+1顆。II級特殊：防禦擲出「眼」每顆得1戰鬥點。",{defense:1,defDice:1,cpDefII:{眼:1}})],
 [U("菌毯・強化",2,"覆蓋「菌毯」：I級回血2→4。II級特殊：護盾1→3。",{ability:"菌毯",heal:2,shieldII:2}),
@@ -400,22 +400,22 @@ const NEW_UP=[
  U("黎明突進・強化",2,"覆蓋「黎明突進」：I級傷害10→12。II級傷害再+1，無特殊、純數值。",{ability:"黎明突進",dmg:2,dmgII:1}),
  U("聖光・強化",2,"覆蓋「聖光」：I級回血4→6。II級特殊：護盾2→4。",{ability:"聖光",heal:2,shieldII:2})],
 [U("審判・強化",2,"覆蓋「審判」：I級附屬傷害1→2。II級特殊：對方有狀態時傷害再+2。",{ability:"審判",collateral:1,dmgVsStatusII:2}),
- U("光彈・強化",2,"覆蓋「光彈」：I級傷害4→6。II級特殊：命中回2血。",{ability:"光彈",dmg:2,onHitII:{heal:2}}),
+ U("光彈・強化",2,"覆蓋「光彈」：I級傷害4→6。II級特殊：命中回2血。",{priceII:1,ability:"光彈",dmg:2,onHitII:{heal:2}}),
  U("聖幕・強化",2,"覆蓋防禦「聖幕」：I級防禦骰+1顆。II級特殊：防禦擲出2顆以上「羽」得2護盾。",{defense:1,defDice:1,shieldOnII:{sym:"羽",count:2,amt:2}})],
-[U("連環刺・強化",2,"覆蓋「連環刺」：I級真傷7→8（本身真傷）。II級特殊：命中抽1牌。",{ability:"連環刺",dmg:1,onHitII:{draw:1}}),
+[U("連環刺・強化",2,"覆蓋「連環刺」：I級真傷5→6（本身真傷）。II級特殊：命中抽1牌。",{ability:"連環刺",dmg:1,onHitII:{draw:1}}),
  U("煙幕・強化",3,"覆蓋防禦「煙幕」：I級防禦骰2→3顆。II級特殊：防禦擲出2顆以上「影」抽1牌。",{defense:1,defDice:1,drawOnII:{sym:"影",count:2,amt:1}})],
 [U("星火・強化",2,"覆蓋「星火」：I級燃燒多1回合（本身附帶燃燒）。II級特殊：傷害+2。",{ability:"星火",burn:1,dmgII:2}),
  U("月蝕・強化",2,"覆蓋「月蝕」：I級傷害6→8（本身附帶暈眩）。II級特殊：命中得1戰鬥點。",{ability:"月蝕",dmg:2,onHitII:{cp:1}}),
  U("法師護甲・強化",2,"覆蓋防禦「法師護甲」：I級防禦骰+1顆。II級特殊：「星」每顆得戰鬥點1→2。",{defense:1,defDice:1,cpDefII:{星:1}})],
 [U("荊棘爆發・強化",2,"覆蓋「荊棘爆發」：I級附屬傷害2→3。II級特殊：命中得2護盾。",{ability:"荊棘爆發",collateral:1,onHitII:{shield:2}}),
- U("藤蔓纏・強化",2,"覆蓋「藤蔓纏」：I級傷害6→8（本身附帶暈眩）。II級特殊：命中抽1牌。",{ability:"藤蔓纏",dmg:2,onHitII:{draw:1}}),
+ U("藤蔓纏・強化",2,"覆蓋「藤蔓纏」：I級傷害3→5（本身附帶暈眩）。II級特殊：命中抽1牌。",{ability:"藤蔓纏",dmg:2,onHitII:{draw:1}}),
  U("樹皮・強化",2,"覆蓋防禦「樹皮」：I級「根」每顆減傷1→2。II級特殊：「花」每顆回血1→2。",{defense:1,prevent:{根:1},healDefII:{花:1}})],
 [U("猩紅盛宴・強化",2,"覆蓋「猩紅盛宴」：I級回血4→6（本身自傷2）。II級特殊：自傷取消。",{ability:"猩紅盛宴",heal:2,selfCancelII:1}),
  U("夜襲・強化",2,"覆蓋「夜襲」：I級傷害5→7（本身附帶暈眩、得1戰鬥點）。II級特殊：命中偷1戰鬥點。",{ability:"夜襲",dmg:2,onHitII:{stealCp:1}}),
  U("夜翼・強化",2,"覆蓋防禦「夜翼」：I級防禦骰+1顆。II級特殊：「血」每顆減傷1→2。",{defense:1,defDice:1,preventII:{血:1}})],
-[U("旋舞斬・強化",2,"覆蓋「旋舞斬」：I級傷害10→12。II級特殊：命中抽1牌。",{ability:"旋舞斬",dmg:2,onHitII:{draw:1}}),
+[U("旋舞斬・強化",2,"覆蓋「旋舞斬」：I級傷害10→12。II級特殊：命中抽1牌。",{priceII:1,ability:"旋舞斬",dmg:2,onHitII:{draw:1}}),
  U("花幕・強化",2,"覆蓋防禦「花幕」：I級防禦骰+1顆。II級特殊：閃避成功抽1牌。",{defense:1,defDice:1,drawOnEvadeII:1})],
-[U("王座挑戰・強化",2,"覆蓋「王座挑戰」：I級真傷10→12（本身真傷、自傷3）。II級特殊：自傷3→1。",{ability:"王座挑戰",dmg:2,selfReduceII:2}),
+[U("王座挑戰・強化",2,"覆蓋「王座挑戰」：I級真傷7→9（本身真傷、自傷3）。II級特殊：自傷3→1。",{ability:"王座挑戰",dmg:2,selfReduceII:2}),
  U("魔鱗・強化",3,"覆蓋防禦「魔鱗」：I級防禦骰2→3顆。II級特殊：血低於一半時防禦骰再+1顆。",{defense:1,defDice:1,lowHpDefDiceII:1})],
 [U("魅惑・強化",2,"覆蓋「魅惑」：I級偷戰鬥點1→2。II級特殊：同時抽1牌。",{ability:"魅惑",steal:1,onHitII:{draw:1}}),
  U("夜宴・強化",2,"覆蓋「夜宴」：I級回血3→5。II級特殊：得戰鬥點1→2。",{ability:"夜宴",heal:2,cpII:1}),
@@ -426,12 +426,12 @@ const NEW_UP=[
 [U("月砂・強化",2,"覆蓋「月砂」：I級傷害9→10。II級特殊：命中得1戰鬥點。",{ability:"月砂",dmg:1,onHitII:{cp:1}}),
  U("夢境・強化",2,"覆蓋「夢境」：I級回血3→5（本身附帶暈眩）。II級特殊：命中抽1牌。",{ability:"夢境",heal:2,onHitII:{draw:1}}),
  U("月暈守護",2,"覆蓋防禦「月暈」：I級防禦骰+1顆。II級特殊：「星」每顆得戰鬥點1→2。",{defense:1,defDice:1,cpDefII:{星:1}})],
-[U("焚天・強化",2,"覆蓋「焚天」：I級真傷8→9（本身真傷、自傷3）。II級特殊：自傷3→1。",{ability:"焚天",dmg:1,selfReduceII:2}),
+[U("焚天・強化",2,"覆蓋「焚天」：I級真傷6→7（本身真傷、自傷3）。II級特殊：自傷3→1。",{ability:"焚天",dmg:1,selfReduceII:2}),
  U("龍鱗・強化",3,"覆蓋防禦「龍鱗」：I級防禦骰2→3顆。II級特殊：反傷「龍」每顆2→3。",{defense:1,defDice:1,reflectII:{龍:1}})],
 [U("光羽箭・強化",2,"覆蓋「光羽箭」：I級抽牌1→2。II級特殊：傷害+2。",{ability:"光羽箭",draw:1,dmgII:2}),
- U("淨光・強化",2,"覆蓋「淨光」：I級不可防傷害5→7（本身淨化1狀態）。II級特殊：淨化1→2個狀態。",{ability:"淨光",dmg:2,cleanseII:1}),
+ U("淨光・強化",2,"覆蓋「淨光」：I級不可防傷害6→8（打人或淨化二選一）。II級特殊：淨化1→2個狀態。",{priceII:1,ability:"淨光",dmg:2,cleanseII:1}),
  U("守望環・強化",2,"覆蓋防禦「守望環」：I級「環」每顆護盾2→3。II級特殊：「羽」每顆減傷1→2。",{defense:1,shieldDef:{環:1},preventII:{羽:1}})],
-[U("棱鏡陷阱・強化",2,"覆蓋「棱鏡陷阱」：I級傷害6→8（本身對方少1次重擲）。II級特殊：命中抽1牌。",{ability:"棱鏡陷阱",dmg:2,onHitII:{draw:1}}),
+[U("棱鏡陷阱・強化",2,"覆蓋「棱鏡陷阱」：I級傷害6→8（本身對方少1次重擲）。II級特殊：命中抽1牌。",{priceII:1,ability:"棱鏡陷阱",dmg:2,onHitII:{draw:1}}),
  U("幻晶分身・強化",2,"覆蓋「幻晶分身」：I級閃避上限6→8。II級特殊：同時得2護盾。",{ability:"幻晶分身",evadeCap:2,onHitII:{shield:2}}),
  U("棱鏡折射・強化",2,"覆蓋防禦「棱鏡折射」：I級防禦骰+1顆。II級特殊：反傷「折」每顆1→2（上限3→4）。",{defense:1,defDice:1,reflectII:{折:1},reflectCapII:1})],
 [U("織夢・強化",2,"覆蓋「織夢」：I級回血4→5。II級特殊：護盾2→3。",{ability:"織夢",heal:1,shieldII:1}),
@@ -442,15 +442,15 @@ const NEW_UP=[
  U("齒輪機關・強化",3,"覆蓋防禦「齒輪機關」：I級「齒」每顆減傷2→3。II級特殊：防禦擲出2顆以上「齒」得2護盾。",{defense:1,prevent:{齒:1},shieldOnII:{sym:"齒",count:2,amt:2}})],
 [U("碎冰擊・強化",2,"覆蓋「碎冰擊」：I級對凍結目標傷害+4→+6。II級特殊：命中凍結1層。",{ability:"碎冰擊",dmgVsFreeze:2,onHitII:{freeze:1}}),
  U("冰雪防線・強化",2,"覆蓋防禦「冰雪防線」：I級防禦骰+1顆。II級特殊：防禦擲出「雪」每顆得1戰鬥點。",{defense:1,defDice:1,cpDefII:{雪:1}})],
-[U("一閃・強化",2,"覆蓋「一閃」：I級真傷9→10（本身真傷、棄1牌）。II級特殊：棄牌代價取消。",{ability:"一閃",dmg:1,discardCancelII:1}),
+[U("一閃・強化",2,"覆蓋「一閃」：I級真傷7→8（本身真傷、棄1牌）。II級特殊：棄牌代價取消。",{ability:"一閃",dmg:1,discardCancelII:1}),
  U("鬼面・強化",3,"覆蓋防禦「鬼面閃避」：I級防禦骰2→3顆。II級特殊：反傷「叉」每顆1→2。",{defense:1,defDice:1,reflectII:{叉:1}})],
 [U("點金術・強化",2,"覆蓋「點金術」：I級傷害+1、得戰鬥點2→3。II級特殊：抽牌1→2、傷害+2。",{ability:"點金術",dmg:1,cp:1,drawII:1,dmgII:2}),
  U("酸霧・強化",2,"覆蓋「酸霧」：I級傷害+2、附屬傷害1→2。II級特殊：護盾削減2→4。",{ability:"酸霧",dmg:2,collateral:1,shieldReduceII:2}),
  U("藥瓶防線・強化",2,"覆蓋防禦「藥瓶防線」：I級防禦骰+1顆。II級特殊：「瓶」每顆得戰鬥點1→2。",{defense:1,defDice:1,cpDefII:{瓶:1}})],
 [U("幽靈炮擊・強化",2,"覆蓋「幽靈炮擊」：I級附屬傷害2→3。II級特殊：命中對方下回合少1次重擲。",{ability:"幽靈炮擊",collateral:1,onHitII:{rerollPenalty:1}}),
- U("沉錨・強化",2,"覆蓋「沉錨」：I級傷害6→8（本身對方少1次重擲）。II級特殊：命中抽1牌。",{ability:"沉錨",dmg:2,onHitII:{draw:1}}),
+ U("沉錨・強化",2,"覆蓋「沉錨」：I級傷害5→7（本身對方少1次重擲）。II級特殊：命中抽1牌。",{priceII:1,ability:"沉錨",dmg:2,onHitII:{draw:1}}),
  U("霧燈・強化",2,"覆蓋防禦「霧燈閃避」：I級防禦骰+1顆。II級特殊：防禦擲出「燈」每顆得1戰鬥點。",{defense:1,defDice:1,cpDefII:{燈:1}})],
-[U("山崩・強化",2,"覆蓋「山崩」：I級附屬傷害2→3（本身50%震暈）。II級特殊：命中得2護盾。",{ability:"山崩",collateral:1,onHitII:{shield:2}}),
+[U("山崩・強化",2,"覆蓋「山崩」：I級附屬傷害1→2（本身50%震暈）。II級特殊：命中得2護盾。",{ability:"山崩",collateral:1,onHitII:{shield:2}}),
  U("地脈汲取・強化",2,"覆蓋「地脈汲取」：I級回血3→5。II級特殊：傷害+2。",{ability:"地脈汲取",heal:2,dmgII:2}),
  U("山岩防線・強化",2,"覆蓋防禦「山岩防線」：I級「岩」每顆減傷1→2。II級特殊：「心」每顆回血1→2。",{defense:1,prevent:{岩:1},healDefII:{心:1}})]
 ];
@@ -467,28 +467,28 @@ const WEAPONS=[
 {n:"守夜石翼",timing:"defense",desc:"被攻擊、防禦結算前發動：本次減傷+3；若最後0傷，反傷攻擊者2點。代價：付2戰鬥點，且下次防禦骰少1顆。"},
 {n:"疾風長劍",timing:"roll",desc:"擲出小順（連號4）時發動：本招傷害+2並附燃燒1（不改大招）。代價：付2戰鬥點，發動後鎖定骰子、本回合不能再重擲換招。"},
 {n:"風眼長弓",timing:"roll",desc:"擲骰/選招階段發動：自行選1顆骰子點數+1或-1（不能改成6湊大招）。代價：付2戰鬥點。"},
-{n:"孢子傘杖",timing:"defense",desc:"被攻擊、防禦結算前發動：若被打中，在攻擊者身上種孢子，他下回合擲骰後隨機1顆骰子變空面（可重擲掉）。代價：無，每場限3次。"},
+{n:"孢子傘杖",timing:"defense",desc:"被攻擊、防禦結算前發動：若被打中，在攻擊者身上種孢子，他下回合擲骰後隨機1顆骰子變空面（可重擲掉）。代價：付1戰鬥點，每場限3次。"},
 {n:"血祭魔杖",timing:"roll",desc:"擲骰/選招階段發動：本招傷害+4，其中2點改真傷（不改大招）。代價：自傷1血（護盾不能擋，血量需高於1）。"},
-{n:"聖盾・不破",timing:"main",desc:"主階段發動：把目前護盾轉成下一次攻擊傷害加成（轉換量上限6、再額外+2，其中3點改真傷，沒攻擊到就保留到下次攻擊），護盾扣掉轉換量、其餘保留。代價：無。"},
+{n:"聖盾・不破",timing:"main",desc:"主階段發動：把目前護盾轉成下一次攻擊傷害加成（轉換量上限6、再額外+2，其中3點改真傷，沒攻擊到就保留到下次攻擊），護盾扣掉轉換量、其餘保留。代價：付1戰鬥點。"},
 {n:"祝福權杖",timing:"main",desc:"主階段發動：回2血（溢出轉護盾），並自行選淨化自己1個負面狀態；沒狀態可淨化時，改對自行選的一名敵人造成2點不可防傷害（護盾可擋）。代價：付3戰鬥點，招式傷害-2（第二主階段用則下回合-2）。"},
-{n:"影縫雙匕",timing:"roll",desc:"擲骰/選招階段發動：本招傷害+3，其中2點改真傷（不改大招）。代價：下次防禦骰少1顆。"},
+{n:"影縫雙匕",timing:"roll",desc:"擲骰/選招階段發動：本招傷害+3，其中2點改真傷（不改大招）。代價：付1戰鬥點，下次防禦骰少1顆。"},
 {n:"星軌法典",timing:"roll",desc:"擲骰/選招階段發動：自行選1顆骰子改成任意面（不能改出第5顆6湊大招）。代價：自行選棄2張手牌。"},
 {n:"根鬚法杖",timing:"main",desc:"主階段發動：自己有護盾時護盾+2，並對自行選的一名敵人造成附屬傷害1（護盾可擋）；沒護盾時改回2血。代價：付1戰鬥點，每3回合限1次，下回合招式只能打同一名敵人（1v1無影響）。"},
 {n:"血宴高腳杯",timing:"roll",desc:"擲骰/選招階段發動（預判）：本招吸血上限3→5，吸血溢出部分轉護盾（上限2）。代價：付1戰鬥點；若本回合沒造成傷害，自傷2。"},
-{n:"花影雙劍",timing:"roll",desc:"擲骰/選招階段發動：花影第二段不用半傷、改全額+2傷害且不可防（小招第一段打中才觸發）。代價：無。"},
+{n:"花影雙劍",timing:"roll",desc:"擲骰/選招階段發動：花影第二段不用半傷、改全額+2傷害且不可防（小招第一段打中才觸發）。代價：付1戰鬥點。"},
 {n:"王座挑戰斧",timing:"roll",desc:"血低於一半、擲骰/選招階段發動：本招傷害+3；血低於四分之一時改+5且其中2點真傷（不改大招）。代價：付1戰鬥點，到下回合開始前，受到的傷害+2（跟魔血沸騰疊加）。"},
 {n:"毒吻唇膏",timing:"main",desc:"主階段發動：自行選一名敵人，他身上有中毒時中毒立刻結算一次（照常扣血）且不消失；沒中毒時改偷他1戰鬥點。代價：付2戰鬥點，每場限2次。"},
 {n:"淬火鐵砧錘",timing:"main",desc:"主階段發動：把淬火累積加傷一次打出，對自行選的一名敵人造成等同累積值+2的不可防傷害（護盾可擋），累積歸零；累積為0時不能發動。代價：付1戰鬥點，累積歸零。"},
 {n:"月暈占星盤",timing:"roll",desc:"擲骰階段、重擲用完前發動：押本回合湊到小順或大順。湊到：本招傷害+3並震暈對方（不改大招）；沒湊到：抽2牌。代價：付1戰鬥點先押，湊不到不退。"},
 {n:"燼龍逆鱗槍",timing:"roll",desc:"擲骰/選招階段發動：本招2點傷害改真傷（不擲防禦骰、不能被加成改，護盾可擋）。代價：棄1手牌。"},
 {n:"守望光環",timing:"main",desc:"主階段發動：給一名隊友4護盾且本回合不能攻擊；沒有隊友時自己得4護盾、招式傷害-2（第二主階段用則下回合-2）。代價：付2戰鬥點。"},
-{n:"棱鏡短杖",timing:"main",desc:"主階段發動：猜對方下回合會不會湊到4連號。猜中：對方再下回合少1次重擲，你抽2牌。代價：每3回合限1次，猜錯沒事。"},
+{n:"棱鏡短杖",timing:"main",desc:"主階段發動：猜對方下回合會不會湊到4連號。猜中：對方再下回合少1次重擲，你抽2牌。代價：付1戰鬥點先押，每3回合限1次，猜錯不退。"},
 {n:"織夢鈴",timing:"main",desc:"主階段發動：回3血，對一名敵人造成2點普通傷害（護盾可擋，不擲防禦骰）。代價：付3戰鬥點且招式傷害-2（第二主階段用則下回合-2）。"},
 {n:"萬能鑰匙扳手",timing:"main",desc:"主階段發動：把全部彈簧+1轉成護盾，或轉成本回合招式傷害。代價：付1戰鬥點，轉換後彈簧歸零。"},
 {n:"永凍長弓",timing:"roll",desc:"擲骰/選招階段發動：本招傷害+2並附凍結1層。代價：付2戰鬥點，且下次防禦骰少1顆。"},
 {n:"修羅雙叉",timing:"roll",desc:"血低於一半、擲骰/選招階段發動：本招+4傷，其中2點真傷。代價：自傷2，且本回合不能用即時牌。"},
 {n:"賢者試管",timing:"main",desc:"主階段發動：棄1張非升級牌，換回2血或2護盾或抽1牌。代價：付2戰鬥點，每3回合限1次，招式傷害-1（第二主階段用則下回合-1）。"},
-{n:"亡者羅盤",timing:"main",desc:"主階段發動：令一名敵人棄掉費用最高的手牌1張、不抽牌，並偷他1戰鬥點（每場限3次）。代價：無。"},
+{n:"亡者羅盤",timing:"main",desc:"主階段發動：令一名敵人棄掉費用最高的手牌1張、不抽牌，並偷他1戰鬥點（每場限3次）。代價：付1戰鬥點，每場限3次。"},
 {n:"守山巨盾",timing:"defense",desc:"被攻擊、防禦結算前發動：本次傷害減半（最多減6）。代價：付3戰鬥點，且下次防禦骰少1顆。"}];
 HEROES.forEach((hh,i)=>hh.weapon=WEAPONS[i]||null);
 function cardImg(heroId,slot){if(slot>=8)return "https://raw.githubusercontent.com/h2131111/games/assets-v1/dice-cards/up"+(heroId+1)+"-"+(slot-7)+".jpg";return heroId===0?"https://raw.githubusercontent.com/h2131111/games/assets-v1/dice-cards/b"+(slot+1)+".jpg":heroId===1?"https://raw.githubusercontent.com/h2131111/games/assets-v1/dice-cards/f"+(slot+1)+".jpg":"https://raw.githubusercontent.com/h2131111/games/assets-v1/dice-cards/h"+(heroId+1)+"-"+(slot+1)+".jpg"}
@@ -525,10 +525,10 @@ const UP2_INFO=[
 [["安魂曲本身回2血、每級多回2血","II級傷害再+1；安魂曲同時得2護盾"],["潮音本身歌招回2血","防禦「歌」也回血"]],
 [["護盾本身上限8","回合開始護盾為0得2護盾"],["石膚本身「石」多減傷1","防禦骰+1顆"]],
 [["疾風本身小順傷害+2（被動）、每級再+2","小順成功抽1牌"],["烈焰劍本身附帶燃燒","II級傷害再+1；烈焰劍命中得1戰鬥點"]],
-[["穿雲箭本身真傷8","穿雲箭命中對方棄1牌"],["風眼大順本身連號4傷11、每級+2","大順成功抽2牌"]],
+[["穿雲箭本身真傷7","穿雲箭命中對方棄1牌"],["風眼大順本身連號4傷11、每級+2","大順成功抽2牌"]],
 [["中毒招本身附帶中毒","中毒招命中自己回2血"],["孢子本身被打中對方少重擲（限3次）","孢子觸發時對方同時棄1牌"]],
 [["暗焰等招本身自傷","招式自傷取消"],["魔血本身自傷3換大招+4","大招燃燒多1回合"]],
-[["盾擊本身護盾轉傷害上限4、自行選轉多少","II級上限8、傷害再+1；盾擊轉6以上護盾額外暈眩"],["聖盾本身護盾上限+4","回合開始得1護盾"]],
+[["盾擊本身護盾轉傷害上限4、自行選轉多少","II級上限8、傷害再+1；盾擊轉6以上護盾額外暈眩"],["聖盾本身護盾上限10","回合開始得1護盾"]],
 [["祝福本身回6血、每級多回3血","祝福同時移除1狀態（自行選）"],["祝福本身治療溢出轉護盾","防禦「光」回血改2"]],
 [["背刺本身防禦減傷0時+3、每級傷害+2","防禦減傷≤2也觸發背刺"],["影遁本身每回合抽牌","每回合多得1戰鬥點"]],
 [["星軌本身每回合多1戰鬥點（I級）","每回合多抽1牌"],["星軌本身「空」改「星」1次","每回合第一次改星得1戰鬥點"]],
@@ -538,7 +538,7 @@ const UP2_INFO=[
 [["裂斧等招本身自傷、費用","招式戰鬥點費用-1"],["魔血沸騰本身低血+2傷、受傷+1","低血受傷不再+1"]],
 [["毒吻本身中毒不衰減","劇毒之擁命中對方棄1牌"],["低語本身中毒扣戰鬥點（I級）","對方淨化需多付1戰鬥點"]],
 [["錘擊等招本身自傷","招式自傷取消"],["淬火本身防禦後下招+1（上限3）","防禦同時得1護盾"]],
-[["月暈大順本身附屬2＋震暈、每級+2","大順成功抽2牌"],["月暈本身大順震暈","湊成小順也震暈"]],
+[["月暈大順本身附屬1＋震暈、每級+2","大順成功抽2牌"],["月暈本身大順震暈","湊成小順也震暈"]],
 [["龍焰吐息本身附帶燃燒","龍焰吐息命中得2護盾"],["逆鱗本身受真傷下招+3","逆鱗觸發時抽1牌"]],
 [["守望之環本身自己隊友護盾3","II級傷害再+1；守望之環同時回2血"],["羽落本身首次受傷-2、下招-1","羽落觸發後下招不再-1"]],
 [["折光刺本身目標有護盾再+3","折光刺命中偷1戰鬥點"],["折射本身減傷達3偷1戰鬥點","折射觸發同時抽1牌"]],
@@ -552,7 +552,23 @@ const UP2_INFO=[
 ];
 function upLv(p,slot){return (p.upLevels&&p.upLevels[slot])||0}
 function hpScale(n,mode){if(mode==="team")return n<=4?1:0.7;return n===2?1:n<=4?0.7:0.6}
-function newPlayer(name,heroId,isAI,team,scale){let h=HEROES[heroId],hp=Math.round(h.hp*(scale||1));return{name,heroId,isAI:!!isAI,team,hp,maxHp:hp,healCap:hp,cp:2,hand:[],deck:makeDeck(heroId),discard:[],status:{},shield:0,upLevels:{},alive:true,mirror:0,sporeUsed:0,quench:0,rerollPenalty:0,maxRolls:3,starUsed:0,tideUsed:false,nextDmg:0,nextPierce:0,nextBurn:0,nextStun:0,nextPoison:0,nextUndef:false,straightDmg:0,straightStun:false,dmgVsStatus:0,dmgVsPoison:0,atkDebuff:0,defBonusNext:0,defDiceNext:0,reduceNext:0,halveNext:false,evadeNext:false,counterNext:null,undyingNext:false,forceBackstabNext:false,healOnHitNext:0,shieldLater:0,noAttack:false,noAttackNext:false,usedEvadeOnce:false,nextDefEmpty:false,nextDefReroll:false,starBonus:0,lastDice:[],nextExpire:false,reverseScale:0,reverseUsedTurn:false,featherUsed:false,hurtSinceEnd:false,spring:0,springDoubleNext:false,mist:heroId===28,mistTimer:0,shieldGainedTurn:0,sellBonusUsed:0,sellDoubleNext:false,weaponUsedTurn:false,weaponUses:0,weaponCooldown:0,noInstTurn:false,defDicePenalty:0,purePartNext:0,freezeNext:0,evadeCapNext:0,reduceCapNext:0,bet:null,wShieldBreak:0,wCollatTarget:null,wBell:null,wStoneWing:false,wSporeTrap:false,wEmptyNext:false,wBloodCup:false,wFlower:false,wVuln:0,wMoonBet:false,wMoonDraw:0,wAtkDebuffNext:0,wLockPending:null,wLockTarget:null,dealtThisTurn:0,usedOnce:{}}}
+/* 5人2v3人少隊補平衡（Huaj定版）：每回合少1次行動/收入/抽牌，只補血會拖局，故開局固定給：
+   血量x1.4（0.7->約滿血）、+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。
+   固定給、不替玩家選；資源怎麼花仍由玩家自行決定。AI模擬2000場2人隊勝率約51-54%、平均約11回合。 */
+const OUTNUMBERED={hpMult:1.4,cp:4,hand:2,dmg:2};
+function applyOutnumberedBonus(players,mode){
+ if(mode!=="team"||players.length!==5)return null;
+ let cnt={};players.forEach(q=>cnt[q.team]=(cnt[q.team]||0)+1);
+ let teams=Object.keys(cnt);if(teams.length!==2)return null;
+ let small=+teams[0],big=+teams[1];if(cnt[small]>cnt[big]){let t=small;small=big;big=t}
+ if(cnt[small]===cnt[big])return null;
+ players.forEach(q=>{if(q.team!==small)return;
+  q.hp=q.maxHp=q.healCap=Math.round(q.maxHp*OUTNUMBERED.hpMult);
+  q.cp=Math.min(15,q.cp+OUTNUMBERED.cp);
+  for(let i=0;i<OUTNUMBERED.hand;i++)if(q.deck.length)q.hand.push(q.deck.pop());
+  q.outnumberedDmg=OUTNUMBERED.dmg});
+ return small}
+function newPlayer(name,heroId,isAI,team,scale){let h=HEROES[heroId],hp=Math.round(h.hp*(scale||1));return{name,heroId,isAI:!!isAI,team,hp,maxHp:hp,healCap:hp,cp:2,hand:[],deck:makeDeck(heroId),discard:[],status:{},shield:0,upLevels:{},alive:true,mirror:0,sporeUsed:0,quench:0,rerollPenalty:0,maxRolls:3,starUsed:0,tideUsed:false,nextDmg:0,nextPierce:0,nextBurn:0,nextStun:0,nextPoison:0,nextUndef:false,straightDmg:0,straightStun:false,dmgVsStatus:0,dmgVsPoison:0,atkDebuff:0,defBonusNext:0,defDiceNext:0,reduceNext:0,halveNext:false,evadeNext:false,counterNext:null,undyingNext:false,forceBackstabNext:false,healOnHitNext:0,shieldLater:0,noAttack:false,noAttackNext:false,usedEvadeOnce:false,nextDefEmpty:false,nextDefReroll:false,starBonus:0,lastDice:[],nextExpire:false,reverseScale:0,reverseUsedTurn:false,featherUsed:false,hurtSinceEnd:false,spring:0,springDoubleNext:false,mist:heroId===28,mistTimer:0,shieldGainedTurn:0,sellBonusUsed:0,sellDoubleNext:false,weaponUsedTurn:false,weaponUses:0,weaponCooldown:0,noInstTurn:false,defDicePenalty:0,purePartNext:0,freezeNext:0,evadeCapNext:0,reduceCapNext:0,bet:null,wShieldBreak:0,wCollatTarget:null,wBell:null,wStoneWing:false,wSporeTrap:false,wEmptyNext:false,wBloodCup:false,wFlower:false,wVuln:0,wMoonBet:false,wMoonDraw:0,wAtkDebuffNext:0,wLockPending:null,wLockTarget:null,dealtThisTurn:0,leaderRewardUsed:false,stunImmune:0,burstToken:0,supportToken:0,giftMoon:0,giftStar:0,outnumberedDmg:0,usedOnce:{}}}
 function counts(dice){let c={};dice.forEach(d=>c[d.sym]=(c[d.sym]||0)+1);return c}
 function parseReq(req){if(req==="U")return{ult:true};if(req[0]==="S")return{straight:+req[1]};if(req[0]==="K")return{kind:+req[1]};let o={},re=/(.)(\d)/g,m;while(m=re.exec(req))o[m[1]]=+m[2];return{syms:o}}
 function reqText(ab){let r=parseReq(ab.req);if(r.ult)return"五顆 6";if(r.straight)return"連號 "+r.straight+" 顆";if(r.kind)return"同點 "+r.kind+" 顆";return Object.entries(r.syms).map(([k,v])=>v+" 顆「"+k+"」").join("＋")}
@@ -568,18 +584,176 @@ function canUse(ab,dice,p){if(!dice.length)return false;
  return Object.entries(r.syms).every(([k,v])=>(c[k]||0)>=v)}
 function rollDice(hero,n){return Array.from({length:n},()=>{let num=1+Math.floor(Math.random()*6);return{num,sym:hero.faces[num-1],keep:false}})}
 function dmgType(ab,pend){if(ab.ult)return"ult";if(ab.pure)return"pure";if(ab.undefendable||(pend&&pend.mods&&pend.mods.undef))return"undef";return"normal"}
+function isBurst(p){return HEROES[p.heroId].type==="爆發型"}
+function burstSpendable(p,ab){return isBurst(p)&&(ab.pure||ab.undefendable)&&!ab.ult?(p.burstToken||0):0}
+/* 蓄勢第二用途：不限次數(有蓄勢就能再花,含同一顆骰重擲兩次),每種效果設上限防囤積爆發;花不花/花哪種全由玩家選 */
+const BURST_SECOND={
+ "白羽":{n:"蓄勢・重擲",desc:"花1顆蓄勢,自行選1顆攻擊骰重擲。上限:每顆蓄勢只重擲1顆骰(可同一顆重擲兩次),整場最多重擲2顆。",timing:"自己擲骰/選招階段"},
+ "赫爾":{n:"蓄勢・淨化",desc:"花1顆蓄勢,自行選移除自己1個負面狀態。上限:每顆蓄勢只移除1個狀態,整場最多移除2個。",timing:"自己回合,或被攻擊防禦結算前"},
+ "影刃":{n:"蓄勢・影遁",cost:2,desc:"花2顆蓄勢(蓄滿),本次受傷-2(大招不能減)。用法:影遁是逃命招,血量18以下或這下會致命才能用;整場最多減2。",timing:"被攻擊防禦結算前"},
+ "達克":{n:"蓄勢・血怒",cost:2,desc:"花2顆蓄勢(蓄滿),自行選得2護盾或回1血。用法:血怒打中才開,造成傷害後第二主階段才能用;整場護盾/回血總量最多3。",timing:"自己第二主階段"},
+ "燼玥":{n:"蓄勢・龍息抽牌",desc:"花1顆蓄勢,抽1張牌。用法:手牌2張以下沒牌可用才補,整場最多抽1張。",timing:"自己回合"},
+ "剎那":{n:"蓄勢・修羅點",desc:"花1顆蓄勢,+2戰鬥點。上限:戰鬥點上限15,整場最多+4。",timing:"自己回合"}};
+function burstSecondInfo(p){return isBurst(p)?BURST_SECOND[heroName(p)]:null}
+function canUseBurstSecond(ctx,choice){let p=ctx.players[ctx.me];if(!p||!p.alive)return{ok:false,reason:"已淘汰"};
+ if(!isBurst(p))return{ok:false,reason:"只有爆發型有蓄勢第二用途"};
+ let bcost=(BURST_SECOND[heroName(p)]||{}).cost||1;if((p.burstToken||0)<bcost)return{ok:false,reason:"蓄勢不足,需要"+bcost+"顆(目前"+(p.burstToken||0)+"/2)"};
+ let hn=heroName(p),pend=ctx.pending;
+ let totalCap={"白羽":2,"赫爾":2,"影刃":3,"達克":3,"燼玥":1,"剎那":4}[hn];if((p.burstSecondTotal||0)>=totalCap)return{ok:false,reason:"此蓄勢第二用途整場已達上限"};
+ let own=ctx.me===ctx.turn&&["main","roll","ability","main2"].includes(ctx.phase);
+ let defenseTarget=ctx.phase==="defense"&&pend&&ctx.me===pend.to&&!pend.ab.ult;
+ if(hn==="白羽"){if(!(own&&["roll","ability"].includes(ctx.phase)&&ctx.dice&&ctx.dice.length))return{ok:false,reason:"只能在自己擲骰/選招階段重擲"};
+  if(choice&&choice.dieIdx!=null&&!ctx.dice[choice.dieIdx])return{ok:false,reason:"請自行選1顆攻擊骰"};return{ok:true}}
+ if(hn==="赫爾"){if(!(own||defenseTarget))return{ok:false,reason:"只能在自己回合或被攻擊防禦結算前淨化"};
+  let present=["burn","poison","stun","freeze"].filter(k=>p.status[k]);
+  if(!present.length)return{ok:false,reason:"自己沒有負面狀態可移除"};
+  if(choice&&choice.status&&!present.includes(choice.status))return{ok:false,reason:"請自行選要移除的狀態"};return{ok:true}}
+ if(hn==="影刃"){if(!defenseTarget)return{ok:false,reason:"只能在被攻擊防禦結算前減傷(大招不能減)"};if(!(p.hp<=18||pend.dmg>=p.hp+p.shield))return{ok:false,reason:"影遁是逃命招:血量18以下或這下會致命才能用"};
+  if((pend.burstReduceUsed||0)>=3)return{ok:false,reason:"同一次受傷蓄勢減傷已達上限-2"};return{ok:true}}
+ if(hn==="達克"){if(!own)return{ok:false,reason:"血怒要在自己回合主動發動,不能被打時才開"};if(ctx.phase!=="main2"||!(p.dealtThisTurn>0))return{ok:false,reason:"血怒是打中才開:這回合造成傷害後,第二主階段才能用"};
+  let canShield=p.shield<shieldCap(p),canHeal=p.hp<p.healCap;
+  if(choice&&choice.mode==="shield"&&!canShield)return{ok:false,reason:"護盾已達上限"+shieldCap(p)};
+  if(choice&&choice.mode==="heal"&&!canHeal)return{ok:false,reason:"血量已滿,回血不超過起始血量"};
+  if(choice&&choice.mode&&!["shield","heal"].includes(choice.mode))return{ok:false,reason:"請自行選護盾或回血"};
+  if(!canShield&&!canHeal)return{ok:false,reason:"護盾與血量都已達上限"};return{ok:true}}
+ if(hn==="燼玥"){if(!own)return{ok:false,reason:"只能在自己回合抽牌"};
+  if(p.hand.length>2)return{ok:false,reason:"龍息補牌:手牌2張以下才能用"};
+  if(!ctx.draw)return{ok:false,reason:"現在不能抽牌"};return{ok:true}}
+ if(hn==="剎那"){if(!own)return{ok:false,reason:"只能在自己回合換戰鬥點"};
+  if(p.cp>=15)return{ok:false,reason:"戰鬥點已達上限15"};return{ok:true}}
+ return{ok:false,reason:"沒有蓄勢第二用途"}}
+function useBurstSecond(ctx,choice){choice=choice||{};let chk=canUseBurstSecond(ctx,choice);if(!chk.ok)return chk;
+ let p=ctx.players[ctx.me],hn=heroName(p),log=ctx.log||(()=>{});
+ if(hn==="白羽"&&!ctx.dice[choice.dieIdx])return{ok:false,reason:"請自行選1顆攻擊骰"};
+ if(hn==="赫爾"&&!choice.status)return{ok:false,reason:"請自行選要移除的狀態"};
+ if(hn==="達克"&&!choice.mode)return{ok:false,reason:"請自行選護盾或回血"};
+ p.burstToken-=((BURST_SECOND[hn]||{}).cost||1);p.burstSecondTotal=(p.burstSecondTotal||0)+({"白羽":1,"赫爾":1,"影刃":3,"達克":3,"燼玥":1,"剎那":2}[hn]||1);
+ if(hn==="白羽"){let old=ctx.dice[choice.dieIdx],nd=rollDice(HEROES[p.heroId],1)[0];nd.keep=false;ctx.dice[choice.dieIdx]=nd;
+  log(p.name+" 蓄勢第二用途:自行選第"+(choice.dieIdx+1)+"顆骰重擲 "+old.sym+old.num+" → "+nd.sym+nd.num+"(剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="赫爾"){delete p.status[choice.status];
+  if(choice.status==="poison"){delete p.status.poisonPerm;delete p.status.poisonCp}
+  log(p.name+" 蓄勢第二用途:自行選移除狀態"+({burn:"燃燒",poison:"中毒",stun:"暈眩",freeze:"凍結"}[choice.status])+"(剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="影刃"){let pend=ctx.pending,amt=Math.min(2,2-(pend.burstReduceUsed||0));
+  pend.mods.reduce=(pend.mods.reduce||0)+amt;pend.burstReduceUsed=(pend.burstReduceUsed||0)+amt;
+  log(p.name+" 蓄勢第二用途:本次受傷-"+amt+"(同一次上限-2,剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="達克"&&choice.mode==="shield"){let before=p.shield;applyShield(p,2);
+  log(p.name+" 蓄勢第二用途:自行選得護盾+"+(p.shield-before)+"(護盾上限"+shieldCap(p)+",剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="達克"&&choice.mode==="heal"){let before=p.hp;applyHeal(p,1,log);
+  log(p.name+" 蓄勢第二用途:自行選回血"+(p.hp-before)+"(單次上限1,不超過起始血量,剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="燼玥"){ctx.draw(p,1);
+  log(p.name+" 蓄勢第二用途:抽1張牌(手牌2張以下補牌,剩蓄勢"+p.burstToken+"/2)")}
+ else if(hn==="剎那"){let before=p.cp;p.cp=Math.min(15,p.cp+2);
+  log(p.name+" 蓄勢第二用途:戰鬥點+"+(p.cp-before)+"(上限15,剩蓄勢"+p.burstToken+"/2)")}
+ return{ok:true}}
+function aiUseBurstSecond(ctx){let p=ctx.players[ctx.me];if(!p||!isBurst(p))return 0;let hn=heroName(p),used=0;
+ for(let guard=0;guard<4&&(p.burstToken||0)>0;guard++){
+  if(hn==="白羽"){if(!canUseBurstSecond(ctx).ok)break;
+   let cur=Math.max(0,...usableAbilities(p,ctx.dice).map(a=>abilityValue(a,p))),bestDie=-1,bestExp=-1;
+   ctx.dice.forEach((d,i)=>{let exp=0;for(let n=1;n<=6;n++){let copy=ctx.dice.map((x,j)=>j===i?{num:n,sym:HEROES[p.heroId].faces[n-1],keep:false}:x);
+     exp+=Math.max(0,...usableAbilities(p,copy).map(a=>abilityValue(a,p)))/6}
+    if(exp>bestExp){bestExp=exp;bestDie=i}});
+   if(bestDie<0||bestExp-cur<=2.3||cur>=12)break;
+   if(!useBurstSecond(ctx,{dieIdx:bestDie}).ok)break;used++;continue}
+  if(hn==="赫爾"){let present=["burn","poison","stun","freeze"].filter(k=>p.status[k]);
+   let score=k=>k==="poison"?(p.status.poisonPerm?6:(p.status.poison||0)*2+(p.status.poisonCp?1:0)):k==="freeze"?3.5:k==="stun"?3:(p.status.burn||0)*2;
+   present.sort((a,b)=>score(b)-score(a));
+   if(!present.length||!(score(present[0])>=3.5||p.hp<=12))break;
+   if(!useBurstSecond(ctx,{status:present[0]}).ok)break;used++;continue}
+  if(hn==="影刃"){let pend=ctx.pending;
+   if(!pend||!(pend.dmg>=5||pend.dmg>=p.hp+p.shield-2))break;
+   if(!useBurstSecond(ctx,{}).ok)break;used++;continue}
+  if(hn==="達克"){let pend=ctx.pending;
+   if(p.hp<=14&&p.hp<p.healCap){if(!useBurstSecond(ctx,{mode:"heal"}).ok)break;used++;continue}
+   if((p.hp<p.maxHp/2&&p.shield<=2)||(ctx.phase==="defense"&&pend&&pend.dmg>=8&&p.shield<shieldCap(p))){
+    if(!useBurstSecond(ctx,{mode:"shield"}).ok)break;used++;continue}
+   break}
+  if(hn==="燼玥"){if(p.hand.length>2)break;
+   if(!useBurstSecond(ctx,{}).ok)break;used++;continue}
+  if(hn==="剎那"){let need=p.hand.some(c=>(c.timing==="up"||c.timing==="main")&&cardCost(p,c,ctx.players)>p.cp&&cardCost(p,c,ctx.players)<=p.cp+2);
+   if(!(need||p.cp===0))break;
+   if(!useBurstSecond(ctx,{}).ok)break;used++;continue}
+  break}
+ return used}
+
+/* 輔助token給隊友(望舒月夢/諾亞星軌):組隊普通招命中蓄1(自己上限2),主階段玩家自選給誰,
+   給的次數不限,隊友最多囤2顆(每種各2),隊友自選何時花;沒隊友(單打/混戰)不蓄 */
+const SUPPORT_GIFT={"望舒":{key:"giftMoon",n:"月夢",desc:"隊友花1顆:自行選1顆自己的攻擊骰重擲(可同一顆重擲兩次)。" },
+"諾亞":{key:"giftStar",n:"星軌",desc:"隊友花1顆:本次受傷-2(大招不能減)。"}};
+function supportGiftInfo(p){return SUPPORT_GIFT[heroName(p)]||null}
+function aliveTeammates(players,me){let p=players[me];return players.map((q,i)=>i).filter(i=>i!==me&&players[i].alive&&players[i].team===p.team)}
+function canGiveSupportToken(ctx,choice){let p=ctx.players[ctx.me];if(!p||!p.alive)return{ok:false,reason:"已淘汰"};
+ let info=supportGiftInfo(p);if(!info)return{ok:false,reason:"只有望舒/諾亞有輔助token"};
+ if((p.supportToken||0)<1)return{ok:false,reason:"還沒蓄到"+info.n+"(組隊普通招命中蓄1顆)"};
+ if(!(ctx.me===ctx.turn&&["main","main2"].includes(ctx.phase)))return{ok:false,reason:"只能在自己主階段給隊友"};
+ let mates=aliveTeammates(ctx.players,ctx.me);
+ if(!mates.length)return{ok:false,reason:"沒有隊友(單打/混戰不蓄不給)"};
+ if(choice&&choice.targetIdx!=null){
+  if(!mates.includes(choice.targetIdx))return{ok:false,reason:"請自行選一位隊友"};
+  if((ctx.players[choice.targetIdx][info.key]||0)>=2)return{ok:false,reason:"該隊友"+info.n+"已囤滿2顆,換一位或等他花掉"}}
+ else if(!mates.some(i=>(ctx.players[i][info.key]||0)<2))return{ok:false,reason:"隊友"+info.n+"都囤滿2顆了"};
+ return{ok:true}}
+function giveSupportToken(ctx,choice){choice=choice||{};
+ if(!Number.isInteger(choice.targetIdx))return{ok:false,reason:"請自行選給哪位隊友,程式不代選"};
+ let chk=canGiveSupportToken(ctx,choice);if(!chk.ok)return chk;
+ let p=ctx.players[ctx.me],info=supportGiftInfo(p),t=ctx.players[choice.targetIdx],log=ctx.log||(()=>{});
+ p.supportToken--;t[info.key]=(t[info.key]||0)+1;
+ log(p.name+" 把「"+info.n+"」給 "+t.name+"("+t.name+"囤"+t[info.key]+"/2,給的次數不限)");
+ return{ok:true}}
+function canUseGiftToken(ctx,choice){let p=ctx.players[ctx.me];if(!p||!p.alive)return{ok:false,reason:"已淘汰"};
+ choice=choice||{};let kind=choice.kind;
+ if(kind==="moon"){if((p.giftMoon||0)<1)return{ok:false,reason:"沒有月夢"};
+  if(!(ctx.me===ctx.turn&&["roll","ability"].includes(ctx.phase)&&ctx.dice&&ctx.dice.length))return{ok:false,reason:"月夢只能在自己擲骰/選招階段重擲"};
+  if(choice.dieIdx!=null&&!ctx.dice[choice.dieIdx])return{ok:false,reason:"請自行選1顆攻擊骰"};return{ok:true}}
+ if(kind==="star"){if((p.giftStar||0)<1)return{ok:false,reason:"沒有星軌"};
+  let pend=ctx.pending;
+  if(!(ctx.phase==="defense"&&pend&&ctx.me===pend.to))return{ok:false,reason:"星軌只能在自己被攻擊防禦結算前用"};
+  if(pend.ab.ult)return{ok:false,reason:"大招不能減"};return{ok:true}}
+ /* 未指定kind:任一種可用即可(給按鈕亮燈判斷) */
+ return{ok:canUseGiftToken(ctx,{kind:"moon"}).ok||canUseGiftToken(ctx,{kind:"star"}).ok,
+  reason:"沒有可花的輔助token(月夢"+(p.giftMoon||0)+"/2、星軌"+(p.giftStar||0)+"/2)"}}
+function useGiftToken(ctx,choice){choice=choice||{};let chk=canUseGiftToken(ctx,choice);if(!chk.ok)return chk;
+ let p=ctx.players[ctx.me],log=ctx.log||(()=>{});
+ if(choice.kind==="moon"){if(!ctx.dice[choice.dieIdx])return{ok:false,reason:"請自行選1顆攻擊骰"};
+  p.giftMoon--;let old=ctx.dice[choice.dieIdx],nd=rollDice(HEROES[p.heroId],1)[0];nd.keep=false;ctx.dice[choice.dieIdx]=nd;
+  log(p.name+" 花月夢:自行選第"+(choice.dieIdx+1)+"顆骰重擲 "+old.sym+old.num+" → "+nd.sym+nd.num+"(剩月夢"+p.giftMoon+"/2)");return{ok:true}}
+ if(choice.kind==="star"){p.giftStar--;let pend=ctx.pending;pend.mods.reduce=(pend.mods.reduce||0)+2;
+  log(p.name+" 花星軌:本次受傷-2(剩星軌"+p.giftStar+"/2)");return{ok:true}}
+ return{ok:false,reason:"請自行選花哪種token"}}
+function aiGiveSupportToken(ctx){let p=ctx.players[ctx.me];if(!p||!supportGiftInfo(p))return 0;let used=0;
+ while(canGiveSupportToken(ctx).ok){let info=supportGiftInfo(p);
+  let mates=aliveTeammates(ctx.players,ctx.me).filter(i=>(ctx.players[i][info.key]||0)<2);
+  /* 諾亞星軌給血最少隊友保命;望舒月夢給囤最少隊友(平手血少者) */
+  mates.sort((a,b)=>heroName(p)==="諾亞"?ctx.players[a].hp-ctx.players[b].hp
+   :((ctx.players[a][info.key]||0)-(ctx.players[b][info.key]||0))||ctx.players[a].hp-ctx.players[b].hp);
+  if(!giveSupportToken(ctx,{targetIdx:mates[0]}).ok)break;used++}
+ return used}
+function aiUseGiftTokens(ctx){let p=ctx.players[ctx.me];if(!p)return 0;let used=0;
+ for(let guard=0;guard<4;guard++){
+  if(canUseGiftToken(ctx,{kind:"star"}).ok){let pend=ctx.pending;
+   if(pend.dmg>=6||pend.dmg>=p.hp+p.shield-2){if(!useGiftToken(ctx,{kind:"star"}).ok)break;used++;continue}
+   break}
+  if(canUseGiftToken(ctx,{kind:"moon"}).ok){
+   let cur=Math.max(0,...usableAbilities(p,ctx.dice).map(a=>abilityValue(a,p))),bestDie=-1,bestExp=-1;
+   ctx.dice.forEach((d,i)=>{let exp=0;for(let n=1;n<=6;n++){let copy=ctx.dice.map((x,j)=>j===i?{num:n,sym:HEROES[p.heroId].faces[n-1],keep:false}:x);
+     exp+=Math.max(0,...usableAbilities(p,copy).map(a=>abilityValue(a,p)))/6}
+    if(exp>bestExp){bestExp=exp;bestDie=i}});
+   if(bestDie<0||bestExp-cur<=2.3||cur>=12)break;
+   if(!useGiftToken(ctx,{kind:"moon",dieIdx:bestDie}).ok)break;used++;continue}
+  break}
+ return used}
 function abilityValue(ab,p){let v=ab.dmg*(ab.pure?1.35:ab.undefendable?1.2:1)+(ab.collateral||0)*0.9+(p?upgradeDmgBonus(p,ab):0)
  +(ab.heal?Math.min(ab.heal,p?p.maxHp-p.hp:ab.heal)*0.7:0)+(ab.shield?Math.min(ab.shield,p?Math.max(0,shieldCap(p)-p.shield):ab.shield)*0.5:0)
- +(ab.cp||0)+(ab.draw||0)*1.5+(ab.status?2:0)+(ab.stealCp||0)*0.8-(ab.self||0)*0.7-(ab.costCp||0)*0.8;
+ +(ab.cp||0)+(ab.draw||0)*1.5+(ab.status?{stun:3,burn:2.5,poison:3}[ab.status]||2:0)+(ab.stealCp||0)*0.8-(ab.self||0)*0.7-(ab.costCp||0)*0.8;
  if(p&&!ab.pure&&!ab.ult){if(p.reverseScale)v+=p.reverseScale;if(p.spring)v+=p.spring*(ab.springDouble?2:1);
   if(ab.mistBonus&&p.mist)v+=ab.mistBonus;
   if(ab.shieldScale)v+=Math.min(ab.shieldScale,Math.ceil(p.shield/2));
   if(heroName(p)==="剎那"&&p.hp<p.maxHp/3)v+=upLv(p,1)>=1?4:3;
   if(heroName(p)==="芙蕾"&&ab.dmg<=(upLv(p,1)>=2?8:6))v+=ab.dmg*(p.wFlower?1:(upLv(p,1)>=1?2/3:0.5))+(p.wFlower?2:0)}
- v+=(ab.rerollPenaltyTarget?2:0)+(ab.discardTarget?2:0)+((ab.freeze||ab.freezeAll)?1.6:0)+(ab.dmgVsFreeze?2:0)
+ if(p&&isBurst(p)){if(ab.pure||ab.undefendable)v+=(p.burstToken||0)*2;else if(!ab.ult&&(p.burstToken||0)<2)v+=0.8}
+ v+=(ab.rerollPenaltyTarget?2.5:0)+(ab.discardTarget?3:0)+((ab.freeze||ab.freezeAll)?2:0)+(ab.dmgVsFreeze?2:0)
  +(ab.dmgVsShield?1.5:0)+(ab.extraHit?ab.extraHit*1.1:0)+(ab.evadeCapSelf?3:0)+(ab.counterSelf?2:0)
  +(ab.healAlly?1.4:0)+(ab.allyShield?1.5:0)+(ab.randomStatus?2:0)+(ab.cleanseSelf?1.5:0)
- +(ab.healShieldChoice?2.4:0)+(ab.shieldReduceTarget?1.2:0)+(ab.stunChance?ab.stunChance*2:0)
+ +(ab.healShieldChoice?2.4:0)+(ab.shieldReduceTarget?1.2:0)+(ab.stunChance?ab.stunChance*3:0)
  -(ab.discardSelf?1.2:0)-(ab.selfRerollPenalty?1.2:0)
  +(ab.reduceCapSelf?2.5:0)+(ab.healIfPoison?1:0)+(ab.healIfStun?1:0)+(ab.springGainSelf?1.2:0)
  +(ab.dmgIfLowHp?(p&&p.hp<p.maxHp/2?ab.dmgIfLowHp:ab.dmgIfLowHp*0.4):0);
@@ -603,11 +777,18 @@ function aiKeepDice(p,dice){let h=HEROES[p.heroId],best=null,bestScore=-1;
   let score=abilityValue(ab,p)*(0.35+0.65*(need?matched/need:0));
   if(score>bestScore){bestScore=score;best=keepIdx}});
  dice.forEach((d,i)=>d.keep=best?best.includes(i):false);return dice}
-function shieldCap(p){let cap=HEROES[p.heroId].name==="薇拉"?12:8;
- if(heroName(p)==="磐守")cap+=3*Math.min(1,upLv(p,0));
- if(heroName(p)==="薇拉")cap+=4*Math.min(1,upLv(p,1));
- if(heroName(p)==="塞蓮")cap+=4*Math.min(1,upLv(p,1));
- return cap}
+function shieldCap(p){let cap=8;
+ if(heroName(p)==="薇拉")cap+=2;
+ if(heroName(p)==="磐守")cap+=2*Math.min(1,upLv(p,0));
+ if(heroName(p)==="薇拉")cap+=2*Math.min(1,upLv(p,1));
+ if(heroName(p)==="塞蓮")cap+=2*Math.min(1,upLv(p,1));
+ return Math.min(10,cap)}
+/* 有效血量=起始血量+護盾上限+防禦期望(每被打一次);回血上限=起始血量,不超起始+10 */
+function defenseExpect(p){let h=HEROES[p.heroId],d=h.defense,per=0,fc=counts(h.faces.map(sym=>({sym})));
+ let add=(m,bonus)=>Object.entries(m||{}).forEach(([k,v])=>per+=(fc[k]||0)*(v+(bonus&&k==="石"?1:0)));
+ add(d.prevent,h.name==="磐守");add(d.heal);add(d.shieldGain);add(d.choiceHealPrevent);
+ return defenseDiceCount(p)*per/6}
+function effectiveHp(p){return p.maxHp+shieldCap(p)+defenseExpect(p)}
 function applyHeal(p,amount,log){if(amount<=0||!p.alive)return;let before=p.hp;p.hp=Math.min(p.healCap,p.hp+amount);let overflow=amount-(p.hp-before);
  if(overflow>0&&HEROES[p.heroId].name==="塞蓮"){p.shield=Math.min(shieldCap(p),p.shield+overflow);if(log)log(p.name+" 治療溢出轉護盾 +"+overflow)}
  if(log&&p.hp>before)log(p.name+" 回血 "+(p.hp-before))}
@@ -675,6 +856,9 @@ function finalizeDefense(defender,dd,healChoiceCount){let h=HEROES[defender.hero
   shield:sumMap(shieldMap)+extraShield,evaded,draw:sumMap(def.drawGain)+extraDraw,
   freezeAttacker:def.freezeAttacker?Math.min(upLv(defender,1)>=2?2:1,sumMap(def.freezeAttacker)):0,
   spring:sumMap(def.springGain)}}
+function applyStun(target,turns,log){if(!turns||!target.alive)return;
+ if(target.stunImmune>0){log(target.name+" 暈眩免疫（剛暈過，不連控）");return}
+ target.status.stun=Math.max(target.status.stun||0,turns)}
 function applyFreeze(target,amt,log,source){if(!amt||!target.alive)return;
  if(target.status.burn){log(target.name+" 燃燒解凍，凍結無效");return}
  target.status.freeze=(target.status.freeze||0)+amt;
@@ -698,6 +882,12 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
    if(k==="poison"){delete player.status.poisonPerm;delete player.status.poisonCp}
    log(player.name+" 淨化"+({burn:"燃燒",poison:"中毒",stun:"暈眩",freeze:"凍結"}[k]))}};let mods=(ctx.pend&&ctx.pend.mods)||{pierceAdd:0,burnAdd:0,stunAdd:0,poisonAdd:0,reduce:0,halve:false,evade:false,counter:null,undying:false,healOnHit:0,forceBackstab:false};
  let dmg=dmgBase,pure=!!ab.pure,shieldConverted=0,targetHadPoison=!!t.status.poison,targetHadStun=!!t.status.stun;
+ /* 混戰(3隊以上)打領先者獎勵:目標是存活敵人中血量最高者(唯一) */
+ let leaderTarget=false;
+ if(new Set(players.filter(q=>q.alive).map(q=>q.team)).size>2){
+  let foes=players.filter(q=>q.alive&&q.team!==from.team);
+  let top=Math.max(...foes.map(q=>q.hp));
+  leaderTarget=t.hp===top&&foes.filter(q=>q.hp===top).length===1&&from.hp<top;}
  if(!pure&&fh.name==="達克"&&from.hp<from.maxHp/2)dmg+=upLv(from,1)>=1?3:2;
  if(!pure&&from.quench>0){dmg+=from.quench;log(from.name+" 淬火 +"+from.quench);from.quench=0}
  if(!pure&&ab.convertShield){let cap=ab.convertShield+(fh.name==="薇拉"?2*upLv(from,0):0);
@@ -734,6 +924,14 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
  if(HEROES[t.heroId].name==="剎那"&&t.hp<t.maxHp/3&&dmg>0&&upLv(t,1)<2)dmg+=1;
  t.hp-=dmg;if(dmg>0)t.hurtSinceEnd=true;log(t.name+" 受傷 "+dmg+"，剩血 "+Math.max(0,t.hp));
  let dealt=dmg;from.dealtThisTurn=(from.dealtThisTurn||0)+dealt;
+ if(leaderTarget&&dealt>0&&!from.leaderRewardUsed){from.leaderRewardUsed=true;
+  from.cp=Math.min(15,from.cp+1);log(from.name+" 打領先者獎勵：+1戰鬥點（每回合限1次）")}
+ if(dealt>0&&!ab.ult&&!ab.pure&&!ab.undefendable&&isBurst(from)&&(from.burstToken||0)<2){
+  from.burstToken=(from.burstToken||0)+1;log(from.name+" 蓄勢 +1（目前 "+from.burstToken+"/2，真傷/不可防招每顆 +2傷）")}
+ if(dealt>0&&!ab.ult&&!ab.pure&&!ab.undefendable&&supportGiftInfo(from)&&(from.supportToken||0)<2
+  &&players.some((q,i)=>i!==fromIdx&&q.alive&&q.team===from.team)){
+  from.supportToken=(from.supportToken||0)+1;
+  log(from.name+" 蓄「"+supportGiftInfo(from).n+"」+1（目前 "+from.supportToken+"/2，主階段自行選給哪位隊友）")}
  if(!ab.ult&&from.wShieldBreak){if(shieldBefore===0){let ci=from.wCollatTarget,co=(ci!=null&&players[ci]&&players[ci].alive&&ci!==toIdx&&players[ci].team!==from.team)?players[ci]:null;
    if(co){let cd=1;if(co.shield>0){co.shield--;cd=0}co.hp-=cd;if(cd>0)co.hurtSinceEnd=true;log(co.name+" 裂山重錘附屬傷害 "+cd+"，剩血 "+Math.max(0,co.hp));
     if(co.hp<=0&&co.alive){co.hp=0;co.alive=false;log(co.name+" 淘汰")}}}
@@ -770,7 +968,7 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
  /* 即時反擊牌 */
  if(!ab.ult&&mods.counter&&dealt>0&&t.alive!==false){let c=mods.counter;
   if(c.dmg){from.hp-=c.dmg;log(t.name+" 反擊 "+c.dmg+" 傷")}
-  if(c.stun)from.status.stun=Math.max(from.status.stun||0,c.stun);
+  if(c.stun)applyStun(from,c.stun,log);
   if(c.poison){from.status.poison=Math.min(4,(from.status.poison||0)+2);
    if(HEROES[t.heroId].name==="莉莉絲")from.status.poisonPerm=1}
   if(c.burn)from.status.burn=Math.max(from.status.burn||0,2);
@@ -802,17 +1000,17 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
   if(fh.name==="傘翁"&&upLv(from,0)>=1)t.status.poisonPerm=1}
  let stunTurns=(ab.status==="stun"?1:0)+(mods.stunAdd||0)
    +((fh.name==="望舒"&&ab.req==="S5")?1+(upLv(from,1)>=1?1:0):0);
- if(stunTurns)t.status.stun=Math.max(t.status.stun||0,stunTurns);
+ if(stunTurns)applyStun(t,stunTurns,log);
  if(ctx.pend&&fh.name==="望舒"&&upLv(from,1)>=2&&isStraight(ctx.pend.diceNums,4))
-  t.status.stun=Math.max(t.status.stun||0,1);
- if(ab.stunChance&&Math.random()<ab.stunChance){t.status.stun=Math.max(t.status.stun||0,1);log(t.name+" 震暈")}
+  applyStun(t,1,log);
+ if(ab.stunChance&&Math.random()<ab.stunChance){applyStun(t,1,log);log(t.name+" 震暈")}
  let freezeAmt=(ab.freeze||0)+(mods.freezeAdd||0)
   +((fh.name==="凜雪"&&ab.n==="霜箭"&&upLv(from,0)>=2)?1:0);
  if(freezeAmt)applyFreeze(t,freezeAmt,log,from);
  if(ab.randomStatus){let rs=["burn","poison","stun"][Math.floor(Math.random()*3)];
   if(rs==="burn"){t.status.burn=Math.max(t.status.burn||0,2);if(t.status.freeze)delete t.status.freeze}
   else if(rs==="poison")t.status.poison=Math.min(4,(t.status.poison||0)+2);
-  else t.status.stun=Math.max(t.status.stun||0,1);
+  else applyStun(t,1,log);
   log(t.name+" 隨機狀態："+({burn:"燃燒",poison:"中毒",stun:"暈眩"}[rs]))}
  if(ab.rerollPenaltyTarget){t.rerollPenalty=1;log(t.name+" 下回合少 1 次重擲")}
  if(ab.discardTarget)forcedDiscard(t,toIdx,ab.n)
@@ -820,7 +1018,7 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
   let red=Math.min(ab.shieldReduceTarget,t.shield);t.shield-=red;log(t.name+" 護盾被酸霧削掉 "+red)}
  if(ab.discardSelf)forcedDiscard(from,fromIdx,ab.n+"代價")
  if(ab.selfRerollPenalty){from.rerollPenalty=1;log(from.name+" 下回合少 1 次重擲")}
- if(ab.cleanseSelf)cleanseChoice(from,fromIdx,ab.cleanseSelf,ab.n)
+ if(ab.cleanseSelf&&(!ab.supportChoice||(ctx.pend&&ctx.pend.supportMode==="cleanse")))cleanseChoice(from,fromIdx,ab.cleanseSelf,ab.n)
  if(ab.counterSelf){from.counterNext={dmg:ab.counterSelf};log(from.name+" 架勢：下次被打中反傷 "+ab.counterSelf)}
  if(ab.evadeCapSelf){from.evadeCapNext=ab.evadeCapSelf;log(from.name+" 幻晶分身待命")}
  if(ab.reduceCapSelf){from.reduceCapNext=ab.reduceCapSelf;log(from.name+" 幻步移形：下次受傷最多減 "+ab.reduceCapSelf)}
@@ -871,7 +1069,7 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
   discardT=()=>forcedDiscard(t,toIdx,"II級特殊"),
   draw1=()=>{if(ctx.draw){ctx.draw(from,1);log(from.name+" II級特殊：抽1牌")}};
   if(dealt>0&&hn==="巴魯克"&&ab.n==="碎骨擊"&&upLv(from,0)>=2&&ctx.pend){let cc={};ctx.pend.diceNums.forEach(n=>cc[n]=(cc[n]||0)+1);
-   if(Math.max(...Object.values(cc))>=4){t.status.stun=Math.max(t.status.stun||0,1);log(t.name+" 碎骨擊II級特殊：4顆同點暈眩")}}
+   if(Math.max(...Object.values(cc))>=4){applyStun(t,1,log);log(t.name+" 碎骨擊II級特殊：4顆同點暈眩")}}
   if(dealt>0&&hn==="緋音"&&ab.n==="狐火"&&upLv(from,0)>=2)steal1();
   if(dealt>0&&hn==="白羽"&&ab.n==="連珠"&&upLv(from,0)>=2)draw1();
   if(dealt>0&&hn==="白羽"&&ab.n==="鷹眼"&&upLv(from,1)>=2){t.rerollPenalty=1;log(t.name+" 鷹眼II級特殊：下回合少1次重擲")}
@@ -879,7 +1077,7 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
   if(dealt>0&&hn==="嵐澈"&&ab.n==="烈焰劍"&&upLv(from,1)>=2){from.cp=Math.min(15,from.cp+1);log(from.name+" 烈焰II級特殊：得1戰鬥點")}
   if(dealt>0&&hn==="艾莉絲"&&ab.n==="穿雲箭"&&upLv(from,0)>=2)discardT();
   if(dealt>0&&hn==="傘翁"&&ab.status==="poison"&&upLv(from,0)>=2)applyHeal(from,2,log);
-  if(dealt>0&&hn==="薇拉"&&ab.n==="盾擊"&&upLv(from,0)>=2&&shieldConverted>=6){t.status.stun=Math.max(t.status.stun||0,1);log(t.name+" 盾擊II級特殊：轉滿6護盾暈眩")}
+  if(dealt>0&&hn==="薇拉"&&ab.n==="盾擊"&&upLv(from,0)>=2&&shieldConverted>=6){applyStun(t,1,log);log(t.name+" 盾擊II級特殊：轉滿6護盾暈眩")}
   if(dealt>0&&hn==="血爵"&&ab.n==="血宴"&&upLv(from,0)>=2)steal1();
   if(dealt>0&&hn==="莉莉絲"&&ab.n==="劇毒之擁"&&upLv(from,0)>=2)discardT();
   if(dealt>0&&hn==="燼玥"&&ab.n==="龍焰吐息"&&upLv(from,0)>=2){applyShield(from,2);log(from.name+" 龍焰II級特殊：得2護盾")}
@@ -938,7 +1136,7 @@ function effectText(ab){let parts=[(ab.pure?"真傷 ":ab.ult?"大招傷害 ":ab.
  if(ab.discardTarget)parts.push("對方自行選棄 1 牌");if(ab.discardSelf)parts.push("自己自行選棄 1 牌");
  if(ab.stunChance)parts.push(Math.round(ab.stunChance*100)+"% 震暈");
  if(ab.randomStatus)parts.push("隨機燃燒/中毒/暈眩");
- if(ab.cleanseSelf)parts.push("自行選淨化自己 "+ab.cleanseSelf+" 個狀態");
+ if(ab.cleanseSelf)parts.push(ab.supportChoice?"二選一：打不可防傷害，或自行選淨化自己 "+ab.cleanseSelf+" 個狀態（不造成傷害）":"自行選淨化自己 "+ab.cleanseSelf+" 個狀態");
  if(ab.allyShield)parts.push("隊友護盾 +"+ab.allyShield+"（1v1 自己再 +2）");
  if(ab.healAlly)parts.push(ab.allyHealSoloShield?"隊友回血 "+ab.healAlly+"（單人改得 "+ab.allyHealSoloShield+" 護盾）":"隊友回血 "+ab.healAlly+"（1v1 回自己）");
  if(ab.healShieldChoice)parts.push("自行選回血或護盾 "+ab.healShieldChoice);
@@ -1000,7 +1198,7 @@ function upgradeDmgBonus(p,ab){let h=heroName(p),b=0;
  newUpLines(p).forEach(L=>{if(L.fx.ability===ab.n){if(L.lv>=1)b+=(L.fx.dmg||0);if(L.lv>=2)b+=(L.fx.dmgII||0)}});
  return b}
 function abCost(p,ab){let c=ab.costCp||0;if(heroName(p)==="達克"&&upLv(p,0)>=2)c=Math.max(0,c-1);return c}
-function cardCost(p,card,players){let c=card.cost;
+function cardCost(p,card,players){let c=card.cost+(card.fx.priceII&&upLv(p,card.slot)>=1?1:0);
  if(card.fx.cleanse&&p.status.poisonPerm&&players&&players.some(q=>q.alive&&q.team!==p.team&&heroName(q)==="莉莉絲"&&upLv(q,1)>=2))c+=1;
  return c}
 function isStraight(diceNums,n){let s=[...new Set(diceNums)].sort((a,b)=>a-b),best=1,cur=1;
@@ -1253,7 +1451,7 @@ function applyNewUpToAbility(p,ab){let a=JSON.parse(JSON.stringify(ab));
 function makePending(players,fromIdx,toIdx,abOrig,dice,opts){opts=opts||{};let p=players[fromIdx],t=players[toIdx],ab=applyNewUpToAbility(p,abOrig);
  let nums=(dice||[]).map(d=>d.num),straight=isStraight(nums,4);
  let pure=!!ab.pure;
- let dmg=ab.dmg+upgradeDmgBonus(p,ab)+((pure||ab.ult)?0:p.nextDmg+(straight?p.straightDmg:0)
+ let dmg=ab.dmg+upgradeDmgBonus(p,ab)+((pure||ab.ult)?0:p.nextDmg+(p.outnumberedDmg||0)+(straight?p.straightDmg:0)
   +((t.status.burn||t.status.poison)?p.dmgVsStatus:0)+(t.status.poison?p.dmgVsPoison:0)
   -p.atkDebuff+p.starBonus
   +((t.status.burn||t.status.poison||t.status.stun)?newUpLines(p).reduce((s,L)=>s+(L.lv>=2&&L.fx.ability===ab.n?(L.fx.dmgVsStatusII||0):0),0):0));
@@ -1266,7 +1464,12 @@ function makePending(players,fromIdx,toIdx,abOrig,dice,opts){opts=opts||{};let p
   if(ab.dmgVsFreeze&&t.status.freeze){dmg+=ab.dmgVsFreeze;delete t.status.freeze}
   if(ab.shieldScale)dmg+=Math.min(ab.shieldScale,Math.ceil(p.shield/2));
  if(ab.dmgIfLowHp&&p.hp<p.maxHp/2)dmg+=ab.dmgIfLowHp}
- let pend={ab:JSON.parse(JSON.stringify(ab)),from:fromIdx,to:toIdx,dmg,collateral:ab.collateral||0,diceNums:nums,
+ let supportMode=ab.supportChoice?(opts.supportMode||(p.isAI&&(p.status.burn||p.status.poison||p.status.stun||p.status.freeze)?"cleanse":"dmg")):null;
+ if(supportMode==="cleanse")dmg=0;
+ let burstSpend=0;
+ if(burstSpendable(p,ab)>0){burstSpend=p.isAI?(p.burstToken||0):Math.max(0,Math.min(p.burstToken||0,opts.burstSpend||0));
+  if(burstSpend>0){p.burstToken-=burstSpend;dmg+=burstSpend*2}}
+ let pend={ab:JSON.parse(JSON.stringify(ab)),from:fromIdx,to:toIdx,dmg,collateral:ab.collateral||0,diceNums:nums,burstSpend,supportMode,
   mods:{pierceAdd:p.nextPierce,burnAdd:p.nextBurn,stunAdd:p.nextStun+(straight&&p.straightStun?1:0),
    poisonAdd:p.nextPoison,undef:p.nextUndef,healOnHit:p.healOnHitNext,forceBackstab:p.forceBackstabNext,
    reduce:ab.ult?0:t.reduceNext,halve:ab.ult?false:t.halveNext,evade:ab.ult?false:t.evadeNext,
@@ -1305,12 +1508,14 @@ function applyFatigue(players,round,log){
  return{dmg,winnerTeam:entries[0].team,draw:false};
 }
 function startTurnCommon(p,log){upkeep(p,log);if(!p.alive)return;
- p.maxRolls=Math.max(1,3-(p.status.stun?1:0)-p.rerollPenalty);
- if(p.status.stun){log(p.name+" 暈眩，本回合少 1 次重擲");p.status.stun--;if(p.status.stun<=0)delete p.status.stun}
+ p.maxRolls=Math.max(1,3-p.rerollPenalty);
+ if(p.status.stun){log(p.name+" 暈眩，本回合少1次重擲、招式傷害-1");p.status.stun--;if(p.status.stun<=0)delete p.status.stun;
+  p.maxRolls=Math.max(1,p.maxRolls-1);p.atkDebuff+=1;p.stunImmune=1}
+ else if(p.stunImmune>0)p.stunImmune--;
  if(p.rerollPenalty)log(p.name+" 干擾，本回合少 1 次重擲");p.rerollPenalty=0;
  p.starUsed=0;p.tideUsed=false;p.noAttack=p.noAttackNext;p.noAttackNext=false;
  if(p.heroId>=20)p.weaponUsedTurn=false;if(p.weaponCooldown>0)p.weaponCooldown--;
- p.dealtThisTurn=0;p.wVuln=0;if(p.wAtkDebuffNext){p.atkDebuff+=p.wAtkDebuffNext;p.wAtkDebuffNext=0}if(p.wLockPending!=null){p.wLockTarget=p.wLockPending;p.wLockPending=null}
+ p.dealtThisTurn=0;p.leaderRewardUsed=false;p.wVuln=0;if(p.wAtkDebuffNext){p.atkDebuff+=p.wAtkDebuffNext;p.wAtkDebuffNext=0}if(p.wLockPending!=null){p.wLockTarget=p.wLockPending;p.wLockPending=null}
  p.noInstTurn=false;p.sellBonusUsed=0;p.shieldGainedTurn=0;
  if(heroName(p)==="霧航"&&!p.mist){p.mistTimer=(p.mistTimer||0)+1;
   let need=upLv(p,1)>=2?1:2;
@@ -1320,12 +1525,13 @@ function startTurnCommon(p,log){upkeep(p,log);if(!p.alive)return;
  if(p.shieldLater){applyShield(p,p.shieldLater);p.shieldLater=0}
  if(heroName(p)==="薇拉"&&upLv(p,1)>=2)applyShield(p,1);
  if(heroName(p)==="磐守"&&upLv(p,0)>=2&&p.shield===0){applyShield(p,2);log(p.name+" 岩甲II級特殊：護盾為0得2護盾")}}
+function secondPlayerBonus(players){if(players.length===2)players[1].cp+=1}
 function turnIncome(p,drawFn){p.cp=Math.min(15,p.cp+1+(heroName(p)==="諾亞"&&upLv(p,0)>=1?1:0)
   +(heroName(p)==="影刃"&&upLv(p,1)>=2?1:0));
  if(drawFn)drawFn(p,1+(heroName(p)==="影刃"&&upLv(p,1)>=1?1:0)+(heroName(p)==="諾亞"&&upLv(p,0)>=2?1:0))}
 function endTurnCommon(p,log,players,drawFn){if(heroName(p)==="森語"&&p.alive){
    let amt=upLv(p,1)>=1?2:1;if(p.shield>0)applyHeal(p,amt,log);
-   else if(upLv(p,1)>=2)applyHeal(p,1,log)}
+   else if(upLv(p,1)>=2)applyHeal(p,2,log)}
  if(heroName(p)==="沈夢"&&p.alive&&!p.hurtSinceEnd){
   let amt=upLv(p,1)>=1?4:3;
   if(p.hp>=p.maxHp&&upLv(p,1)>=2)applyShield(p,2);else applyHeal(p,amt,log);
@@ -1351,7 +1557,7 @@ function endTurnCommon(p,log,players,drawFn){if(heroName(p)==="森語"&&p.alive)
  p.mirror=0;if(p.nextExpire)clearNext(p);p.atkDebuff=0}
 
 /* ===== 專屬武器引擎（30位，UI 與模擬共用；舊20位每回合1次、新10位每2回合1次，不改大招） ===== */
-function weaponCost(p){return {"巴魯克":1,"緋音":1,"白羽":0,"汐蘿":3,"磐守":2,"嵐澈":2,"艾莉絲":2,"赫爾":0,"塞蓮":3,"諾亞":0,"森語":1,"血爵":1,"達克":1,"莉莉絲":2,"爐心":1,"望舒":1,"曜澄":2,"沈夢":3,"洛樞":1,"凜雪":2,"墨衡":2,"巖心":3}[heroName(p)]||0}
+function weaponCost(p){return {"巴魯克":1,"緋音":1,"白羽":0,"汐蘿":3,"磐守":2,"嵐澈":2,"艾莉絲":2,"傘翁":1,"赫爾":0,"薇拉":1,"塞蓮":3,"影刃":1,"諾亞":0,"森語":1,"血爵":1,"芙蕾":1,"達克":1,"莉莉絲":2,"爐心":1,"望舒":1,"曜澄":2,"璃音":1,"沈夢":3,"洛樞":1,"凜雪":2,"墨衡":2,"霧航":1,"巖心":3}[heroName(p)]||0}
 function canUseWeapon(ctx){let p=ctx.players[ctx.me],w=HEROES[p.heroId].weapon;
  if(!w)return{ok:false,reason:"專屬武器尚未實裝"};
  if(!p.alive)return{ok:false,reason:"已淘汰"};
@@ -1602,8 +1808,8 @@ function cardScore(ctx,card){let p=ctx.players[ctx.me],fx=card.fx,pend=ctx.pendi
  if(fx.cp)s+=fx.cp*1.6;if(fx.steal)s+=3;
  if(fx.cleanse)s+=(p.status.burn||p.status.poison||p.status.stun)?5:0;
  if(fx.dmgNext)s+=fx.dmgNext*1.1;if(fx.pierceNext)s+=2.6;
- if(fx.burnNext||fx.stunNext||fx.poisonNext)s+=2.8;
- if(fx.extraReroll)s+=2.6;if(fx.rerollPenaltyTarget||fx.atkDebuffTarget)s+=2.8;
+ if(fx.burnNext||fx.stunNext||fx.poisonNext)s+=fx.stunNext?3.5:2.5;
+ if(fx.extraReroll)s+=2.6;if(fx.rerollPenaltyTarget||fx.atkDebuffTarget)s+=2.5;
  if(fx.oppDefEmpty||fx.oppDefReroll)s+=2.6;if(fx.defDiceNext||fx.defReduce)s+=2.4;
  if(fx.healOnHit)s+=2.2;if(fx.choiceDrawHeal)s+=2.4;if(fx.shieldLater)s+=1.6;
  if(fx.guardFlex)s+=p.shield<shieldCap(p)?3.2:0;
@@ -1633,7 +1839,7 @@ function aiSell(ctx){let p=ctx.players[ctx.me];
 /*CORE_END*/
 let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0;
 const $=id=>document.getElementById(id);
-function coins(){let v=localStorage.getItem("leyou-coins");return v===null?300:+v||0}$("coins").textContent=coins();
+function coins(){return +localStorage.getItem("leyou-coins")||0}$("coins").textContent=coins();
 $("name").value=localStorage.getItem("leyou-name")||"";
 const STATUS_ZH={burn:"燃燒",poison:"中毒",stun:"暈眩",freeze:"凍結"};
 function upgradeCellsHTML(h,p){return allUpgradeCards(h.id).map(({card:c,slot})=>{
@@ -1659,6 +1865,10 @@ return `<${clickable?'button':'div'} class="cell ${a.ult?'ult':''} ${upgraded?'u
 function weaponCellHTML(h,p){if(!h.weapon)return `<div class="cell"><div class="cn">⚔️ 專屬武器</div><div class="fx">尚未實裝</div></div>`;
 return `<div class="cell" style="border-color:#ff9f43"><span class="req">${{main:"主階段",roll:"擲骰/選招",defense:"被攻擊時"}[h.weapon.timing]}・${["森語","璃音","墨衡"].includes(h.name)?"每3回合1次":h.id<20?"每回合1次":"每2回合1次"}</span>
 <div class="cn">⚔️ ${h.weapon.n}${p&&p.weaponUsedTurn?'（本回合已用）':''}</div><div class="fx">${h.weapon.desc}</div></div>`}
+function burstCellHTML(h,p){let info=BURST_SECOND[h.name];if(!info)return "";
+return `<div class="cell" style="border-color:#c77dff"><span class="req">${info.timing}・不限次數${p?"・蓄勢"+(p.burstToken||0)+"/2":""}</span><div class="cn">◆ ${info.n}</div><div class="fx">${info.desc}</div></div>`}
+function giftCellHTML(h,p){let info=SUPPORT_GIFT[h.name];if(!info)return "";
+return `<div class="cell" style="border-color:#7fd4c1"><span class="req">組隊・主階段給隊友・次數不限${p?"・已蓄"+(p.supportToken||0)+"/2":""}</span><div class="cn">✦ 輔助token「${info.n}」</div><div class="fx">普通招命中蓄1顆（自己上限2），自行選給哪位隊友，隊友最多囤2顆。${info.desc}沒隊友不蓄。</div></div>`}
 let curHeroRef=null;
 function boardHTML(h,p){curHeroRef=h;
 let cells=h.abilities.map((a,i)=>cellHTML(a,i,p,false,false)).join("");
@@ -1668,7 +1878,7 @@ return `<div class="board"><div class="portrait"><img src="${h.img}" onerror="th
 <div class="cells">${cells}
 <div class="cell def"><span class="req">防禦骰 ×${p?defenseDiceCount(p):h.defense.dice}</span><div class="cn">🛡️ 防禦・${h.defense.n}</div><div class="fx">${defenseText(h)}</div></div>
 <div class="cell pas"><div class="cn">✦ 被動・${h.passive.n}</div><div class="fx">${h.passive.desc}</div></div>
-${weaponCellHTML(h,p)}
+${weaponCellHTML(h,p)}${burstCellHTML(h,p)}${giftCellHTML(h,p)}
 ${upgradeCellsHTML(h,p)}
 </div></div>`}
 function cardHTML(c,i,big){let h=HEROES[c.heroId];
@@ -1856,13 +2066,70 @@ function previewWeapon(keepSel){if(!state)return;let actor=weaponActor(),p=state
  <div class="row" style="justify-content:center">${choices.map(c=>`<button ${chk.ok&&selReady&&!p.isAI&&mine&&!c[2]?"":"disabled"} onclick="confirmWeapon('${c[0]}')">${c[1]}</button>`).join("")}
  <button class="ghost" onclick="closeCard()">取消</button></div>`}
 function confirmWeapon(choice){let data=Object.assign({mode:choice||null},weaponSel);closeCard();act("weapon",data)}
-function pickHero(id){selHero=id;renderHeroes();if(roomCode&&isHost&&lobby[0]){lobby[0].heroId=id;showLobby();broadcast({t:"lobby",lobby})}else if(roomCode&&conn&&conn.open)conn.send({t:"pick",heroId:id})}
-function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="pickHero(${h.id})"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
+let burstSel={};
+function burstActor(){if(state&&state.phase==="defense"&&state.pending&&state.pending.to===myIdx)return myIdx;return state?state.turn:myIdx}
+function pickBurstSel(field,value){burstSel[field]=value;previewBurst(true)}
+function previewBurst(keepSel){if(!state)return;let actor=burstActor(),p=state.players[actor],h=HEROES[p.heroId],info=burstSecondInfo(p);
+ if(!keepSel)burstSel={};
+ $("cardModal").classList.remove("hidden");
+ if(!info){$("cardModalBox").innerHTML=`<div class="choiceBox"><b>◆ 蓄勢第二用途</b><p class="small">${h.name}不是爆發型,沒有蓄勢。</p><div class="row" style="justify-content:center"><button class="ghost" onclick="closeCard()">關閉</button></div></div>`;return}
+ let chk=canUseBurstSecond(ctxFor(actor),burstSel),mine=actor===myIdx&&!p.isAI,selHTML="",selReady=true,choices=[];
+ if(h.name==="白羽"){selReady=Number.isInteger(burstSel.dieIdx)&&!!state.dice[burstSel.dieIdx];
+  selHTML=`<div class="choiceBox"><b>🎲 自行選要重擲的攻擊骰(可同一顆重擲兩次)</b><div class="dice" style="justify-content:center;margin-top:8px">${state.dice.map((d,i)=>`<button class="die ${burstSel.dieIdx===i?'sel':''}" onclick="pickBurstSel('dieIdx',${i})">${d.sym}<small>${d.num}・第${i+1}顆</small></button>`).join("")}</div></div>`;
+  choices=[["","確認花1蓄勢重擲",!selReady]]}
+ else if(h.name==="赫爾"){let present=["burn","poison","stun","freeze"].filter(k=>p.status[k]);
+  selReady=present.includes(burstSel.status);
+  selHTML=`<div class="choiceBox"><b>✨ 自行選要移除的狀態</b><div class="row" style="justify-content:center;margin-top:8px">${present.map(k=>`<button class="${burstSel.status===k?'':'ghost'}" onclick="pickBurstSel('status','${k}')">${STATUS_ZH[k]}</button>`).join("")||"沒有負面狀態"}</div></div>`;
+  choices=[["","確認花1蓄勢淨化",!selReady]]}
+ else if(h.name==="影刃"){choices=[["","確認花2蓄勢:本次受傷-2",false]]}
+ else if(h.name==="達克"){choices=[["shield","確認花2蓄勢:得2護盾",p.shield>=shieldCap(p)],["heal","確認花2蓄勢:回1血",p.hp>=p.healCap]]}
+ else if(h.name==="燼玥"){choices=[["","確認花1蓄勢:抽1張牌",p.hand.length>=6]]}
+ else if(h.name==="剎那"){choices=[["","確認花1蓄勢:+2戰鬥點",p.cp>=15]]}
+ $("cardModalBox").innerHTML=`<div class="tcard big"><div class="tc-name"><span>◆ ${info.n}</span><span class="tc-cost">蓄勢${p.burstToken||0}/2</span></div>
+ <div class="tc-meta"><span>${h.name}爆發型・第二用途不限次數</span><span>${info.timing}</span></div>
+ <div class="tc-fx">${info.desc}<br>也可以留著:真傷/不可防招每顆+2傷。花不花由你選,程式不代選。</div>
+ <div class="tc-foot"><span>骰王爭霸</span><span>預覽,確認才執行</span></div></div>${selHTML}
+ <p class="small" style="text-align:center">${chk.ok?"可以發動":"現在不能發動:"+chk.reason}</p>
+ <div class="row" style="justify-content:center">${choices.map(c=>`<button ${chk.ok&&mine&&!c[2]?"":"disabled"} onclick="confirmBurst('${c[0]}')">${c[1]}</button>`).join("")}
+ <button class="ghost" onclick="closeCard()">取消</button></div>`}
+function confirmBurst(mode){let data=Object.assign({},burstSel);if(mode)data.mode=mode;closeCard();act("burstSecond",data)}
+let giftSel={};
+function giftActor(){if(state&&state.phase==="defense"&&state.pending&&state.pending.to===myIdx)return myIdx;return state?state.turn:myIdx}
+function pickGiftSel(field,value){giftSel[field]=value;previewGift(true)}
+function previewGift(keepSel){if(!state)return;let actor=giftActor(),p=state.players[actor],h=HEROES[p.heroId],info=supportGiftInfo(p);
+ if(!keepSel)giftSel={};
+ $("cardModal").classList.remove("hidden");
+ let mine=actor===myIdx&&!p.isAI,sections="";
+ if(info){let chk=canGiveSupportToken(ctxFor(actor),giftSel);
+  let mates=aliveTeammates(state.players,actor);
+  sections+=`<div class="choiceBox"><b>✦ 「${info.n}」已蓄 ${p.supportToken||0}/2：自行選給哪位隊友？（給的次數不限，隊友最多囤2顆）</b>
+  <div class="row" style="justify-content:center;margin-top:8px">${mates.map(i=>{let q=state.players[i],full=(q[info.key]||0)>=2;
+   return `<button class="${giftSel.targetIdx===i?'':'ghost'}" ${full?"disabled":""} onclick="pickGiftSel('targetIdx',${i})">給 ${q.name}（${HEROES[q.heroId].name}・囤${q[info.key]||0}/2）</button>`}).join("")||"沒有隊友"}</div>
+  <p class="small">${info.desc}</p>
+  <div class="row" style="justify-content:center"><button ${chk.ok&&mine&&Number.isInteger(giftSel.targetIdx)?"":"disabled"} onclick="confirmGive()">確認給出1顆</button></div>
+  <p class="small" style="text-align:center">${chk.ok?"可以給":"現在不能給："+chk.reason}</p></div>`}
+ if((p.giftMoon||0)>0){let chk=canUseGiftToken(ctxFor(actor),{kind:"moon",dieIdx:giftSel.dieIdx});
+  sections+=`<div class="choiceBox"><b>🌙 月夢 ${p.giftMoon}/2：自行選1顆攻擊骰重擲（可同一顆重擲兩次）</b>
+  <div class="dice" style="justify-content:center;margin-top:8px">${state.dice.map((d,i)=>`<button class="die ${giftSel.dieIdx===i?'sel':''}" onclick="pickGiftSel('dieIdx',${i})">${d.sym}<small>${d.num}・第${i+1}顆</small></button>`).join("")||"尚未擲骰"}</div>
+  <div class="row" style="justify-content:center"><button ${chk.ok&&mine&&Number.isInteger(giftSel.dieIdx)?"":"disabled"} onclick="confirmGift('moon')">確認花1月夢重擲</button></div>
+  <p class="small" style="text-align:center">${chk.ok?"可以花":"現在不能花："+chk.reason}</p></div>`}
+ if((p.giftStar||0)>0){let chk=canUseGiftToken(ctxFor(actor),{kind:"star"});
+  sections+=`<div class="choiceBox"><b>✦ 星軌 ${p.giftStar}/2：本次受傷-2（大招不能減）</b>
+  <div class="row" style="justify-content:center;margin-top:8px"><button ${chk.ok&&mine?"":"disabled"} onclick="confirmGift('star')">確認花1星軌減傷</button></div>
+  <p class="small" style="text-align:center">${chk.ok?"可以花":"現在不能花："+chk.reason}</p></div>`}
+ if(!sections)sections=`<div class="choiceBox"><b>✦ 輔助token</b><p class="small">${h.name}沒有可給或可花的輔助token。望舒/諾亞組隊普通招命中蓄token給隊友。</p></div>`;
+ $("cardModalBox").innerHTML=sections+`<div class="row" style="justify-content:center"><button class="ghost" onclick="closeCard()">取消</button></div>`}
+function confirmGive(){let data={targetIdx:giftSel.targetIdx};closeCard();act("giveToken",data)}
+function confirmGift(kind){let data={kind,dieIdx:giftSel.dieIdx};closeCard();act("giftToken",data)}
+
+function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="selHero=${h.id};renderHeroes()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
 function soloStart(){isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}startGame(ps,mode)}
-function startGame(list,mode){let scale=hpScale(list.length,mode);state={players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins};
- log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。`);$("home").classList.add("hidden");$("game").classList.remove("hidden");sync();render();maybeAI()}
+function syncModeOptions(){let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
+function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);state={players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins};
+ secondPlayerBonus(state.players);let smallTeam=applyOutnumberedBonus(state.players,mode);
+ log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。${list.length===2?"後手+1戰鬥點補償先手優勢。":""}${smallTeam!=null?"5人2v3：2人隊補平衡——血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。":""}`);$("home").classList.add("hidden");$("game").classList.remove("hidden");sync();render();maybeAI()}
 function log(s){state.log.unshift(s);state.log=state.log.slice(0,80)}
 function cur(){return state.players[state.turn]}
 function aliveTeams(){return [...new Set(state.players.filter(p=>p.alive).map(p=>p.team))]}
@@ -1910,6 +2177,12 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
      &&state.players[data.targetIdx]&&state.players[data.targetIdx].alive
      &&state.players[data.targetIdx].team!==state.players[actor].team)state.target=data.targetIdx;
    if(!r.ok){if(actor===myIdx)log("不能發動武器："+r.reason);else return}}
+ else if(type==="burstSecond"){let r=useBurstSecond(ctxFor(actor),data||{});
+   if(!r.ok){if(actor===myIdx)log("不能用蓄勢第二用途:"+r.reason);else return}}
+ else if(type==="giveToken"){let r=giveSupportToken(ctxFor(actor),data||{});
+   if(!r.ok){if(actor===myIdx)log("不能給輔助token:"+r.reason);else return}}
+ else if(type==="giftToken"){let r=useGiftToken(ctxFor(actor),data||{});
+   if(!r.ok){if(actor===myIdx)log("不能花輔助token:"+r.reason);else return}}
  else if(type==="roll"){if(actor!==state.turn)return;
    if(state.phase==="main")state.phase="roll";if(state.phase!=="roll")return;if(state.rolls>=p.maxRolls)return;
    if(!state.dice.length)state.dice=rollDice(HEROES[p.heroId],5);else state.dice=state.dice.map(d=>d.keep?d:rollDice(HEROES[p.heroId],1)[0]);
@@ -1932,17 +2205,23 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
    if(p.wLockTarget!=null&&state.target!==p.wLockTarget&&state.players[p.wLockTarget]&&state.players[p.wLockTarget].alive){
     if(actor===myIdx)log("根鬚法杖代價：本回合招式只能打 "+state.players[p.wLockTarget].name);return}
    let opts={hellBlood:(data&&typeof data==="object")?data.hellBlood:null,
-     convertAmt:(data&&typeof data==="object")?data.convertAmt:null};
+     convertAmt:(data&&typeof data==="object")?data.convertAmt:null,
+     burstSpend:(data&&typeof data==="object")?data.burstSpend:null,
+     supportMode:(data&&typeof data==="object")?data.supportMode:null};
+   if(!p.isAI&&burstSpendable(p,ab)>0&&!(Number.isInteger(opts.burstSpend)&&opts.burstSpend>=0&&opts.burstSpend<=(p.burstToken||0))){
+    if(actor===myIdx)log("蓄勢：請先自行選擇花幾顆（0–"+(p.burstToken||0)+"）");return}
    if(!p.isAI&&HEROES[p.heroId].name==="赫爾"&&ab.ult&&p.hp>12&&typeof opts.hellBlood!=="boolean"){
     if(actor===myIdx)log("魔血：請先自行選擇用不用");return}
    if(!p.isAI&&HEROES[p.heroId].name==="薇拉"&&ab.convertShield&&p.shield>0
      &&!(Number.isInteger(opts.convertAmt)&&opts.convertAmt>=0
        &&opts.convertAmt<=Math.min(ab.convertShield+2*upLv(p,0),p.shield))){
     if(actor===myIdx)log("盾擊：請先自行選擇轉多少護盾");return}
+   if(!p.isAI&&ab.supportChoice&&!["dmg","cleanse"].includes(opts.supportMode)){
+    if(actor===myIdx)log("淨光：請先自行選擇打人或淨化");return}
    p.cp-=abCost(p,ab);
    state.pending=makePending(state.players,state.turn,state.target,ab,state.dice,opts);
    let dt=dmgType(ab,state.pending);
-   log(p.name+" 使出「"+ab.n+"」→ "+t.name+({ult:"（大招：不可擋不可回應）",pure:"（真傷：不擲防禦骰，可出即時牌）",undef:"（不可防：不擲防禦骰，可出即時牌）",normal:"，防禦結算前可出即時牌"}[dt]));
+   log(p.name+" 使出「"+ab.n+"」→ "+t.name+({ult:"（大招：不可擋不可回應）",pure:"（真傷：不擲防禦骰，可出即時牌）",undef:"（不可防：不擲防禦骰，可出即時牌）",normal:"，防禦結算前可出即時牌"}[dt])+(state.pending.burstSpend?"，花蓄勢 "+state.pending.burstSpend+" 顆傷害 +"+state.pending.burstSpend*2:""));
    if(ab.draw)draw(p,ab.draw);
    if(ab.ult){let q=[];
      resolveAttack(state.players,state.pending.from,state.pending.to,state.pending.ab,state.pending.dmg,null,log,{pend:state.pending,draw,deferChoices:true,choiceQueue:q});
@@ -2027,7 +2306,7 @@ function finishEndTurn(){let p=cur();
    startTurn()}
 function act(type,data){if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
  if(!state)return;
- if(["playCard","sell","defense","weapon","defChoice","defHealChoice","choice","passive"].includes(type)){doAct(type,data,myIdx);return}
+ if(["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(type)){doAct(type,data,myIdx);return}
  if(cur().isAI)return;doAct(type,data,myIdx)}
 function aiDefenseStep(){let pend=state.pending;if(!pend||state.defChoice||state.defHealChoice||(state.pendingChoices&&state.pendingChoices.length))return;
  if(!pend.guardChecked){pend.guardChecked=true;
@@ -2035,7 +2314,7 @@ function aiDefenseStep(){let pend=state.pending;if(!pend||state.defChoice||state
    if(q.isAI&&q.alive&&i!==pend.to&&q.team===state.players[pend.to].team)aiPlayCards(ctxFor(i))}}
  if(state.over||state.phase!=="defense")return;
  let t=state.players[state.pending.to];
- if(t.isAI){aiUseWeapon(ctxFor(state.pending.to));aiPlayCards(ctxFor(state.pending.to));
+ if(t.isAI){aiUseGiftTokens(ctxFor(state.pending.to));aiUseBurstSecond(ctxFor(state.pending.to));aiUseWeapon(ctxFor(state.pending.to));aiPlayCards(ctxFor(state.pending.to));
   setTimeout(()=>{if(state.phase==="defense"&&!state.defChoice&&!state.defHealChoice&&!(state.pendingChoices&&state.pendingChoices.length))doAct("defense",null,state.pending.to)},650)}}
 function maybeAI(){if(!isHost||!state||state.over)return;
  if(state.pendingChoices&&state.pendingChoices.length)return;
@@ -2043,12 +2322,15 @@ function maybeAI(){if(!isHost||!state||state.over)return;
  if(state.phase==="defense"){aiDefenseStep();return}
  let p=cur();if(!p.isAI)return;setTimeout(()=>{if(state.over||cur()!==p||state.phase==="defense")return;
   let me=state.turn;
-  if(state.phase==="main2"){aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));if(cur()===p&&state.phase==="main2"&&!state.over)doAct("endTurn",null,me);return}
+  if(state.phase==="main2"){aiGiveSupportToken(ctxFor(me));aiUseBurstSecond(ctxFor(me));aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));if(cur()===p&&state.phase==="main2"&&!state.over)doAct("endTurn",null,me);return}
   if(state.phase!=="main")return;
-  aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));aiSell(ctxFor(me));aiPlayCards(ctxFor(me));
+  aiGiveSupportToken(ctxFor(me));aiUseBurstSecond(ctxFor(me));aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));aiSell(ctxFor(me));aiPlayCards(ctxFor(me));
   if(state.over||cur()!==p)return;
   let enemies=state.players.map((q,i)=>i).filter(i=>state.players[i].alive&&state.players[i].team!==p.team);
-  state.target=enemies.sort((a,b)=>state.players[a].hp-state.players[b].hp)[0];
+  state.target=(new Set(state.players.filter(q=>q.alive).map(q=>q.team)).size>2
+   &&!enemies.some(i=>state.players[i].hp<=8))
+   ?enemies.sort((a,b)=>state.players[b].hp-state.players[a].hp)[0]
+   :enemies.sort((a,b)=>state.players[a].hp-state.players[b].hp)[0];
   doAct("roll",null,me);
   while(state.rolls<p.maxRolls){doAct("passive",null,me);
    let best=aiChooseAbility(p,state.dice);
@@ -2057,14 +2339,14 @@ function maybeAI(){if(!isHost||!state||state.over)return;
    best=aiChooseAbility(p,state.dice);
    if(best&&abilityValue(best,p)>=8)break;
    aiKeepDice(p,state.dice);let _r=state.rolls;doAct("roll",null,me);if(state.rolls===_r)break}
-  doAct("passive",null,me);aiPlayCards(ctxFor(me));aiUseWeapon(ctxFor(me));doAct("toAbility",null,me);
+  doAct("passive",null,me);aiUseGiftTokens(ctxFor(me));aiUseBurstSecond(ctxFor(me));aiPlayCards(ctxFor(me));aiUseWeapon(ctxFor(me));doAct("toAbility",null,me);
   let ab=p.noAttack?null:aiChooseAbility(p,state.dice);
   if(ab)doAct("ability",HEROES[p.heroId].abilities.indexOf(ab),me);else log(p.name+" 湊不到招式");
   if(state.phase!=="defense"&&!state.over)setTimeout(()=>{if(cur()===p&&state.phase!=="defense"){
-    aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));doAct("endTurn",null,me)}},600);
+    aiGiveSupportToken(ctxFor(me));aiUseBurstSecond(ctxFor(me));aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));doAct("endTurn",null,me)}},600);
  },800)}
 function render(){if(!state)return;let p=cur();
- $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
+ $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}${HEROES[q.heroId].type==="爆發型"?" 蓄勢"+(q.burstToken||0)+"/2":""}${SUPPORT_GIFT[HEROES[q.heroId].name]?" "+SUPPORT_GIFT[HEROES[q.heroId].name].n+"蓄"+(q.supportToken||0)+"/2":""}${q.giftMoon?" 月夢"+q.giftMoon+"/2":""}${q.giftStar?" 星軌"+q.giftStar+"/2":""}${q.outnumberedDmg?" 以少打多招+2":""}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
  $("turnInfo").textContent=(state.over?"結束":"第"+(state.round||1)+"回合・輪到："+p.name)+((state.round||1)>=16?"・疲勞 "+fatigueDamageForRound(state.round)+" 傷/回合":(state.round||1)===15?"・下回合起疲勞加傷":"");$("phaseInfo").textContent="階段："+({main:"主階段",roll:"擲骰 "+state.rolls+"/"+p.maxRolls,ability:"選招式",defense:"防禦",main2:"第二主階段"})[state.phase];
  $("cpInfo").textContent="戰鬥點 "+p.cp+"・升級："+(allUpgradeCards(p.heroId).map(({card:c,slot})=>c.n+" "+["未升級","Ⅰ級","Ⅱ級"][upLv(p,slot)]).join("、"));
  $("targetRow").innerHTML="<span>目標：</span>"+state.players.map((q,i)=>q.alive&&q.team!==p.team?`<button class="${state.target===i?'':'ghost'}" onclick="act('target',${i})">${q.name}</button>`:"").join("");
@@ -2077,6 +2359,12 @@ function render(){if(!state)return;let p=cur();
  {let wa=weaponActor(),wp=state.players[wa],wh=HEROES[wp.heroId];
   $("weaponBtn").textContent=wh.weapon?"⚔️ "+wh.weapon.n:"專屬武器（未實裝）";
   $("weaponBtn").disabled=!(wh.weapon&&!wp.isAI)}
+ {let ba=burstActor(),bp=state.players[ba],binfo=burstSecondInfo(bp);
+  $("burstBtn").textContent=binfo?"◆ "+binfo.n+"（蓄勢"+(bp.burstToken||0)+"/2）":"蓄勢第二用途";
+  $("burstBtn").disabled=!(binfo&&ba===myIdx&&!bp.isAI&&canUseBurstSecond(ctxFor(ba)).ok)}
+ {let ga=giftActor(),gp=state.players[ga],ginfo=supportGiftInfo(gp);
+  $("giftBtn").textContent="✦ 輔助token"+(ginfo?"「"+ginfo.n+"」蓄"+(gp.supportToken||0)+"/2":"")+(gp.giftMoon?" 月夢"+gp.giftMoon+"/2":"")+(gp.giftStar?" 星軌"+gp.giftStar+"/2":"");
+  $("giftBtn").disabled=!(ga===myIdx&&!gp.isAI&&(canGiveSupportToken(ctxFor(ga)).ok||canUseGiftToken(ctxFor(ga)).ok))}
  $("defBtn").disabled=!(state.phase==="defense"&&state.pending&&!state.defChoice&&!state.defHealChoice&&!(state.pendingChoices&&state.pendingChoices.length)&&!state.players[state.pending.to].isAI&&myIdx===state.pending.to);
  $("defBtn").textContent=state.phase==="defense"&&state.pending?(dmgType(state.pending.ab,state.pending)==="normal"?"擲防禦骰（先出即時牌也可以）":"結算傷害（不擲防禦骰，先出即時牌也可以）"):"擲防禦骰";
  $("endBtn").disabled=!(mine&&!p.isAI&&!(state.pendingChoices&&state.pendingChoices.length)&&state.phase!=="defense");
@@ -2086,7 +2374,7 @@ function render(){if(!state)return;let p=cur();
   bh.abilities.map((a,i)=>cellHTML(a,i,p,true,canUse(a,state.dice,p)&&p.cp>=abCost(p,a)&&!p.noAttack&&state.phase==="ability"&&mine&&!p.isAI)).join("")+
   `<div class="cell def"><span class="req">防禦骰 ×${defenseDiceCount(p)}</span><div class="cn">🛡️ 防禦・${bh.defense.n}</div><div class="fx">${defenseText(bh)}</div></div>
    <div class="cell pas"><div class="cn">✦ 被動・${bh.passive.n}</div><div class="fx">${bh.passive.desc}</div></div>
-   ${weaponCellHTML(bh,p)}
+   ${weaponCellHTML(bh,p)}${burstCellHTML(bh,p)}${giftCellHTML(bh,p)}
    ${upgradeCellsHTML(bh,p)}</div></div>`;
  if(state.pendingChoices&&state.pendingChoices.length){let q=state.pendingChoices[0],qp=state.players[q.player];
   let mineQ=q.player===myIdx&&!qp.isAI;
@@ -2128,27 +2416,29 @@ function preview(i){let p=cur(),a=HEROES[p.heroId].abilities[i],t=state.players[
   +(a.dmgVsFreeze&&t.status.freeze?a.dmgVsFreeze:0)
   +(a.shieldScale?Math.min(a.shieldScale,Math.ceil(p.shield/2)):0)
  +(a.dmgIfLowHp&&p.hp<p.maxHp/2?a.dmgIfLowHp:0);
- let disp=dispAbility(p,a);disp.dmg=disp.dmg+((a.pure||a.ult)?0:p.nextDmg)+extra;
+ let disp=dispAbility(p,a);disp.dmg=disp.dmg+((a.pure||a.ult)?0:p.nextDmg+(p.outnumberedDmg||0))+extra;
  let hn=HEROES[p.heroId].name,btns=`<button onclick="confirmAbil()">確認打出</button>`;
  if(hn==="赫爾"&&a.ult&&p.hp>12){let up=upLv(p,1)>=1;
   btns=`<button onclick="confirmAbil(true)">魔血：自傷${up?2:3}換傷害+${up?5:4}</button> <button onclick="confirmAbil(false)">不用魔血</button>`}
  else if(hn==="薇拉"&&a.convertShield&&p.shield>0){let cap=Math.min(disp.convertShield,p.shield);
   btns=Array.from({length:cap+1},(_,n)=>`<button onclick="confirmAbil(null,${n})">轉${n}護盾打</button>`).join(" ")}
+ else if(a.supportChoice){btns=`<button onclick="confirmAbil(null,null,null,'dmg')">打人（不可防）</button> <button onclick="confirmAbil(null,null,null,'cleanse')">淨化自己（不造成傷害）</button>`}
+ else if(burstSpendable(p,a)>0){btns=Array.from({length:(p.burstToken||0)+1},(_,n)=>`<button onclick="confirmAbil(null,null,${n})">花${n}蓄勢（+${n*2}傷）打</button>`).join(" ")}
  let after=(a.discardSelf||a.discardTarget||a.cleanseSelf||a.healShieldChoice)?"；結算後相關棄牌／狀態／回血或護盾由本人自行選":"";
  $("preview").classList.remove("hidden");$("preview").innerHTML=`<b>預覽：${a.n}</b> → ${t.name}，需 ${reqText(a)}，${effectText(disp)}${a.ult?"（大招不可擋）":a.pure?"（真傷：對方可出即時牌，不擲防禦骰）":(a.undefendable||p.nextUndef)?"（不可防：對方可出即時牌，不擲防禦骰）":"，對方防禦結算前可出即時牌，再擲防禦骰減傷"}${after} ${btns} <button class="ghost" onclick="document.getElementById('preview').classList.add('hidden')">取消</button>`}
-function confirmAbil(hellBlood,convertAmt){$("preview").classList.add("hidden");
- act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt})}
+function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").classList.add("hidden");
+ act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt,burstSpend:burstSpend==null?null:burstSpend,supportMode:supportMode||null})}
 function peerId(code){return "diceking-"+code}
 function createRoom(code){isHost=true;myIdx=0;roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
  peer=new Peer(peerId(roomCode));peer.on("open",()=>{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden");showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("data",d=>{if(d.t==="join"){if(lobby.length>=6){c.send({t:"full"});return}lobby.push({name:d.name,heroId:d.heroId,isAI:false});c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
-  else if(d.t==="pick"){if(c._idx!=null&&lobby[c._idx]){lobby[c._idx].heroId=d.heroId;showLobby();broadcast({t:"lobby",lobby})}}else if(d.t==="act"){if(state&&(state.turn===d.actor||["playCard","sell","defense","weapon","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,d.actor)}})});
+ peer.on("connection",c=>{conns.push(c);c.on("data",d=>{if(d.t==="join"){if(lobby.length>=6){c.send({t:"full"});return}lobby.push({name:d.name,heroId:d.heroId,isAI:false});c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
+  else if(d.t==="act"){if(state&&(state.turn===d.actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,d.actor)}})});
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
 function joinRoom(code){isHost=false;roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){$("roomInfo").textContent="房號要4位數字";return}
- peer=new Peer();let tries=0;function tryJoin(){conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero}));conn.on("error",()=>{if(myIdx===0&&tries++<12)setTimeout(tryJoin,800)});
+ peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero}));
   conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;$("roomInfo").textContent="已加入房間 "+roomCode+"，等房主開始"}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}
    else if(d.t==="state"){state=d.state;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
-   else if(d.t==="back"){location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0&back=1"}})}peer.on("open",tryJoin);
+   else if(d.t==="back"){location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、")}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
@@ -2156,8 +2446,8 @@ function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stri
 function hostStart(){let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
-function backRoom(){if(!roomCode)return;if(isHost){broadcast({t:"back"});setTimeout(()=>location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=1&back=1",800)}
- else location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0&back=1"}
+function backRoom(){if(!roomCode)return;if(isHost){broadcast({t:"back"});setTimeout(()=>location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=1",800)}
+ else location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}
 (function(){let q=new URLSearchParams(location.search),room=q.get("room"),name=q.get("name"),host=q.get("host");
  if(name)$("name").value=name.slice(0,8);
  if(room&&/^\d{4}$/.test(room)){roomCode=room;if(host==="1")createRoom(room);else joinRoom(room)}})();
