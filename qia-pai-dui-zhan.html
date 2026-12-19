@@ -3603,6 +3603,20 @@ function publicState(forId){
     })
   };
 }
+/* 回報隊伍給房間殼語音（全體/團隊頻道路由）：2v2 藍0/紅1，沒分隊 null */
+var _voiceTeamSent='x';
+function reportVoiceTeam(){
+  var team=null;
+  if(typeof lobby!=='undefined'&&lobby&&lobby.teamMode&&lobby.players){
+    var idx=-1;var me=lobby.players.filter(function(x,i){if(x.id===myId)idx=i;return x.id===myId})[0];
+    if(me)team=(me.team===0||me.team===1)?me.team:(idx>=0?idx%2:null);
+  }else if(typeof view!=='undefined'&&view&&view.teamMode&&view.players){
+    var me2=view.players.filter(function(x){return x.id===myId})[0];
+    if(me2&&(me2.team===0||me2.team===1))team=me2.team;
+  }
+  if(team===_voiceTeamSent)return;_voiceTeamSent=team;
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'leyou-voice-team',team:team},'*')}catch(e){}
+}
 function afterChange(){
   if(mode==="host"){
     view=publicState(myId);
@@ -3614,7 +3628,7 @@ function afterChange(){
   }else if(mode==="solo"){
     view=publicState(myId); G.fx=[];
   }
-  renderGame();
+  renderGame();reportVoiceTeam();
   if(view&&view.phase==="route"){
     if(window._routeTimerKey!=="route"){window._routeTimerKey="route";
       clearTimeout(window._routeTimer);
@@ -5215,7 +5229,7 @@ $("screen-lobby").classList.remove("hidden");
 renderLobby();
 }
 function renderLobby(){
-if(!lobby)return;
+if(!lobby)return;reportVoiceTeam();
 $("lobby-code").textContent=lobby.code;
 $("lobby-note").textContent=mode==="host"
 ?"把房號告訴朋友，請他們在首頁輸入房號加入。湊滿 2 人即可開始，也可補 AI 到 4 人。2v2 可自由選隊：點「換隊」切換藍／紅隊，兩隊各 2 人才能開始。"
