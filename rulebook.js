@@ -76,6 +76,11 @@ var DETAIL={
  {t:"❓FAQ",rows:[["❔","沒去過的城市只顯示？？？，進去才揭曉城名"],["🏙️","前一城達第 5 層解鎖下一城，前往新城要全員同意"],["🌀","口袋不是無限倉庫，每回合最多傳送 6 次"],["👗","旅人沒有造型，裝備外觀可隱藏但數值骰槽技能仍有效"],["🥚","世界裡有小驚喜，自己探索發現，說明書不劇透"]]}]
 };
 for(var _id in DETAIL){if(DATA[_id])DATA[_id].detail=DETAIL[_id]}
+/* 語音面板（2026-12-19）：房間與遊戲中左下固定，大廳不顯示 */
+(function(){var row=["🎧","房間與遊戲中左下語音面板：全體／團隊各有耳機（聽）與麥克風（說），遊戲中可切換；大廳不顯示"];
+for(var id in DATA){if(id==="zhuo-you-dian-zheng-ba")continue;var d=DATA[id];
+[d.pages,d.detail].forEach(function(pages){if(!pages||!pages.length)return;var last=pages[pages.length-1];
+if(last&&last.rows&&!last.rows.some(function(r){return r[1]===row[1]}))last.rows.push(row.slice())})}})();
 
 var cur=null,page=0,mode='detail';
 function curPages(){return (mode==='detail'&&cur.detail)?cur.detail:cur.pages}
