@@ -11,7 +11,7 @@ var KEYS=[
  'leyou-owned-frames','leyou-owned-skins','leyou-owned-bubbles',
  'leyou-bubble-style','leyou-bubble-text','leyou-title','leyou-title-combo','leyou-album',
  /* 三遊戲造型擁有+穿戴 */
- 'dnd-outfits','leyou-skins-hezuo','leyou-skin-sel-hezuo','leyou-card-skins','leyou-card-skin-sel',
+ 'dnd-outfits','leyou-skins-hezuo','leyou-skin-sel-hezuo','leyou-card-skins','leyou-card-skin-sel','leyou-dice-skins','leyou-dice-skin-sel',
  /* 異界冒險團存檔/進度/通關 */
  'dczpt_save_v1','dczpt_campaign_v1','dczpt_cleared_v1',
  'dczpt_hero_slots_v1','dczpt_campaign_slots_v1','dczpt_active_slot_v1','dczpt_slot_meta_v1',
@@ -25,7 +25,7 @@ var KEYS=[
  'leyou-room-name','dczpt_name'
 ];
 var UNION={'leyou-owned-frames':1,'leyou-owned-skins':1,'leyou-owned-bubbles':1,
- 'leyou-skins-hezuo':1,'leyou-card-skins':1,'dczpt_cleared_v1':1,
+ 'leyou-skins-hezuo':1,'leyou-card-skins':1,'leyou-dice-skins':1,'dczpt_cleared_v1':1,
  'leyou-coins-awarded':1,'leyou-coins-awards-hezuo':1,'leyou-coins-awards-shop':1};
 var META_KEY='leyou-save-meta';
 var sb=null,userId=null,ready=false,suppress=false,pushTimer=null,lastPushedJson=null,syncing=false;

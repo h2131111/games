@@ -11,6 +11,8 @@
 <meta name="twitter:image" content="https://h2131111.github.io/games/og-image-v3.svg">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="dice-forge-img.js"></script>
+<script src="dice-smith-img-1.js"></script>
+<script src="dice-smith-img-2.js"></script>
 <script src="save-slots.js"></script>
 <script src="coins-sync.js"></script>
 <script src="save-sync.js"></script>
@@ -300,6 +302,19 @@ body.leInGame #leFsBtn{display:none!important}
  .shopTabs button{padding:7px 2px;font-size:13.5px}
 }
 
+/* 鐵匠造型詳情：大圖左右滑、購買穿戴（深棕銅金、素色線條） */
+.outfitBox{width:min(620px,96vw);background:linear-gradient(180deg,#38220e,#241708);border:1.5px solid rgba(224,163,92,.65);color:#f7ead2}
+.outfitBox .x{background:transparent;border:none;box-shadow:none;color:#e8dcc0;font-size:20px}
+.outfitStage{position:relative;margin-top:6px}
+.outfitStage img{width:100%;max-height:62dvh;aspect-ratio:1;object-fit:cover;object-position:50% 18%;border-radius:14px;border:1.5px solid rgba(224,163,92,.55);display:block;touch-action:pan-y}
+.outfitNav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;border-radius:12px;background:rgba(36,20,10,.72);border:1.5px solid rgba(224,163,92,.6);color:#ffe9bd;font-size:24px;font-weight:900}
+.outfitNav.prev{left:8px}.outfitNav.next{right:8px}
+.outfitMeta{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.outfitMeta .grow{min-width:150px}
+.outfitName{font-size:19px;font-weight:900}
+.outfitPrice{color:#e8d3ae;font-size:13px;margin-top:2px}
+#btn-outfit-act{min-width:150px}
+@media(orientation:landscape) and (max-height:600px){.outfitBox{padding:10px 14px}.outfitBox h2{font-size:17px;margin-bottom:2px}.outfitBox .sub{display:none}.outfitStage img{max-height:52dvh;aspect-ratio:auto;height:52dvh}.outfitMeta{margin-top:8px}.outfitName{font-size:16px}}
 /* 擲骰表現：丟出翻滾收攏＋粒子；壞面紅框脈動 */
 .face.rolled.bad{animation:badPulse .45s infinite alternate}
 @keyframes badPulse{from{box-shadow:0 0 0 2px #ff2b2b,0 0 8px 2px rgba(255,43,43,.55)}to{box-shadow:0 0 0 3px #ff2b2b,0 0 24px 8px rgba(255,43,43,.95)}}
@@ -350,7 +365,7 @@ body.leInGame #leFsBtn{display:none!important}
  <section id="scr-select" class="hidden">
   <div class="row"><button class="btn" id="btn-sel-back">← 返回</button><h1 style="font-size:22px">選鍛造師</h1>
   <span class="grow"></span><span class="chip" id="coinChip2">🪙 樂幣 0</span></div>
-  <p class="sub">點一位鍛造師就選他（純外觀，先不用造型，不影響數值）。</p>
+  <p class="sub">點一位鍛造師看造型，左右滑切換（便宜到貴），按「穿戴」套用。造型純外觀，不影響數值。</p>
   <div class="wall" id="charWall"></div>
  </section>
 
@@ -442,7 +457,7 @@ var CHARS={
  firefly:{name:"霧燈・螢",emoji:"✨",tag:"螢火蟲妖・夜裡找礦"}
 };
 var CHAR_KEYS=Object.keys(CHARS);
-/* 鐵匠流派（8位全）：選鐵匠後二選一，換2起始面+1被動，公開、無推薦標籤、不花樂幣。造型/泳裝不做。 */
+/* 鐵匠流派（8位全）：選鐵匠後二選一，換2起始面+1被動，公開、無推薦標籤、不花樂幣。造型到形態二、不做泳裝。 */
 var ROUTES={
  fox:[
   {id:"foxA",nm:"聽音穩鍛",desc:"骰一 ✨1→🌙2、空白→⛏2🌙1。被動「耳聽八方」：每局前 3 次付費重擲免費。"},
@@ -509,7 +524,15 @@ function pickRoute(st,pid,routeId,rng){
  }
  return true;
 }
-function charImg(k){return (window.DICE_ART&&DICE_ART.chars&&DICE_ART.chars[k])||""}
+var OUTFITS=[{name:"原造型",price:0},{name:"形態一・工坊日常",price:300},{name:"形態二・鍛造祭典",price:600}];
+function smithOwned(){try{var o=JSON.parse(localStorage.getItem("leyou-dice-skins")||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}catch(e){return{}}}
+function smithSel(){try{var o=JSON.parse(localStorage.getItem("leyou-dice-skin-sel")||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem("leyou-profile")||"null");if(!p)return false;var id=String(p.id||p.uid||"").toLowerCase();var nm=String(p.name||"").trim().toLowerCase();return id.indexOf("24174eae")===0||nm==="h2131111"}catch(e){return false}}
+function outfitOwned(k,i){return i===0||leOwnerAll()||(smithOwned()[k]||[]).indexOf(i)>=0}
+function wornOutfit(k){var i=smithSel()[k];i=(i===1||i===2)?i:0;return outfitOwned(k,i)?i:0}
+function charImg(k,skin){var a=window.DICE_SMITH_ART&&DICE_SMITH_ART[k];
+ if(a&&a.length){var i=(skin===1||skin===2)?skin:(skin===0?0:wornOutfit(k));if(a[i])return a[i]}
+ return (window.DICE_ART&&DICE_ART.chars&&DICE_ART.chars[k])||""}
 
 /* 骰面商店：cost=礦石，tier 決定限量（cheap 多、exp 少） */
 var FACES=[
@@ -762,7 +785,7 @@ events:[],event:null,publicGoals:[],rollsUsed:0,rollLocked:[false,false],orders:
  FACES.forEach(function(f){st.faceTotal[f.id]=st.faceStock[f.id]});
  CARDS.forEach(function(c){st.cardTotal[c.id]=st.cardStock[c.id]});
  st.players=players.map(function(p,i){
-  return{id:p.id,name:p.name,char:p.char,isAI:!!p.isAI,diff:p.diff||"medium",seat:i,
+  return{id:p.id,name:p.name,char:p.char,skin:(p.skin===1||p.skin===2)?p.skin:0,isAI:!!p.isAI,diff:p.diff||"medium",seat:i,
    ore:CFG.start.ore+(CFG.seatOreBonus[i]||0),moon:CFG.start.moon+(CFG.seatMoonBonus[i]||0),star:CFG.start.star,vp:0,
  dice:startDice(),cards:[],roll:[null,null],steals:0,stolen:0,upgraded:0,
 stats:{moonFaces:0,oreFaces:0,starBest:0,vpGained:0,premiumBought:0,cardsBought:0,facesBought:0},
@@ -1484,7 +1507,7 @@ function renderCoins(){$("coinChip").textContent="🪙 樂幣 "+getCoins();
 function renderMe(){
  $("meImg").src=charImg(myChar);
  $("meName").textContent=CHARS[myChar].emoji+" "+CHARS[myChar].name;
- $("meSub").textContent=CHARS[myChar].tag;renderCoins();
+ $("meSub").textContent=CHARS[myChar].tag+"・"+OUTFITS[wornOutfit(myChar)].name;renderCoins();
 }
 function renderWall(){
  $("charWall").innerHTML=CHAR_KEYS.map(function(k){var c=CHARS[k];
@@ -1492,9 +1515,9 @@ function renderWall(){
    +(k===myChar?'<span class="selmark">✓ 已選</span>':"")
    +'<img src="'+charImg(k)+'" alt="'+esc(c.name)+'">'
    +'<span class="meta" style="display:block"><span class="nm">'+c.emoji+" "+esc(c.name)+'</span>'
-   +'<span class="tg" style="display:block">'+esc(c.tag)+"</span></span></button>"}).join("");
+   +'<span class="tg" style="display:block">'+esc(c.tag)+"<br>"+esc(OUTFITS[wornOutfit(k)].name)+"</span></span></button>"}).join("");
  Array.prototype.forEach.call($("charWall").querySelectorAll("[data-char]"),function(b){
-  b.onclick=function(){pickChar(b.getAttribute("data-char"))}});
+  b.onclick=function(){openOutfit(b.getAttribute("data-char"))}});
  renderCoins();
 }
 function pickChar(k){
@@ -1502,11 +1525,45 @@ function pickChar(k){
  renderMe();renderWall();toast("鍛造師："+CHARS[k].name);
  if(mode==="host"||mode==="guest"){
   var me=lobby&&lobby.players.filter(function(p){return p.id===myId})[0];
-  if(me)me.char=k;
+  if(me){me.char=k;me.skin=wornOutfit(k)}
   if(mode==="host")broadcastLobby();
-  else if(hostConn&&hostConn.open)hostConn.send({t:"char",char:k});
+  else if(hostConn&&hostConn.open)hostConn.send({t:"char",char:k,skin:wornOutfit(k)});
   renderLobby();
  }
+}
+
+var outfitView={char:"fox",idx:0};
+function openOutfit(k){outfitView={char:k,idx:wornOutfit(k)};renderOutfit()}
+function renderOutfit(){
+ var k=outfitView.char,i=outfitView.idx,c=CHARS[k],o=OUTFITS[i],owned=outfitOwned(k,i),worn=wornOutfit(k)===i&&myChar===k;
+ var act=worn?"✓ 穿戴中":owned?"穿戴":"購買・"+o.price+" 樂幣";
+ openModal('<button class="x" id="outfit-x" aria-label="關閉">✕</button>'
+  +'<h2>'+c.emoji+" "+esc(c.name)+'</h2><p class="sub" style="color:#e8d3ae">'+esc(c.tag)+'</p>'
+  +'<div class="outfitStage" id="outfit-stage"><img src="'+charImg(k,i)+'" alt="'+esc(c.name)+'造型「'+esc(o.name)+'」">'
+  +'<button class="outfitNav prev" id="outfit-prev" aria-label="上一套">‹</button>'
+  +'<button class="outfitNav next" id="outfit-next" aria-label="下一套">›</button></div>'
+  +'<div class="outfitMeta"><div class="grow"><div class="outfitName">'+esc(o.name)+'</div>'
+  +'<div class="outfitPrice">'+(o.price?o.price+" 樂幣":"免費")+(owned?"・已擁有":"")+'・純外觀不影響數值<br>樂幣餘額 '+getCoins()+'</div></div>'
+  +'<button class="btn pri" id="btn-outfit-act"'+(worn?" disabled":"")+'>'+act+'</button></div>');
+ var box=$("modalRoot").querySelector(".box");if(box)box.classList.add("outfitBox");
+ $("outfit-x").onclick=closeModal;
+ $("outfit-prev").onclick=function(){outfitView.idx=(outfitView.idx+OUTFITS.length-1)%OUTFITS.length;renderOutfit()};
+ $("outfit-next").onclick=function(){outfitView.idx=(outfitView.idx+1)%OUTFITS.length;renderOutfit()};
+ var stage=$("outfit-stage"),sx=null;
+ stage.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true});
+ stage.addEventListener("touchend",function(e){if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
+  if(dx<-40)$("outfit-next").click();else if(dx>40)$("outfit-prev").click()},{passive:true});
+ $("btn-outfit-act").onclick=function(){
+  if(!owned){
+   if(getCoins()<o.price){toast("樂幣不足，還差 "+(o.price-getCoins())+" 樂幣");return}
+   try{localStorage.setItem("leyou-coins",String(getCoins()-o.price));
+    var all=smithOwned();all[k]=all[k]||[];if(all[k].indexOf(i)<0)all[k].push(i);
+    localStorage.setItem("leyou-dice-skins",JSON.stringify(all));}catch(e){}
+   toast("已購買「"+o.name+"」");renderCoins();renderOutfit();return;
+  }
+  try{var sel=smithSel();sel[k]=i;localStorage.setItem("leyou-dice-skin-sel",JSON.stringify(sel))}catch(e){}
+  pickChar(k);closeModal();toast("穿戴「"+o.name+"」");
+ };
 }
 function openSelect(from){selectFrom=from;renderWall();show("scr-select")}
 /* 五儲存格 key 'dice' */
@@ -1547,17 +1604,17 @@ function aiSeat(i,diff){
  var used=lobby?lobby.players.map(function(p){return p.char}):[myChar];
  var free=CHAR_KEYS.filter(function(k){return used.indexOf(k)<0});
  var ch=free.length?free[Math.floor(Math.random()*free.length)]:CHAR_KEYS[i%8];
- return{id:"ai"+Date.now()+"-"+i+"-"+Math.floor(Math.random()*9999),name:CHARS[ch].name+"(AI)",char:ch,isAI:true,diff:diff,acct:null,host:false};
+ return{id:"ai"+Date.now()+"-"+i+"-"+Math.floor(Math.random()*9999),name:CHARS[ch].name+"(AI)",char:ch,skin:Math.floor(Math.random()*3),isAI:true,diff:diff,acct:null,host:false};
 }
 /* ---------- 房間 PeerJS（le-dice- 前綴，房主權威） ---------- */
 function renderLobby(){
  if(!lobby)return;
  $("lobbyCode").textContent=lobby.code;
  $("seatList").innerHTML=lobby.players.map(function(p){
-  return '<div class="seat"><img src="'+charImg(p.char)+'" alt="">'
+  return '<div class="seat"><img src="'+charImg(p.char,p.skin)+'" alt="">'
    +'<div class="grow"><div class="nm">'+esc(p.name)+(p.id===myId?"（我）":"")+(p.host?" 👑房主":"")+"</div>"
    +'<div class="tg">'+CHARS[p.char].emoji+" "+esc(CHARS[p.char].name)
-   +(p.isAI?"・AI "+({weak:"弱",medium:"中",strong:"強"}[p.diff]||"中"):"")+"</div></div>"
+   +"・"+OUTFITS[(p.skin===1||p.skin===2)?p.skin:0].name+(p.isAI?"・AI "+({weak:"弱",medium:"中",strong:"強"}[p.diff]||"中"):"")+"</div></div>"
    +(mode==="host"&&p.isAI?'<button class="btn" data-rmai="'+p.id+'">移除</button>':"")
    +"</div>"}).join("");
  Array.prototype.forEach.call($("seatList").querySelectorAll("[data-rmai]"),function(b){
@@ -1578,7 +1635,7 @@ function broadcastLobby(){
 function createRoom(){
  readName();mode="host";myId="host";
  roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
- lobby={code:roomCode,players:[{id:"host",name:myName,char:myChar,isAI:false,host:true,
+ lobby={code:roomCode,players:[{id:"host",name:myName,char:myChar,skin:wornOutfit(myChar),isAI:false,host:true,
   acct:window.LeSlots?LeSlots.accountId():null}]};
  show("scr-lobby");renderLobby();$("lobbyMsg").textContent="開房中…";
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";return}
@@ -1609,7 +1666,7 @@ function joinRoom(code){
  peer.on("open",function(){
   hostConn=peer.connect("le-dice-"+code,{reliable:true});
   hostConn.on("open",function(){
-   hostConn.send({t:"join",id:myId,name:myName,char:myChar,
+   hostConn.send({t:"join",id:myId,name:myName,char:myChar,skin:wornOutfit(myChar),
     acct:window.LeSlots?LeSlots.accountId():null})});
   hostConn.on("data",guestOnMsg);
   hostConn.on("close",function(){toast("與房主斷線");if(!view||view.phase!=="over")show("scr-home")});
@@ -1627,7 +1684,7 @@ function hostOnMsg(conn,msg){
   if(window.LeSlots&&msg.acct){
    var back=LeSlots.charFor("dice",LeSlots.active("dice"),String(msg.acct),String(msg.name||""));
    if(back&&CHARS[back])ch=back;}
-  lobby.players.push({id:pid,name:String(msg.name||"客人").slice(0,8),char:ch,
+  lobby.players.push({id:pid,name:String(msg.name||"客人").slice(0,8),char:ch,skin:(msg.skin===1||msg.skin===2)?msg.skin:0,
    isAI:false,host:false,acct:msg.acct||null});
   conns[conn.peer]=conn;conn._pid=pid;
   conn.send({t:"welcome",id:pid,lobby:lobby});
@@ -1635,7 +1692,7 @@ function hostOnMsg(conn,msg){
  }
  else if(msg.t==="char"){
   var p=lobby.players.filter(function(x){return x.id===conn._pid})[0];
-  if(p&&CHARS[msg.char])p.char=msg.char;
+  if(p&&CHARS[msg.char]){p.char=msg.char;p.skin=(msg.skin===1||msg.skin===2)?msg.skin:0}
   broadcastLobby();renderLobby();
  }
  else if(msg.t==="act"){hostAct(conn._pid,msg.act)}
@@ -1668,7 +1725,7 @@ function leaveRoom(){
 /* ---------- 開局 / 房主權威 ---------- */
 function startSolo(){
  readName();mode="solo";myId="host";
- lobby={code:"單人",players:[{id:"host",name:myName,char:myChar,isAI:false,host:true,
+ lobby={code:"單人",players:[{id:"host",name:myName,char:myChar,skin:wornOutfit(myChar),isAI:false,host:true,
   acct:window.LeSlots?LeSlots.accountId():null}]};
  while(lobby.players.length<soloN)lobby.players.push(aiSeat(lobby.players.length,soloDiff));
  startGame();
@@ -1829,7 +1886,7 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
  $("playerStrip").innerHTML=view.players.map(function(p){
   var isTurn=curPlayer(view).id===p.id;
   return '<div class="pcard'+(p.id===myId?" me":"")+(isTurn?" turn":"")+(lid===p.id?" leader":"")+'">'
-   +'<img src="'+charImg(p.char)+'" alt="">'
+   +'<img src="'+charImg(p.char,p.skin)+'" alt="">'
    +'<div style="min-width:0"><div class="nm">'+esc(p.name)+(lid===p.id?" 👑":"")+(last===p.id&&scoreGap(view)>=CFG.catchGap?" 🛟":"")+(p.isAI?" 🤖":"")+"</div>"
    +'<div class="st">⭐'+scoreOf(view,p)+' <span class="dim">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"</span></div>"
    +(routeOf(p)?'<div class="st">🔨 '+esc(routeOf(p).nm)+"</div>":"")
@@ -2079,7 +2136,7 @@ function targetButtons(onPick,onlyLeader){
  openModal("<h2>"+onPick.title+"</h2><p class='sub'>"+onPick.sub+"</p>"
   +targets.map(function(p){
    return '<button class="pickbtn'+(lid===p.id?" leaderPick":"")+'" data-tgt="'+p.id+'">'
-    +'<img src="'+charImg(p.char)+'" alt=""><span>'+esc(p.name)+(lid===p.id?" 👑領先（偷+1）":"")
+    +'<img src="'+charImg(p.char,p.skin)+'" alt=""><span>'+esc(p.name)+(lid===p.id?" 👑領先（偷+1）":"")
     +"<br><small style='color:var(--mut)'>⭐"+scoreOf(view,p)+" ⛏"+p.ore+" 🌙"+p.moon+" ✨"+p.star+"</small></span></button>"}).join(""));
  Array.prototype.forEach.call(document.querySelectorAll("[data-tgt]"),function(b){
   b.onclick=function(){closeModal();onPick.fn(b.getAttribute("data-tgt"))}});
@@ -2167,7 +2224,7 @@ function showOver(){
  $("overTitle").textContent=iWon?"🏆 你鍛出傳說之骰！":"🏆 "+win.name+" 鍛出傳說之骰";
 $("overSub").textContent="10 輪結束・總分＝⭐分（含公開目標/密令/委託）＋終局卡＋剩資源清倉每 6 換 1 分";
  $("rankList").innerHTML=sorted.map(function(p,i){
-  return '<div class="rank"><img src="'+charImg(p.char)+'" alt="">'
+  return '<div class="rank"><img src="'+charImg(p.char,p.skin)+'" alt="">'
    +'<div class="grow"><b>'+(i+1)+". "+esc(p.name)+(p.id===myId?"（我）":"")+"</b>"
  +'<div class="sub" style="margin:2px 0">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"・升級面 "+p.upgraded+"・偷到 "+p.steals+"・被偷 "+p.stolen
 +"<br>📜委託 "+(p.deliveries||0)+" 單 +"+(p.deliveryPts||0)+" 分・🧹清倉 +"+clearancePts(p)+" 分（剩 "+resTotal(p)+" 資源）"
@@ -2242,8 +2299,8 @@ if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  title:"鍛骰之路",sub:"👥 2–4 人　⏱ 約 25 分・10 輪・3 擲鎖骰・事件/目標卡",
  detail:[
  {t:"🎯目標",rows:[["🎲","2–4 人各當鍛造師，10 輪後總分最高者勝"],["🔨","共 3 擲可鎖骰重擲，買新骰面換掉舊面，骰子越擲越強"],["🎪","每輪事件卡改規則、公開目標搶先拿分、個人密令終局 +4"],["📜","公開委託交貨拿分：交資源換分比終局清倉划算，星屑要交不要囤"],["🏴","搶限量市場、攻擊面偷人、集火領先者、追尾落後者，互動拉滿"]]},
- {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢。8 位都有流派二選一（換 2 起始面＋被動，公開）；造型先不做"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"],["📜","委託板 3 張公開委託（小+4／中+6／大+9），板上必有 1 張星屑單"]]},
- {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師 → 輸入名字"],["🤖","單人：選人數 2–4 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–4 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位補償：1 號神火+2、2 號神火+1礦石+1、3 號神火+1（平衡先後手）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
+ {t:"🧩配件",rows:[["🎭","鍛造師 ×8：米蕗・敲敲／魯格・砧心／羽澪・嵐／墨潮・鯨／椿芽・枝／夜紗・蛛／犛角・頓／霧燈・螢。8 位都有流派二選一（換 2 起始面＋被動，公開）；每位造型到形態二：原造型免費／形態一工坊日常 300 樂幣／形態二鍛造祭典 600 樂幣，純外觀不影響數值，登入後跟著帳號"],["🎲","每人 2 顆骰（各 6 面），起手面弱：⛏2×5、🌙2×3、✨1、✨2、空白×2"],["⛏️","資源三種：⛏礦石買普通骰面、🌙神火買卡、✨星屑買高級骰面與卡"],["🃏","效果卡共 40 張四類：即時資源／換骰面／偷資源互動／終局計分（沒有每輪生資源卡）"],["🏪","公共市場三排：💎高級骰面／🔨普通骰面／🃏效果卡，每排 3 個供挑選"],["📜","委託板 3 張公開委託（小+4／中+6／大+9），板上必有 1 張星屑單"]]},
+ {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選鍛造師（點卡左右滑造型、購買穿戴）→ 輸入名字"],["🤖","單人：選人數 2–4 人、AI 弱／中／強，按「單人開局」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2–4 人按「開始鍛骰」"],["💰","開局 ⛏3 🌙2 ✨1；座位補償：1 號神火+2、2 號神火+1礦石+1、3 號神火+1（平衡先後手）"],["🏪","市場三排各抽 3 個上架，牌堆/面堆限量，搶完就沒"]]},
  {t:"🖥界面",rows:[["1️⃣","上方列：第幾輪／10、現在階段（攻擊選人／誰選購）、離開"],["2️⃣","玩家區：⭐目前分與 ⛏🌙✨，金框＋「輪到他」＝當前玩家、👑＝領先被集火、🛟＝落後追尾"],["3️⃣","市場三排：💎高級面／🔨普通面大圖＝骰面效果，下方膠囊圖＝需要（價格）；🃏效果卡字＝獲得、圖＝需要；每排 3 個，右上「×X」是總庫存（買了不變）"],["4️⃣","我的資源與骰子：方形圖標＝骰面，紅框＋「擲到」標＝這次擲到的那一格（只圈擲到的那格，同種類其他面不圈）；買面先點市場面，再點自己骰子上一面換掉"],["5️⃣","底欄：領先/追尾/碎面提示與紀錄，買完按大顆「結束回合」"],["📱","橫屏一屏三分區；直屏改上下排：玩家→我的骰子→市場→底欄"]]},
  {t:"🔄流程",rows:[["🎪","每輪開始翻事件卡（全員同規則，並預告下輪事件）"],["①","輪流回合共 3 擲：擲 2 骰→點「鎖住這顆」鎖想要的→重擲沒鎖的，或隨時收手；第 1 次重擲免費，第 2 次重擲（擲第 3 擲）付 1 礦石或 1 神火（自己選付哪種，星屑不收，只能用庫存付，礦石和神火都沒有就付不起、只能收手）；第 3 擲自動結算拿資源/⭐分"],["②","🥷小偷面：收手後指定一位玩家偷資源（只偷資源，不偷分數）"],["③","選購/交貨：同一位玩家接著行動，一回合買＋交共最多 2 樣，交委託最多 1 張"],["④","買完補市場，換下一位；每輪起始玩家輪替，不固定先手搶市場"],["⑤","全員各做完一回合進下一輪，共 10 輪；第 10 輪買完結算總分（含密令）"]]},
 {t:"🎪事件卡",rows:[["🔥","熔爐暴走：本輪神火面 +1 神火（每回合上限 +1，兩顆都擲到神火面也只多 1）"],["🌠","星雨：本輪星屑面 +1 星屑（每回合上限 +1），高級面需要 +1 星屑"],["⛏️","礦脈湧現：本輪礦石面 +1 礦石（每回合上限 +1）"],["🥷","小偷之夜：本輪偷資源 +1，領先者免疫被偷"],["🏷️","大拍賣：本輪效果卡需要 -1"],["🌑","神火熄滅：本輪少 1 次重擲（共 2 擲）"],["🎪","事件只改資源/價格/重擲，不直接送分；受影響的市場卡會標「事件」標籤"]]},
@@ -2254,7 +2311,7 @@ if(window.LeRulebook)LeRulebook.register("duan-shai-zhi-lu",{
  {t:"🃏效果卡",rows:[["⚡","即時資源（需要→獲得）：礦脈爆發神火2→礦石6、神火湧星屑1→神火4、星雨神火3→星屑3＋分數2、英雄宴神火4→分數6"],["🔨","換骰面：免費鍛面需要神火1星屑1、雙面鍛造神火2星屑2、洗面術神火1把一面變礦石3/神火2/星屑2、熔面換分神火1銷毀自己一面換分數2–5"],["🏴","偷資源互動：劫掠令神火2星屑1偷3、影手神火1星屑1偷2＋分數2、集火號令星屑2偷領先者4、碎面錘神火1星屑1銷毀骰面"],["🏆","終局計分：大師徽記星屑3→+8、星屑王冠星屑4→+11、面具收藏神火3星屑1每升級面+1、卡牌大師神火2星屑2每張卡+2、資源大亨神火4星屑1清倉每3換1分"],["🃏","40 張全進牌堆，市場效果卡排每次上架 3 張，限量搶；買卡也算一回合 2 樣之一"]]},
  {t:"⚔️互動",rows:[["🏴","搶限量：市場三排各 3 個，別人買走你就沒了；每輪起始玩家輪替"],["🥷","小偷面/偷襲卡：指定一位玩家偷資源（不偷分數），被偷的人資源直接少"],["💥","碎面錘：買牌者指定一位玩家，該玩家擲一顆骰，擲到哪一面就銷毀那一面變回⛏1弱面；擲到空白面落空。全場會看到提示擲到哪面"],["👑","領先被集火：第 2 輪起唯一最高分是領先者，被偷多偷 1、買任何東西 +1 領先稅（介面👑明示）"],["🛟","追尾補償：落後者與領先差 ≥6 分，輪開始 +⛏2🌙1、買東西 -1 折扣；差 ≥10 分 +⛏3🌙2✨1，後面追得上"]]},
  {t:"🏆計分範例",rows:[["🧮","總分＝⭐分（擲面/卡/公開目標/密令/委託給的）＋終局卡分＋剩餘資源清倉每 6 換 1 分（資源大亨每 3 換 1）；結算分開列委託分與清倉分"],["🤝","同分比 ✨星屑多者勝，再比 🌙，再比座位前者"],["🪙","樂幣（平台幣，遊戲內不用）：贏對手 1/2/3 人得 60/90/120，輸 20；每日前 6 局全額之後保底 10"],["📝","範例：⭐14＋委託17＋大師徽記8＋剩資源12清倉2分＝41 分"],["📝","範例：落後 7 分開輪 +⛏2🌙1，買高級面還折 1✨，下輪擲出翻盤"]]},
- {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合買＋交委託共最多 2 樣"],["📜","委託交不起會顯示還缺什麼；交完立刻補新單，星屑單永遠在板上"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師差別在流派二選一（換2面＋被動），造型先不做"]]}
+ {t:"❓FAQ",rows:[["🎲","輪流回合共 3 擲可鎖骰重擲（第 1 次免費、第 2 次付 1 礦石或神火，星屑不收），收手→偷→買完換下一位；每輪起始玩家輪替、翻事件卡"],["🏪","市場買完那格先空，買的人回合結束才補；一回合買＋交委託共最多 2 樣"],["📜","委託交不起會顯示還缺什麼；交完立刻補新單，星屑單永遠在板上"],["👑","領先稅：普通面+1⛏、高級面+1✨、卡+1🌙（無🌙成本則+1✨）"],["🛟","追尾折扣與領先稅不會同時發生在同一人身上"],["💥","碎面銷毀的是被指定玩家擲到的那一面，不是自選強面；空白面落空"],["🤖","弱 AI 估值亂買、中 AI 算價值集火領先、強 AI 搶限量與終局卡更準"],["💾","儲存格存團名／時間／鍛造師（依帳號 ID）／單人設定，不存中途對局"],["👥","房號 4 位，滿 4 人或已開局不能加入；平台房間選本遊戲自動進房；客人斷線 AI 接手"],["🎭","鍛造師差別在流派二選一（換2面＋被動）；造型原造型免費／形態一 300／形態二 600 樂幣，點鍛造師左右滑造型大圖購買穿戴，純外觀"]]}
  ],
  simplePages:[
  {t:"🎯 目標",rows:[["🎲","2–4 人・10 輪，總分最高勝"],["🔨","擲骰賺資源，買骰面換舊面越擲越強"]]},
