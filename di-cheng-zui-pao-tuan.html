@@ -7559,7 +7559,7 @@ document.querySelectorAll("#pickLenSeg button").forEach(function(b){
  b.classList.toggle("sel",b.dataset.len===pickState.len);
  b.onclick=function(){pickState.len=b.dataset.len;sfx("pop");renderPick();};
 });
-$("btnPickConfirm").textContent=pickState.repick?"✅ 就換這個劇本":"✅ 就玩這個，建立房間";
+$("btnPickConfirm").textContent=pickState.repick?"✅ 就換這個劇本":(window.__lobbyRoom?"✅ 就玩這個，進房間":"✅ 就玩這個，建立房間");
 }
 function currentPick(){
 var adv=null;
@@ -8854,7 +8854,9 @@ if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
 try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
 function go(){var ni=document.getElementById("nameInput");if(ni&&name)ni.value=name;
  var ci=document.getElementById("codeInput");if(ci)ci.value=room;
- if(host==="1"){var b=document.getElementById("btnCreate");if(b)b.click();}
+ if(host==="1"){/* 平台房間已選存檔格：有存檔直接繼續該格進房，不再跳建立房間；空格才選劇本 */
+  if(typeof loadCampaignSave==="function"&&typeof activeSlot==="function"&&loadCampaignSave(activeSlot())&&typeof continueCampaign==="function")continueCampaign(activeSlot());
+  else{var b=document.getElementById("btnCreate");if(b)b.click();}}
  else if(typeof joinRoom==="function"){joinRoom(room,{auto:true});}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,300)});
 else setTimeout(go,300);})();

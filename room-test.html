@@ -1333,8 +1333,8 @@ function enterGame(gameId){
   var fr=$('gameFrame');
   if(isHost){
     $('waitOverlay').style.display='none';
-    fr.src=g.file+(g.id==='chen'?('?room='+roomCode+'&host=1'):'');
-    log('房主在遊戲裡建房，殼會自動把遊戲房號傳給朋友');
+    fr.src=g.file+'?room='+roomCode+'&host=1&name='+encodeURIComponent(myName||'');
+    log('房主沿用平台房號 '+roomCode+' 自動進遊戲房，不用再建一次');
     watchHostGameCode(g);
   }else{
     fr.src='about:blank';
@@ -1378,7 +1378,7 @@ function guestEnterGameRoom(gameId,code){
   gameCodeSent=code;
   $('waitText').textContent='進《'+g.name+'》遊戲房 '+code+'…';
   $('btnRejoin').style.display='';
-  $('gameFrame').src=g.file+'?room='+code;
+  $('gameFrame').src=g.file+'?room='+code+'&name='+encodeURIComponent(myName||'');
   log('自動進遊戲房 '+code+'（語音在殼上，不受影響）');
   shellDriveJoin(g,code);
   setTimeout(function(){$('waitOverlay').style.display='none'},3500);
