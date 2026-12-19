@@ -1707,6 +1707,41 @@ deckOf=function(charId){
 
 
 
+/* 2026-12-19 比照赫拉強度拉齊（使用者指定）：赫拉為基準不動，其餘依避強差距分級補數值/降花費。
+   賽恩/洛緹大補，烏魯克/巴頓/小啞中補，九號/妮亞/阿拓/波波/瑟蘭小補。牌面說明同步重產（不加風味句）。 */
+(function(){
+  var BUFF={
+    commander:{dmg:2,shield:1,sumAtk:1,sumHp:2,costCutAt:3,heal:1},
+    element:{dmgAll:1,shield:1,sumAtk:1,sumHp:2,costCutAt:4},
+    orc:{shield:1,sumAtk:1,sumHp:1,costCutAt:4,heal:1},
+    dwarf:{dmg:3,shield:2,costCutAt:3,heal:1},
+    ghost:{dmg:1,poison:1,shield:1,costCutAt:3},
+    robot:{dmg:2,sumHp:2,costCutAt:5},
+    cat:{selfCut:1},
+    beast:{sumHp:2,costCutAt:4},
+    slime:{sumHp:3,poison:1}
+  };
+  Object.keys(BUFF).forEach(function(hid){
+    var b=BUFF[hid], seen={};
+    deckOf(hid).forEach(function(pair){
+      var id=pair[0]; if(seen[id])return; seen[id]=1;
+      var c=CARDS[id]; if(!c)return;
+      if(b.costCutAt&&c.c>=b.costCutAt)c.c-=1;
+      if(b.dmg&&c.dmg&&!c.shieldDmg)c.dmg+=b.dmg;
+      if(b.dmgAll&&c.dmgAll)c.dmgAll+=b.dmgAll;
+      if(b.shield&&c.shield)c.shield+=b.shield;
+      if(b.heal&&c.heal)c.heal+=b.heal;
+      if(b.poison&&c.poison)c.poison+=b.poison;
+      if(b.selfCut&&c.self)c.self=Math.max(0,c.self-b.selfCut);
+      if(c.summon){if(b.sumAtk)c.summon.atk+=b.sumAtk; if(b.sumHp)c.summon.hp+=b.sumHp;}
+      var fx=(typeof SUMMON_FX!=="undefined"&&SUMMON_FX[id])?(" 召喚效果："+SUMMON_FX[id].text):"";
+      c.desc=heroCardDesc(c,"")+fx;
+      if(c.shieldDmg)c.desc=c.desc.replace(/造成 \d+ 點傷害/,"造成等同你目前護盾值的傷害（至少 1 點）");
+      if(c.weakAll)c.desc=c.desc.replace(/。$/,"")+"，所有敵方英雄弱化（下一次攻擊 −"+c.weakAll+"）。";
+    });
+  });
+})();
+
 /* ===== 召喚物效果：每種召喚物都有自己的效果 ===== */
 var SUMMON_FX={
  ctu7:{enter:{energy:1},text:"進場：獲得 1 點能量。"},
