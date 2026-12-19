@@ -1878,6 +1878,38 @@ Object.keys(CARDS).forEach(function(id){CARDS[id]._id=id;if(CARDS[id].summon&&SU
     if(c.mark)c.desc=c.desc.replace(/。$/,"")+"，標記目標（小啞對他傷害 +2）。";
   });
 })();
+
+/* 2026-12-19 全場特強特弱小劑量調整（使用者指定：哪隻特強改哪隻、特弱改哪隻，看全場不避強）：
+   基底全場（固定種子成對測）賽恩55.8/阿拓55.6/小啞54.5 偏強，烏魯克43.3/波波44.6/巴頓44.9/赫拉45.8/九號45.8 偏弱，中段不動。
+   特強各退一小步、特弱各進一小步；赫拉燼鱗・終焉秘紋 15 傷是使用者備註指定，不動。牌面數字同步修。 */
+(function(){
+  var TRIM={"commander": {"dmg": -1, "dmgMinCost": 2}, "beast": {"sumHp": -1}, "ghost": {"poison": -1}, "orc": {"dmg": 1, "heal": 1}, "slime": {"dmg": 1}, "dwarf": {"dmg": 1}, "dragon": {"dmgAll": 1}, "robot": {"dmg": 1}};
+  Object.keys(TRIM).forEach(function(hid){
+    var b=TRIM[hid], seen={};
+    deckOf(hid).forEach(function(pair){
+      var id=pair[0]; if(seen[id])return; seen[id]=1;
+      var c=CARDS[id]; if(!c)return;
+      if(c.n==="燼鱗・終焉秘紋")return;
+      function patchDesc(oldV,newV,pat){ if(c.desc) c.desc=c.desc.replace(pat(oldV),pat(newV)); }
+      if(b.dmg&&c.dmg&&!c.shieldDmg&&(!b.dmgMinCost||c.c>=b.dmgMinCost)&&(!b.dmgMaxCost||c.c<=b.dmgMaxCost)){var o=c.dmg;c.dmg=Math.max(1,c.dmg+b.dmg);
+        patchDesc(o,c.dmg,function(v){return "造成 "+v+" 點"});}
+      if(b.dmgAll&&c.dmgAll){var o2=c.dmgAll;c.dmgAll=Math.max(1,c.dmgAll+b.dmgAll);
+        patchDesc(o2,c.dmgAll,function(v){return "造成 "+v+" 點"});}
+      if(b.poison&&c.poison){var o3=c.poison;c.poison=Math.max(1,c.poison+b.poison);
+        patchDesc(o3,c.poison,function(v){return "中毒 "+v});}
+      if(b.shield&&c.shield){var o4=c.shield;c.shield=Math.max(1,c.shield+b.shield);
+        patchDesc(o4,c.shield,function(v){return "獲得 "+v+" 點護盾"});}
+      if(b.heal&&c.heal){var o5=c.heal;c.heal=Math.max(1,c.heal+b.heal);
+        patchDesc(o5,c.heal,function(v){return "回復 "+v+" 點生命"});}
+      if(c.summon){
+        if(b.sumAtk){var oa=c.summon.atk;c.summon.atk=Math.max(1,c.summon.atk+b.sumAtk);
+          patchDesc(oa,c.summon.atk,function(v){return "召喚 "+v+"/"});}
+        if(b.sumHp){var oh=c.summon.hp;c.summon.hp=Math.max(1,c.summon.hp+b.sumHp);
+          patchDesc(oh,c.summon.hp,function(v){return "/"+v+" 的"});}
+      }
+    });
+  });
+})();
 function summonFxText(fxId){var f=SUMMON_FX[fxId];return f?f.text:""}
 function applySummonFx(owner,sm,kind){
   var f=SUMMON_FX[sm.fxId]; if(!f)return;
