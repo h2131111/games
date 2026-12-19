@@ -105,8 +105,24 @@ button.party-chip.mine-slot{outline:2px solid #57e6e0}
 #partyInfo button.on{background:linear-gradient(180deg,#8a6d2c,#5c4514);color:#fff3d6;border-color:#ffe9bb}
 .ai-badge{position:absolute;top:-9px;right:22px;z-index:2;background:linear-gradient(180deg,#4a3577,#2c1e4d);color:#e2d4ff;border:1px solid #a88ad8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:900;box-shadow:0 2px 8px #000a}
 .chip .ai-badge{position:static;margin-left:5px;padding:0 6px;font-size:11px}
+#turnBanner{margin-top:9px;display:flex;align-items:center;gap:9px;font-size:18px;font-weight:900;line-height:1.35;color:#fff3d6;border:2px solid #f0cd8a;border-radius:13px;padding:9px 13px;margin-bottom:9px;background:linear-gradient(160deg,rgba(90,64,18,.92),rgba(20,44,52,.94));box-shadow:0 6px 20px #0009,0 0 18px #f0cd8a44}
+#turnBanner .tb-ico{font-size:21px;flex:none}
+#turnBanner.me{border-color:#ffe9bb;background:linear-gradient(160deg,rgba(122,86,20,.96),rgba(32,58,60,.96))}
+#turnBanner.ai{border-color:#a88ad8;background:linear-gradient(160deg,rgba(58,42,102,.95),rgba(16,34,52,.96));color:#efe6ff}
+#turnBanner.foe{border-color:#ff8a7a;background:linear-gradient(160deg,rgba(110,26,32,.96),rgba(44,16,28,.96));color:#ffe3de}
+#turnBanner.end{border-color:#7ad8a0;background:linear-gradient(160deg,rgba(20,80,52,.95),rgba(12,40,44,.96))}
+.chip.now{outline:3px solid #ffe9bb;background:linear-gradient(180deg,#8a6d2c,#5c4514)!important;color:#fff3d6;font-weight:900;font-size:14.5px;box-shadow:0 0 14px #f0cd8a99;transform:scale(1.07)}
+.chip.now.enemy{background:linear-gradient(180deg,#8a2c34,#571c28)!important;outline-color:#ffb0a8;box-shadow:0 0 14px #ff534899}
+.chip.done-turn{opacity:.45}
+.hero.now{outline:3px solid #ffe9bb;box-shadow:0 0 0 2px #c79a52,0 0 20px #f0cd8a88}
+.turn-badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:3;background:linear-gradient(180deg,#ffe9bb,#e8b95c);color:#3a2405;border:1px solid #fff3d6;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px #000a}
+@keyframes turnPulse{0%,100%{opacity:.95}50%{opacity:.35}}
+.turn-ring{animation:turnPulse .9s ease-in-out infinite}
+@keyframes turnBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.turn-arrow{animation:turnBounce .7s ease-in-out infinite}
 </style><link rel="manifest" href="manifest.json?v=10"><link rel="icon" type="image/svg+xml" href="icon-v10.svg"><link rel="apple-touch-icon" href="icon-v10.svg"></head><body><div class="wrap">
 <header><h1>沉鐘戰線</h1><span class="tag">第一章・沉鐘初響（試玩版）</span><span class="tag" id="roundTag">第 1 輪</span></header>
+<div id="turnBanner" role="status" aria-live="polite"><span class="tb-ico">▶</span><span id="turnBannerText">準備中…</span></div>
 <div class="story" id="story">
 <p>沉鐘第一次響起，潮水倒灌鐘樓。守鐘人困在內室，銅鑰匙在鐘衛長手上。先清外室、推開銅門，再決定——救人，還是奪鑰匙？</p>
 <div class="party-setup" id="partySetup"></div>
@@ -384,6 +400,30 @@ function fillFoeInfo(){
  card.querySelector("[data-close-foe]").onclick=closeFoeInfo;
  m.onclick=e=>{if(e.target===m)closeFoeInfo();};}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFoeInfo();});
+function whoTag(u){if(!u)return"";if(u.side==="foe")return"敵人";if(isAI(u))return"AI";if(u.id===MY_HERO)return"你";return"真人";}
+function whoName(u){const t=whoTag(u);return t==="你"?("你（"+u.name+"）"):t==="AI"?("AI "+u.name):t==="敵人"?("敵人 "+u.name):u.name;}
+function turnInfo(){
+ if(S.over||S.phase==="over")return{cls:"end",ico:"🏁",text:"結算："+($("endTitle").textContent||"本章結束")+"，看下方回城結算／商店",focus:[]};
+ if(S.phase==="story"){
+  const picked=PICKS.human.filter(Boolean).length;
+  if(picked<PARTY.humans)return{cls:"me",ico:"👥",text:"選角階段：等真人選角色（"+picked+"/"+PARTY.humans+"），點下方角色卡選自己的",focus:[]};
+  return{cls:"me",ico:"🎯",text:"目標階段：真人全選完，房主選本章目標（救守鐘人／奪銅鑰匙）",focus:[]};}
+ if(S.phase==="route"){const u=heroes()[S.routeIdx];
+  return u?{cls:isAI(u)?"ai":"me",ico:"🧭",text:"路線階段（"+(S.routeIdx+1)+"/"+heroes().length+"）：輪到 "+whoName(u)+" 選打法路線"+(isAI(u)?"（自動）":""),focus:[u]}:{cls:"",ico:"🧭",text:"路線階段",focus:[]};}
+ if(S.phase==="build"){const u=heroes()[S.buildIdx];
+  return u?{cls:isAI(u)?"ai":"me",ico:"🃏",text:"組牌階段（"+(S.buildIdx+1)+"/"+heroes().length+"）：輪到 "+whoName(u)+" 組牌"+(isAI(u)?"（自動）":"，點 2 張不帶"),focus:[u]}:{cls:"",ico:"🃏",text:"組牌階段",focus:[]};}
+ if(S.phase==="pick"){
+  const waiting=humanHeroes().filter(u=>u.alive&&!u.rested&&u.picked.length<2);
+  const aiN=heroes().filter(u=>isAI(u)&&u.alive).length;
+  if(waiting.length)return{cls:"me",ico:"✋",text:"選牌階段（第 "+S.round+" 輪）：等 "+waiting.map(whoName).join("、")+" 選 2 張牌"+(aiN?"・AI 已自動選好":""),focus:waiting};
+  return{cls:"me",ico:"✋",text:"選牌階段（第 "+S.round+" 輪）：全員選好，按「確認選牌」開始行動",focus:[]};}
+ if(S.phase==="act"&&S.cur){const u=S.cur;
+  if(u.side==="foe")return{cls:"foe",ico:"👹",text:"敵人回合：輪到 敵人 "+u.name+" 行動",focus:[u]};
+  if(isAI(u))return{cls:"ai",ico:"🤖",text:"行動階段：輪到 AI "+u.name+" 行動（自動）",focus:[u]};
+  return{cls:"me",ico:"▶",text:"行動階段：輪到 "+whoName(u)+" 行動",focus:[u]};}
+ return{cls:"",ico:"▶",text:phaseText(),focus:[]};}
+function renderTurnBanner(){const b=$("turnBanner");if(!b)return;const t=turnInfo();
+ b.className=t.cls;b.innerHTML='<span class="tb-ico">'+t.ico+'</span><span>'+t.text+'</span>';}
 function phaseText(){
  if(S.over)return"本章結束";
  if(S.phase==="story")return"先選本章目標";
@@ -462,17 +502,17 @@ function render(){
  renderParty();
  $("roundTag").textContent="第 "+S.round+" 輪 / 16";
  $("elems").innerHTML=ELEMS.map(([k,n,c])=>`<span class="chip" style="border-color:${c};${S.elems[k]?"background:#3a2c14;color:#ffe2a3":"opacity:.55"}">${n} ${S.elems[k]===2?"強盛":S.elems[k]===1?"衰減":"惰性"}</span>`).join("");
- $("phase").textContent=phaseText();
+ $("phase").textContent=phaseText();renderTurnBanner();
  // order chips
  $("order").innerHTML=S.order.map((o,i)=>{
   const u=o.u,mine=u.side==="hero"&&u.id===MY_HERO;
-  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:`data-foe="${u.uid}" title="點看敵人資訊"`}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}</span>`;}).join("");
+  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx&&S.phase==="act"?"now":i<S.turnIdx?"done-turn":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:`data-foe="${u.uid}" title="點看敵人資訊"`}>${i===S.turnIdx&&S.phase==="act"?"▶ ":""}<b>${o.init}</b> ${u.name}${i===S.turnIdx&&S.phase==="act"?"・行動中":""}${mine?'<span class="my-badge">你</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}</span>`;}).join("");
   document.querySelectorAll("[data-foe]").forEach(el=>el.onclick=()=>openFoeInfo(+el.dataset.foe));
  // heroes
  $("heroes").style.gridTemplateColumns="repeat("+Math.min(3,Math.max(1,heroes().length))+",1fr)";
  $("heroes").innerHTML=heroes().map(u=>
-  `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
-   ${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
+  `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""} ${turnInfo().focus.includes(u)?"now":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
+   ${turnInfo().focus.includes(u)?'<span class="turn-badge">▶ 輪到他</span>':""}${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
    <img src="${(window.CHEN_IMG||{})[u.id]||''}" alt="" style="width:100%;height:86px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 3px #0008)"><b>${u.name}</b> 血 ${Math.max(0,u.hp)}/${u.maxhp}${u.shield?" 盾"+u.shield:""}
    <small>${u.role}・牌庫${u.deck.length+u.hand.length+u.discard.length}・手牌${u.hand.length}・已選${u.picked.length}/2${u.lost&&u.lost.length?"・已消耗"+u.lost.length:""}${u.routeName?"・"+u.routeName:""}${u.id==="candle"?"・燈火"+u.lamp:""}</small></button>`).join("");
  document.querySelectorAll("[data-mine]").forEach(el=>el.onclick=e=>{e.stopPropagation();window.__chenSetMyHero(el.dataset.mine);});
@@ -706,7 +746,10 @@ function renderBoard(){
   const ringCol=u.side==="hero"?"#4fe8e2":"#ff5348";
   s+=`<g class="unit ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}" data-cx="${cx}" data-cy="${cy}"`:""} style="pointer-events:none">`;
   if(mine)s+=`<polygon class="my-ring" points="${hexPts(cx,cy,.97)}" fill="rgba(240,205,138,.14)" stroke="#ffe9bb" stroke-width="3"/>`;
-  if(S.cur===u)s+=`<polygon points="${hexPts(cx,cy,.97)}" fill="none" stroke="#fff3d6" stroke-width="2.4" opacity=".9"/>`;
+  const isFocus=turnInfo().focus.includes(u);
+  if(isFocus){const fc=u.side==="foe"?"#ff8a7a":isAI(u)?"#c4a8ff":"#ffe9bb";
+   s+=`<polygon class="turn-ring" points="${hexPts(cx,cy,1.40)}" fill="rgba(255,233,187,.10)" stroke="${fc}" stroke-width="4"/>`;
+   s+=`<polygon class="turn-ring" points="${hexPts(cx,cy,1.16)}" fill="none" stroke="${fc}" stroke-width="2.4" opacity=".8"/>`;}
   // contact shadow + water reflection
   s+=`<ellipse cx="${cx}" cy="${baseCy+3}" rx="${Math.min(20,tw*0.32)}" ry="7" fill="#000" opacity=".62" filter="url(#soft)"/>`;
   if(art)s+=`<image href="${art}" x="${ix}" y="${feet-th}" width="${tw}" height="${th}" opacity=".07" transform="translate(0 ${2*feet+6}) scale(1 -0.5)"/>`;
@@ -728,6 +771,8 @@ function renderBoard(){
   s+=`<text x="${cx}" y="${baseCy+19.5}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffe2a3">${Math.max(0,u.hp)}${u.shield?"+"+u.shield:""}</text>`;
   if(mine){const by=feet-th-11;
    s+=`<g class="my-token-badge"><polygon points="${cx},${by-12} ${cx+11},${by} ${cx},${by+12} ${cx-11},${by}" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2"/><text x="${cx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#3a2405">你</text></g>`;}
+  if(isFocus){const fc=u.side==="foe"?"#ff8a7a":isAI(u)?"#c4a8ff":"#ffe9bb";const ay=feet-th-18;
+   s+=`<g class="turn-arrow"><polygon points="${cx-15},${ay-17} ${cx+15},${ay-17} ${cx},${ay+3}" fill="${fc}" stroke="#2c1e08" stroke-width="1.6"/></g>`;}
   s+=`</g>`;
  }
  s+=`<rect x="0" y="0" width="700" height="560" fill="url(#vigG)" style="pointer-events:none"/>`;
@@ -1027,7 +1072,7 @@ if(new URLSearchParams(location.search).has("auto")){
 {t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
-{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、能力牌、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"]]}]});</script>
+{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、能力牌、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"]]}]});</script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('chen1');</script>
 <script src="bottomnav.js?v=2" defer></script>
 <script>
