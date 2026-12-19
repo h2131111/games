@@ -57,7 +57,19 @@ button.ghost{background:#10262e;color:#cfe6e1;border-color:#3d8a8f}
 border-top:1px solid #c79a5233;padding-top:8px}
 #end{display:none;text-align:center;padding:18px}
 #end h2{color:#f0cd8a;font-size:26px;margin:4px 0}
-.hex{stroke-width:1.4}.hex.hl-move{cursor:pointer}.hex.hl-atk{cursor:pointer}
+.hex{stroke-width:1.4}.hex.hl-move{cursor:pointer}.hex.hl-atk{cursor:pointer}.hex.foe-cell{cursor:pointer}
+.chip.enemy{cursor:pointer}.chip.enemy:hover{border-color:#ffb0a8}
+#foeInfo{display:none;position:fixed;inset:0;z-index:90;background:rgba(2,10,16,.72);align-items:center;justify-content:center;padding:16px}
+#foeInfo.open{display:flex}
+.foe-card{position:relative;width:min(420px,100%);max-height:92vh;overflow:auto;border:2px solid #c79a52;outline:1px solid #ffe9bb55;outline-offset:3px;border-radius:18px;padding:16px;background:linear-gradient(165deg,rgba(22,58,70,.97),rgba(8,28,38,.98));box-shadow:0 22px 60px #000c;text-align:left}
+.foe-card h2{margin:0 34px 2px 0;font-size:26px;color:#ffe2a3;letter-spacing:.08em}
+.foe-sub{color:#f0b8b0;font-size:13px;font-weight:700;margin-bottom:8px}
+.foe-img{display:block;height:190px;max-width:78%;margin:2px auto 8px;object-fit:contain;filter:drop-shadow(0 10px 10px #000a)}
+.foe-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.foe-stat{border:1px solid #c79a5255;border-radius:11px;padding:7px 10px;background:#0b2029aa;font-size:14px}
+.foe-stat b{display:block;color:#ffd98a;font-size:12px;margin-bottom:1px}
+.foe-note{font-size:14px;line-height:1.65;color:#d8e8e3;border-top:1px dashed #c79a5266;padding-top:9px}
+.foe-close{position:absolute;top:8px;right:10px;width:36px;height:36px;padding:0;border:none;background:transparent;color:#f3e7cf;font-size:24px;line-height:1;box-shadow:none}
 text{user-select:none;pointer-events:none}
 </style></head><body><div class="wrap">
 <header><h1>沉鐘戰線</h1><span class="tag">第一章・沉鐘初響（試玩版）</span><span class="tag" id="roundTag">第 1 輪</span></header>
@@ -74,7 +86,7 @@ text{user-select:none;pointer-events:none}
 <span><i style="background:#7a2e2e"></i>可攻擊</span>
 <span><i style="background:#274b52;border:1px solid #57a7ab"></i>我方</span>
 <span><i style="background:#571c28;border:1px solid #a84a56"></i>敵人</span>
-<span>▦ 斷牆</span><span style="color:#ffe9bb;font-weight:900">◎ 你＝你的角色</span></div>
+<span>▦ 斷牆</span><span style="color:#ffe9bb;font-weight:900">◎ 你＝你的角色</span><span>點敵人看資訊</span></div>
 </section>
 <section class="panel">
 <div id="phase">先選本章目標</div>
@@ -90,7 +102,9 @@ text{user-select:none;pointer-events:none}
 <div id="log"></div>
 <div id="end"><h2 id="endTitle"></h2><p id="endText"></p><div id="shop"></div>
 <button onclick="location.reload()">再打一場</button></div>
-</section></div></div>
+</section></div>
+<div id="foeInfo" role="dialog" aria-modal="true" aria-label="敵人資訊"><div class="foe-card" id="foeCard"></div></div>
+</div>
 <script src="chen-img-solid.js"></script>
 <script>
 "use strict";
@@ -231,6 +245,40 @@ document.querySelectorAll("[data-obj]").forEach(b=>b.onclick=()=>{
  S.selHero=heroes()[0];render();});
 $("restart").onclick=()=>location.reload();
 
+const FOE_INFO={
+ "鏽衛":{kind:"近戰守衛",trait:"攻守均衡的鏽甲守衛，守住外室與銅門。翻到「守勢」時會先給自己護盾。"},
+ "骸鐘徒":{kind:"快速襲擾",trait:"移動快，會繞過前排逼近後排夥伴。血量不高，先集火壓掉。"},
+ "鏽傀":{kind:"重裝攻堅",trait:"攻擊高、移動慢的鏽鐵傀儡。被它貼身很痛，用推拉與緩速拉開距離。"},
+ "鐘衛長":{kind:"Boss・持銅鑰匙",trait:"內室首領，銅鑰匙在他手上。血厚攻高，奪鑰匙目標擊倒他即完成。"}};
+let openFoeUid=null;
+function foeArtKey(u){return {"鏽衛":"rustguard","骸鐘徒":"cultist","鏽傀":"golem","鐘衛長":"warden"}[u.name]||"cultist";}
+function openFoeInfo(uid){openFoeUid=uid;fillFoeInfo();}
+function closeFoeInfo(){openFoeUid=null;const m=$("foeInfo");if(m)m.classList.remove("open");}
+function fillFoeInfo(){
+ const m=$("foeInfo"),card=$("foeCard");if(!m||!card)return;
+ const u=S.units.find(x=>x.uid===openFoeUid);
+ if(!u||u.hidden||!u.alive){closeFoeInfo();return;}
+ const info=FOE_INFO[u.name]||{kind:"敵人",trait:""};
+ const ab=u.ability;
+ const abText=ab?("「"+ab[0]+"」先攻 "+ab[1]+(ab[2]?"・移動+1":"")+(ab[3]?"・攻擊+1":"")+(ab[0]==="守勢"?"・護盾+2":"")):"尚未翻開（全員確認選牌後翻）";
+ const status=[u.burn>0?"燃燒（行動前受"+(u.burnHot?2:1)+"傷）":"",u.slow>0?"緩速（下次移動 -"+u.slow+"）":"",u.mark?"獵標（汐羽打它加傷）":""].filter(Boolean).join("、")||"無";
+ const art=(window.CHEN_IMG||{})[foeArtKey(u)]||"";
+ card.innerHTML=`<button type="button" class="foe-close" data-close-foe aria-label="關閉">✕</button>
+  <h2>${u.name}</h2><div class="foe-sub">${info.kind}・第一章・章節等級 1</div>
+  ${art?`<img class="foe-img" src="${art}" alt="${u.name}">`:""}
+  <div class="foe-stats">
+   <div class="foe-stat"><b>血量</b>${Math.max(0,u.hp)} / ${u.maxhp}</div>
+   <div class="foe-stat"><b>護盾</b>${u.shield||0}</div>
+   <div class="foe-stat"><b>攻擊</b>${u.atk+(ab?ab[3]:0)}${ab&&ab[3]?"（含能力牌+1）":""}・近戰</div>
+   <div class="foe-stat"><b>移動</b>${Math.max(0,u.move+(ab?ab[2]:0)-(u.slow||0))}${ab&&ab[2]?"（含能力牌+1）":""}</div>
+   <div class="foe-stat"><b>本輪能力牌</b>${abText}</div>
+   <div class="foe-stat"><b>狀態</b>${status}</div>
+  </div>
+  <div class="foe-note">${info.trait}<br>判定牌：敵人共用一副判定牌組（剩 ${S.foeMod.length} 張），攻擊時翻牌加減。</div>`;
+ m.classList.add("open");
+ card.querySelector("[data-close-foe]").onclick=closeFoeInfo;
+ m.onclick=e=>{if(e.target===m)closeFoeInfo();};}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFoeInfo();});
 function phaseText(){
  if(S.over)return"本章結束";
  if(S.phase==="story")return"先選本章目標";
@@ -249,7 +297,8 @@ function render(){
  // order chips
  $("order").innerHTML=S.order.map((o,i)=>{
   const u=o.u,mine=u.side==="hero"&&u.id===MY_HERO;
-  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:""}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}</span>`;}).join("");
+  return `<span class="chip ${u.side==="foe"?"enemy":""} ${i===S.turnIdx?"now":""} ${u.alive?"":"dead"} ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}"`:`data-foe="${u.uid}" title="點看敵人資訊"`}><b>${o.init}</b> ${u.name}${mine?'<span class="my-badge">你</span>':""}</span>`;}).join("");
+  document.querySelectorAll("[data-foe]").forEach(el=>el.onclick=()=>openFoeInfo(+el.dataset.foe));
  // heroes
  $("heroes").innerHTML=heroes().map(u=>
   `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
@@ -260,6 +309,7 @@ function render(){
  document.querySelectorAll("[data-hero]").forEach(b=>b.onclick=()=>{
   if(S.phase!=="pick")return;
   S.selHero=S.units.find(u=>u.uid==b.dataset.hero);render();});
+ if(openFoeUid!=null)fillFoeInfo();
  renderCards();renderBoard();
  $("confirm").disabled=!(S.phase==="pick"&&heroes().every(u=>!u.alive||u.rested||u.picked.length===2));
  $("skip").disabled=!(S.phase==="act"&&S.actions[S.actIdx]);
@@ -356,6 +406,7 @@ function renderBoard(){
   if(hl==="move"){fill="rgba(244,201,93,.50)";stroke="#ffe9bb";cls+=" hl-move";}
   if(hl==="atk"){fill="rgba(224,82,74,.52)";stroke="#ffb0a8";cls+=" hl-atk";}
   if(hl==="heal"){fill="rgba(122,216,160,.46)";stroke="#c8ffd8";cls+=" hl-move";}
+  const occ=unitAt(c,r); if(occ&&occ.side==="foe"&&occ.alive&&!occ.hidden&&hl!=="atk")cls+=" foe-cell";
   s+=`<polygon points="${hexPts(cx,cy+3.5)}" fill="rgba(0,0,0,.42)"/>`;
   s+=`<polygon class="${cls}" data-cell="${k}" points="${hexPts(cx,cy)}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
   s+=`<polygon points="${hexPts(cx,cy-1,.86)}" fill="none" stroke="rgba(255,244,214,.13)" stroke-width="1.6" style="pointer-events:none"/>`;
@@ -370,19 +421,21 @@ function renderBoard(){
   const artKey=u.side==="hero"?u.id:({"鏽衛":"rustguard","骸鐘徒":"cultist","鏽傀":"golem","鐘衛長":"warden"}[u.name]||"cultist");
   const art=(window.CHEN_IMG||{})[artKey];
   const mine=u.side==="hero"&&u.id===MY_HERO;
-  const big=u.boss?1.16:(u.name==="鏽傀"?1.05:1);
+  const big=u.boss?1.10:1;
   // Alignment: base centre = hex centre (+2 optical), base fits inside the hex
   // (hex half-width 29.4). Each sprite is anchored by its body axis, not by
   // image centre, so weapons/capes/trains do not pull the figure off its cell.
   const ANCHOR={bellguard:[.616,.47],rivet:[.616,.54],mist:[.680,.48],candle:[.668,.49],tide:[.464,.47],wave:[.604,.47],rustguard:[.916,.53],cultist:[.768,.52],golem:[.880,.51],warden:[.779,.53]};
   const [aspect,anchorX]=ANCHOR[artKey]||[.7,.5];
-  const th=(112+u.r*4)*big, tw=th*aspect, baseCy=cy+2, feet=cy+9, ix=cx-anchorX*tw;
+  let th=(60+u.r*1.2)*big, tw=th*aspect;
+   const maxW=u.boss?54:50; if(tw>maxW){th*=maxW/tw;tw=maxW;}
+   const baseCy=cy+2, feet=cy+9, ix=cx-anchorX*tw;
   const ringCol=u.side==="hero"?"#4fe8e2":"#ff5348";
   s+=`<g class="unit ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}" data-cx="${cx}" data-cy="${cy}"`:""} style="pointer-events:none">`;
   if(mine)s+=`<polygon class="my-ring" points="${hexPts(cx,cy,.97)}" fill="rgba(240,205,138,.14)" stroke="#ffe9bb" stroke-width="3"/>`;
   if(S.cur===u)s+=`<polygon points="${hexPts(cx,cy,.97)}" fill="none" stroke="#fff3d6" stroke-width="2.4" opacity=".9"/>`;
   // contact shadow + water reflection
-  s+=`<ellipse cx="${cx}" cy="${baseCy+3}" rx="${Math.min(26,tw*0.32)}" ry="9" fill="#000" opacity=".62" filter="url(#soft)"/>`;
+  s+=`<ellipse cx="${cx}" cy="${baseCy+3}" rx="${Math.min(20,tw*0.32)}" ry="7" fill="#000" opacity=".62" filter="url(#soft)"/>`;
   if(art)s+=`<image href="${art}" x="${ix}" y="${feet-th}" width="${tw}" height="${th}" opacity=".16" transform="translate(0 ${2*feet+6}) scale(1 -0.5)"/>`;
   // miniature base: a hex plinth with the same shape/centre as its cell,
   // scaled inside it, so map, grid and standing place read as one footprint
@@ -400,8 +453,8 @@ function renderBoard(){
   // hp badge on the base front
   s+=`<rect x="${cx-17}" y="${baseCy+8}" width="34" height="15" rx="7.5" fill="#0b2029e8" stroke="#c79a52"/>`;
   s+=`<text x="${cx}" y="${baseCy+19.5}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffe2a3">${Math.max(0,u.hp)}${u.shield?"+"+u.shield:""}</text>`;
-  if(mine){const by=feet-th-14;
-   s+=`<g class="my-token-badge"><polygon points="${cx},${by-15} ${cx+13},${by} ${cx},${by+15} ${cx-13},${by}" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2"/><text x="${cx}" y="${by+5}" text-anchor="middle" font-size="13" font-weight="900" fill="#3a2405">你</text></g>`;}
+  if(mine){const by=feet-th-11;
+   s+=`<g class="my-token-badge"><polygon points="${cx},${by-12} ${cx+11},${by} ${cx},${by+12} ${cx-11},${by}" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2"/><text x="${cx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#3a2405">你</text></g>`;}
   s+=`</g>`;
  }
  s+=`<rect x="0" y="0" width="700" height="560" fill="url(#vigG)" style="pointer-events:none"/>`;
@@ -463,8 +516,10 @@ function reachable(u,n){
    seen.set(k,p.d+1);out.push(nb);q.push({...nb,d:p.d+1});}}
  return out;}
 function cellClick(k){
- if(S.phase!=="act"||!S.cur||S.cur.side!=="hero")return;
- const a=S.actions[S.actIdx];if(!a||!S.hl.has(k))return;
+ const[c0,r0]=k.split(",").map(Number),occ=unitAt(c0,r0);
+ const canAct=S.phase==="act"&&S.cur&&S.cur.side==="hero"&&S.actions[S.actIdx]&&S.hl.has(k);
+ if(!canAct){if(occ&&occ.side==="foe"&&occ.alive&&!occ.hidden)openFoeInfo(occ.uid);return;}
+ const a=S.actions[S.actIdx];
  const[c,r]=k.split(",").map(Number),u=S.cur;
  if(a.t==="move"){u.c=c;u.r=r;log(u.name+" 移動到新位置。");
    if(!S.doorOpen&&dist(u,{c:5,r:4})<=1){S.doorOpen=true;S.units.forEach(x=>x.hidden=false);
@@ -623,18 +678,18 @@ if(new URLSearchParams(location.search).has("auto")){
    else if(el.classList.contains("chip")){var b2=document.createElement("span");b2.className="my-badge";b2.textContent="你";el.appendChild(b2);}
    else if(el.tagName.toLowerCase()==="g"){
     var cx=+el.dataset.cx,cy=+el.dataset.cy,NS="http://www.w3.org/2000/svg";
-    [[36,12.5,"#ffe9bb",4],[26,8.5,"#57e6e0",2]].forEach(function(r){
+    [[28,10,"#ffe9bb",3.5],[21,7.5,"#57e6e0",2]].forEach(function(r){
      var e=document.createElementNS(NS,"ellipse");e.setAttribute("class","my-ring");
-     e.setAttribute("cx",cx);e.setAttribute("cy",cy+20);e.setAttribute("rx",r[0]);e.setAttribute("ry",r[1]);
+     e.setAttribute("cx",cx);e.setAttribute("cy",cy+16);e.setAttribute("rx",r[0]);e.setAttribute("ry",r[1]);
      e.setAttribute("fill","none");e.setAttribute("stroke",r[2]);e.setAttribute("stroke-width",r[3]);el.appendChild(e);});
-    var bx=cx>600?cx-34:cx+34,g=document.createElementNS(NS,"g");g.setAttribute("class","my-token-badge");
-    var c=document.createElementNS(NS,"circle");c.setAttribute("cx",bx);c.setAttribute("cy",cy-70);c.setAttribute("r",19);
+    var bx=cx>600?cx-28:cx+28,g=document.createElementNS(NS,"g");g.setAttribute("class","my-token-badge");
+    var c=document.createElementNS(NS,"circle");c.setAttribute("cx",bx);c.setAttribute("cy",cy-52);c.setAttribute("r",14);
     c.setAttribute("fill","#f0cd8a");c.setAttribute("stroke","#fff3d6");c.setAttribute("stroke-width",2.5);g.appendChild(c);
-    var t=document.createElementNS(NS,"text");t.setAttribute("x",bx);t.setAttribute("y",cy-64);
-    t.setAttribute("text-anchor","middle");t.setAttribute("font-size",18);t.setAttribute("font-weight",900);
+    var t=document.createElementNS(NS,"text");t.setAttribute("x",bx);t.setAttribute("y",cy-47);
+    t.setAttribute("text-anchor","middle");t.setAttribute("font-size",14);t.setAttribute("font-weight",900);
     t.setAttribute("fill","#3a2405");t.textContent="你";g.appendChild(t);
     var poly=document.createElementNS(NS,"polygon");
-    poly.setAttribute("points",(bx-6)+","+(cy-57)+" "+(bx+6)+","+(cy-57)+" "+cx+","+(cy-38));
+    poly.setAttribute("points",(bx-5)+","+(cy-40)+" "+(bx+5)+","+(cy-40)+" "+cx+","+(cy-26));
     poly.setAttribute("fill","#f0cd8a");g.appendChild(poly);el.appendChild(g);}});
   document.querySelectorAll("[data-mine]").forEach(function(el){el.textContent=el.dataset.mine===id?"★":"☆";});}
  window.__chenApplyMine=applyMine;
@@ -663,7 +718,7 @@ if(new URLSearchParams(location.search).has("auto")){
     if(star){e.preventDefault();e.stopPropagation();
      if(window.__chenSetMyHero)window.__chenSetMyHero(star.dataset.mine,{render:false});
      bar.textContent="房間 "+room+"・你的角色是"+HERO_NAMES[star.dataset.mine]+"（金色「你」標記，語音在左下）";applyMine();return;}
-    var el=e.target.closest("button,[data-cell]");if(!el)return;e.preventDefault();e.stopPropagation();if(c.open)c.send({t:"click",path:pathOf(el)});},true);
+    var el=e.target.closest("button,[data-cell],[data-foe]");if(!el)return;e.preventDefault();e.stopPropagation();if(c.open)c.send({t:"click",path:pathOf(el)});},true);
   });peer2.on("error",function(){bar.textContent="房間 "+room+"・連房主失敗，請房主先開始再重新整理"});
  }
 })();
@@ -674,7 +729,7 @@ if(new URLSearchParams(location.search).has("auto")){
 {t:"準備",rows:[["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
-{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，房間依座位分配，點角色卡☆可換"],["🎧","語音在房間左下，全體／團隊可切"]]}]});</script>
+{t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，房間依座位分配，點角色卡☆可換"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、能力牌、狀態）"],["🎧","語音在房間左下，全體／團隊可切"]]}]});</script>
 <script src="sound.js"></script><script src="music.js"></script><script>if(window.LeMusic)LeMusic.play('select');</script>
 <script src="bottomnav.js?v=2" defer></script>
 <script>
