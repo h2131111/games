@@ -25,7 +25,9 @@
   var MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.6" width="6" height="11.4" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4.5" y1="20.5" x2="19.5" y2="4.5" stroke="#fb7185" stroke-width="2.4"/></svg>';
   var css=''
    +'#leVoicePanel{position:fixed;left:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;'
-   +'display:flex;gap:10px;align-items:flex-end;color:#f2eefc;transition:transform .18s ease,opacity .18s ease}'
+   +'display:flex;gap:10px;align-items:flex-end;color:#f2eefc;transition:transform .18s ease,opacity .18s ease;'
+   +'font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none}'
+   +'#leVoicePanel *{box-sizing:border-box}'
    +'#leVoicePanel .lvp-body{display:flex;gap:10px;align-items:flex-end;margin-left:10px}'
    +'#leVoicePanel.collapsed{transform:translateX(calc(-100% + 34px))}'
    +'#leVoicePanel .lvp-handle{width:34px;min-height:74px;border-radius:0 16px 16px 0;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;background:rgba(20,16,38,.92);border:1.5px solid rgba(216,179,106,.65);border-left:none;color:#f4e3bb;padding:7px 5px;box-shadow:0 8px 22px rgba(0,0,0,.5)}'
@@ -34,7 +36,6 @@
    +'#leVoicePanel .lvp-handle .lvp-arrow{font-size:15px;font-weight:900;line-height:1;transition:transform .18s}'
    +'#leVoicePanel:not(.collapsed) .lvp-handle .lvp-arrow{transform:rotate(180deg)}'
    +'#leVoicePanel .lvp-handle[data-off="1"]{opacity:.65}'
-   +'font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none}'
    +'#leVoicePanel .lvp-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}'
    +'#leVoicePanel .lvp-btn{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;'
    +'background:rgba(20,16,38,.88);border:1.5px solid rgba(216,179,106,.65);color:#f4e3bb;padding:12px;'
