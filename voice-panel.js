@@ -1,8 +1,9 @@
-/* 樂遊戲平台共用語音面板（2026-12-19）
-   房間 / 遊戲中同一組按鍵（大廳入口頁不顯示）：全體、團隊各一顆耳機（聽）＋一顆麥克風（說）。
-   狀態存 localStorage，房間與遊戲中共用；切換時派 leyou-voice-channels 事件給房間殼做路由。
-   聽：全體耳機開＝聽所有人；只開團隊耳機＝只聽隊友（沒分隊時同房都是隊友）；都關＝聽不到。
-   說：全體麥開＝所有人聽到我；只開團隊麥＝只有隊友聽到我；都關＝沒人聽到我。 */
+/* 樂遊戲平台共用語音按鍵（2026-12-19 改版，照 MOBA 左下兩顆圓鈕）
+   房間 / 遊戲中左下固定兩顆：耳機（聽）、麥克風（說），大廳入口頁不顯示。
+   每顆點開選單三選一：關閉／全體／團隊，選定後自動收起；同時間每顆只有一種狀態，
+   不會全體＋團隊同時開造成聲音重疊。按鈕下方小標籤顯示目前狀態。
+   狀態仍存 localStorage 共用鍵，路由沿用 hearAll/micAll/hearTeam/micTeam：
+   全體＝All+Team 開、團隊＝只 Team 開、關閉＝都關。切換派 leyou-voice-channels 事件。 */
 (function(){
   if(window.LeVoicePanel)return;
   var KEY='leyou-voice-channels';
@@ -24,44 +25,69 @@
   var MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.6" width="6" height="11.4" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4.5" y1="20.5" x2="19.5" y2="4.5" stroke="#fb7185" stroke-width="2.4"/></svg>';
   var css=''
    +'#leVoicePanel{position:fixed;left:10px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;'
-   +'background:rgba(20,14,38,.82);border:1px solid rgba(216,179,106,.5);border-radius:16px;padding:8px 9px 9px;'
-   +'backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);'
-   +'color:#f2eefc;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none}'
-   +'#leVoicePanel .lvp-head{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.18em;color:#d8b36a;margin:0 2px 6px}'
-   +'#leVoicePanel .lvp-head button{margin-left:auto;background:none;border:0;color:#cfc4ee;font-size:13px;font-weight:900;padding:0 2px;cursor:pointer;line-height:1}'
-   +'#leVoicePanel .lvp-row{display:flex;align-items:center;gap:7px;margin-top:6px}'
-   +'#leVoicePanel .lvp-row:first-of-type{margin-top:0}'
-   +'#leVoicePanel .lvp-lab{font-size:13px;font-weight:900;letter-spacing:.08em;width:34px;text-align:center;flex:none}'
-   +'#leVoicePanel .lvp-row.all .lvp-lab{color:#f4e3bb}'
-   +'#leVoicePanel .lvp-row.team .lvp-lab{color:#bfe3ff}'
-   +'#leVoicePanel .lvp-btn{width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;'
-   +'background:rgba(43,37,66,.9);border:1.5px solid rgba(216,179,106,.55);color:#f4e3bb;padding:10px;transition:transform .08s,opacity .15s}'
-   +'#leVoicePanel .lvp-row.team .lvp-btn{border-color:rgba(127,212,255,.6);color:#cdeaff}'
+   +'display:flex;gap:10px;align-items:flex-end;color:#f2eefc;'
+   +'font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none}'
+   +'#leVoicePanel .lvp-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}'
+   +'#leVoicePanel .lvp-btn{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;'
+   +'background:rgba(20,16,38,.88);border:1.5px solid rgba(216,179,106,.65);color:#f4e3bb;padding:12px;'
+   +'box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .08s,opacity .15s}'
    +'#leVoicePanel .lvp-btn:active{transform:scale(.93)}'
    +'#leVoicePanel .lvp-btn svg{width:100%;height:100%;display:block}'
    +'#leVoicePanel .lvp-btn .slash{display:none}'
-   +'#leVoicePanel .lvp-btn.off{opacity:.45;color:#9d97b8;border-color:rgba(157,151,184,.4)}'
-   +'#leVoicePanel .lvp-btn.off .slash{display:block}'
-   +'#leVoicePanel .lvp-cap{font-size:10px;font-weight:800;color:#a8a3c0;text-align:center;margin-top:2px}'
-   +'#leVoicePanel .lvp-cell{display:flex;flex-direction:column;align-items:center}'
-   +'#leVoicePanel.min .lvp-body{display:none}'
-   +'#leVoicePanel.min{padding:7px 10px}'
-   +'@media (orientation:landscape) and (max-height:560px){#leVoicePanel{bottom:calc(72px + env(safe-area-inset-bottom,0px));padding:6px 8px 7px}'
-   +'#leVoicePanel .lvp-btn{width:38px;height:38px;padding:8px}#leVoicePanel .lvp-cap{display:none}'
-   +'#leVoicePanel .lvp-head{margin-bottom:4px}#leVoicePanel .lvp-row{margin-top:5px}}';
+   +'#leVoicePanel .lvp-cell[data-mode="off"] .lvp-btn{opacity:.55;color:#9d97b8;border-color:rgba(157,151,184,.45)}'
+   +'#leVoicePanel .lvp-cell[data-mode="off"] .lvp-btn .slash{display:block}'
+   +'#leVoicePanel .lvp-cell[data-mode="team"] .lvp-btn{border-color:rgba(127,212,255,.75);color:#cdeaff}'
+   +'#leVoicePanel .lvp-tag{font-size:10px;font-weight:900;letter-spacing:.1em;line-height:1;padding:3px 7px;border-radius:999px;'
+   +'background:rgba(20,16,38,.85);border:1px solid rgba(216,179,106,.45);color:#f4e3bb;white-space:nowrap}'
+   +'#leVoicePanel .lvp-cell[data-mode="team"] .lvp-tag{border-color:rgba(127,212,255,.6);color:#cdeaff}'
+   +'#leVoicePanel .lvp-cell[data-mode="off"] .lvp-tag{border-color:rgba(157,151,184,.4);color:#9d97b8}'
+   +'#leVoicePanel .lvp-menu{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(6px);'
+   +'display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;min-width:92px;'
+   +'background:rgba(20,14,38,.94);border:1px solid rgba(216,179,106,.55);box-shadow:0 12px 30px rgba(0,0,0,.55);'
+   +'opacity:0;pointer-events:none;transition:opacity .14s,transform .14s}'
+   +'#leVoicePanel .lvp-cell.open .lvp-menu{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}'
+   +'#leVoicePanel .lvp-opt{border:1px solid transparent;background:rgba(255,255,255,.05);color:#ece7fa;border-radius:9px;'
+   +'padding:8px 10px;font-size:13px;font-weight:900;letter-spacing:.12em;cursor:pointer;text-align:center;white-space:nowrap}'
+   +'#leVoicePanel .lvp-opt:active{transform:scale(.96)}'
+   +'#leVoicePanel .lvp-opt.sel{background:rgba(216,179,106,.22);border-color:rgba(216,179,106,.75);color:#ffe9b8}'
+   +'#leVoicePanel .lvp-opt.sel[data-m="team"]{background:rgba(127,212,255,.18);border-color:rgba(127,212,255,.75);color:#d6f0ff}'
+   +'#leVoicePanel .lvp-opt.sel[data-m="off"]{background:rgba(157,151,184,.2);border-color:rgba(157,151,184,.6);color:#cfcadd}'
+   +'@media (orientation:landscape) and (max-height:560px){#leVoicePanel{bottom:calc(72px + env(safe-area-inset-bottom,0px))}'
+   +'#leVoicePanel .lvp-btn{width:44px;height:44px;padding:10px}}';
   var el=null;
-  function btn(key,icon,label){
-    return '<div class="lvp-cell"><button type="button" class="lvp-btn" data-vk="'+key+'" aria-label="'+label+'" title="'+label+'">'+icon+'</button>'
-      +'<div class="lvp-cap">'+label+'</div></div>';
+  var KINDS={
+    hear:{all:'hearAll',team:'hearTeam',icon:HEADSET,name:'耳機'},
+    mic:{all:'micAll',team:'micTeam',icon:MIC,name:'麥克風'}
+  };
+  var MODES=[['off','關閉'],['all','全體'],['team','團隊']];
+  function modeOf(kind){
+    var k=KINDS[kind];
+    if(state[k.all])return 'all';
+    if(state[k.team])return 'team';
+    return 'off';
+  }
+  function setMode(kind,mode){
+    var k=KINDS[kind];
+    state[k.all]=(mode==='all');
+    state[k.team]=(mode==='all'||mode==='team');
+    emit();
   }
   function render(){
     if(!el)return;
-    el.querySelectorAll('[data-vk]').forEach(function(b){
-      var k=b.getAttribute('data-vk'),on=!!state[k];
-      b.classList.toggle('off',!on);
-      b.setAttribute('aria-pressed',on?'true':'false');
-      var base=b.getAttribute('aria-label').replace(/（.*）$/,'');
-      b.title=base+(on?'：開（點一下關）':'：關（點一下開）');
+    Object.keys(KINDS).forEach(function(kind){
+      var cell=el.querySelector('[data-kind="'+kind+'"]');if(!cell)return;
+      var mode=modeOf(kind);
+      cell.setAttribute('data-mode',mode);
+      var lab=mode==='all'?'全體':(mode==='team'?'團隊':'關閉');
+      cell.querySelector('.lvp-tag').textContent=lab;
+      var btn=cell.querySelector('.lvp-btn');
+      btn.setAttribute('aria-label',KINDS[kind].name+'：'+lab+'（點一下切換）');
+      btn.title=KINDS[kind].name+'：'+lab;
+      cell.querySelectorAll('.lvp-opt').forEach(function(o){
+        var sel=o.getAttribute('data-m')===mode;
+        o.classList.toggle('sel',sel);
+        o.setAttribute('aria-checked',sel?'true':'false');
+      });
     });
   }
   function emit(){
@@ -69,30 +95,50 @@
     try{window.dispatchEvent(new CustomEvent('leyou-voice-channels',{detail:Object.assign({},state)}))}catch(e){}
     if(typeof window.onVoiceChannels==='function'){try{window.onVoiceChannels(Object.assign({},state))}catch(e){}}
   }
+  function closeMenus(){
+    if(el)el.querySelectorAll('.lvp-cell.open').forEach(function(c){c.classList.remove('open')});
+  }
   function mount(){
     if(el||!document.body)return;
     var st=document.createElement('style');st.id='leVoicePanelCss';st.textContent=css;document.head.appendChild(st);
-    el=document.createElement('div');el.id='leVoicePanel';el.setAttribute('role','group');el.setAttribute('aria-label','語音頻道');
-    el.innerHTML='<div class="lvp-head">語音<button type="button" id="lvpMin" aria-label="收起語音面板">－</button></div>'
-      +'<div class="lvp-body">'
-      +'<div class="lvp-row all"><div class="lvp-lab">全體</div>'+btn('hearAll',HEADSET,'全體耳機')+btn('micAll',MIC,'全體麥克風')+'</div>'
-      +'<div class="lvp-row team"><div class="lvp-lab">團隊</div>'+btn('hearTeam',HEADSET,'團隊耳機')+btn('micTeam',MIC,'團隊麥克風')+'</div>'
-      +'</div>';
+    el=document.createElement('div');el.id='leVoicePanel';el.setAttribute('role','group');el.setAttribute('aria-label','語音');
+    el.innerHTML=Object.keys(KINDS).map(function(kind){
+      return '<div class="lvp-cell" data-kind="'+kind+'" data-mode="all">'
+        +'<div class="lvp-menu" role="radiogroup" aria-label="'+KINDS[kind].name+'範圍">'
+        +MODES.map(function(m){return '<button type="button" class="lvp-opt" role="radio" data-m="'+m[0]+'">'+m[1]+'</button>'}).join('')
+        +'</div>'
+        +'<button type="button" class="lvp-btn" aria-haspopup="true">'+KINDS[kind].icon+'</button>'
+        +'<div class="lvp-tag">全體</div></div>';
+    }).join('');
     document.body.appendChild(el);
-    el.querySelectorAll('[data-vk]').forEach(function(b){
-      b.addEventListener('click',function(){var k=b.getAttribute('data-vk');state[k]=!state[k];emit()});
+    el.querySelectorAll('.lvp-cell').forEach(function(cell){
+      var kind=cell.getAttribute('data-kind');
+      cell.querySelector('.lvp-btn').addEventListener('click',function(ev){
+        ev.stopPropagation();
+        var was=cell.classList.contains('open');
+        closeMenus();
+        if(!was)cell.classList.add('open');
+      });
+      cell.querySelectorAll('.lvp-opt').forEach(function(o){
+        o.addEventListener('click',function(ev){
+          ev.stopPropagation();
+          setMode(kind,o.getAttribute('data-m'));
+          closeMenus();
+        });
+      });
     });
-    el.querySelector('#lvpMin').addEventListener('click',function(){
-      el.classList.toggle('min');
-      this.textContent=el.classList.contains('min')?'＋':'－';
+    document.addEventListener('click',function(ev){
+      if(el&&!el.contains(ev.target))closeMenus();
     });
     render();
   }
   window.LeVoicePanel={
     state:function(){return Object.assign({},state)},
+    mode:modeOf,
+    setMode:setMode,
     set:function(patch){Object.keys(patch||{}).forEach(function(k){if(k in state)state[k]=!!patch[k]});emit()},
     mount:mount,
-    show:function(){mount();if(el)el.style.display=''},
+    show:function(){mount();if(el)el.style.display='flex'},
     hide:function(){if(el)el.style.display='none'}
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();

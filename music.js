@@ -1,5 +1,5 @@
 /* 樂遊戲平台共用背景音樂：Scott Buckley 三首（CC-BY 4.0，署名見聲音設定面板）
-   大廳/房間休閒 Wallpaper（Kevin MacLeod CC-BY 4.0）/ 遊戲大廳 Escape Velocity / 選角 Vanguard / 戰鬥 Ignis，72 秒無縫循環、交叉淡化切換。
+   大廳/房間咖啡廳藍調爵士 Backbay Lounge（Kevin MacLeod CC-BY 4.0）；沉鐘第一章 Balefire（Scott Buckley CC-BY 4.0）/ 遊戲大廳 Escape Velocity / 選角 Vanguard / 戰鬥 Ignis，72 秒無縫循環、交叉淡化切換。
    結算 LeMusic.settle(win)：先停音樂播輸贏音效（勝利凱旋號角+歡呼／失敗沉重鋼琴低音，CC0），
    音效播完才進結算曲（勝利 Ignis／失敗大廳曲），不疊音；音效音量跟聲音細項（LeSound sfx）。
    音量跟聲音細項（LeSound music），切背景暫停、回前景續播；首次觸碰才解鎖播放。 */
@@ -10,11 +10,12 @@ var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.45},
  lobby:{file:'music-lobby.js',title:'Escape Velocity'},
  select:{file:'music-select.js',title:'Vanguard'},
  battle:{file:'music-battle.js',title:'Ignis'},
- jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.45},
- jazz2:{file:'music-jazz2.js',title:'Backbay Lounge',vol:0.45}};
+ jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.30},
+ jazz2:{file:'music-jazz2.js',title:'Backbay Lounge',vol:0.30},
+ chen1:{file:'music-chen1.js',title:'Balefire',vol:0.34}};
 var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
  lose:{file:'sfx-lose.js',fallbackMs:11000}};
-var BASE_VOL=0.55; /* 三首已 loudnorm -16 LUFS 平衡，這裡只做整體壓低不蓋音效/語音 */
+var BASE_VOL=0.38; /* 預設壓低不蓋人聲溝通；玩家可在聲音設定自行調高 */
 var cur=null,curEl=null,els={},loading={},unlocked=false,wantPlay=false,fadeTimer=null;
 var settleSt=null,sfxEl=null,sfxTimer=null,sfxLoading={};
 function eff(){return window.LeSound?LeSound.eff('music'):0.8;}
