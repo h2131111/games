@@ -1675,6 +1675,23 @@ deckOf=function(charId){
   var d=HERO_DECKS[charId]||HERO_DECKS.cat;
   return d.map(function(pair){return [pair[0],pair[1]]});
 };
+
+/* 2026-12-19 賽恩補強（使用者指定）：他牌組中所有帶護盾的牌，護盾值 +1（只賽恩專屬牌，不影響其他角色；召喚物效果／被動不動） */
+(function(){
+  deckOf("commander").forEach(function(pair){
+    var c=CARDS[pair[0]];
+    if(c&&c.shield){
+      var old=c.shield;c.shield=old+1;
+      c.desc=c.desc.replace("獲得 "+old+" 點護盾","獲得 "+c.shield+" 點護盾");
+    }
+  });
+  /* 盾擊依護盾打傷害：賽恩「弓手・盾擊」傷害＝目前護盾值（至少 1，先打再獲得護盾）；巴頓／九號盾擊不動 */
+  var sd=CARDS.cdu5;
+  if(sd){sd.shieldDmg=1;sd.desc=sd.desc.replace("造成 1 點傷害。","造成等同你目前護盾值的傷害（至少 1 點）。");}
+  /* 騎槍・反擊架勢：反彈 2→4 */
+  var rf=CARDS.cdu7;
+  if(rf&&rf.trap){rf.trap.val=4;rf.desc=rf.desc.replace("造成 2 點傷害","造成 4 點傷害");}
+})();
 /* 2026-12-19 總覽備註調整：赫拉燼鱗・終焉秘紋 15 傷抽1棄1自傷3真傷；瑟蘭銀河・雷紋連鎖全體4不穿透＋全體弱化−1（原護盾+3移除） */
 (function(){
   Object.keys(CARDS).forEach(function(id){
@@ -2816,7 +2833,8 @@ if(card.dmg&&tgt){
 var passiveBonus=(p.char==="dwarf"?Math.min(2,Math.floor(p.shield/4)):0)
 +(p.char==="dragon"?(p.hp<=p.maxHp/4?2:p.hp<=p.maxHp/2?1:0):0);
 if(card.dmg&&tgt){
-var dmg=Math.max(1,card.dmg+resonance-weakCut+sameBonus+passiveBonus+contractBonus);
+var baseDmg=card.shieldDmg?Math.max(1,p.shield):card.dmg;
+var dmg=Math.max(1,baseDmg+resonance-weakCut+sameBonus+passiveBonus+contractBonus);
 var stormBonus=fieldKind()==="storm"?1:0; dmg+=stormBonus;
 var fogCut=(!tgtSummon&&!card.pierce&&fieldKind()==="fog")?2:0; dmg-=fogCut;
 var chainBonus=(card.chainBonus&&chainBefore>=1&&!resonance)?card.chainBonus:0; /* 連鎖加成與共鳴不疊加 */
@@ -2826,7 +2844,7 @@ if(card.shieldBonus)dmg+=Math.floor(p.shield/3);
 if(card.sacrifice&&!sacrificed)dmg=Math.ceil(dmg/2);
 if(card.condNoShield&&!tgtSummon&&tgt.shield===0)dmg+=card.condNoShield;
 dmg=Math.max(1,dmg);
-var dmgParts=["基礎 "+card.dmg];
+var dmgParts=[card.shieldDmg?("護盾值 "+baseDmg):("基礎 "+card.dmg)];
 if(resonance)dmgParts.push("共鳴 +"+resonance);
 if(sameBonus)dmgParts.push("同名共鳴 +"+sameBonus);
 if(passiveBonus)dmgParts.push("被動 +"+passiveBonus);
@@ -3008,6 +3026,7 @@ function aiPickTarget(p,dmg,card){
   return {playerId:t.id};
 }
 function aiScore(p,card){
+  if(card.shieldDmg)card=Object.assign({},card,{dmg:Math.max(1,p.shield)});
   var opps=aliveOpponents(p);
   var lowest=opps.length?Math.min.apply(null,opps.map(function(o){return o.hp+o.shield})):99;
   var s=0;
@@ -3758,7 +3777,7 @@ if(view.chain===1)return "共鳴進度 1/3：這是第 2 張，尚未共鳴；�
 return "共鳴進度 0/3：第 3 張起傷害／護盾／治療 +2";
 }
 function previewCardDamage(me,card,tgt,tgtSummon,cardId){
-var parts=["基礎 "+card.dmg],dmg=card.dmg;
+var baseDmgP=card.shieldDmg?Math.max(1,me.shield):card.dmg;var parts=[card.shieldDmg?("護盾值 "+baseDmgP):("基礎 "+card.dmg)],dmg=baseDmgP;
 var resonance=(view.chain>=2&&view.round>=2)?2:0;
 if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
 var sameB=cardId&&me.hand?Math.max(0,me.hand.filter(function(x){return x===cardId}).length-1):0;
