@@ -1,5 +1,5 @@
 /* 樂遊戲平台共用語音按鍵（2026-12-19 改版，照 MOBA 左下兩顆圓鈕）
-   房間 / 遊戲中左下固定兩顆：耳機（聽）、麥克風（說），大廳入口頁不顯示。
+   房間 / 遊戲中左下語音可收式：平常只露左緣小拉環（耳機＋麥克風小圖示），點開展開兩顆圓鈕，選定或點收起自動收回，不擋遊戲畫面；大廳入口頁不顯示。
    每顆點開選單三選一：關閉／全體／團隊，選定後自動收起；同時間每顆只有一種狀態，
    不會全體＋團隊同時開造成聲音重疊。按鈕下方小標籤顯示目前狀態。
    狀態仍存 localStorage 共用鍵，路由沿用 hearAll/micAll/hearTeam/micTeam：
@@ -24,8 +24,16 @@
   var HEADSET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-2.5a8 8 0 0 1 16 0V15"/><rect x="3" y="14" width="4.4" height="6.4" rx="2.1" fill="currentColor" stroke="none"/><rect x="16.6" y="14" width="4.4" height="6.4" rx="2.1" fill="currentColor" stroke="none"/><path d="M20.8 20.4a3.4 3.4 0 0 1-3.4 2.1h-3.2"/><circle cx="12.2" cy="22.4" r="1.15" fill="currentColor" stroke="none"/><line class="slash" x1="4.5" y1="20.5" x2="19.5" y2="4.5" stroke="#fb7185" stroke-width="2.4"/></svg>';
   var MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.6" width="6" height="11.4" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><line class="slash" x1="4.5" y1="20.5" x2="19.5" y2="4.5" stroke="#fb7185" stroke-width="2.4"/></svg>';
   var css=''
-   +'#leVoicePanel{position:fixed;left:10px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;'
-   +'display:flex;gap:10px;align-items:flex-end;color:#f2eefc;'
+   +'#leVoicePanel{position:fixed;left:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;'
+   +'display:flex;gap:10px;align-items:flex-end;color:#f2eefc;transition:transform .18s ease,opacity .18s ease}'
+   +'#leVoicePanel .lvp-body{display:flex;gap:10px;align-items:flex-end;margin-left:10px}'
+   +'#leVoicePanel.collapsed{transform:translateX(calc(-100% + 34px))}'
+   +'#leVoicePanel .lvp-handle{width:34px;min-height:74px;border-radius:0 16px 16px 0;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;background:rgba(20,16,38,.92);border:1.5px solid rgba(216,179,106,.65);border-left:none;color:#f4e3bb;padding:7px 5px;box-shadow:0 8px 22px rgba(0,0,0,.5)}'
+   +'#leVoicePanel .lvp-handle svg{width:17px;height:17px;display:block}'
+   +'#leVoicePanel .lvp-handle .slash{display:none}'
+   +'#leVoicePanel .lvp-handle .lvp-arrow{font-size:15px;font-weight:900;line-height:1;transition:transform .18s}'
+   +'#leVoicePanel:not(.collapsed) .lvp-handle .lvp-arrow{transform:rotate(180deg)}'
+   +'#leVoicePanel .lvp-handle[data-off="1"]{opacity:.65}'
    +'font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;user-select:none;-webkit-user-select:none}'
    +'#leVoicePanel .lvp-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}'
    +'#leVoicePanel .lvp-btn{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;'
@@ -89,6 +97,16 @@
         o.setAttribute('aria-checked',sel?'true':'false');
       });
     });
+    var h=el.querySelector('.lvp-handle');
+    if(h){
+      var hm=modeOf('hear'),mm=modeOf('mic');
+      var lab=function(m){return m==='all'?'全體':(m==='team'?'團隊':'關閉')};
+      h.setAttribute('data-off',(hm==='off'&&mm==='off')?'1':'0');
+      var open=!el.classList.contains('collapsed');
+      h.setAttribute('aria-expanded',open?'true':'false');
+      h.setAttribute('aria-label',(open?'收起語音按鍵':'展開語音按鍵')+'（耳機'+lab(hm)+'、麥克風'+lab(mm)+'）');
+      h.title='語音：耳機'+lab(hm)+'・麥克風'+lab(mm);
+    }
   }
   function emit(){
     save();render();
@@ -101,16 +119,22 @@
   function mount(){
     if(el||!document.body)return;
     var st=document.createElement('style');st.id='leVoicePanelCss';st.textContent=css;document.head.appendChild(st);
-    el=document.createElement('div');el.id='leVoicePanel';el.setAttribute('role','group');el.setAttribute('aria-label','語音');
-    el.innerHTML=Object.keys(KINDS).map(function(kind){
+    el=document.createElement('div');el.id='leVoicePanel';el.className='collapsed';el.setAttribute('role','group');el.setAttribute('aria-label','語音');
+    el.innerHTML='<div class="lvp-body">'+Object.keys(KINDS).map(function(kind){
       return '<div class="lvp-cell" data-kind="'+kind+'" data-mode="all">'
         +'<div class="lvp-menu" role="radiogroup" aria-label="'+KINDS[kind].name+'範圍">'
         +MODES.map(function(m){return '<button type="button" class="lvp-opt" role="radio" data-m="'+m[0]+'">'+m[1]+'</button>'}).join('')
         +'</div>'
         +'<button type="button" class="lvp-btn" aria-haspopup="true">'+KINDS[kind].icon+'</button>'
         +'<div class="lvp-tag">全體</div></div>';
-    }).join('');
+    }).join('')+'</div><button type="button" class="lvp-handle" aria-expanded="false">'+HEADSET+MIC+'<span class="lvp-arrow">›</span></button>';
     document.body.appendChild(el);
+    el.querySelector('.lvp-handle').addEventListener('click',function(ev){
+      ev.stopPropagation();
+      closeMenus();
+      el.classList.toggle('collapsed');
+      render();
+    });
     el.querySelectorAll('.lvp-cell').forEach(function(cell){
       var kind=cell.getAttribute('data-kind');
       cell.querySelector('.lvp-btn').addEventListener('click',function(ev){
@@ -124,11 +148,12 @@
           ev.stopPropagation();
           setMode(kind,o.getAttribute('data-m'));
           closeMenus();
+          setTimeout(function(){if(el){el.classList.add('collapsed');render()}},350);
         });
       });
     });
     document.addEventListener('click',function(ev){
-      if(el&&!el.contains(ev.target))closeMenus();
+      if(el&&!el.contains(ev.target)){closeMenus();if(!el.classList.contains('collapsed')){el.classList.add('collapsed');render()}}
     });
     render();
   }
@@ -139,7 +164,9 @@
     set:function(patch){Object.keys(patch||{}).forEach(function(k){if(k in state)state[k]=!!patch[k]});emit()},
     mount:mount,
     show:function(){mount();if(el)el.style.display='flex'},
-    hide:function(){if(el)el.style.display='none'}
+    hide:function(){if(el)el.style.display='none'},
+    expand:function(){mount();if(el){el.classList.remove('collapsed');render()}},
+    collapse:function(){if(el){closeMenus();el.classList.add('collapsed');render()}}
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();

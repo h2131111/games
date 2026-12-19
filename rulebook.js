@@ -77,7 +77,7 @@ var DETAIL={
 };
 for(var _id in DETAIL){if(DATA[_id])DATA[_id].detail=DETAIL[_id]}
 /* 語音面板（2026-12-19）：房間與遊戲中左下固定，大廳不顯示 */
-(function(){var row=["🎧","房間與遊戲中左下兩顆語音圓鈕：耳機（聽）與麥克風（說）各點開選關閉／全體／團隊，選定自動收起，遊戲中可切換；大廳不顯示"];
+(function(){var row=["🎧","房間與遊戲中左下語音可收式：平常只露左緣小拉環，點開展開耳機（聽）與麥克風（說）兩顆圓鈕，各選關閉／全體／團隊，選定自動收回不擋畫面，遊戲中可切換；大廳不顯示"];
 for(var id in DATA){if(id==="zhuo-you-dian-zheng-ba")continue;var d=DATA[id];
 [d.pages,d.detail].forEach(function(pages){if(!pages||!pages.length)return;var last=pages[pages.length-1];
 if(last&&last.rows&&!last.rows.some(function(r){return r[1]===row[1]}))last.rows.push(row.slice())})}})();
