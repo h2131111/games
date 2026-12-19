@@ -1,9 +1,12 @@
 /* 樂遊戲平台共用聲音設定：聲音總開關 + 音樂/音效/語音（各自開關+音量），
-   首頁與三款遊戲共用同一份 localStorage；切到背景麥克風釋放、所有聲音全停，回前景恢復。 */
+   首頁與各遊戲共用同一份 localStorage；切到背景麥克風釋放、所有聲音全停，回前景恢復。
+   音樂預設開：新玩家 master/music 預設 true、音量 80%；舊存檔若被存成關閉，
+   一次性遷移強制打開（之後玩家自己關閉仍尊重，不再強制）。 */
 (function(){
 "use strict";
 if(window.LeSound)return;
 var KEY='leyou-sound-v1';
+var MUSIC_DEFAULT_ON_KEY='leyou-sound-music-default-on-v1';
 var DEF={master:true,
  music:{on:true,vol:0.8},sfx:{on:true,vol:0.8},voice:{on:true,vol:0.9}};
 function clone(o){return JSON.parse(JSON.stringify(o))}
@@ -15,6 +18,17 @@ try{var raw=localStorage.getItem(KEY);
     if(s[c]&&typeof s[c]==='object'){
      if(typeof s[c].on==='boolean')state[c].on=s[c].on;
      if(typeof s[c].vol==='number')state[c].vol=Math.min(1,Math.max(0,s[c].vol));}});}}
+}catch(e){}
+/* 一次性遷移：舊存檔把音樂（或總開關）存成關閉、或音樂音量存成 0 的裝置，
+   打開一次讓預設生效；遷移旗標寫入後，玩家再自己關閉就照玩家的意思。 */
+try{
+ if(!localStorage.getItem(MUSIC_DEFAULT_ON_KEY)){
+  state.master=true;
+  state.music.on=true;
+  if(!(state.music.vol>0))state.music.vol=DEF.music.vol;
+  localStorage.setItem(KEY,JSON.stringify(state));hasStored=true;
+  localStorage.setItem(MUSIC_DEFAULT_ON_KEY,'1');
+ }
 }catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));hasStored=true}catch(e){}}
 function eff(cat){var c=state[cat];if(!c||!state.master||!c.on)return 0;return c.vol}
@@ -85,7 +99,7 @@ function buildPanel(){
    +'<span class="pct" data-pct="'+c[0]+'"></span>'
    +'<button class="tgl" data-cat="'+c[0]+'" aria-label="'+c[1]+'開關"></button></div>';});
  panel.innerHTML='<div class="sheet"><h3>🔊 聲音</h3>'
-  +'<p class="note">音樂、音效、語音各自開關與音量；切到背景麥克風與所有聲音全停，回來自動恢復。</p>'
+  +'<p class="note">音樂預設開；音樂、音效、語音各自開關與音量，背景音樂音量壓低不蓋人聲；切到背景麥克風與所有聲音全停，回來自動恢復。</p>'
   +rows+'<p class="note" style="margin:12px 0 0">背景音樂：Scott Buckley — Escape Velocity／Vanguard／Ignis（CC-BY 4.0，scottbuckley.com.au）；大廳／房間：Kevin MacLeod — Backbay Lounge（CC-BY 4.0，incompetech.com）；沉鐘戰線第一章：Scott Buckley — Balefire（CC-BY 4.0，scottbuckley.com.au）</p>'
   +'<button class="close">關閉</button></div>';
  document.body.appendChild(panel);
