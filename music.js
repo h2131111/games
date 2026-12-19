@@ -6,20 +6,24 @@
 (function(){
 "use strict";
 if(window.LeMusic)return;
-var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.45},
- lobby:{file:'music-lobby.js',title:'Escape Velocity'},
- select:{file:'music-select.js',title:'Vanguard'},
- battle:{file:'music-battle.js',title:'Ignis'},
- jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.30},
+/* 各曲 vol 依實測整合響度（-15.4~-18.4 LUFS）逐首校準：
+   預設滑桿 80% 時每首約 -27.5 LUFS，背景音量一致、不蓋人聲溝通；
+   玩家仍可在聲音設定自行調高/調低/關閉。 */
+var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.41},
+ lobby:{file:'music-lobby.js',title:'Escape Velocity',vol:0.31},
+ select:{file:'music-select.js',title:'Vanguard',vol:0.30},
+ battle:{file:'music-battle.js',title:'Ignis',vol:0.31},
+ jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.37},
  jazz2:{file:'music-jazz-loop.js',title:'Backbay Lounge',vol:0.30},
- chen1:{file:'music-chen1.js',title:'Balefire',vol:0.34}};
-var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
- lose:{file:'sfx-lose.js',fallbackMs:11000}};
-var BASE_VOL=0.38; /* 預設壓低不蓋人聲溝通；玩家可在聲音設定自行調高 */
+ chen1:{file:'music-chen1.js',title:'Balefire',vol:0.29}};
+var SFX={win:{file:'sfx-win.js',fallbackMs:6000,vol:1},
+ lose:{file:'sfx-lose.js',fallbackMs:11000,vol:0.45}}; /* 失敗鋼琴原響度比勝利號角高約6LU，壓低對齊 */
+var BASE_VOL=0.31;
 var cur=null,curEl=null,els={},loading={},unlocked=false,wantPlay=false,fadeTimer=null;
 var settleSt=null,sfxEl=null,sfxTimer=null,sfxLoading={};
 function eff(){return window.LeSound?LeSound.eff('music'):0.8;}
-function sfxEff(){return window.LeSound?LeSound.eff('sfx'):0.8;}
+function sfxEff(){var base=window.LeSound?LeSound.eff('sfx'):0.8;
+ var f=(settleSt&&SFX[settleSt.win?'win':'lose'].vol)||1;return base*f;}
 function targetVol(){var f=(cur&&TRACKS[cur]&&TRACKS[cur].vol)||BASE_VOL;return Math.min(1,f*eff());}
 function makeEl(key){
  var el=document.createElement('audio');
