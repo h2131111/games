@@ -28,6 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="coin-img.js"></script>
 <script src="save-slots.js"></script>
 <style>
 :root{
@@ -847,6 +848,55 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 @media (orientation:portrait){.awakebtn{padding:9px 6px;font-size:11px;flex:none}.skillbtn{padding:9px 8px;font-size:12px;flex:none}}
 .card .c-same{position:absolute;top:5px;right:5px;z-index:3;min-width:24px;height:19px;padding:0 5px;border-radius:99px;background:linear-gradient(135deg,#f6c453,#d97706);border:1px solid #ffe9b8;color:#3a2403;font-weight:900;font-size:12px;line-height:17px;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.6),0 0 8px rgba(246,196,83,.7);pointer-events:none}
 .mulligan-panel{width:min(96vw,640px)}
+/* 2v2 硬幣起始（2026-12-19）：深紫宮殿底＋象牙金幣，柔和光軌星屑，融進遊戲畫風 */
+.coin-panel{width:min(96vw,680px);padding:0;overflow:hidden;border:1.5px solid rgba(216,178,106,.75);background:#1d1238;box-shadow:0 22px 60px rgba(0,0,0,.7),0 0 44px rgba(122,84,214,.35)}
+.coin-bg{position:relative;padding:18px 18px 16px;background-size:cover;background-position:center}
+.coin-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,14,52,.42),rgba(20,10,42,.66) 62%,rgba(16,8,36,.9));pointer-events:none}
+.coin-bg>*{position:relative;z-index:1}
+.coin-title{text-align:center;font-family:"Noto Serif TC",serif;font-size:21px;font-weight:900;letter-spacing:.34em;text-indent:.34em;color:#f4e3bb;text-shadow:0 2px 14px rgba(0,0,0,.75)}
+.coin-stage{position:relative;width:min(56vw,228px);height:min(56vw,228px);margin:10px auto 2px;perspective:900px}
+.coin-halo{position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(circle,rgba(255,226,160,.34),rgba(150,104,255,.16) 46%,transparent 68%);filter:blur(2px);animation:coinHalo 2.6s ease-in-out infinite alternate}
+.coin-trail{position:absolute;inset:-7%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 58%,rgba(255,224,166,.0) 62%,rgba(255,224,166,.55) 76%,rgba(168,124,255,.5) 88%,transparent 97%);-webkit-mask:radial-gradient(circle,transparent 61%,#000 63%,#000 72%,transparent 74%);mask:radial-gradient(circle,transparent 61%,#000 63%,#000 72%,transparent 74%);filter:blur(3px);animation:coinTrail 1.15s linear infinite}
+.coin-trail.t2{inset:-13%;animation-duration:1.7s;animation-direction:reverse;opacity:.65}
+.coin3d{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.coin3d.flip-blue{animation:coinFlipBlue 2.45s cubic-bezier(.16,.72,.24,1) both}
+.coin3d.flip-red{animation:coinFlipRed 2.45s cubic-bezier(.16,.72,.24,1) both}
+.coin3d.landed-blue{transform:rotateY(0deg)}
+.coin3d.landed-red{transform:rotateY(180deg)}
+.coin-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 38px rgba(0,0,0,.55),0 0 34px rgba(255,214,140,.35),inset 0 0 0 2px rgba(244,227,187,.5)}
+.coin-face img{width:100%;height:100%;display:block;object-fit:cover}
+.coin-face.back{transform:rotateY(180deg)}
+.coin-spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe9b8;box-shadow:0 0 10px 3px rgba(255,220,150,.75);opacity:0;animation:coinSpark 2.45s ease-out both}
+.coin-shadow{width:62%;height:20px;margin:2px auto 0;border-radius:50%;background:radial-gradient(ellipse,rgba(10,4,26,.62),transparent 70%);filter:blur(3px)}
+@keyframes coinFlipBlue{0%{transform:translateY(26px) rotateY(0deg) rotateX(14deg) scale(.86)}34%{transform:translateY(-18px) rotateY(620deg) rotateX(-8deg) scale(1.04)}68%{transform:translateY(-8px) rotateY(1170deg) rotateX(5deg) scale(1.01)}88%{transform:translateY(2px) rotateY(1412deg) rotateX(-2deg)}100%{transform:translateY(0) rotateY(1440deg) rotateX(0deg)}}
+@keyframes coinFlipRed{0%{transform:translateY(26px) rotateY(0deg) rotateX(14deg) scale(.86)}34%{transform:translateY(-18px) rotateY(700deg) rotateX(-8deg) scale(1.04)}68%{transform:translateY(-8px) rotateY(1290deg) rotateX(5deg) scale(1.01)}88%{transform:translateY(2px) rotateY(1592deg) rotateX(-2deg)}100%{transform:translateY(0) rotateY(1620deg) rotateX(0deg)}}
+@keyframes coinTrail{to{transform:rotate(360deg)}}
+@keyframes coinHalo{from{opacity:.72;transform:scale(.97)}to{opacity:1;transform:scale(1.03)}}
+@keyframes coinSpark{0%{opacity:0;transform:translateY(10px) scale(.5)}30%{opacity:1}72%{opacity:.9}100%{opacity:0;transform:translateY(-34px) scale(1.15)}}
+.coin-result{text-align:center;margin-top:8px;font-size:16px;line-height:1.65;color:#efe6ff;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.coin-result b{font-size:22px;letter-spacing:.08em}
+.coin-result .cb{color:#a8dcff}.coin-result .cr{color:#ffb3a8}
+.coin-result small{display:block;color:#d8ccf2;font-size:13px;font-weight:700}
+.order-teams{display:flex;gap:12px;margin-top:12px}
+.order-team{flex:1;min-width:0;border:1px solid rgba(216,178,106,.45);border-radius:14px;padding:10px;background:rgba(18,10,40,.58)}
+.order-team.ot0{border-color:rgba(127,212,255,.55)}.order-team.ot1{border-color:rgba(255,138,120,.55)}
+.order-team h4{margin:0 0 8px;text-align:center;font-size:15px;letter-spacing:.14em;color:#f4e3bb}
+.order-members{display:flex;gap:8px}
+.order-member{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;box-sizing:border-box;text-align:center;border:1.5px solid rgba(216,178,106,.35);border-radius:12px;padding:9px 5px 8px;background:rgba(30,20,60,.72);color:#f2ecff;cursor:pointer}
+.order-member img{width:50px;height:50px;border-radius:50%;object-fit:cover;object-position:50% 18%;flex:none;border:1.5px solid rgba(244,227,187,.65)}
+.order-member>span{min-width:0;max-width:100%}
+.order-member .om-name{font-weight:900;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-member .om-char{font-size:11.5px;color:#cfc2ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-member .om-tag{white-space:nowrap;font-size:12.5px;font-weight:900;border-radius:999px;padding:3px 12px;border:1px solid rgba(216,178,106,.6);color:#e8d5a8}
+.order-member.first{border-color:#f6c453;box-shadow:0 0 16px rgba(246,196,83,.5);background:rgba(74,50,16,.78)}
+.order-member.first .om-tag{background:linear-gradient(135deg,#f6c453,#d97706);color:#3a2403;border-color:#ffe9b8}
+.order-member.second{opacity:.82}
+.order-member:disabled{cursor:default}
+.order-seq{text-align:center;margin-top:11px;font-size:13.5px;font-weight:800;line-height:1.7;color:#e8defc;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.order-note{text-align:center;margin-top:5px;font-size:12.5px;color:#cbbde9;line-height:1.6}
+@media (orientation:landscape) and (max-height:560px){.coin-bg{padding:10px 14px 11px;display:flex;gap:16px;align-items:center}.coin-bg.coin-solo{justify-content:center}.coin-left{flex:0 0 212px;min-width:0}.coin-right{flex:1;min-width:0}.coin-title{font-size:17px}.coin-stage{width:min(38dvh,152px);height:min(38dvh,152px);margin-top:5px}.coin-result{font-size:14px;margin-top:4px}.coin-result b{font-size:18px}.order-teams{margin-top:8px}.order-member{padding:7px 4px 6px}.order-member img{width:40px;height:40px}.order-seq{margin-top:7px;font-size:12.5px}}
+@media (orientation:portrait){.order-teams{gap:8px}.order-team{padding:8px 7px}.order-member{padding:8px 3px 7px}.order-member img{width:44px;height:44px}.order-member .om-name{font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){.coin3d.flip-blue,.coin3d.flip-red{animation-duration:.01s}.coin-trail,.coin-halo,.coin-spark{animation:none}}
 .contract-cards{display:flex;gap:10px;margin:12px 0}
 .contract-card{flex:1;border:1.5px solid #c98a4b;border-radius:14px;padding:14px 10px;background:linear-gradient(160deg,rgba(90,26,44,.95),rgba(40,14,30,.97));color:#ffe9d6;text-align:center;cursor:pointer;min-height:150px}
 .contract-card .ct-route{font-size:12px;color:#ffb37a;font-weight:800;letter-spacing:2px}
@@ -1067,11 +1117,11 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
       <li><b>流派</b>：暗影妮亞、獸契烏魯克、波波黏黏與霧原阿拓各有兩條流派（疾爪連打／夜幕毒陷、靈狼獻祭／狼群鋪場、溶骨毒沼／深淵吞噬、霧獸合奏／獸王獨奏），開局選一條，換牌、被動與覺醒方向不同，小技能共用，選完公開。其他英雄流派陸續開放。</li>
       <li><b>契約</b>：開局全場同一組 3 張契約同時各選 1 張（15 秒逾時隨機，選完公開）；第 4 輪開始再選第二張（不重複開局路線）。契約是整場生效的規則修正（攻擊／防禦／抽牌／召喚／陷阱五路線共 15 張），點玩家面板的契約標籤看說明。</li>
       <li><b>開局換牌</b>：開局 4 張，可選最多 3 張換掉（換下的洗回牌庫），不換也可直接開始；全員確認後才開始第一回合。</li>
-      <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：1v1 後手開局護盾 8（先手 2）、第一回合能量 +2（共 5）；2v2 非先手開局護盾 5、第一回合能量 +1；<b>混戰座位補償</b>依座位遞減（4 人：生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1），越晚行動資訊越多，補償越少。</li>
+      <li><b>回合流程</b>：回合開始抽 2 張、能量上限 +1（最高 8）並回滿能量，然後自由出牌與指揮召喚物攻擊，最後按「結束回合」。<b>後手補償</b>：1v1 後手開局護盾 8（先手 2）、第一回合能量 +2（共 5）；2v2 開局丟硬幣隨機決定起始隊（藍面藍隊、紅面紅隊），兩隊各自討論誰先攻誰後攻，回合順序為起始隊先攻→另一隊先攻→起始隊後攻→另一隊後攻；非起始隊兩人開局護盾 5、第一回合能量共 5；2v2 專屬平衡：全體傷害 -1（最低 1）、召喚物生命 +1；<b>混戰座位補償</b>依座位遞減（4 人：生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1），越晚行動資訊越多，補償越少。</li>
       <li><b>五種卡牌</b>：攻擊直接造成傷害；防禦獲得護盾（先擋傷害、可疊加，<b>護盾上限 12（賽恩 10）</b>；回合開始時護盾超過 8 的部分衰減 2，龜縮疊盾會慢慢漏掉）；法術有爆發、抽牌、弱化等效果；召喚叫出隨從站上中央場地（下回合起可攻擊，每人場上最多 3 隻，召喚流烏魯克／波波／阿拓／賽恩最多 4 隻；召喚區滿時再招，溢出的召喚物改讓自己獲得 3 護盾（每隻））；陷阱蓋放場上，對手攻擊你時自動觸發（最多蓋 2 張）。場地由系統自動輪替（見下），不在牌組裡。</li>
       <li><b>中央場地</b>：戰場中央是場地區，雙方召喚物實體站在場上對峙（上方敵方、下方我方），有攻擊／生命、可以攻擊與被攻擊，只要場上有召喚物，對手就不能直接攻擊你的英雄，必須先清掉小生物；嘲諷召喚物還會逼對手先打它。寫明「直接攻擊英雄」的牌可越過召喚物打英雄，全體傷害也照常命中。點自己可攻擊的隨從（發光）再點目標，它會衝過去打；隨從互打會互相反擊。每種召喚物都有自己的效果（進場／回合開始／死亡／光環），卡面有寫，點場上的召喚物或召喚物列旁的「狀態」鈕，可看狀態面板（血量、可否攻擊、中毒剩餘回合以綠色毒滴加小數字表示，沒中毒不顯示）與效果說明。</li>
       <li><b>場地輪替</b>：場地不是玩家牌組裡的牌。開局系統自動抽 1 個場地全場生效，之後<b>每 3 輪自動抽新場地</b>取代（第 4、7、10…輪開始隨機換場，不會抽到與目前相同的），效果、整個戰鬥背景與音樂氛圍跟著換。戰場橫幅會<b>提前預告下一場地</b>的名稱、效果與換場倒數，先想好怎麼應對。四種場地：<b>霧場・霧林</b>：單體傷害打到牌手本體 −2，穿透無視濃霧，隨從互打不受影響。<b>熔岩場・熔岩裂谷</b>：隨從攻擊 +1，但每位牌手回合開始其隨從各受 1 點熔岩傷害。<b>月光場・月光湖</b>：每位牌手回合開始回復 2 生命、隨從回復 1 生命。<b>雷嵐場・雷嵐天</b>：所有卡牌造成的傷害 +1（隨從攻擊不變）。場地對全場一視同仁。</li>
-      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：1v1 後手開局 8 點護盾、第一回合能量 +2 共 5；2v2 非先手 5 點護盾、能量 +1（混戰改依座位遞減，見上），第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）；<b>combo 里程碑</b>：一回合打出第 3 張抽 1 張、第 5 張抽 1 張並回復 1 點能量，不鎖上限，連打下去。<b>同名共鳴</b>：打出傷害牌時，手牌中每多 1 張同名牌傷害 +1（手牌右上角金色數字顯示加成）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
+      <li><b>連鎖</b>：同一回合出的牌越多連鎖越高。第 3 張起每張牌的傷害／護盾／治療 +2（連鎖共鳴），但<b>第 1 輪共鳴尚未啟動</b>，且先手開局有 2 點戒備護盾，<b>後手補償</b>：1v1 後手開局 8 點護盾、第一回合能量 +2 共 5；2v2 硬幣決定起始隊、隊內選先攻後攻，非起始隊 5 點護盾、第一回合能量共 5（混戰改依座位遞減，見上），第一回合的爆發打不穿，先手之後對手有機會上護盾、蓋陷阱、立嘲諷反制；一回合打出 3 種不同類型的牌，額外抽 1 張（異式連鎖）；<b>combo 里程碑</b>：一回合打出第 3 張抽 1 張、第 5 張抽 1 張並回復 1 點能量，不鎖上限，連打下去。<b>同名共鳴</b>：打出傷害牌時，手牌中每多 1 張同名牌傷害 +1（手牌右上角金色數字顯示加成）。部分卡牌還會依連鎖值放大效果，影襲的連鎖加成與共鳴不疊加。</li>
       <li><b>技能三層</b>：每位英雄有被動觸發（身分打法）、小技能（1 能量、每回合 1 次）、覺醒大招。造成與受到傷害都會累積覺醒充能（每回合上限 12），滿 42 可在自己回合免費施放覺醒（每場最多 2 次，第二次需 54），有造型演出與語音。點玩家面板的被動標籤或能量列旁按鈕看三層說明。</li>
       <li><b>稀有度</b>：普通（灰）＜ 稀有（藍）＜ 史詩（紫）＜ 傳說（粉），每套牌組都有一張傳說王牌。</li>
       <li><b>狀態</b>：中毒在回合開始扣血（無視護盾），召喚物也會中毒（毒滴加剩餘回合，沒中毒不顯示）；波波「溶骨毒沼」流派的酸液會讓敵方召喚物中毒，「深淵吞噬」流派在敵方召喚物死亡時回復生命；弱化使下一次攻擊傷害 −1；召喚物在場時，對手不能直接攻擊英雄，必須先清掉小生物（直接攻擊英雄的牌與全體傷害除外）；嘲諷召喚物在場時還必須先攻擊它。</li>
@@ -1948,6 +1998,7 @@ function killSummon(owner,sm,msg){
   applySummonFx(owner,sm,"death");
 }
 function summonEnterFx(owner,sm){
+if(G&&G.teamMode&&!sm._teamHp){sm._teamHp=1;sm.hp+=1;sm.maxHp+=1} /* 2v2 保守補救：召喚物生命 +1（全員） */
 if(hasContract(owner,"zhaohuan"))gainShield(owner,2,"召喚契：");
 if(owner.char==="orc"&&owner.route==="B"&&owner.summons.length>=3&&!owner._packBuff){
   owner._packBuff=true;owner.summons.forEach(function(x){x.atk+=1});
@@ -2549,6 +2600,7 @@ else if(kind==="trap"){tone(1175,.12,"square",.07);tone(880,.12,"square",.07,nul
 else if(kind==="draw"){noiseHit(.09,.07,3200)}
 else if(kind==="play"){tone(440,.12,"triangle",.08,660)}
 else if(kind==="turn"){tone(587,.18,"sine",.09);tone(880,.28,"sine",.09,null,.12)}
+else if(kind==="coin"){noiseSweep(.5,.05,5200,8800);tone(1568,.5,"sine",.045,null,.05);tone(2093,.55,"sine",.04,null,.22);tone(2637,.7,"sine",.035,null,.48);tone(1046,.8,"triangle",.05,null,1.9)}
 else if(kind==="field"){noiseSweep(.7,.16,300,2400);tone(98,.8,"sawtooth",.12,196);tone(392,.7,"triangle",.10,784,.12);tone(587,.8,"sine",.07,1175,.24);noiseHit(.5,.10,500)}
 else if(kind==="win"){var n=[523,659,784,1046,1318];for(var i=0;i<n.length;i++)tone(n[i],.45,"triangle",.12,null,i*.14)}
 else if(kind==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)tone(m[j],.5,"triangle",.11,null,j*.2)}
@@ -2700,9 +2752,11 @@ summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0,skillUsed
 function startGame(playerDefs,opts){
 var teamMode=!!(opts&&opts.teamMode&&playerDefs.length===4);
 G={players:playerDefs.map(function(d,i){return newPlayer(d.id,d.name,d.prof,d.isAI,d.char,d.skin,d.aiDiff,teamMode?((d.team===0||d.team===1)?d.team:i%2):null)}),
-turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"contract",contractOptions:[],winnerId:null,teamMode:teamMode,winnerTeam:null,log:[],fx:[],field:null,nextField:null,fieldChangeRound:4};
+turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"contract",contractOptions:[],winnerId:null,teamMode:teamMode,winnerTeam:null,coinTeam:null,coinSeq:0,orderPick:null,log:[],fx:[],field:null,nextField:null,fieldChangeRound:4};
+if(teamMode){beginCoinOrder();afterChange();return}
 /* 後手補償（2026-12-19 使用者定版 2點3盾）：1v1 後手開局護盾 8（先手 2）＋第一回合能量 +2（共 5），
-   固定種子 66000 場先手 54.4%→50.8%。2v2 未測此劑量，維持非先手護盾 5＋能量 +1。
+   固定種子 66000 場先手 54.4%→50.8%。2v2 改硬幣起始（見 beginCoinOrder／finishCoinOrder）：
+   非起始隊兩人護盾 5＋第一回合能量共 5，起始隊 50.75%（40000 場/案劑量測）。
    混戰（3 人以上非組隊）座位越後勝率越高（1000 場 20.7→30.4%），補償依座位遞減：
    補償用生命而非厚盾（厚盾會被集火）：4 人生命 +7／+5／+1／+0、護盾 4／4／2／2，座位 1、2 第一回合能量 +1；3 人生命 +4／+2／+0、護盾 4／3／2。 */
 if(!teamMode&&G.players.length>=3){
@@ -2719,11 +2773,14 @@ var _hasRoute=G.players.some(function(p){return ROUTES[p.char]});
 if(!_hasRoute)G.players.forEach(function(p){
 for(var i=0;i<4;i++)drawCard(p,true)});
 log("刃光乍現，契印亮起！<b>"+esc(cur().name)+"</b>（"+charOf(cur()).name+"）先攻。");
-if(teamMode)log("2v2 組隊：🔵藍隊（"+G.players.filter(function(x){return x.team===0}).map(function(x){return esc(x.name)}).join("、")+"）對 🔴紅隊（"+G.players.filter(function(x){return x.team===1}).map(function(x){return esc(x.name)}).join("、")+"）。隊友隨從一起擋，一隊全倒另一隊獲勝。");
+if(teamMode)log("2v2 組隊：🔵藍隊（"+G.players.filter(function(x){return x.team===0}).map(function(x){return esc(x.name)}).join("、")+"）對 🔴紅隊（"+G.players.filter(function(x){return x.team===1}).map(function(x){return esc(x.name)}).join("、")+"）。隊友隨從一起擋，一隊全倒另一隊獲勝。2v2 專屬平衡：全體傷害 -1（最低 1）、召喚物生命 +1。");
 else if(G.players.length>=3)log("自由混戰：每人可自由選擇攻擊對象，倒下後觀戰，最後存活者獲勝。");
 if(!teamMode&&G.players.length>=3)log("開局戒備（混戰座位補償）：依座位生命上限 "+G.players.map(function(p){return p.maxHp}).join("／")+"、護盾 "+G.players.map(function(p){return p.shield}).join("／")+"，座位 1、2 第一回合能量 +1——越晚行動看得越多，補償越少。第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿。");
 else if(!teamMode&&G.players.length===2)log("開局戒備：先手 2 點護盾；後手補償——後手開局 8 點護盾、第一回合能量 +2（共 5）。第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿，對手有反制空間。");
 else log("開局戒備：先手 2 點護盾；後手補償——非先手牌手開局 5 點護盾、第一回合能量 +1。第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿，對手有反制空間。");
+openingFieldAndRoute(_hasRoute);
+}
+function openingFieldAndRoute(hasRoute){
 var firstField=drawFieldKind(null);
 G.field={kind:firstField,byId:"",byName:"場地輪替",round:1,auto:true};
 G.nextField=drawFieldKind(firstField); G.fieldChangeRound=4;
@@ -2731,7 +2788,72 @@ log("場地輪替：開局自動抽出場地<b>"+FIELDS[firstField].name+"</b>�
 G.players.forEach(function(pl){var ch=charOf(pl),sd=skinDefOf(ch,pl.skin);
 log(ch.emblem+" <b>"+esc(pl.name)+"</b>・"+ch.race+"「"+ch.name+"」：「"+esc(skinQuoteOf(pl))+"」"
 +(clampSkin(pl.skin)>0?"（造型「"+esc(sd.name)+"」）":""))});
-if(_hasRoute)beginRoutePhase();else beginContractPhase(false);
+if(hasRoute)beginRoutePhase();else beginContractPhase(false);
+}
+/* ===== 2v2 硬幣起始＋隊內選先攻/後攻（2026-12-19） =====
+   硬幣隨機選起始隊；每隊點一位當先攻（另一位自動後攻，兩隊都選定前可改）。
+   回合順序：起始隊先攻→另一隊先攻→起始隊後攻→另一隊後攻（之後照此循環）。
+   補償：非起始隊兩人開局護盾 5、第一回合能量共 5（基本 3＋2）；起始隊護盾 2。
+   AI 隊（全 AI）自動依定位選；真人＋AI 隊由真人選；30 秒逾時預設（真人優先先攻），主機 35 秒兜底。 */
+var coinSeqCounter=0;
+function teamPlayers(t){return G.players.filter(function(p){return p.team===t})}
+function aiOrderFirst(tp){
+var score={cat:9,ghost:8,dragon:8,elf:7,element:6,beast:6,slime:5,orc:5,commander:4,dwarf:3,robot:3};
+return tp.slice().sort(function(a,b){return (score[b.char]||5)-(score[a.char]||5)||a.maxHp-b.maxHp})[0];
+}
+function defaultOrderFirst(tp){return tp.filter(function(p){return !p.isAI})[0]||tp[0]}
+function beginCoinOrder(){
+G.phase="order";
+G.coinTeam=Math.random()<0.5?0:1;
+G.coinSeq=++coinSeqCounter;
+G.orderPick={0:null,1:null};
+[0,1].forEach(function(t){var tp=teamPlayers(t);
+if(tp.length===2&&tp.every(function(p){return p.isAI}))G.orderPick[t]=aiOrderFirst(tp).id;});
+log("🪙 硬幣拋起——藍寶石面藍隊起始、紅寶石面紅隊起始。落定後兩隊各自討論誰先攻、誰後攻。");
+if(G.orderPick[0]&&G.orderPick[1]){finishCoinOrder();return}
+var seq=G.coinSeq;
+clearTimeout(window._orderHostTimer);
+window._orderHostTimer=setTimeout(function(){
+if(G&&G.phase==="order"&&G.coinSeq===seq){forceOrderDefaults();afterChange();}
+},35000);
+}
+function engineOrder(playerId,firstId){
+if(!G||G.phase!=="order")return "現在不是選先攻階段";
+var p=byId(playerId); if(!p)return "玩家不存在";
+var tgt=byId(firstId);
+if(!tgt||tgt.team!==p.team)return "只能選自己隊伍的人先攻";
+if(G.orderPick[p.team]!==firstId){
+G.orderPick[p.team]=firstId;
+log((p.team===0?"🔵藍隊":"🔴紅隊")+"選 <b>"+esc(tgt.name)+"</b> 先攻、<b>"+esc(teamPlayers(p.team).filter(function(x){return x.id!==firstId})[0].name)+"</b> 後攻。");
+}
+if(G.orderPick[0]&&G.orderPick[1])finishCoinOrder();
+return null;
+}
+function forceOrderDefaults(){
+if(!G||G.phase!=="order")return false;
+[0,1].forEach(function(t){
+if(!G.orderPick[t]){var d=defaultOrderFirst(teamPlayers(t));G.orderPick[t]=d.id;
+log((t===0?"🔵藍隊":"🔴紅隊")+"逾時未選，預設 <b>"+esc(d.name)+"</b> 先攻。");}});
+return finishCoinOrder();
+}
+function finishCoinOrder(){
+if(!G||G.phase!=="order"||!G.orderPick[0]||!G.orderPick[1])return false;
+clearTimeout(window._orderHostTimer);
+var st=G.coinTeam, ot=1-st;
+function firstOf(t){return byId(G.orderPick[t])}
+function secondOf(t){return teamPlayers(t).filter(function(p){return p.id!==G.orderPick[t]})[0]}
+G.players=[firstOf(st),firstOf(ot),secondOf(st),secondOf(ot)];
+G.turnIdx=0;
+G.players.forEach(function(p){
+if(p.team===ot){p.shield=5;p.firstTurnEnergy=2}
+else{p.shield=2;p.firstTurnEnergy=0}});
+log("🪙 硬幣落定——"+(st===0?"🔵藍寶石面，<b>藍隊起始</b>":"🔴紅寶石面，<b>紅隊起始</b>")+"！回合順序："+G.players.map(function(p,i){return (i+1)+". <b>"+esc(p.name)+"</b>（"+(p.team===0?"藍隊":"紅隊")+"・"+(i<2?"先攻":"後攻")+"）"}).join(" → ")+"。");
+log("2v2 組隊：🔵藍隊（"+teamPlayers(0).map(function(x){return esc(x.name)}).join("、")+"）對 🔴紅隊（"+teamPlayers(1).map(function(x){return esc(x.name)}).join("、")+"）。隊友隨從一起擋，一隊全倒另一隊獲勝。2v2 專屬平衡：全體傷害 -1（最低 1）、召喚物生命 +1。");
+log("開局戒備：起始隊護盾 2；非起始隊補償——兩人開局護盾 5、第一回合能量共 5。第 1 輪連鎖共鳴尚未啟動，第一回合爆發打不穿，對手有反制空間。");
+var hasRoute=G.players.some(function(p){return ROUTES[p.char]});
+if(!hasRoute)G.players.forEach(function(p){for(var i=0;i<4;i++)drawCard(p,true)});
+openingFieldAndRoute(hasRoute);
+return true;
 }
 function finishStart(){
 G.phase="play";
@@ -2981,6 +3103,7 @@ function tauntSummons(p){return p.summons.filter(function(s){return s.taunt})}
 /* 全體傷害：命中所有敵方牌手本體與其全部隨從（與卡面敘述一致）。
    本體吃護盾/陷阱減免並寫入紀錄；隨從直接扣血，逐隻記錄。 */
 function dealAoE(p,amount,excludeId,pierce){
+if(teamModeOn())amount=Math.max(1,amount-1); /* 2v2 保守補救：全體傷害 -1（最低 1） */
 aliveOpponents(p).forEach(function(o){
 if(excludeId&&o.id===excludeId)return;
 var summonSnapshot=o.summons.slice();
@@ -3300,7 +3423,7 @@ function aiScore(p,card){
   if(card.dmg){s+=card.dmg*(card.hits||1)*3;if(card.dmg>=lowest)s+=80}
   if(card.pierce)s+=opps.some(function(o){return o.shield>=4})?14:4;
   if(card.dmgAll){
-    s+=card.dmgAll*3*Math.max(1,opps.length);
+    s+=(teamModeOn()?Math.max(1,card.dmgAll-1):card.dmgAll)*3*Math.max(1,opps.length);
     opps.forEach(function(o){o.summons.forEach(function(sm){
       s+=Math.min(card.dmgAll,sm.hp)*1.6+(sm.hp<=card.dmgAll?sm.atk*2.2:0);
     })});
@@ -3469,7 +3592,7 @@ function publicState(forId){
     round:G.round,chain:G.chain,typesPlayed:G.typesPlayed.slice(),phase:G.phase,contractOptions:(G.contractOptions||[]).slice(),winnerId:G.winnerId,teamMode:!!G.teamMode,winnerTeam:(G.winnerTeam===0||G.winnerTeam===1)?G.winnerTeam:null,
     field:G.field?{kind:G.field.kind,byId:G.field.byId,byName:G.field.byName,round:G.field.round,auto:!!G.field.auto}:null,
     nextField:G.nextField||null,fieldChangeRound:G.fieldChangeRound||0,
-    turnId:cur().id,log:G.log.slice(-14),fx:G.fx.slice(),
+    turnId:cur().id,coinTeam:(G.coinTeam===0||G.coinTeam===1)?G.coinTeam:null,coinSeq:G.coinSeq||0,orderPick:G.orderPick?{0:G.orderPick[0]||null,1:G.orderPick[1]||null}:null,log:G.log.slice(-14),fx:G.fx.slice(),
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
         energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,drink:p._drink||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
@@ -3516,10 +3639,27 @@ function afterChange(){
       },15000);
     }
   }
+  armOrderTimer();
   if(G&&G.phase==="play"&&cur().isAI)aiTakeTurn();
   if(G&&G.phase==="over")showGameOver();
 }
 
+function armOrderTimer(){
+  if(!view||view.phase!=="order")return;
+  var key="order-"+view.coinSeq;
+  if(window._orderTimerKey===key)return;
+  window._orderTimerKey=key;
+  clearTimeout(window._orderTimer);
+  window._orderTimer=setTimeout(function(){
+    if(!view||view.phase!=="order")return;
+    var me4=view.players.filter(function(x){return x.id===myId})[0];
+    if(!me4||me4.team===null||me4.team===undefined)return;
+    if(view.orderPick&&view.orderPick[me4.team])return;
+    var tp=view.players.filter(function(x){return x.team===me4.team});
+    var d=tp.filter(function(x){return !x.isAI})[0]||tp[0];
+    if(d)sendAction({kind:"order",firstId:d.id});
+  },30000);
+}
 /* ================= PeerJS 連線 ================= */
 function peerAvailable(){return typeof Peer!=="undefined"}
 function cleanupPeer(){
@@ -3593,6 +3733,7 @@ function hostOnData(pid,conn,msg){
     else if(a.kind==="mulligan")err=engineMulligan(pid,a.indices);
     else if(a.kind==="contract")err=engineContract(pid,a.cid);
     else if(a.kind==="route")err=engineRoute(pid,a.route);
+    else if(a.kind==="order")err=engineOrder(pid,a.firstId);
     else if(a.kind==="huanshou")err=engineHuanshou(pid);
     else if(a.kind==="end")err=engineEndTurn(pid);
     if(err){if(conn.open)conn.send({t:"err",msg:err})}
@@ -3610,6 +3751,9 @@ function hostOnDisconnect(pid){
       log("<b>"+esc(p.name)+"</b> 斷線，由 AI 接手。");
       if(G.phase==="mulligan"&&!p.mulliganDone){aiMulligan(p);p.mulliganDone=true;
         if(G.players.every(function(pl){return pl.mulliganDone})){finishStart();return}}
+      if(G.phase==="order"&&!G.orderPick[p.team]&&teamPlayers(p.team).every(function(x){return x.isAI})){
+        G.orderPick[p.team]=aiOrderFirst(teamPlayers(p.team)).id;
+        if(G.orderPick[0]&&G.orderPick[1]){finishCoinOrder();return}}
       if(G.phase==="route"&&!p.routePicked){p.route="A";p.routePicked=true;
         if(G.players.every(function(pl){return pl.routePicked})){finishRoutePhase();return}}
       if((G.phase==="contract"||G.phase==="contract2")&&!p.contractPicked){
@@ -3661,6 +3805,8 @@ return {kind:f.kind,targetId:String(f.targetId||""),amount:Number(f.amount)||0,s
 st.chain=Math.max(0,parseInt(st.chain,10)||0);
 st.contractOptions=Array.isArray(st.contractOptions)?st.contractOptions.filter(function(c){return CONTRACTS[c]}).slice(0,3):[];
 st.teamMode=!!st.teamMode; st.winnerTeam=(st.winnerTeam===0||st.winnerTeam===1)?st.winnerTeam:null;
+ st.coinTeam=(st.coinTeam===0||st.coinTeam===1)?st.coinTeam:null; st.coinSeq=Math.max(0,parseInt(st.coinSeq,10)||0);
+ st.orderPick=(st.orderPick&&typeof st.orderPick==="object")?{0:st.orderPick[0]?String(st.orderPick[0]).slice(0,40):null,1:st.orderPick[1]?String(st.orderPick[1]).slice(0,40):null}:null;
 st.field=(st.field&&FIELDS[st.field.kind])?{kind:st.field.kind,byId:String(st.field.byId||"").slice(0,40),byName:String(st.field.byName||"").slice(0,20),round:Math.max(1,parseInt(st.field.round,10)||1),auto:!!st.field.auto}:null;
 st.round=Math.max(1,parseInt(st.round,10)||1);
 st.nextField=(FIELDS[st.nextField]&&(!st.field||st.nextField!==st.field.kind))?st.nextField:null;
@@ -3714,7 +3860,7 @@ function guestOnData(msg){
     $("screen-home").classList.add("hidden");
     $("screen-lobby").classList.add("hidden");
     $("screen-game").classList.remove("hidden");
-    renderGame();
+    renderGame(); armOrderTimer();
     if(view.phase==="over")showGameOver(); else hideOverlay();
   }
 }
@@ -3733,6 +3879,7 @@ function sendAction(action){
   else if(action.kind==="mulligan")err=engineMulligan(myId,action.indices);
   else if(action.kind==="contract")err=engineContract(myId,action.cid);
   else if(action.kind==="route")err=engineRoute(myId,action.route);
+  else if(action.kind==="order")err=engineOrder(myId,action.firstId);
   else if(action.kind==="huanshou")err=engineHuanshou(myId);
   else if(action.kind==="end")err=engineEndTurn(myId);
   if(err)toast(err);
@@ -4089,6 +4236,7 @@ if(card.shield)notes.push("自己獲得 "+Math.min(card.shield+resonance,Math.ma
 if(card.heal)notes.push("自己回復 "+(card.heal+resonance)+" 生命");
 if(card.sacrifice)notes.push(me.summons.length?"獻祭自己最弱的隨從（生命最低，同血選攻擊最低）":"目前沒有隨從可獻祭");
 if(card.discard)notes.push("代價：隨機棄掉 "+card.discard+" 張手牌");
+if(card.dmgAll&&view.teamMode)notes.push("2v2：全體傷害 -1（最低 1）");
 if(card.dmgAll)notes.push("全體傷害命中所有敵方牌手與其隨從，本體可被護盾/陷阱減免"+(beastBonusOf(me)?"；"+(me.route==="B"?"獸王獨奏":"獸群守望")+"使打英雄本體部分 +"+beastBonusOf(me):""));
 return notes;
 }
@@ -4150,6 +4298,58 @@ var smBlocked=taunts.length&&!sm.taunt&&!(card&&card.pierce);
 return h+"</div>";
 }
 function floatPanelHTML(me,myTurn){
+if(view.phase==="order"&&me){
+var coin=(window.LE_COIN||{});
+var seq=view.coinSeq||0;
+if(window._coinAnimSeq!==seq){window._coinAnimSeq=seq;window._coinDoneSeq=0;
+clearTimeout(window._coinTimer);
+try{sfx("coin")}catch(e){}
+window._coinTimer=setTimeout(function(){window._coinDoneSeq=seq;renderGame()},2550);}
+var coinDone=window._coinDoneSeq===seq;
+var startTeam=view.coinTeam;
+var pick=view.orderPick||{0:null,1:null};
+function orderTeamHTML(t){
+var tp=view.players.filter(function(x){return x.team===t});
+var mine=me.team===t;
+var h='<div class="order-team ot'+t+'"><h4>'+(t===0?"🔵 藍隊":"🔴 紅隊")+(startTeam===t?"・起始":"")+'</h4>'+'<div class="order-members">';
+tp.forEach(function(p){
+var isFirst=pick[t]===p.id, isSecond=!!pick[t]&&!isFirst;
+h+='<button class="order-member'+(isFirst?" first":isSecond?" second":"")+'" '+(mine?'data-order-first="'+esc(p.id)+'"':"disabled")+'>'
++'<img src="'+playerImg(p)+'" alt=""><span style="min-width:0"><div class="om-name">'+esc(p.name)+(p.id===myId?"（你）":"")+(p.isAI?" · AI":"")+'</div>'
++'<div class="om-char">'+esc(charOf(p).name)+'</div></span>'
++'<span class="om-tag">'+(isFirst?"先攻":isSecond?"後攻":mine?"點選先攻":"—")+'</span></button>';});
+return h+'</div></div>';
+}
+function seqName(t,first){
+var tp=view.players.filter(function(x){return x.team===t});
+var p=first?tp.filter(function(x){return x.id===pick[t]})[0]:(pick[t]?tp.filter(function(x){return x.id!==pick[t]})[0]:null);
+return p?esc(p.name):"？";
+}
+var otherTeam=1-startTeam;
+var myPicked=!!pick[me.team], otherPicked=!!pick[1-me.team];
+var status=!coinDone?"":(myPicked&&otherPicked?"兩隊選定，開戰！"
+:myPicked?"你們隊選好了，等待對方隊討論…（等待期間還可以改）"
+:"跟隊友討論，點一位當先攻（另一位自動後攻）");
+return '<div class="card-preview-backdrop"></div>'
++'<div class="float-panel card-preview coin-panel" role="dialog" aria-label="硬幣起始">'
++'<div class="coin-bg'+(coinDone?"":" coin-solo")+'" style="background-image:url('+coin.bg+')">'
++'<div class="coin-left"><div class="coin-title">硬幣起始</div>'
++'<div class="coin-stage"><div class="coin-halo"></div><div class="coin-trail"></div><div class="coin-trail t2"></div>'
++'<div class="coin3d '+(coinDone?(startTeam===0?"landed-blue":"landed-red"):(startTeam===0?"flip-blue":"flip-red"))+'">'
++'<div class="coin-face"><img src="'+coin.blue+'" alt="藍寶石面"></div>'
++'<div class="coin-face back"><img src="'+coin.red+'" alt="紅寶石面"></div></div>'
++(coinDone?"":'<span class="coin-spark" style="left:12%;top:62%"></span><span class="coin-spark" style="left:82%;top:58%;animation-delay:.35s"></span><span class="coin-spark" style="left:24%;top:22%;animation-delay:.7s"></span><span class="coin-spark" style="left:72%;top:18%;animation-delay:1s"></span><span class="coin-spark" style="left:48%;top:8%;animation-delay:1.3s"></span>')
++'</div><div class="coin-shadow"></div>'
++'<div class="coin-result">'+(coinDone
+?'<b class="'+(startTeam===0?"cb":"cr")+'">'+(startTeam===0?"🔵 藍隊起始":"🔴 紅隊起始")+'</b>'
++'<small>非起始隊兩人護盾 5、第一回合能量共 5；起始隊護盾 2</small>'
+:'<b>硬幣翻轉中…</b><small>藍寶石面藍隊起始・紅寶石面紅隊起始</small>')
++'</div></div>'
++(coinDone?'<div class="coin-right"><div class="order-teams">'+orderTeamHTML(0)+orderTeamHTML(1)+'</div>'
++'<div class="order-seq">回合順序：'+seqName(startTeam,true)+'（起始・先攻）→ '+seqName(otherTeam,true)+'（先攻）→ '+seqName(startTeam,false)+'（後攻）→ '+seqName(otherTeam,false)+'（後攻）</div>'
++'<div class="order-note">'+status+'<br>30 秒未選自動預設（真人優先先攻）；全 AI 隊伍自動依角色定位選。</div></div>':"")
++'</div></div>';
+}
 if(view.phase==="route"&&me){
 var waitingR=view.players.filter(function(x){return !x.routePicked&&x.id!==me.id}).map(function(x){return esc(x.name)}).join("、");
 if(!ROUTES[me.char]||me.routePicked){
@@ -4329,7 +4529,7 @@ var chainDots=[0,1,2].map(function(i){return '<i class="'+(view.chain>i?"on":"")
 var h='<div class="zoom-stage" style="transform:translate('+zoomState.x+'px,'+zoomState.y+'px) scale('+zoomState.s+')">';
 h+='<div class="topbar"><button class="chipbtn" id="btn-quit">離開</button>'
  +'<div class="turn-banner"><span class="round">第 '+view.round+' 輪'+(view.teamMode?"・2v2 組隊":view.players.length>=3?"・自由混戰":"")+'</span><br>'
-+(view.phase==="over"?"對戰結束":view.phase==="mulligan"?"開局換牌":view.phase==="route"?"選流派":view.phase==="contract"?"開局契約":view.phase==="contract2"?"中局契約":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
++(view.phase==="over"?"對戰結束":view.phase==="order"?"硬幣起始・選先攻":view.phase==="mulligan"?"開局換牌":view.phase==="route"?"選流派":view.phase==="contract"?"開局契約":view.phase==="contract2"?"中局契約":myTurn?"你的回合":esc(turnPlayer?turnPlayer.name:"")+" 的回合")+'</div>'
 +'<button class="chipbtn'+(zoomState.s>1.02?" on":"")+'" id="btn-zoom-reset">重置視角</button>'
 +'<button class="chipbtn'+(musicOn?" on":"")+'" id="btn-music2">音樂：'+(musicOn?"開":"關")+'</button>'
 +'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效：'+(sfxOn?"開":"關")+'</button>'
@@ -4525,6 +4725,8 @@ else if(mulliganSel.length<3)mulliganSel.push(i);
 else toast("最多只能換 3 張");
 renderGame();
 }});
+document.querySelectorAll("[data-order-first]").forEach(function(el){el.onclick=function(){
+sendAction({kind:"order",firstId:el.getAttribute("data-order-first")});}});
 document.querySelectorAll("[data-route]").forEach(function(el){el.onclick=function(){
 sendAction({kind:"route",route:el.getAttribute("data-route")});}});
 document.querySelectorAll("[data-route-info]").forEach(function(el){el.onclick=function(){
