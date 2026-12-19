@@ -11,7 +11,7 @@ var TRACKS={casual:{file:'music-casual.js',title:'Wallpaper',vol:0.45},
  select:{file:'music-select.js',title:'Vanguard'},
  battle:{file:'music-battle.js',title:'Ignis'},
  jazz1:{file:'music-jazz1.js',title:'I Knew a Guy',vol:0.30},
- jazz2:{file:'music-jazz2.js',title:'Backbay Lounge',vol:0.30},
+ jazz2:{file:'music-jazz-loop.js',title:'Backbay Lounge',vol:0.30},
  chen1:{file:'music-chen1.js',title:'Balefire',vol:0.34}};
 var SFX={win:{file:'sfx-win.js',fallbackMs:6000},
  lose:{file:'sfx-lose.js',fallbackMs:11000}};

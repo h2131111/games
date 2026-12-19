@@ -1326,6 +1326,7 @@ function showGameUI(){
 }
 function enterGame(gameId){
   if(window.LeMusic)LeMusic.stop(); /* 進遊戲停房間休閒曲，遊戲播自己的 */
+  try{if(window.parent!==window)parent.postMessage({type:'leyou-music-stop'},location.origin)}catch(e){}
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
   curGame=gameId;gameCodeSent='';
   showGameUI();
@@ -1419,7 +1420,8 @@ function backToLobby(){
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('waitOverlay').style.display='none';
-  if(window.LeMusic)LeMusic.play('jazz2');
+  if(window.LeMusic&&new URLSearchParams(location.search).get('embed')!=='1')LeMusic.play('jazz2');
+  try{if(window.parent!==window)parent.postMessage({type:'leyou-music-jazz'},location.origin)}catch(e){}
   log('回到房間大廳，語音通話 '+voiceCount()+' 人仍在線');
   updateVoiceStat();
 }
@@ -1428,7 +1430,7 @@ window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,ro
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,voiceCh:Object.assign({},voiceCh),myTeam:myTeam,canHear:roster.map(function(r){return{name:r.name,team:(r.team===undefined?null:r.team),hear:canHearPeer(r.id),send:canSendToPeer(r.id)}}),rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
   frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,allReady:allReady(),lastGame:lastGame,inviteUrl:roomCode?inviteUrl():'',infoText:($('infoStrip')?$('infoStrip').textContent.replace(/\s+/g,' '):''),rematchShown:($('btnRematch')&&$('btnRematch').style.display!=='none'),slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
-<script src="sound.js"></script><script src="music.js?v=3"></script><script>if(window.LeMusic){LeMusic.play('jazz2');if(new URLSearchParams(location.search).get('embed')==='1')LeMusic.unlock();/* 從大廳點進房間：借那次點擊的啟用直接播，被拒會等房間內點按重試 */}</script>
+<script src="sound.js"></script><script src="music.js?v=4"></script><script>if(window.LeMusic&&new URLSearchParams(location.search).get('embed')!=='1')LeMusic.play('jazz2');/* embed 進房：大廳母頁爵士不斷續播，殼不重播避免疊音/解鎖失敗；獨立開房間頁才自己播 */</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>
 <script src="fullscreen.js"></script>
 <script src="friends.js" defer></script><script src="private-chat.js" defer></script><script src="bottomnav.js" defer></script>
