@@ -113,13 +113,14 @@ function init(){
   openSheet('聊天',inRoom()?[['💬 房間聊天在房間畫面下方',null],['👥 打開好友',function(){clickId('frBtn')}]]
    :[['進房後就能跟朋友聊天',null],['👥 打開好友，邀朋友進房',function(){clickId('frBtn')}]]);};
  document.getElementById('leNavSettings').onclick=function(){
-  if(clickId('btnSettings'))return;
+  /* 底欄設定一律開共用設定表；遊戲內自己的設定入口（如異界 btnSettings）保留，由遊戲畫面進入 */
   var fsOn=window.LeFullscreen?LeFullscreen.isOn():(document.fullscreenElement||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
   var rows=[[fsOn?'⤡ 退出全螢幕（恢復網址列）':'⤢ 全螢幕',function(){
    if(window.LeFullscreen){LeFullscreen.toggle()}
    else{var f=findFs();if(f){f.style.display='';f.click()}}
    setTimeout(apply,300)}]];
   if(document.getElementById('shopBtn'))rows.push(['🛒 樂幣商店',function(){clickId('shopBtn')}]);
+  else if(!inRoom())rows.push(['🛒 樂幣商店',function(){location.href='index.html#shop'}]); /* 商店本體在大廳，導回自動開 */
   rows.push(['🔊 聲音',function(){if(window.LeSound)LeSound.openPanel();}]);
   rows.push(['💬 客服（LINE）',function(){
    var pid='';try{var lp=JSON.parse(localStorage.getItem('leyou-profile')||'{}');pid=String(lp.id||lp.uid||'').slice(0,8)}catch(e){}
@@ -140,6 +141,7 @@ function init(){
   if(inRoom())rows.push(['↩ 還在房間裡，關閉回房間（語音不斷）',null]);
   else rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
   openSheet('設定',rows);};
+ if(location.hash==='#shop'&&document.getElementById('shopBtn'))setTimeout(function(){clickId('shopBtn');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}},400);
  setCollapsed(isLobbyOrRoomPage()?false:collapsed()); /* 大廳/房間預設顯示，不被舊收起記憶藏掉；遊戲頁維持既有規則 */
  setInterval(apply,700);apply();
 }
