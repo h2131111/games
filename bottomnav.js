@@ -23,7 +23,11 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavSheet .row:active{opacity:.55}'
 +'#leNav.leNavRoom{background:rgba(22,20,28,.88)}#leNav.leNavRoom button{padding:5px 0 4px}#leNav.leNavRoom .ic{font-size:17px}'
 +'body.leInRoom #frBtn{display:none!important}'
-/*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}#leNav .ic svg{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin:0}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}}';
+/* 房間殼 #roomFrameWrap z-index:9996 蓋住導覽列：房間開啟時導覽列浮到殼上層，房間畫面縮出底欄高度不被擋 */
++'body.leRoomShellOpen #leNav{z-index:10001}body.leRoomShellOpen #leNavArrow{z-index:10002}body.leRoomShellOpen #leNavSheet{z-index:10003}'
++'body.leRoomShellOpen .frModal,body.leRoomShellOpen #dmPanel,body.leRoomShellOpen #leSoundBack{z-index:10003!important}'
++'body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(62px + env(safe-area-inset-bottom))}'
+/*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}#leNav .ic svg{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin:0}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(34px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
 /* 素色線條圖標統一：同色 #d8b4fe、同線寬，不用彩色 emoji（2026-12-17 使用者：太繽紛不能接受） */
@@ -39,11 +43,17 @@ function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0
  document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
 var tempExpand=false;
 function autoCollapse(){try{return !!(window.__leNavAutoCollapse&&window.__leNavAutoCollapse())}catch(e){return false}}
-arrow.onclick=function(){if(autoCollapse()){tempExpand=!tempExpand;apply();}else setCollapsed(!collapsed())};
+function roomShellOpen(){var w=document.getElementById('roomFrameWrap');return !!(w&&w.classList.contains('open'))}
+function shellGame(){ /* 房間殼裡已進遊戲：維持遊戲中自動收起 */
+ if(!roomShellOpen())return false;
+ try{var f=document.getElementById('roomFrame'),d=f&&f.contentDocument,fw=d&&d.getElementById('frameWrap');
+  return !!(fw&&fw.style.display==='block')}catch(e){return false}}
+function isLobbyOrRoomPage(){return /(^|\/)(index\.html|room-test\.html)?$/.test(location.pathname)}
+arrow.onclick=function(){if(autoCollapse()||shellGame()){tempExpand=!tempExpand;apply();}else setCollapsed(!collapsed())};
 function visible(el){return el&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'}
 var ROOM_IDS=['scrRoom','scrLobby','scrGame','scrEnd','screen-lobby','screen-game','scr-lobby','frameWrap','hintBtn','btnBackRoom','leaveRoomBtn','rlRoom'];
 function inRoom(){ /* 已進房間或遊戲中：底欄只能開覆蓋面板，不可跳走 */
- if(window.__leInRoom===true)return true;
+ if(window.__leInRoom===true||roomShellOpen())return true;
  for(var i=0;i<ROOM_IDS.length;i++){if(visible(document.getElementById(ROOM_IDS[i])))return true}
  return false;}
 function inGame(){return inRoom()}
@@ -52,9 +62,14 @@ window.LeNavGuard={inRoom:inRoom,
 var fsBtn=null;
 function findFs(){var byId=document.getElementById('leFsBtn');if(byId)return byId;if(fsBtn)return fsBtn;var bs=document.querySelectorAll('button');
  for(var i=0;i<bs.length;i++){if(/⤢ 全螢幕|⤡ 退出/.test(bs[i].textContent)){fsBtn=bs[i];break}}return fsBtn}
+var prevRoomShell=false;
 function apply(){
+ var rso=roomShellOpen();
+ if(rso&&!prevRoomShell){try{localStorage.setItem('leyou-nav-collapsed','0')}catch(e){}} /* 進房間預設顯示導覽列，不被舊收起狀態藏掉 */
+ prevRoomShell=rso;
+ document.body.classList.toggle('leRoomShellOpen',rso);
  var ig=inRoom(),framed=window.parent!==window;
- var auto=autoCollapse();if(!auto)tempExpand=false;
+ var auto=autoCollapse()||shellGame();if(!auto)tempExpand=false;
  var effCollapsed=auto?!tempExpand:collapsed();
  document.body.classList.toggle('leNavCollapsed',effCollapsed);arrow.textContent=effCollapsed?'\u25B2':'\u25BC';
  var show=!framed&&!effCollapsed;
@@ -125,7 +140,7 @@ function init(){
   if(inRoom())rows.push(['↩ 還在房間裡，關閉回房間（語音不斷）',null]);
   else rows.push(['🏠 回平台首頁',function(){location.href='index.html'}]);
   openSheet('設定',rows);};
- setCollapsed(collapsed());
+ setCollapsed(isLobbyOrRoomPage()?false:collapsed()); /* 大廳/房間預設顯示，不被舊收起記憶藏掉；遊戲頁維持既有規則 */
  setInterval(apply,700);apply();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
