@@ -1796,7 +1796,7 @@ var SKILLS={
       small:{name:"修復",desc:"小技能・1 能量・每回合 1 次：你的召喚物各回復 2 生命（沒有召喚物時獲得 2 點護盾）。"},
       awake:{name:"程序死守・覺醒",desc:"覺醒：召喚 4/6 嘲諷鐵衛傀儡（場滿改全召喚 +2/+2），獲得 4 點護盾。"}},
  elf:{passive:{name:"星紋流轉",desc:"被動：本回合抽滿 3 張牌時，對生命最低的敵方英雄造成 3 點傷害（每回合 1 次）。"},
-      small:{name:"預判",desc:"小技能・1 能量・每回合 1 次：抽 1 張牌，獲得 2 點護盾。"},
+      small:{name:"預判",desc:"小技能・1 能量・每回合 1 次：抽 1 張牌，並看一位玩家的牌庫頂牌（只有你看得到）。"},
       awake:{name:"星紋預判",desc:"覺醒：抽 3 張牌，對所有敵方英雄與召喚物造成 2 點傷害。"}},
  dragon:{passive:{name:"燼鱗怒火",desc:"被動：生命 ≤ 一半攻擊牌傷害 +1，≤ 四分之一 +2。"},
       small:{name:"燼鱗",desc:"小技能・1 能量・每回合 1 次：對敵方生命最低的召喚物造成 2 點傷害（沒有時打敵方英雄 1 點），自己受 1 點傷害。"},
@@ -2012,12 +2012,13 @@ function gainShield(p,amt,label){
   var b=p.shield;p.shield=Math.min(SHIELD_CAP,p.shield+amt);
   log("<b>"+esc(p.name)+"</b> "+(label||"")+"獲得 "+(p.shield-b)+" 點護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,p.shield-b);
 }
-function engineSkill(playerId){
+function engineSkill(playerId,targetId){
   if(!G||G.phase!=="play")return "對戰已結束";
   var p=cur(); if(p.id!==playerId)return "還沒輪到你";
   var sk=SKILLS[p.char];
   if(p.skillUsed)return "小技能本回合已用過";
   if(p.energy<1)return "能量不足（小技能需要 1）";
+  if(p.char==="elf"&&targetId){var _pt=byId(targetId);if(!_pt||!_pt.alive)return "預判目標無效"}
   p.energy-=1; p.skillUsed=true;
   log("<b>"+esc(p.name)+"</b> 施放小技能「"+sk.small.name+"」。");
   fx("spell",p.id,0); speakVoice(p.char,"attack");
@@ -2033,7 +2034,12 @@ function engineSkill(playerId){
     if(p.summons.length){p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+2)});log("<b>"+esc(p.name)+"</b> 修復召喚物，各回復 2 生命。");fx("heal",p.id,2)}
     else gainShield(p,2,"修復：");
   }
-  else if(p.char==="elf"){drawCard(p,false);gainShield(p,2,"預判：");log("<b>"+esc(p.name)+"</b> 預判：抽 1 張牌。")}
+  else if(p.char==="elf"){drawCard(p,false);
+    if(p.alive){var tgt=targetId?byId(targetId):null;
+      if(!tgt||!tgt.alive){var _ops=aliveOpponents(p);tgt=_ops.length?_ops.slice().sort(function(a,b){return a.hp-b.hp})[0]:p}
+      var top=tgt.deck.length?tgt.deck[tgt.deck.length-1]:null;
+      p._peek={seq:(p._peek?p._peek.seq:0)+1,targetId:tgt.id,targetName:tgt.name,cardId:top,deckCount:tgt.deck.length};
+      log("<b>"+esc(p.name)+"</b> 預判：抽 1 張牌，窺看 <b>"+esc(tgt.name)+"</b> 的牌頂。")}}
   else if(p.char==="dragon"){hitWeakestSummonOrHero(p,2,1);
     p.hp-=1;addCharge(p,1);log("<b>"+esc(p.name)+"</b> 燼鱗反噬，自己受 1 點傷害。");fx("hit",p.id,1);checkDeath(p,null)}
   else if(p.char==="orc"){
@@ -2218,6 +2224,8 @@ var G=null; // 主機/單人權威狀態
 var view=null; // 渲染用狀態（guest 為主機傳來的）
 var selCard=-1; // 選中的手牌 index
 var selSkillInfo=null; // 正在預覽技能的玩家 id
+var peekPick=false; // 瑟蘭預判：正在選要看誰的牌頂
+var peekSeenSeq=0; // 已看過的預判結果序號
 var mulliganSel=[]; // 開局換牌選中的手牌 index（最多3）
 var selSummonInfo=null; // {owner,uid} 正在看效果的召喚物
 var targeting=null; // {kind:'card'|'summon', handIndex, summonUid}
@@ -3171,7 +3179,7 @@ function publicState(forId){
     turnId:cur().id,log:G.log.slice(-14),fx:G.fx.slice(),
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
-        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,
+        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
         handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
         summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof,char:s.char,skin:clampSkin(s.skin),art:s.art,fxId:s.fxId||null,poison:s.poison||0,poisonTurns:s.poisonTurns||0}}),
@@ -3287,7 +3295,7 @@ function hostOnData(pid,conn,msg){
     var a=msg.action||{}, err=null;
     if(a.kind==="play")err=enginePlay(pid,a.handIndex,a.target);
     else if(a.kind==="summonAtk")err=engineSummonAttack(pid,a.summonUid,a.target);
-    else if(a.kind==="skill")err=engineSkill(pid);
+    else if(a.kind==="skill")err=engineSkill(pid,a.targetId);
     else if(a.kind==="awake")err=engineAwake(pid);
     else if(a.kind==="mulligan")err=engineMulligan(pid,a.indices);
     else if(a.kind==="contract")err=engineContract(pid,a.cid);
@@ -3371,7 +3379,7 @@ return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20
 team:(p.team===0||p.team===1)?p.team:null,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",
 hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
 energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
-poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,weak:p.weak?1:0,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,
+poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,weak:p.weak?1:0,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
 handCount:Number(p.handCount)||0,
 hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
 deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
@@ -3427,7 +3435,7 @@ function sendAction(action){
   var err=null;
   if(action.kind==="play")err=enginePlay(myId,action.handIndex,action.target);
   else if(action.kind==="summonAtk")err=engineSummonAttack(myId,action.summonUid,action.target);
-  else if(action.kind==="skill")err=engineSkill(myId);
+  else if(action.kind==="skill")err=engineSkill(myId,action.targetId);
   else if(action.kind==="awake")err=engineAwake(myId);
   else if(action.kind==="mulligan")err=engineMulligan(myId,action.indices);
   else if(action.kind==="contract")err=engineContract(myId,action.cid);
@@ -3875,6 +3883,23 @@ return '<div class="card-preview-backdrop"></div><div class="float-panel card-pr
 +'<button class="playbtn" id="btn-mulligan-confirm">換牌（'+mulliganSel.length+' 張）</button></div></div></div>';
 }
 
+if(me&&me.peek&&me.peek.seq&&me.peek.seq!==peekSeenSeq){
+var pk=me.peek, pc=pk.cardId?CARDS[pk.cardId]:null;
+var ptgt=view.players.filter(function(x){return x.id===pk.targetId})[0];
+return '<div class="card-preview-backdrop" id="peek-backdrop"></div>'
++'<div class="float-panel card-preview" role="dialog" aria-label="預判結果"><div class="cp-info"><div class="d-txt">'
++'<b>預判</b>：'+esc(pk.targetName)+' 的牌庫頂牌（只有你看得到，牌庫剩 '+pk.deckCount+' 張）<br>'
++(pc?'<b>「'+esc(pc.n)+'」</b> '+RARITY_NAME[pc.r]+'・'+TYPE_NAME[pc.t]+'・費用 '+pc.c+' 能量<br>'+esc(pc.desc):'牌庫已空——他下次抽牌會先結算疲勞／洗回。')
++'</div>'+(pc?'<div class="mulligan-cards">'+cardHTML(pk.cardId,ptgt?ptgt.prof:me.prof,{})+'</div>':"")
++'<div class="cp-btns"><button class="playbtn" id="btn-peek-close">知道了</button></div></div></div>';
+}
+if(peekPick&&me&&myTurn){
+var rowsP=view.players.filter(function(x){return x.alive}).map(function(x){
+return '<button class="target-row" data-peek-target="'+esc(x.id)+'"><span class="t-name">'+(x.id===myId?"👁 看自己的牌頂":"👁 "+esc(x.name))+'</span><span class="t-prev">'+esc(charOf(x).name)+'・血 '+x.hp+'/'+x.maxHp+'・牌庫 '+x.deckCount+' 張</span></button>';}).join("");
+return '<div class="card-preview-backdrop" id="peek-pick-backdrop"></div>'
++'<div class="float-panel card-preview" role="dialog" aria-label="預判選目標"><div class="cp-info"><div class="d-txt"><b>預判</b>：抽 1 張牌，並看一位玩家的牌庫頂牌（只有你看得到）。<br><span style="color:var(--dim)">點一位玩家（1 能量）</span></div>'
++rowsP+'<div class="cp-btns"><button class="cancelbtn" id="btn-peek-cancel">取消</button></div></div></div>';
+}
 if(selSummonInfo){
 var sop=view.players.filter(function(x){return x.id===selSummonInfo.owner})[0];
 if(sop&&sop.summons.length){
@@ -4179,7 +4204,12 @@ var skb=$("btn-skill"); if(skb)skb.onclick=function(){selSkillInfo=myId;selCard=
 document.querySelectorAll("[data-skill-info]").forEach(function(el){el.onclick=function(ev){ev.stopPropagation();selSkillInfo=el.getAttribute("data-skill-info");renderGame()}});
 var skc=$("btn-skill-close"); if(skc)skc.onclick=function(){selSkillInfo=null;renderGame()};
 var skbd=$("skill-backdrop"); if(skbd)skbd.onclick=function(){selSkillInfo=null;renderGame()};
-var skcast=$("btn-skill-cast"); if(skcast)skcast.onclick=function(){selSkillInfo=null;sendAction({kind:"skill"})};
+var skcast=$("btn-skill-cast"); if(skcast)skcast.onclick=function(){selSkillInfo=null;if(me&&me.char==="elf"){peekPick=true;renderGame()}else sendAction({kind:"skill"})};
+var pkc=$("btn-peek-close"); if(pkc)pkc.onclick=function(){if(me&&me.peek)peekSeenSeq=me.peek.seq;renderGame()};
+var pkbd=$("peek-backdrop"); if(pkbd)pkbd.onclick=function(){if(me&&me.peek)peekSeenSeq=me.peek.seq;renderGame()};
+var pkx=$("btn-peek-cancel"); if(pkx)pkx.onclick=function(){peekPick=false;renderGame()};
+var pkxbd=$("peek-pick-backdrop"); if(pkxbd)pkxbd.onclick=function(){peekPick=false;renderGame()};
+document.querySelectorAll("[data-peek-target]").forEach(function(el){el.onclick=function(){peekPick=false;sendAction({kind:"skill",targetId:el.getAttribute("data-peek-target")})}});
 var awcast=$("btn-awake-cast"); if(awcast)awcast.onclick=function(){selSkillInfo=null;sendAction({kind:"awake"})};
 var awb=$("btn-awake"); if(awb)awb.onclick=function(){selSkillInfo=myId;selCard=-1;targeting=null;renderGame()};
 document.querySelectorAll("[data-mulligan]").forEach(function(el){el.onclick=function(){
