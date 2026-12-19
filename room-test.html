@@ -409,7 +409,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 <script src="stickers.js"></script>
 <script src="save-slots.js"></script>
 <script src="sfx-expr.js"></script>
-<script src="voice-panel.js"></script>
+<script src="voice-panel.js?v=2"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var GAMES=[
@@ -602,13 +602,13 @@ function updateVoiceStat(){
   ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='喇叭'+(hearOn?'開':'關')});
   updateMicCount();
 }
-function toggleMic(){if(window.LeVoicePanel)LeVoicePanel.set({micAll:!voiceCh.micAll,micTeam:!voiceCh.micTeam})}
-function toggleHear(){if(window.LeVoicePanel)LeVoicePanel.set({hearAll:!voiceCh.hearAll,hearTeam:!voiceCh.hearTeam})}
+function toggleMic(){if(window.LeVoicePanel)LeVoicePanel.setMode('mic',(voiceCh.micAll||voiceCh.micTeam)?'off':'all')}
+function toggleHear(){if(window.LeVoicePanel)LeVoicePanel.setMode('hear',(voiceCh.hearAll||voiceCh.hearTeam)?'off':'all')}
 window.onVoiceChannels=function(s){
   var wasMic=micOn;voiceCh=s;
   micOn=!!(s.micAll||s.micTeam);hearOn=!!(s.hearAll||s.hearTeam);
   if(micOn)micDenied=false;
-  log('語音頻道：全體耳機'+(s.hearAll?'開':'關')+'・全體麥'+(s.micAll?'開':'關')+'・團隊耳機'+(s.hearTeam?'開':'關')+'・團隊麥'+(s.micTeam?'開':'關'));
+  log('語音：耳機'+(s.hearAll?'全體':(s.hearTeam?'團隊':'關閉'))+'・麥克風'+(s.micAll?'全體':(s.micTeam?'團隊':'關閉')));
   applyVoiceRouting();
   if(micOn&&!wasMic){getMic().then(function(st){if(st)swapCallTrack(st.getAudioTracks()[0]||null);meshVoice();applyVoiceRouting();syncMyVoice()})}
   else if(!micOn&&wasMic){releaseMic();swapCallTrack(null);syncMyVoice()}
@@ -1419,7 +1419,7 @@ function backToLobby(){
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';
   $('waitOverlay').style.display='none';
-  if(window.LeMusic)LeMusic.play('casual');
+  if(window.LeMusic)LeMusic.play('jazz2');
   log('回到房間大廳，語音通話 '+voiceCount()+' 人仍在線');
   updateVoiceStat();
 }
@@ -1428,7 +1428,7 @@ window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,ro
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,voiceCh:Object.assign({},voiceCh),myTeam:myTeam,canHear:roster.map(function(r){return{name:r.name,team:(r.team===undefined?null:r.team),hear:canHearPeer(r.id),send:canSendToPeer(r.id)}}),rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
   frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,allReady:allReady(),lastGame:lastGame,inviteUrl:roomCode?inviteUrl():'',infoText:($('infoStrip')?$('infoStrip').textContent.replace(/\s+/g,' '):''),rematchShown:($('btnRematch')&&$('btnRematch').style.display!=='none'),slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
-<script src="sound.js"></script><script src="music.js?v=2"></script><script>if(window.LeMusic){LeMusic.play('casual');if(new URLSearchParams(location.search).get('embed')==='1')LeMusic.unlock();/* 從大廳點進房間：借那次點擊的啟用直接播，被拒會等房間內點按重試 */}</script>
+<script src="sound.js"></script><script src="music.js?v=3"></script><script>if(window.LeMusic){LeMusic.play('jazz2');if(new URLSearchParams(location.search).get('embed')==='1')LeMusic.unlock();/* 從大廳點進房間：借那次點擊的啟用直接播，被拒會等房間內點按重試 */}</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>
 <script src="fullscreen.js"></script>
 <script src="friends.js" defer></script><script src="private-chat.js" defer></script><script src="bottomnav.js" defer></script>
