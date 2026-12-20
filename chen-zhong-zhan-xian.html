@@ -69,6 +69,22 @@ border-top:1px solid #c79a5233;padding-top:8px}
 #restMod.open{display:flex}
 .rest-choices{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .rest-choices button{padding:11px 14px;border-radius:10px;border:1px solid #c79a52;background:#17303c;color:#ffe9bb;font-size:15px;font-weight:800;cursor:pointer}
+#restCard{max-height:92vh;overflow:auto}
+.lost-card-line{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:#ffe9bb;font-size:16px;font-weight:800}
+.lost-card-line button{padding:6px 16px;border-radius:999px;background:#17303c;color:#ffe9bb;font-size:14px}
+.card-page-card{width:100%;text-align:left}
+.draw-card.detail-wide{max-width:min(680px,100%);text-align:left}
+.draw-card.detail-wide h2{text-align:center}
+.card-detail-section{margin-top:12px}
+.card-detail-head{display:flex;justify-content:space-between;gap:10px;color:#ffe2a3;font-weight:900;margin-bottom:6px}
+.card-detail-head span{color:#bcd8d4;font-weight:700}
+.card-detail-scroll{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
+.card-detail-scroll .card{flex:0 0 min(72vw,260px);position:relative;scroll-snap-align:start}
+.card-detail-scroll .card.will-lose{opacity:.62;outline:2px solid #a84a56}
+.card-detail-scroll .card.will-lose h3{padding-right:28px}
+.lost-x{position:absolute;top:6px;right:8px;width:24px;height:24px;border-radius:50%;background:#7a2e2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;box-shadow:0 2px 8px #0008}
+.return-tag{position:absolute;top:7px;right:8px;border-radius:999px;background:#17303c;color:#aef0e8;padding:2px 8px;font-size:12px;font-weight:900}
+.card-detail-scroll .card.returning h3{padding-right:44px}
 #drawMod{display:none;position:fixed;inset:0;z-index:95;background:rgba(2,10,16,.72);align-items:center;justify-content:center;padding:16px}
 #drawMod.open{display:flex}
 .draw-card{background:linear-gradient(160deg,#12303a,#0b2029);border:1px solid #c79a52;border-radius:16px;padding:20px 18px;text-align:center;max-width:340px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.55)}
@@ -1340,18 +1356,23 @@ function renderBoard(){
  svg.innerHTML=s;
  svg.querySelectorAll("[data-cell]").forEach(p=>p.onclick=()=>cellClick(p.dataset.cell));}
 
+function detailCardHTML(card,mark){return `<div class="card ${mark==="lose"?"will-lose":mark==="return"?"returning":""}">${mark==="lose"?'<span class="lost-x" aria-label="將失去">✕</span>':mark==="return"?'<span class="return-tag">回手</span>':""}<h3>${card.name}${card.loss?"・消耗":""}${card.enh?'<span class="enh-mark">✦強化</span>':""}</h3><div class="half">${card.top.label}<small>上半</small></div><div class="divider"><b>${card.init}</b></div><div class="half">${card.bot.label}<small>下半</small></div></div>`;}
+function shortRestDetailHTML(u,discard,lost,pool){return `<div class="card-detail-section"><div class="card-detail-head">手牌<span>${u.hand.length} 張</span></div><div class="card-detail-scroll" data-detail-scroll="hand">${u.hand.length?u.hand.map(c=>detailCardHTML(c,"")).join(""):'<div class="draw-sub">無</div>'}</div></div><div class="card-detail-section"><div class="card-detail-head">棄牌<span>${discard.length} 張・回手 ${pool.length} 張</span></div><div class="card-detail-scroll" data-detail-scroll="discard">${discard.map(c=>detailCardHTML(c,c===lost?"lose":"return")).join("")}</div></div>`;}
 function openRestModal(html){const m=$("restMod");$("restCard").innerHTML=html;m.classList.add("open");}
 function closeRestModal(){$("restMod").classList.remove("open");}
 $("shortRest").onclick=()=>{const u=S.selHero;
  if(!u||isAI(u)||u.discard.length<2)return;
+ const originalDiscard=[...u.discard];
  let pool=[...u.discard];
  let lost=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
  const show=(redrawn)=>{
+  $("restCard").classList.remove("detail-wide");
   openRestModal("<h2>短休</h2><div class=\"draw-sub\">"+u.name+" 回收棄牌，隨機永久失去 1 張"+(redrawn?"（已受1傷重抽）":"")+"</div>"
-   +"<div class=\"draw-result\">失去「"+lost.name+"」</div>"
+   +"<div class=\"lost-card-line\"><span>失去「"+lost.name+"」</span><button type=\"button\" id=\"lostCardDetailBtn\">詳情</button></div>"
    +"<div class=\"rest-choices\"><button type=\"button\" id=\"restAccept\">接受</button>"
    +(!redrawn&&u.hp>1&&pool.length?"<button type=\"button\" id=\"restRedraw\">受 1 傷重抽</button>":"")
    +"</div>");
+  $("lostCardDetailBtn").onclick=()=>{openRestModal("<h2>卡片詳情</h2>"+shortRestDetailHTML(u,originalDiscard,lost,pool)+"<div class=\"rest-choices\"><button type=\"button\" id=\"lostCardBack\">返回短休</button></div>");$("restCard").classList.add("detail-wide");$("lostCardBack").onclick=()=>show(redrawn);};
   $("restAccept").onclick=()=>{applyShortRest(u,lost,pool,redrawn);closeRestModal();render();};
   const rb=$("restRedraw");
   if(rb)rb.onclick=()=>{u.hp-=1;pool.push(lost);
