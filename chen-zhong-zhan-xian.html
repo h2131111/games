@@ -853,7 +853,6 @@ function startChapter(obj){
  S.obj=obj;S.phase="build";S.buildIdx=0;
  heroes().forEach(u=>{u.deck=poolFor(u.id).concat(chosenLevelCards(u.id)).map(d=>makeCard(u.id,d));
   u.hand=[];u.discard=[];u.lost=[];u.exclude=[];shuffle(u.deck);drawHand(u);});
- log("組牌：牌池14張（等級新牌另加），點4張不帶，帶10張進場。打法靠帶牌與每輪配牌，不選路線。");
  assignGoals(); // 每人抽一張個人目標，只有自己看得到
  applyPendingEvent(); // 章節間事件的後果在這一章開局才生效/揭曉
  const st=$("story");if(st)st.innerHTML=S.obj==="rescue"
@@ -909,7 +908,7 @@ function turnInfo(){
   if(picked<PARTY.humans)return{cls:"me",ico:"◆",text:"選角階段：等真人選角色（"+picked+"/"+PARTY.humans+"），點下方角色卡選自己的",focus:[]};
   return{cls:"me",ico:"◎",text:"目標階段：真人全選完，房主選本章目標（救守鐘人／奪銅鑰匙）",focus:[]};}
  if(S.phase==="build"){const u=heroes()[S.buildIdx];
-  return u?{cls:isAI(u)?"ai":"me",ico:"▱",text:"組牌階段（"+(S.buildIdx+1)+"/"+heroes().length+"）：輪到 "+whoName(u)+" 組牌"+(isAI(u)?"（自動）":"，點 2 張不帶"),focus:[u]}:{cls:"",ico:"▱",text:"組牌階段",focus:[]};}
+  return u?{cls:isAI(u)?"ai":"me",ico:"▱",text:"組牌（"+(S.buildIdx+1)+"/"+heroes().length+"）："+whoName(u)+(isAI(u)?"（自動）":" 點"+Math.max(0,u.deck.length+u.hand.length-10)+"張不帶"),focus:[u]}:{cls:"",ico:"▱",text:"組牌",focus:[]};}
  if(S.phase==="pick"){
   const waiting=humanHeroes().filter(u=>u.alive&&!u.rested&&u.picked.length<2);
   const aiN=heroes().filter(u=>isAI(u)&&u.alive).length;
@@ -1045,11 +1044,10 @@ function render(){
 function finishBuild(u){
  const pool=[...u.deck,...u.hand];
  const kept=pool.filter((_,i)=>!u.exclude.includes(i));
- log((isAI(u)?"AI 隊友 ":"")+u.name+" 組牌完成：牌池"+pool.length+"張，不帶「"+u.exclude.map(i=>pool[i].name).join("、")+"」，帶10張。");
+ log(u.name+" 組牌完成");
  u.deck=kept;shuffle(u.deck);u.hand=[];u.discard=[];drawHand(u);
  S.buildIdx++;
- if(S.buildIdx>=heroes().length){S.phase="pick";S.selHero=humanHeroes().find(h=>h.alive)||heroes()[0];
-  log("組牌完成，第一輪選牌。");}
+ if(S.buildIdx>=heroes().length){S.phase="pick";S.selHero=humanHeroes().find(h=>h.alive)||heroes()[0];}
  else S.selHero=heroes()[S.buildIdx];
  render();maybeAdvanceAI();}
 function aiBuild(u){

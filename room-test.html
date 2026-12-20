@@ -1027,7 +1027,17 @@ function setupPeerCommon(){
   peer.on('error',function(e){log('連線錯誤：'+e.type)});
 }
 function notifyParent(t){try{if(window.parent!==window)parent.postMessage({type:t,inRoom:t==='leyou-room-state'},location.origin)}catch(e){}}
+/* 刷新不跳掉：房間狀態存 sessionStorage（同分頁刷新保留），大廳載入時自動回同房號 */
+var intentionalLeave=false;
+function saveRoomRestore(){try{if(roomCode)sessionStorage.setItem('leyou-room-restore',JSON.stringify({code:roomCode,host:!!isHost,pw:roomPw||'',game:curGame||window.__restoreGame||null,at:Date.now()}))}catch(e){}}
+function clearRoomRestore(){try{sessionStorage.removeItem('leyou-room-restore')}catch(e){}window.__restoreGame=null}
 function enterRoomUI(){notifyParent('leyou-room-state');
+  try{var _rs=JSON.parse(sessionStorage.getItem('leyou-room-restore')||'null');
+   if(_rs&&_rs.code===roomCode&&_rs.game&&!curGame)window.__restoreGame=_rs.game;}catch(e){}
+  saveRoomRestore();
+  if(isHost&&window.__restoreGame&&!curGame){var _g=window.__restoreGame;window.__restoreGame=null;
+   pickedGame=_g;slotPickedFor=_g;lastGame=_g;
+   setTimeout(function(){if(isHost&&roomCode&&!curGame)enterGame(_g)},700);}
   $('scrHome').classList.add('hidden');$('scrRoom').classList.remove('hidden');
   $('roomCodeShow').textContent=roomCode;
   $('inviteCode').textContent=roomCode;
@@ -1040,7 +1050,7 @@ function enterRoomUI(){notifyParent('leyou-room-state');
 $('btnCreate').onclick=function(){
   myName=$('nameIn').value.trim();if(!myName){err('先輸入名字');return}
   if(!peerReady())return;err('');saveName();
-  roomCode=window.__fixedRoomCode||String(1000+Math.floor(Math.random()*9000));isHost=true;kicked=false;
+  roomCode=window.__fixedRoomCode||String(1000+Math.floor(Math.random()*9000));isHost=true;kicked=false;intentionalLeave=false;
   roomPublic=$('roomVisibility').value!=='private';roomPw=$('roomPwCreate').value.trim();
   peer=new Peer(PREFIX+roomCode,SIG);
   var to=setTimeout(function(){err('建房逾時，連線服務沒回應，再試一次。')},12000);
@@ -1078,7 +1088,8 @@ $('btnCreate').onclick=function(){
     });
   });
   peer.on('error',function(e){
-    if(e.type==='unavailable-id'){log('房號撞號，換一組重建');try{peer.destroy()}catch(x){}$('btnCreate').click()}
+    if(e.type==='unavailable-id'){log('房號占用（刷新重連中），稍等重建');try{peer.destroy()}catch(x){}
+      setTimeout(function(){if(!intentionalLeave)$('btnCreate').click()},1600)}
   });
   setupPeerCommon();
 };
@@ -1086,7 +1097,7 @@ $('btnJoin').onclick=function(){
   myName=$('nameIn').value.trim();if(!myName){err('先輸入名字');return}
   roomCode=$('codeIn').value.trim();
   if(!/^\d{4}$/.test(roomCode)){err('房號是 4 位數字');return}
-  if(!peerReady())return;err('');saveName();isHost=false;kicked=false;roomPw=$('roomPwJoin').value.trim();
+  if(!peerReady())return;err('');saveName();isHost=false;kicked=false;intentionalLeave=false;roomPw=$('roomPwJoin').value.trim();
   peer=new Peer(SIG);
   var joined=false;
   var to=setTimeout(function(){if(!joined)err('加入逾時：房號對嗎？房主開房了嗎？')},12000);
@@ -1104,7 +1115,19 @@ $('btnJoin').onclick=function(){
       hostConn.on('data',function(msg){
         applyState(msg,msg.from||'host');
       });
-      hostConn.on('close',function(){if(kicked)return;log('與房主斷線');alert('與房主斷線，回到首頁。');leaveRoom()});
+      hostConn.on('close',function(){if(kicked||intentionalLeave||window.__rejoining)return;
+        /* 房主刷新/短暫斷線：自動重連同房號，不跳出房間 */
+        window.__rejoining=true;
+        var tries=0;log('與房主斷線，重連中…');err('與房主斷線，重連中…');
+        var iv=setInterval(function(){tries++;
+          if(intentionalLeave||kicked||tries>16){clearInterval(iv);window.__rejoining=false;
+            if(tries>16&&!intentionalLeave){err('重連不到房主，確認房主還在房間後再加入。');leaveRoom()}return}
+          try{if(peer)peer.destroy()}catch(e){}
+          $('codeIn').value=roomCode;$('roomPwJoin').value=roomPw||'';
+          $('btnJoin').click();
+          /* btnJoin 成功會 enterRoomUI；用 roster/畫面判斷停重試 */
+          setTimeout(function(){if(!$('scrRoom').classList.contains('hidden')&&hostConn&&hostConn.open){clearInterval(iv);window.__rejoining=false;err('');log('已重連回房間 '+roomCode)}},1800);
+        },2500);});
     }
   });
   peer.on('error',function(e){
@@ -1117,6 +1140,7 @@ var _sendState=sendState;
 sendState=function(msg){msg.from=myId;_sendState(msg)};
 
 function leaveRoom(){
+  intentionalLeave=true;clearRoomRestore();
   try{sendState({type:'bye'})}catch(e){}
   Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
@@ -1328,7 +1352,7 @@ function enterGame(gameId){
   if(window.LeMusic)LeMusic.stop(); /* 進遊戲停房間休閒曲，遊戲播自己的 */
   try{if(window.parent!==window)parent.postMessage({type:'leyou-music-stop'},location.origin)}catch(e){}
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
-  curGame=gameId;gameCodeSent='';
+  curGame=gameId;gameCodeSent='';saveRoomRestore();
   showGameUI();
   var fr=$('gameFrame');
   if(isHost){
@@ -1415,7 +1439,7 @@ $('tbLobby').onclick=function(){
 function backToLobby(){
   myTeam=null;applyVoiceRouting();
   clearInterval(codePoll);
-  curGame=null;gameCodeSent='';
+  curGame=null;gameCodeSent='';window.__restoreGame=null;saveRoomRestore();
   renderInfo();
   $('gameFrame').src='about:blank';
   $('frameWrap').style.display='none';$('topbar').style.display='none';$('mainWrap').style.display='';

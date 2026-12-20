@@ -1561,6 +1561,7 @@ function openRoom(q){
  try{history.pushState({v5room:1},'',location.pathname+location.search+'#room')}catch(e){}
 }
 function closeRoom(){
+ try{sessionStorage.removeItem('leyou-room-restore')}catch(e){}
  if(window.LeMusic)LeMusic.play('jazz2'); /* 回大廳續播爵士曲 */
  wrap.classList.remove('open');wrap.setAttribute('aria-hidden','true');document.body.classList.remove('v5RoomOpen');
  frame.src='about:blank';loaded=false;inRoom=false;
@@ -1599,6 +1600,14 @@ if(/^\d{4}$/.test(join||'')){var o={join:join,auto:'1'};if(q.get('pw'))o.pw=q.ge
 else if(q.get('back')==='1'&&/^\d{4}$/.test(backRoom||'')){
  if(q.get('host')==='1')openRoom({create:backRoom,name:(q.get('name')||'').slice(0,12)});
  else openRoom({join:backRoom,auto:'1',name:(q.get('name')||'').slice(0,12)});
+}else{
+ /* 刷新不跳掉：同分頁還在房間就自動回同房號（2 小時內） */
+ try{var rs=JSON.parse(sessionStorage.getItem('leyou-room-restore')||'null');
+  if(rs&&/^\d{4}$/.test(rs.code||'')&&Date.now()-(rs.at||0)<2*60*60*1000){
+   if(rs.host)openRoom({create:rs.code});
+   else openRoom(rs.pw?{join:rs.code,auto:'1',pw:rs.pw}:{join:rs.code,auto:'1'});
+  }else if(rs)sessionStorage.removeItem('leyou-room-restore');
+ }catch(e){}
 }
 /* 叉素色：擋 art-bright 把關閉鈕底色刷成深色方塊 */
 function plainX(){document.querySelectorAll('.sheet-x,button[aria-label="關閉"],#nameCancel,#pwaHintClose').forEach(function(e){e.dataset.ab='1';e.style.removeProperty('background-color')})}
