@@ -332,6 +332,8 @@ body.leInGame #leFsBtn{display:none!important}
 #rollFx .fxP{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;pointer-events:none;animation:fxPart .55s ease-out both}
 @keyframes fxPart{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
 .dualOpt{font-size:17px}
+.dualOr{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid rgba(224,163,92,.85);background:rgba(36,20,10,.92);color:#ffd9a8;font-size:11px;font-weight:900;vertical-align:middle;margin:0 3px;line-height:1}
+.cgOr{font-size:12px!important;margin:0 2px}
 .pickbtn:disabled{opacity:.45}
 </style>
 <link rel="manifest" href="manifest.json?v=10"><link rel="icon" type="image/svg+xml" href="icon-v10.svg"><link rel="apple-touch-icon" href="icon-v10.svg"><style id="dice-bottombar-fix-2026-12-20">
@@ -600,7 +602,7 @@ function faceLabel(g){
  if(g.vp)s+="⭐"+g.vp;if(g.atk)s+="🥷"+g.atk;return s;
 }
 function gainWords(g){
- if(g&&g.dual&&DUALS[g.dual])return DUALS[g.dual].opts.map(dualOptWords).join(" ／ ");
+ if(g&&g.dual&&DUALS[g.dual])return DUALS[g.dual].opts.map(dualOptWords).join(" 或 ");
  var a=[];if(g.ore)a.push("礦石 "+g.ore);if(g.moon)a.push("神火 "+g.moon);
  if(g.star)a.push("星屑 "+g.star);if(g.vp)a.push("分數 "+g.vp);
  if(g.atk)a.push("偷 "+g.atk+" 資源");return a.join("＋")||"空白";
@@ -2041,7 +2043,7 @@ function cardGainIc(c){
  var main="",sub="";
  if(c.kind==="gain")main=parts(c.gain);
  else if(c.kind==="freeface"){main=(c.left>1?"⚒️":"🔨")+"🎲";sub="×"+c.left+" 面"}
- else if(c.kind==="wash"){main="⛏<span class=\"cgNum\">3</span><span class=\"cgPlus\">/</span>🌙<span class=\"cgNum\">2</span><span class=\"cgPlus\">/</span>✨<span class=\"cgNum\">2</span>";sub="一面變"}
+ else if(c.kind==="wash"){main="⛏<span class=\"cgNum\">3</span><span class=\"cgPlus cgOr\">或</span>🌙<span class=\"cgNum\">2</span><span class=\"cgPlus cgOr\">或</span>✨<span class=\"cgNum\">2</span>";sub="一面變"}
  else if(c.kind==="steal"){main=(c.forcedLeader?"🎯👑":"🥷")+'<span class="cgSub" style="flex-basis:auto">偷</span><span class="cgNum">'+c.amount+"</span>";
   if(c.gain)main+='<span class="cgPlus">＋</span>'+parts(c.gain)}
  else if(c.kind==="destroy"){main="💥🎲";sub="碎 1 面"}
@@ -2058,7 +2060,7 @@ function cardGainIc(c){
  return '<div class="cardGain'+combo+'"><span class="cgMain">'+main+"</span>"+(sub?'<span class="cgSub">'+sub+"</span>":"")+"</div>";
 }
 function marketFaceIc(f){
- if(f.gain.dual)return '<div class="ic bigIc combo"><span class="mFace">'+DUALS[f.gain.dual].short+"</span></div>";
+ if(f.gain.dual)return '<div class="ic bigIc combo"><span class="mFace">'+DUALS[f.gain.dual].short.split("/").join('<span class="dualOr">或</span>')+"</span></div>";
  var parts=[];if(f.gain.ore)parts.push(["⛏",f.gain.ore]);if(f.gain.moon)parts.push(["🌙",f.gain.moon]);
  if(f.gain.star)parts.push(["✨",f.gain.star]);if(f.gain.vp)parts.push(["⭐",f.gain.vp]);if(f.gain.atk)parts.push(["🥷",f.gain.atk]);
  return '<div class="ic bigIc'+(parts.length>1?" combo":"")+'">'
