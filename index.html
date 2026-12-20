@@ -404,10 +404,12 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   <p class="rlsub">建房或輸房號進房，房裡一起選遊戲，朋友不用每款重輸房號。下方輪播也可直接選遊戲。</p>
   <div class="rlrow">
    <input id="rlName" maxlength="8" placeholder="你的名字（8字內）" autocomplete="off">
+   <input id="rlPwCreate" maxlength="12" placeholder="鎖碼密碼（可不填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
    <button class="rlbtn" id="rlCreate">建立房間</button>
   </div>
   <div class="rlrow" style="margin-top:10px">
    <input id="rlCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 位房號" autocomplete="off">
+   <input id="rlPwJoin" maxlength="12" placeholder="密碼（鎖碼房才填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
    <button class="rlbtn ghost" id="rlJoin">加入房間</button>
    <button class="rlbtn ghost" id="rlSolo">單人進房</button>
   </div>
@@ -1579,11 +1581,11 @@ window.addEventListener('message',function(e){
  else if(d.type==='leyou-room-leave')closeRoom();
 });
 function msg(t){var m=document.getElementById('rlMsg');if(m)m.textContent=t||''}
-document.getElementById('rlCreate').onclick=function(){msg('');openRoom({create:'1'})};
+document.getElementById('rlCreate').onclick=function(){msg('');var pw=(document.getElementById('rlPwCreate').value||'').trim();openRoom(pw?{create:'1',pw:pw}:{create:'1'})};
 document.getElementById('rlSolo').onclick=function(){msg('');openRoom({solo:'1'})};
 document.getElementById('rlJoin').onclick=function(){
  var code=document.getElementById('rlCode').value.trim();
- if(!/^\d{4}$/.test(code)){msg('請輸入 4 位數字房號');return}msg('');openRoom({join:code,auto:'1'})};
+ if(!/^\d{4}$/.test(code)){msg('請輸入 4 位數字房號');return}msg('');var pw=(document.getElementById('rlPwJoin').value||'').trim();openRoom(pw?{join:code,auto:'1',pw:pw}:{join:code,auto:'1'})};
 /* 公開大廳加入/建立也進同一房間（攔截 lobby-rooms.js 的跳頁）*/
 document.addEventListener('click',function(e){
  var j=e.target.closest&&e.target.closest('.lrJoin');
@@ -1592,7 +1594,7 @@ document.addEventListener('click',function(e){
   if(j.getAttribute('data-locked')==='1'){pw=prompt('這間是鎖碼房，輸入密碼：')||'';if(!pw)return}
   openRoom(pw?{join:code,auto:'1',pw:pw}:{join:code,auto:'1'});return}
  var c=e.target.closest&&e.target.closest('.lrCreate');
- if(c){e.preventDefault();e.stopPropagation();openRoom({create:'1'})}
+ if(c){e.preventDefault();e.stopPropagation();var pw2=(document.getElementById('rlPwCreate').value||'').trim();openRoom(pw2?{create:'1',pw:pw2}:{create:'1'})}
 },true);
 /* 邀請連結 / 回房連結直達正式房間 */
 var q=new URLSearchParams(location.search),join=q.get('join'),backRoom=q.get('room');
@@ -1604,7 +1606,7 @@ else if(q.get('back')==='1'&&/^\d{4}$/.test(backRoom||'')){
  /* 刷新不跳掉：同分頁還在房間就自動回同房號（2 小時內） */
  try{var rs=JSON.parse(sessionStorage.getItem('leyou-room-restore')||'null');
   if(rs&&/^\d{4}$/.test(rs.code||'')&&Date.now()-(rs.at||0)<2*60*60*1000){
-   if(rs.host)openRoom({create:rs.code});
+   if(rs.host)openRoom(rs.pw?{create:rs.code,pw:rs.pw}:{create:rs.code});
    else openRoom(rs.pw?{join:rs.code,auto:'1',pw:rs.pw}:{join:rs.code,auto:'1'});
   }else if(rs)sessionStorage.removeItem('leyou-room-restore');
  }catch(e){}

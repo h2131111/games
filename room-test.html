@@ -282,9 +282,10 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 </style>
 <style>/*landscape-fix-2026-12-16*/@media (orientation:landscape) and (max-height:540px){
  .card{padding:12px 16px}h1{font-size:22px}}</style><style>/*platform-pack-2026-12-18 準備勾/邀請QR/資訊列/再來一局*/
-.infoStrip{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;background:rgba(29,25,48,.82);border:1px solid rgba(167,139,250,.35);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#e9e4ff}
+.infoStrip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(29,25,48,.82);border:1px solid rgba(167,139,250,.35);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#e9e4ff}
 .infoStrip .ichip{background:rgba(124,58,237,.28);border:1px solid rgba(196,181,253,.45);border-radius:99px;padding:3px 8px;white-space:nowrap}
-.infoStrip .ichip.game{background:rgba(219,39,119,.30);border-color:rgba(244,114,182,.55);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.infoStrip>*{flex:none;max-width:max-content}
+.infoStrip .ichip.game{background:rgba(219,39,119,.30);border-color:rgba(244,114,182,.55);flex:none}
 .infoStrip button{margin-left:auto;background:#2b2542;color:#e9e4ff;border:1px solid #453d66;border-radius:9px;padding:5px 10px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .slot{position:relative}
 .readyCheck{position:absolute;bottom:36px;right:6px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#db2777);border:2px solid #fff;color:#fff;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(219,39,119,.55);z-index:3}
@@ -350,7 +351,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
     </div>
     <div class="roomCols">
      <div class="roomLeft">
-      <div class="infoStrip" id="infoStrip"><span class="ichip" id="infoCount">0/8 人</span><span class="ichip" id="infoVis">公開房</span><span class="ichip game" id="infoGame">尚未選遊戲</span><button id="btnCopyCode2">複製房號</button></div>
+      <div class="infoStrip" id="infoStrip"><span class="ichip" id="infoCount">0/8 人</span><span class="ichip" id="infoVis">公開房</span><span class="ichip game" id="infoGame">尚未選遊戲</span><button id="btnRoomPw" style="display:none">🔒 設密碼</button><button id="btnCopyCode2">複製房號</button></div>
       <div class="codeSub" id="voiceLine" style="text-align:left;margin-bottom:10px">語音準備中…</div>
       <div class="grid" id="slotGrid"></div>
      </div>
@@ -759,7 +760,8 @@ function inviteUrl(){var base=location.pathname.replace(/room-test\.html$/,'inde
 function renderInfo(){
   var c=$('infoCount');if(!c)return;
   c.textContent=roster.length+'/8 人';
-  $('infoVis').textContent=(roomPublic?'公開房':'不公開')+(roomPw?'・鎖碼':'');
+  $('infoVis').textContent=(roomPublic?'公開房':'不公開')+(roomPw?'・🔒鎖碼':'');
+  var bp=$('btnRoomPw');if(bp){bp.style.display=isHost?'':'none';bp.textContent=roomPw?'🔒 已鎖碼・改密碼':'🔒 設密碼'}
   var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
   var g=GAMES.filter(function(x){return x.id===gid})[0];
   $('infoGame').textContent=g?(g.name+(pickMode==='vote'?'（投票中）':'')):'尚未選遊戲';
@@ -1326,6 +1328,16 @@ function copyText(t,label){
 }
 $('btnCopyCode').onclick=function(){copyText(roomCode,'房號 ')};
 $('btnCopyCode2').onclick=function(){copyText(roomCode,'房號 ')};
+$('btnRoomPw').onclick=function(){
+  if(!isHost)return;
+  var v=prompt(roomPw?'房間已鎖碼。輸入新密碼（留空＝取消鎖碼）：':'設定房間密碼（朋友加入要輸入；邀請連結會自動帶）：',roomPw||'');
+  if(v===null)return;
+  roomPw=v.trim().slice(0,12);
+  $('roomPwCreate').value=roomPw;
+  saveRoomRestore();renderInfo();
+  chatSys(roomPw?'房主已把房間鎖碼，之後加入要輸入密碼':'房主已取消房間鎖碼');
+  log(roomPw?'房間已鎖碼':'房間取消鎖碼');
+};
 $('btnRematch').onclick=function(){
   if(!isHost||!lastGame)return;
   if(!allReady()){var nr=notReadyList().map(function(r){return r.name}).join('、');
@@ -1565,6 +1577,7 @@ html body #chatClose#chatClose#chatClose{border-radius:50%!important;background:
   document.body.classList.add('embed-create');
   if(/^\d{4}$/.test(create||''))window.__fixedRoomCode=create;
   if(solo)document.getElementById('roomVisibility').value='private';
+  if(q.get('pw'))document.getElementById('roomPwCreate').value=q.get('pw').slice(0,12);
   if(document.getElementById('nameIn').value.trim())
    setTimeout(function(){document.getElementById('btnCreate').click()},450);
   else document.getElementById('nameIn').focus();
