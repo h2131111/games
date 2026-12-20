@@ -949,7 +949,7 @@ body.no-anim.hotspot{animation:none}
 .action-row .rolln{flex:0 0 auto;font-weight:900;font-size:1.05rem;min-width:2.2em;text-align:center}
 .action-row.ok{outline:1.5px solid rgba(120,200,150,.55)}
 .action-row.bad{outline:1.5px solid rgba(220,120,110,.5)}
-.intent-box{padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);line-height:1.6;margin:8px 0}
+.phase-banner{margin:10px 0;padding:12px 14px;border-radius:14px;border:2px solid rgba(255,209,102,.75);background:linear-gradient(135deg,rgba(255,209,102,.22),rgba(167,139,250,.18));font-size:1.05rem;font-weight:900;line-height:1.45;text-align:center}.phase-banner small{display:block;font-size:.86rem;font-weight:700;opacity:.9}.private-card{margin:10px 0;padding:11px 13px;border-radius:14px;border:1.5px solid rgba(125,211,252,.55);background:rgba(14,116,144,.16);line-height:1.55}.private-card b{color:#bae6fd}.intent-box{padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);line-height:1.6;margin:8px 0}
 .cd-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;background:rgba(140,140,160,.18);font-size:.8rem;opacity:.75}
 .loot-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
 @media(min-width:640px){.loot-grid{grid-template-columns:1fr 1fr 1fr}}
@@ -1383,7 +1383,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <div class="codebox"><div class="code" id="roomCodeBig">----</div><button class="copybtn" id="btnCopy">複製</button></div>
 <p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p><p class="small" id="slotInfo"></p>
 <div class="err" id="lobbyErr"></div>
-<h3 style="margin-top:14px">玩家列表（即時）</h3>
+<div id="lobbyPhaseBanner" class="phase-banner" aria-live="polite"></div><h3 style="margin-top:14px">玩家列表（即時）</h3>
 <div class="plist" id="playerList"></div>
 <button class="btn secondary hidden" id="btnReconnect" style="margin-top:12px">🔄 重新連線</button>
 </div>
@@ -1415,7 +1415,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <b id="advName">冒險</b><span class="pill" id="sceneProg"></span>
 </div>
 
-<div id="partyStrip" style="margin-top:10px"></div>
+<div id="phaseBanner" class="phase-banner" aria-live="polite"></div><div id="privateCard"></div><div id="partyStrip" style="margin-top:10px"></div>
 <p class="small" style="margin:8px 0 0">💾 每個場景結束自動存檔（進度、隊伍血量、角色狀態），中途離開下次可從連線頁繼續。</p>
 </div>
 
@@ -1537,7 +1537,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <section id="scrEnd" class="hidden">
 <div class="card center">
 <div class="banner tall"><img id="endImg" data-img="decor-victory" alt="" decoding="async" loading="lazy"><span class="cap" id="endCap">🏆 凱旋而歸</span></div>
-<h2 id="endTitle">冒險結束！</h2>
+<div id="endPhaseBanner" class="phase-banner" aria-live="polite"></div><h2 id="endTitle">冒險結束！</h2>
 <p id="endText" style="line-height:1.75"></p>
 <div class="dm" style="text-align:left"><div class="who">🎙 DM 結語</div><div class="say" id="endDm"></div></div>
 <div id="endRecap" style="text-align:left;margin:10px 0"></div><div id="endList" style="text-align:left"></div><div id="endCoins" style="text-align:left;margin:10px 0"></div>
@@ -2472,7 +2472,7 @@ function platformCoins(){try{var v=localStorage.getItem("leyou-coins");return v=
 function heroImg(id,outfit){var o=(outfit==null?selectedOutfit(id):clampOutfit(outfit));if(o===2)return (typeof HERO_C!=="undefined"&&HERO_C[id])||HERO_B[id]||HERO_IMG[id];if(o===3)return (typeof HERO_D!=="undefined"&&HERO_D[id])||HERO_B[id]||HERO_IMG[id];return o===1?((typeof HERO_B!=="undefined"&&HERO_B[id])||HERO_IMG[id]):HERO_IMG[id];}
 function heroThumb(id,outfit){var o=(outfit==null?selectedOutfit(id):clampOutfit(outfit));if(o===2)return (typeof HERO_C!=="undefined"&&HERO_C[id])||HERO_B[id]||HERO_IMG[id];if(o===3)return (typeof HERO_D!=="undefined"&&HERO_D[id])||HERO_B[id]||HERO_IMG[id];if(o===1)return (typeof HERO_B!=="undefined"&&HERO_B[id])||HERO_IMG[id];return HERO_IMG[id]||((typeof HERO_B!=="undefined"&&HERO_B[id])||((typeof HERO_THUMB!=="undefined"&&HERO_THUMB[id])||""));}
 function applyMyOutfit(){var p=(typeof me==="function"&&typeof G!=="undefined"&&G)?me():null;if(!p||!p.hero)return;var o=selectedOutfit(p.hero);if(p.outfit===o)return;p.outfit=o;
- if(isHost){var msg={type:"state",state:G};Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});queueSaves();}
+ if(isHost){Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send({type:"state",state:stateForPlayer(k)});});queueSaves();}
  else sendToHost({type:"outfit",outfit:o});}
 function outfitCardHtml(heroId){
  var sel=selectedOutfit(heroId),coins=platformCoins();
@@ -3028,7 +3028,7 @@ if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer)
 if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
 if(G.shopOffers&&!G.shopOffers[c.peer]){var _so=makeShopOffers();G.shopOffers[c.peer]=_so[c.peer];}
 broadcastState();
-try{c.send({type:"state",state:G});}catch(e){} /* 直接再同步一份完整狀態給重進的人 */
+try{c.send({type:"state",state:stateForPlayer(c.peer)});}catch(e){} /* 直接再同步一份完整狀態給重進的人 */
 try{c.send({type:"chatHistory",msgs:chatState.msgs.slice(-50)});}catch(e){} /* 最近的聊天訊息給晚進/重進的人 */
 return;
 }
@@ -3125,7 +3125,7 @@ p.goldSeen=p.gold;
 }});
 G.goldSrc=null;
 }
-function broadcastState(){if(!isHost||!G)return;trackGoldLedger();var msg={type:"state",state:G};Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});queueSaves();saveSessionSnapshot();renderAll();}
+function broadcastState(){if(!isHost||!G)return;trackGoldLedger();Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send({type:"state",state:stateForPlayer(k)});});queueSaves();saveSessionSnapshot();renderAll();}
 function broadcast(msg){Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});}
 
 /* 把自己的進度寫回 localStorage（房主與訪客都做） */
@@ -3337,7 +3337,109 @@ if(!G.story)G.story={flags:{},score:0,comedy:0,mood:0,choices:[],finaleSuccess:n
  if(!G.story.clocks)G.story.clocks={goal:0,goalMax:8,danger:0,dangerMax:6,goalDone:false,dangerHit:0};
  if(!G.story.tiers)G.story.tiers={clean:0,cost:0,fail:0};
  if(G.story.failXp==null)G.story.failXp=0;
+ if(!G.story.v2)G.story.v2={flash:{},belief:{},secret:{}};
+ if(!G.story.v2.flash)G.story.v2.flash={};
+ if(!G.story.v2.belief)G.story.v2.belief={};
+ if(!G.story.v2.secret)G.story.v2.secret={};
 return G.story;
+}
+var BELIEFS=[
+{id:"noone",text:"不把任何人留在門外",tags:["mercy","talk"],against:["force","greed"]},
+{id:"truth",text:"真相再難聽，也要當面說清",tags:["talk","careful"],against:["seduce","funny"]},
+{id:"price",text:"拿了好處，就要把代價算清",tags:["greed","careful"],against:["mercy"]},
+{id:"first",text:"危險先到我這裡，再輪到隊友",tags:["force","mercy"],against:["careful"]},
+{id:"laugh",text:"再糟的場面，也要留一個笑點",tags:["funny","talk"],against:["careful"]},
+{id:"quiet",text:"先看懂局面，才伸手碰它",tags:["careful","talk"],against:["force","greed"]},
+{id:"charm",text:"能讓人自己開門，就不踹門",tags:["seduce","talk","mercy"],against:["force"]},
+{id:"share",text:"戰利品先分，功勞後算",tags:["mercy","greed"],against:["force"]}];
+var SECRETS=[
+{id:"kind2",text:"讓兩次善意或交涉行動成功",tags:["mercy","talk"],need:2},
+{id:"careful2",text:"讓兩次謹慎行動成功",tags:["careful"],need:2},
+{id:"bold2",text:"讓兩次強硬或貪心行動成功",tags:["force","greed"],need:2},
+{id:"funny1",text:"用搞笑行動成功一次",tags:["funny"],need:1},
+{id:"charm1",text:"用魅惑行動成功一次",tags:["seduce"],need:1},
+{id:"flash1",text:"成功用閃回佈局一次",tags:["flashback"],need:1},
+{id:"clean1",text:"打出一次乾淨成功",tags:["clean"],need:1},
+{id:"fail1",text:"失敗後仍把情報帶回隊伍一次",tags:["fail"],need:1}];
+function actorKey(p){return p?(p.acct?("a:"+p.acct):("n:"+normName(p.name)+"|"+(p.hero||""))):"";}
+function beliefDef(id){for(var i=0;i<BELIEFS.length;i++)if(BELIEFS[i].id===id)return BELIEFS[i];return BELIEFS[0];}
+function secretDef(id){for(var i=0;i<SECRETS.length;i++)if(SECRETS[i].id===id)return SECRETS[i];return SECRETS[0];}
+function ensureStoryActors(){
+ if(!G||!G.players)return;var st=storyState(),used={};
+ Object.keys(st.v2.secret).forEach(function(k){var x=st.v2.secret[k];if(x&&x.id)used[x.id]=1;});
+ G.players.forEach(function(p){
+  if(!p.hero)return;var k=actorKey(p);
+  if(st.v2.flash[k]==null)st.v2.flash[k]=2;
+  if(!st.v2.belief[k]||!st.v2.belief[k].id)st.v2.belief[k]={id:BELIEFS[heroHash((p.hero||"")+"|"+(G.advId||""))%BELIEFS.length].id,follow:0,breaks:0,rewrites:0};
+  if(!st.v2.secret[k]||!st.v2.secret[k].id){
+   var base=heroHash(k+"|"+(G.advId||"")+"|"+(G.runId||""))%SECRETS.length,idx=base;
+   for(var j=0;j<SECRETS.length;j++){idx=(base+j)%SECRETS.length;if(!used[SECRETS[idx].id])break;}
+   st.v2.secret[k]={id:SECRETS[idx].id,progress:0,done:false};used[SECRETS[idx].id]=1;
+  }
+ });
+}
+function stateForPlayer(pid){
+ if(!G)return G;
+ var copy;try{copy=JSON.parse(JSON.stringify(G));}catch(e){return G;}
+ if(copy.story&&copy.story.v2&&copy.story.v2.secret&&copy.phase!=="end"){
+  var mine=playerById(pid),mk=mine?actorKey(mine):"";
+  Object.keys(copy.story.v2.secret).forEach(function(k){
+   if(k!==mk){var x=copy.story.v2.secret[k]||{};copy.story.v2.secret[k]={hidden:true,done:!!x.done};}
+  });
+ }
+ return copy;
+}
+function phaseBannerHtml(){
+ if(!G)return "";
+ var able=ablePlayers(),names=function(list){return list.map(function(p){return p.name;}).join("、");};
+ var pending=function(doneMap){return able.filter(function(p){return !doneMap[p.id];});};
+ var title="",sub="";
+ if(G.phase==="lobby"){
+  var noHero=G.players.filter(function(p){return p.connected&&!p.hero;});
+  title="🪑 準備階段：選英雄";sub=noHero.length?("等 "+names(noHero)+" 選英雄"):"全員選好，等房主開始冒險";
+ }else if(G.phase==="propose"){
+  var acted={};(G.proposals||[]).forEach(function(x){acted[x.playerId]=1;});
+  var wait=pending(acted);title="⚡ 行動階段：每人選一件事";sub=wait.length?("等 "+names(wait)+" 行動"):"全員到齊，結算中";
+ }else if(G.phase==="roll"){title=G.dice&&G.dice.rolling?"🎲 結算階段：擲骰中":"🎲 結算階段：看結果";sub=G.lootOffers?"先選戰利品":(isHost?"房主決定下一步":"等房主決定下一步");}
+ else if(G.phase==="route"){var rw=pending(G.routeVotes||{});title="🧭 路線階段：全員投票";sub=rw.length?("等 "+names(rw)+" 投票"):"開票中";}
+ else if(G.phase==="combat"){var cw=pending(G.combatPicks||{});title="⚔️ 戰鬥階段：每人選一張牌";sub=cw.length?("等 "+names(cw)+" 出牌"):"全員出牌，結算中";}
+ else if(G.phase==="accuse"){var aw=pending(G.accuseVotes||{});title="🔍 指認階段：全員投票";sub=aw.length?("等 "+names(aw)+" 投票"):"揭曉中";}
+ else if(G.phase==="loot"){var lw=G.players.filter(function(p){return p.connected&&(!G.lootPicks||G.lootPicks[p.id]==null);});title="🎁 戰利品階段：每人選一份";sub=lw.length?("等 "+names(lw)+" 選戰利品"):"全員選完，前進中";}
+ else if(G.phase==="combatResult"||G.phase==="accuseResult"){title="📜 結算階段：看結果";sub=G.lootOffers?"先選戰利品":(isHost?"房主決定下一步":"等房主決定下一步");}
+ else if(G.phase==="end"){title="🎭 結局階段";sub="私人秘密目標已揭曉";}
+ else{title="📖 冒險進行中";sub="看畫面提示行動";}
+ return esc(title)+"<small>"+esc(sub)+"</small>";
+}
+function privateCardHtml(){
+ var p=me();if(!p||!p.hero||!G||G.phase==="lobby")return "";
+ ensureStoryActors();var st=storyState(),k=actorKey(p),b=st.v2.belief[k],sec=st.v2.secret[k];
+ if(!b||!sec||sec.hidden)return "";
+ var bd=beliefDef(b.id),sd=secretDef(sec.id);
+ return '<div class="private-card"><b>🧭 我的信念</b>「'+esc(bd.text)+'」<span class="small">（照做成功 +6 經驗；違背 +10 經驗，違背兩次會改寫）</span><br>'
+ +'<b>🤫 我的私人秘密目標</b> '+esc(sd.text)+' <span class="small">進度 '+Math.min(sec.progress||0,sd.need)+"/"+sd.need+(sec.done?"・已完成，結局揭曉":"・只有你看得到")+'</span><br>'
+ +'<b>🎬 閃回佈局</b> <span class="small">剩 '+(st.v2.flash[k]||0)+' 次；行動階段選它，危機時鐘 +1，換物資／情報／人情</span></div>';
+}
+function evaluateBeliefSecret(actor,tag,success,tier,isFlash,eff){
+ ensureStoryActors();var st=storyState(),k=actorKey(actor),b=st.v2.belief[k],sec=st.v2.secret[k];
+ if(b){
+  var bd=beliefDef(b.id);
+  if(success&&bd.tags.indexOf(tag)>=0){b.follow=(b.follow||0)+1;actor.xp+=6;eff.push("🧭 信念「"+bd.text+"」："+actor.name+" 照著做，經驗 +6。");}
+  else if(bd.against.indexOf(tag)>=0){
+   b.breaks=(b.breaks||0)+1;actor.xp+=10;eff.push("🧭 信念「"+bd.text+"」："+actor.name+" 這次違背了，經驗 +10（成長有代價）。");
+   if(b.breaks>=2){var ni=(BELIEFS.indexOf(bd)+1)%BELIEFS.length;b.id=BELIEFS[ni].id;b.breaks=0;b.rewrites=(b.rewrites||0)+1;eff.push("🧭 "+actor.name+" 的信念改寫為「"+BELIEFS[ni].text+"」。");}
+  }
+ }
+ if(sec&&sec.id&&!sec.done){
+  var sd=secretDef(sec.id),hit=false;
+  if(sd.tags.indexOf("flashback")>=0)hit=!!(isFlash&&success);
+  else if(sd.tags.indexOf("clean")>=0)hit=tier==="clean";
+  else if(sd.tags.indexOf("fail")>=0)hit=!success;
+  else hit=!!(success&&sd.tags.indexOf(tag)>=0);
+  if(hit){sec.progress=(sec.progress||0)+1;
+   if(sec.progress>=sd.need){sec.done=true;actor.xp+=30;actor.gold+=15;eff.push("🤫 "+actor.name+" 的私人秘密目標完成了（內容結局揭曉），經驗 +30、金幣 +15。");}
+  }
+ }
+ levelUpCheck(actor);
 }
 /* 三段檢定：超出 DC 5 以上（或自然20）乾淨成功；剛好達標到超出 4 成功付代價；未達標失敗出事。
    資訊全公開、不標建議，玩家自己判斷要不要拚。 */
@@ -4023,7 +4125,7 @@ scifi1:{recall:{scifi1_corridor_card:"卡片背面那行列印的『我會陪他
 scifi2:{recall:{scifi2_hall_log:"日誌頁邊那份改了十幾版的交接清單",scifi2_hall_call:"視訊背景那句『恭喜退休』",scifi2_hall_clean:"站長辦公室打包好的箱子和沒寫完的卡片"},tail:"——原來從第一幕開始，倒數就不只是迎賓倒數，只是你們那時候還不知道，站長在等你們接得住。",clue:{scifi2_hall_log:"站長三年前就寫好交接清單",scifi2_hall_call:"站長背景有人說恭喜退休",scifi2_hall_clean:"站長的箱子都打包好了"},epiHead:"🧩 第一幕你們帶進大廳的疑問——「",good:"scifi2_twist_gift",bad:"scifi2_twist_ask",funny:"scifi2_twist_both"}};
 function loadScene(idx,isFirst){
 var sc=G.scenes[idx];if(!sc){endAdventure(true);return;}
-G.sceneIdx=idx;var _st=storyState();var _isFinale=(idx===G.scenes.length-1);
+G.sceneIdx=idx;ensureStoryActors();var _st=storyState();var _isFinale=(idx===G.scenes.length-1);
 var _mon=null;
 var _scaleInfo=null;
 if(sc.mon){var _ss=scaledMonStats(sc.mon);_scaleInfo=_ss;
@@ -4083,6 +4185,7 @@ function hostAddProposal(pid,text){
 if(G.phase!=="propose")return;
 var _dp=playerById(pid);if(isDowned(_dp)){log("💤 "+_dp.name+" 倒下了，無法行動，等隊友治療復活。");broadcastState();return;}
 text=(text||"").trim().slice(0,40);if(!text)return;
+if(text.indexOf("閃回佈局：")===0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
 var p=playerById(pid);if(!p)return;
 G.proposals=G.proposals.filter(function(x){return x.playerId!==pid;});
 G.proposals.push({id:"pr"+pid,playerId:pid,name:p.name,hero:p.hero,text:text});
@@ -4175,7 +4278,9 @@ var opt=null;
 if(G.scene.opts){for(var oi=0;oi<G.scene.opts.length;oi++){if(G.scene.opts[oi].text===prop.text){opt=G.scene.opts[oi];break;}}
 if(!opt){var _tag0=choiceTag(prop.text);for(var oj=0;oj<G.scene.opts.length;oj++){if(G.scene.opts[oj].tag===_tag0){opt=G.scene.opts[oj];break;}}}}
 var isQuick=(G.scene.quick||[]).indexOf(prop.text)>=0;
-var isClueAction=prop.text.indexOf("用線索推演")>=0;
+ var isClueAction=prop.text.indexOf("用線索推演")>=0;
+ var isFlash=prop.text.indexOf("閃回佈局：")===0;
+ var flashKind=isFlash?prop.text.slice(5):"";
 var roll=rollD20();
 var _play=heroPlay(actor.hero);
 var _isSpecial=!!(_play&&prop.text===_play.action);
@@ -4196,7 +4301,22 @@ var success=nat==="nat20"?true:(nat==="nat1"?false:total>=dc);
 var tier=checkTier(total,dc,nat);st.tiers[tier]++;
 diceList.unshift({label:(ATTR_TXT[_attr]||"")+"判定",roll:{n:1,sides:20,rolls:[roll],flat:mod,total:total}});
 var out,txt;
-if(isClueAction){
+ if(isFlash){
+  var _fst=storyState(),_fkey=actorKey(actor);
+  if((_fst.v2.flash[_fkey]||0)>0)_fst.v2.flash[_fkey]--;
+  _fst.clocks.danger=Math.min(_fst.clocks.dangerMax,_fst.clocks.danger+1);
+  out={gold:0,xp:success?24:10,hp:0};
+  if(flashKind==="物資"){
+   if(success){actor.bag=actor.bag||[];actor.bag.push({name:"閃回備好的治療藥水",use:"heal",q:0});txt=actor.name+" 閃回出發前：原來早就把治療藥水縫進外套內袋。危機逼近一步，但物資真的在。";}
+   else txt=actor.name+" 閃回出發前翻遍行囊——那瓶藥水，好像被昨天的自己喝掉了。";
+  }else if(flashKind==="情報"){
+   if(success){G.scene.clueBuff=true;txt=actor.name+" 閃回昨夜的打聽：關鍵細節早就記在袖口，後面行動的人難度降低（DC-1）。";}
+   else txt=actor.name+" 閃回昨夜的打聽，只記得對方笑得很假，情報沒拼完整。";
+  }else{
+   if(success){out.hp=4;out.gold=8;txt=actor.name+" 閃回欠下的人情：舊識悄悄塞來補給與盤纏，危機也跟著靠近一步。";}
+   else txt=actor.name+" 閃回舊識的約定，對方只回了一句「下次吧」。人情沒兌現，動靜倒是傳開了。";
+  }
+ }else if(isClueAction){
 out=success?{gold:0,xp:18,hp:0}:{gold:0,xp:6,hp:-1};
 txt=success?actor.name+" 把線索一條條串起來，全隊突然看懂局面——後面行動的人，難度降低了（DC-1）！":actor.name+" 推演到一半線索打結，越想越亂，頭都大了。";
 if(success)G.scene.clueBuff=true;
@@ -4259,12 +4379,13 @@ diceList.push({label:"損失金幣",roll:lr2});
 if(success&&out.hp>0){var hr2=healDiceFor(out.hp);out.hp=hr2.total;diceList.push({label:"回復骰",roll:hr2});}
 if(!success&&out.hp<0){var dr2=hurtDiceFor(-out.hp);out.hp=-dr2.total;diceList.push({label:"受傷骰",roll:dr2});}
 if(success){successes++;if(nat==="nat20")nat20s++;}else if(nat==="nat1")nat1s++;
-recordChoice(actor,prop.text,success,nat,G.scene.t);
+var _choiceTag=recordChoice(actor,prop.text,success,nat,G.scene.t);
 var gold0=actor.gold,hp0=actor.hp,extraParts=[];
 var ap=applyPersonal(actor,out,success,nat,diceList);
 var eff=ap.eff,xpGain=ap.xpGain;
 if(tierNote)eff.push(tierNote);
 if(tier==="fail")eff.push("💥 失敗出事，但經驗照給（+"+out.xp+"）。🔍 失敗情報："+failInfoText(G.scene.kind));
+evaluateBeliefSecret(actor,isFlash?"careful":_choiceTag,success,tier,isFlash,eff);
 if(success&&parsed.verb==="heal"){
 var _down=G.players.filter(function(q){return q.connected&&q.hp<=0&&q.id!==actor.id;})[0];
 if(_down){var _rhr=rollDice(1,8,2);diceList.push({label:"復活治療",roll:_rhr});
@@ -5328,7 +5449,9 @@ var attribution="結局歸因："
 var _ckE=storyState().clocks,_tiE=storyState().tiers;
 var _keyChoices=(_stE.choices||[]).filter(function(c){return c.nat==="nat20"||c.nat==="nat1";}).slice(-3)
  .map(function(c){return c.actor+"「"+c.text+"」"+(c.nat==="nat20"?"🌟大成功":"💀大失敗")+"（"+(c.scene||"")+"）";});
+var _secretResults=G.players.map(function(p){ensureStoryActors();var _k=actorKey(p),_sec=storyState().v2.secret[_k],_bel=storyState().v2.belief[_k];return{name:p.name,secret:_sec&&_sec.id?secretDef(_sec.id).text:"",done:!!(_sec&&_sec.done),belief:_bel?beliefDef(_bel.id).text:"",follow:_bel?(_bel.follow||0):0,rewrites:_bel?(_bel.rewrites||0):0};});
 var recap={
+ secrets:_secretResults,
  clues:(_stE.clues||[]).slice(),
  twist:_stE.twistTag?("轉折點選了「"+tagName(_stE.twistTag)+"」路線，"+(_stE.twistSuccess?"執行成功":"執行翻車")):"",
  routes:(_stE.routes||[]).map(routeLabel),
@@ -5641,7 +5764,7 @@ var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
  var el=document.querySelector('[data-lat="'+CSS.escape(String(pid))+'"]');if(el)el.textContent=num(ms)+" ms";}
-function renderLobby(){ if(!G)return; setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
+function renderLobby(){ if(!G)return; setHtml("lobbyPhaseBanner",phaseBannerHtml()); setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
 var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0].join("|");}).join(";")
@@ -5962,6 +6085,7 @@ document.addEventListener("click",function(e){
  if(t){ensureAudio();sfx(t.classList.contains("ccard")?"card":"click");}
 });
 function renderGame(){
+setHtml("phaseBanner",phaseBannerHtml());setHtml("privateCard",privateCardHtml());
 setText("advName","📖 "+(G.advName||"冒險"));
 setText("sceneProg",(G.scene&&G.scene.kind&&KIND_TXT[G.scene.kind])?KIND_TXT[G.scene.kind]:"冒險中");
 /* 隊伍列：結構沒變只更新血量/金幣/血條/語音徽章 */
@@ -6018,6 +6142,8 @@ if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.sce
 if(pointUnlocked(pt))chips+='<button class="chip" data-act="'+esc(pt.label)+'" title="'+esc(pt.desc)+'">'+pt.icon+" "+esc(pt.label)+"</button>";
 else chips+='<button class="chip locked" data-locked="1" title="'+esc(pt.desc)+'">🔒 '+esc(pt.label.replace(/^深挖/,"深挖"))+"（先拿線索）</button>";
 });
+var _flashLeft=me()?(storyState().v2.flash[actorKey(me())]||0):0;
+if(_flashLeft>0){["物資","情報","人情"].forEach(function(kind){chips+='<button class="chip" data-act="閃回佈局：'+kind+'" style="border-color:#7dd3fc;color:#bae6fd">🎬 閃回佈局：'+kind+'（剩 '+_flashLeft+'，危機 +1）</button>';});}
 (G.scene.quick||[]).forEach(function(q){chips+='<button class="chip" data-act="'+esc(q)+'">'+esc(q)+"</button>";});
 var _clueN=(G.story&&G.story.clues)?G.story.clues.length:0;
 if(_clueN>=2&&!G.scene.clueBuff)chips+='<button class="chip" data-act="用線索推演局面">🔍 用線索推演（成功全隊 DC-1）</button>';
@@ -6354,7 +6480,7 @@ setHtml("endCoins",'<div class="kv"><span>🪙 樂幣獎勵</span><b>+'+c.amount
 +'<p class="small" style="margin:4px 0 0">'+esc(c.detail)+'。'+(awarded?"已存入樂幣錢包":"本場已領過，不重複發放")+'，目前樂幣總額 <b>'+total+'</b>'+(daily?"（含今日登入獎勵 +100）":"")+'，可在樂幣商店使用。</p>');
 }
 function renderEnd(){
-if(!G||!G.endData)return;
+if(!G||!G.endData)return;setHtml("endPhaseBanner",phaseBannerHtml());
 var _type=G.endData.endingType||(G.endData.completed?"good":"camp");
 var _endKey=_type==="good"?"decor-victory":(_type==="bad"?"bg-clown":"decor-camp");
 var _endCap=_type==="good"?"🏆 凱旋而歸":(_type==="bad"?"🌑 結局不太妙":(_type==="funny"?"🎭 搞笑結局":"🔥 營火邊休息，進度已存檔"));
@@ -6370,6 +6496,7 @@ var _rc=G.endData.recap;
 if(_rc){
  var _rows=[];
  _rows.push(["🔍 真相線索",_rc.clues.length?(_rc.clues.length+" 條："+_rc.clues.join("；")):"一條都沒收集到，靠運氣和臉皮走到結局"]);
+ if(_rc.secrets&&_rc.secrets.length)_rows.push(["🤫 私人秘密揭曉",_rc.secrets.map(function(x){return x.name+"："+x.secret+"（"+(x.done?"完成":"未完成")+"）；信念「"+x.belief+"」照做 "+x.follow+" 次"+(x.rewrites?"、改寫 "+x.rewrites+" 次":"");}).join("；")]);
  if(_rc.twist)_rows.push(["🔀 關鍵抉擇",_rc.twist]);
  if(_rc.routes.length)_rows.push(["🧭 走過的路",_rc.routes.join(" → ")]);
  _rows.push(["🎲 三段檢定","🌟乾淨成功 "+_rc.tiers.clean+" 次／⚖️成功付代價 "+_rc.tiers.cost+" 次／💥失敗出事 "+_rc.tiers.fail+" 次（失敗經驗共 +"+_rc.failXp+"）"]);
