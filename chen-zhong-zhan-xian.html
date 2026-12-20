@@ -19,7 +19,7 @@ background:linear-gradient(180deg,#3a2c14,#241a0a);color:#f6dfae;padding:10px 16
 button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
 button.ghost{background:#10262e;color:#cfe6e1;border-color:#3d8a8f}
 #obj{color:#ffd98a;font-weight:700}
-.layout{display:grid;grid-template-columns:1fr;gap:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:860px){.layout{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}}
 .panel{border:1px solid #e8c47c88;outline:1px solid #c79a5233;outline-offset:3px;border-radius:16px;padding:10px;background:linear-gradient(165deg,rgba(16,52,62,.88),rgba(8,28,38,.92));backdrop-filter:blur(3px);box-shadow:0 14px 38px #000a,inset 0 0 0 1px #ffe9bb22}
 #boardWrap{position:relative;overflow:hidden;border-radius:12px;border:2px solid #c79a52;box-shadow:inset 0 0 60px #0009,0 8px 24px #0008}#board{width:100%;height:auto;display:block;touch-action:none;cursor:grab}#board:active{cursor:grabbing}.zoomBtns{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:3}.zoomBtns button{width:32px;height:32px;opacity:.88;padding:0;border-radius:50%;font-size:20px;line-height:1;background:#0b2029d9}
@@ -42,12 +42,16 @@ button.ghost{background:#10262e;color:#cfe6e1;border-color:#3d8a8f}
 .my-ring{animation:myPulse 1.1s ease-in-out infinite}
 .hero.sel{outline:2px solid #f0cd8a}.hero.done{opacity:.55}
 .hero b{font-size:16px}.hero small{display:block;color:#bcd8d4;margin-top:2px;line-height:1.45}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.card{border:1px solid #c79a5266;border-radius:14px;padding:9px;background:linear-gradient(170deg,#f2e3c2,#ddc491);color:#2c1e08;text-align:left}
+.cards{display:flex;gap:8px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
+.card{flex:0 0 min(76vw,300px);scroll-snap-align:start;border:1px solid #c79a5266;border-radius:14px;padding:9px;background:linear-gradient(170deg,#f2e3c2,#ddc491);color:#2c1e08;text-align:left}
+.cards>.card:only-child{flex-basis:100%}
+.cards:has(>.card:nth-child(2):last-child)>.card{flex-basis:calc(50% - 4px)}
 .card.sel{outline:3px solid #57a7ab}.card.used{opacity:.45}
 .card h3{margin:0 0 7px;font-size:16px;display:flex;justify-content:space-between}
-.card h3 b{background:#7a2e2e;color:#ffe9bb;border-radius:999px;min-width:30px;text-align:center;padding:1px 6px}
-.half{border-top:1px dashed #8a6d3b;padding:6px 2px;font-weight:700;font-size:14.5px}
+.card .divider{display:flex;align-items:center;gap:8px;margin:3px 0}
+.card .divider::before,.card .divider::after{content:"";flex:1;border-top:2px solid #7a5c22}
+.card .divider b{background:#7a2e2e;color:#ffe9bb;border-radius:999px;min-width:40px;text-align:center;padding:2px 9px;font-size:17px;line-height:1.25}
+.half{padding:6px 2px;font-weight:700;font-size:14.5px}
 .half small{float:right;color:#7a5c22;font-weight:600}
 .rng-tag{display:inline-flex;align-items:center;gap:1px;vertical-align:-.18em;margin:0 .12em;font-weight:900;white-space:nowrap}
 .rng-ico{width:1.08em;height:1.08em;flex:none}
@@ -348,7 +352,7 @@ function chooseLevelCard(id,lv,name){
  SAVE.levelCards=SAVE.levelCards||{};SAVE.levelCards[id]=SAVE.levelCards[id]||{};
  if(SAVE.levelCards[id][lv])return false;
  SAVE.levelCards[id][lv]=name;persist();
- log(HERO_DEFS[id][0]+" Lv"+lv+" 新牌選了「"+name+"」，加入牌池，組牌時可帶進場（帶10張）。");
+ log(HERO_DEFS[id][0]+" Lv"+lv+" 新牌選了「"+name+"」，加入牌池（組牌帶10張）。");
  render();return true;}
 // 舊存檔遷移：原本只有全隊經驗 SAVE.xp，第一次進來把累計經驗記到每位英雄身上，不讓進度消失
 if(!SAVE.heroXp||!Object.keys(SAVE.heroXp).length){SAVE.heroXp={};
@@ -1175,10 +1179,11 @@ function renderCards(){
   const pool=[...u.deck,...u.hand];
   box.innerHTML=u?pool.map((card,i)=>
    `<button class="card ${u.exclude.includes(i)?"used":""}" data-exclude="${i}">
-    <h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}<b>${card.init}</b></h3>
+    <h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}</h3>
     <div class="half">${card.top.label}<small>上半</small></div>
+    <div class="divider"><b>${card.init}</b></div>
     <div class="half">${card.bot.label}<small>下半</small></div>
-    <div class="half">${u.exclude.includes(i)?"✕ 本章不帶":"帶進場"}</div></button>`).join(""):"";
+    ${u.exclude.includes(i)?'<div class="half">✕ 本章不帶</div>':""}</button>`).join(""):"";
   box.querySelectorAll("[data-exclude]").forEach(b=>b.onclick=()=>{
    if(isAI(u))return;
    const i=+b.dataset.exclude;
@@ -1190,8 +1195,9 @@ function renderCards(){
   const u=S.selHero;
   box.innerHTML=u.hand.map((card,i)=>
    `<button class="card ${u.picked.includes(i)?"sel":""}" data-card="${i}">
-    <h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}<b>${card.init}</b></h3>
+    <h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}</h3>
     <div class="half">${card.top.label}<small>上半</small></div>
+    <div class="divider"><b>${card.init}</b></div>
     <div class="half">${card.bot.label}<small>下半</small></div></button>`).join("");
   box.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{
    const i=+b.dataset.card,p=u.picked;
@@ -1203,11 +1209,12 @@ function renderCards(){
   box.innerHTML=`<div class="card"><h3>${S.cur.name}（AI）自動行動</h3><div class="half">${S.cur.played.map(c=>c.name).join("＋")}<small>不用你控</small></div></div>`;
  }else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"){
   box.innerHTML=S.cur.played.map((card,ci)=>
-   `<div class="card"><h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}<b>${card.init}</b></h3>
+   `<div class="card"><h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}</h3>
     ${["top","topBasic","bot","botBasic"].map(h=>{
       const basic=h.endsWith("Basic"),a=basic?basicAction(h):card[h],chosen=S.actions.some(x=>x.card===ci&&x.half===h);
       const done=chosen&&S.actions.findIndex(x=>x.card===ci&&x.half===h)<S.actIdx;
-      return `<div class="half ${chosen?"":"act"} ${done?"done":""}" data-half="${ci}:${h}" ${basic?'style="opacity:.75;font-size:13px"':""}>${a.label}<small>${h==="top"?"上半":h==="bot"?"下半":h==="topBasic"?"上半改基礎":"下半改基礎"}</small></div>`;}).join("")}
+      return `<div class="half ${chosen?"":"act"} ${done?"done":""}" data-half="${ci}:${h}" ${basic?'style="opacity:.75;font-size:13px"':""}>${a.label}<small>${h==="top"?"上半":h==="bot"?"下半":h==="topBasic"?"上半改基礎":"下半改基礎"}</small></div>`
+       +(h==="topBasic"?`<div class="divider"><b>${card.init}</b></div>`:"");}).join("")}
     </div>`).join("");
   box.querySelectorAll("[data-half]").forEach(el=>el.onclick=()=>{
    const[ci,h]=el.dataset.half.split(":");
