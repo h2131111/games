@@ -334,7 +334,13 @@ body.leInGame #leFsBtn{display:none!important}
 .dualOpt{font-size:17px}
 .pickbtn:disabled{opacity:.45}
 </style>
-<link rel="manifest" href="manifest.json?v=10"><link rel="icon" type="image/svg+xml" href="icon-v10.svg"><link rel="apple-touch-icon" href="icon-v10.svg"></head>
+<link rel="manifest" href="manifest.json?v=10"><link rel="icon" type="image/svg+xml" href="icon-v10.svg"><link rel="apple-touch-icon" href="icon-v10.svg"><style id="dice-bottombar-fix-2026-12-20">
+/* 下方資訊欄跑版修：紀錄只顯示最近2行、單行省略不切半行；底欄黏住螢幕底部完整可見 */
+#screen-game .bottombar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;background:linear-gradient(165deg,rgba(74,44,24,.98),rgba(46,28,16,.98));border:1.5px solid #c98a4b;box-shadow:0 8px 24px rgba(24,12,4,.5),inset 0 0 0 1px rgba(255,217,168,.22)}
+#screen-game .log{max-height:none;overflow:visible}
+#screen-game .log>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
+@media(max-width:900px) and (orientation:portrait){#screen-game .log{max-height:none}#screen-game .hotline{font-size:14px;line-height:1.45}#btn-endturn{margin-right:30px}}
+</style></head>
 <body>
 <div class="wrap">
  <section id="scr-home">
@@ -1974,7 +1980,7 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
  if(view.lastDestroy&&view.lastDestroy.round===view.round)
   hot+="💥 "+esc(view.lastDestroy.target)+" 擲到 "+esc(view.lastDestroy.face)+" 面被銷毀 ";
  $("hotLine").innerHTML=hot||"共 3 擲鎖骰重擲→收手→偷→買/交委託最多 2 樣→補市場，換下一位；買別人站著的格子要多付 1 資源給他，他再選一顆骰補擲。";
- $("logBox").innerHTML=view.log.slice(-4).map(function(l){
+ $("logBox").innerHTML=view.log.slice(-2).map(function(l){
   return '<div class="'+(l.k||"")+'">'+esc(l.t)+"</div>"}).join("");
  var endBtn=$("btn-endturn");
  endBtn.disabled=!myTurn()||!!pendingMine()||!!(view.bumpQueue&&view.bumpQueue.length);
