@@ -184,7 +184,7 @@ button.party-chip.mine-slot{outline:2px solid #57e6e0}
 <section class="panel">
 <div id="phase">先選本章目標</div>
 <div id="order"></div><div id="elems" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-<div class="traits"><b>選角</b> 開章前先選隊伍與角色：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌。金色「你」徽章＋腳下光圈是你的角色。<br><b>隊伍</b> 真人＋AI 隊友共 1–6 人，預設你只選自己的牌、AI 自動行動；熟悉的玩家可開「一人控全部」手控全隊。敵人數量／血量／攻擊依總人數調整。<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。<br><b>敵人專屬牌</b> 每種敵人自己一副 8 張能力牌，點敵人看本輪牌與剩餘張數。<b>個人目標</b> 每人一張只有自己看得到，達成成長點 +1。<b>等級</b> 每位英雄獨立經驗，最高 Lv6（累計 30/70/120/180/250 升級）：升級新牌二選一加入牌池、成長點 +1 學專長、血量上限增加；敵人也會隨隊伍平均等級變強。<b>工坊</b> 成長點學專長改判定牌組，金幣買裝備、強化牌。</div>
+<div class="traits"><b>選角</b> 開章前先選隊伍與角色：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌。金色「你」徽章＋腳下光圈是你的角色。<br><b>隊伍</b> 真人＋AI 隊友共 1–6 人，預設你只選自己的牌、AI 自動行動；熟悉的玩家可開「一人控全部」手控全隊。敵人數量／血量／攻擊依總人數調整，人越多精英越多（金圈標記，血攻更高、擊倒獎勵更多）。<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。<br><b>敵人專屬牌</b> 每種敵人自己一副 8 張能力牌，點敵人看本輪牌與剩餘張數。<b>個人目標</b> 每人一張只有自己看得到，達成成長點 +1。<b>等級</b> 每位英雄獨立經驗，最高 Lv6（累計 30/70/120/180/250 升級）：升級新牌二選一加入牌池、成長點 +1 學專長、血量上限增加；敵人也會隨隊伍平均等級變強。<b>工坊</b> 成長點學專長改判定牌組，金幣買裝備、強化牌。</div>
 <div id="partyInfo"></div><div id="goalPanel" class="sys-panel"></div><div id="equipBar" class="sys-panel"></div><div id="workshop" class="sys-panel"></div>
 <div class="heroes" id="heroes"></div>
 <div class="cards" id="cards"></div>
@@ -231,6 +231,9 @@ const A={
  pullAtk:n=>({t:"atk",n,range:3,pull:1,label:"鐵鏈拉近＋攻擊 "+n+"（射程3）"}),
  persist:(kind,uses,label)=>({t:"persist",kind,uses,label:"持續："+label+"（"+uses+" 次，用完移除）"}),
  summon:(name,hp,atk,move)=>({t:"summon",name,hp,atk,move,label:"召喚"+name+"（血"+hp+" 攻"+atk+" 移"+move+"，在主人回合前自動行動）"})};
+// 基礎行動（原作）：任一上半可改基礎攻擊2、任一下半改基礎移動2；牌一律進棄牌（消耗牌不燒）、無額外效果
+function basicAction(half){return half==="topBasic"?{t:"atk",n:2,range:1,basic:true,label:"基礎攻擊 2"}:{t:"move",n:2,basic:true,label:"基礎移動 2"};}
+function rescueLossCard(u,card){const i=u.lost.indexOf(card);if(i>=0){u.lost.splice(i,1);u.discard.push(card);log(u.name+" 的「"+card.name+"」改用基礎行動，進棄牌不消耗。");}}
 const DECKS={
  candle:[["碎鐘步",12,A.move(3),A.atk(2,2,{burn:1})],["銅環守勢",27,A.shield(2,2),A.lamp(1)],
   ["燈芯引路",18,A.heal(3),A.move(2)],["焰舌",41,A.atk(3,2,{burn:1}),A.shield(1)],
@@ -508,7 +511,7 @@ function hero(id,name,role,hp,c,r,color){return{id,uid:uid++,name,role,side:"her
  goal:null,stats:{kills:0,markKills:0,dmg:0,bossDmg:0,healDone:0,shieldGiven:0,moveDist:0,lossUsed:0,rests:0,hits:{}},
  equipIds:Object.values(SAVE.equip[id]||{}),equipUsed:{},equipTapped:{},active:[],nextAtk:0,nextMove:0,advNext:false,slowMove:0};}
 function foe(name,hp,c,r,atk,move,init,boss){return{uid:uid++,name,side:"foe",hp,maxhp:hp,c,r,atk,move,init,
- boss:!!boss,shield:0,hidden:false,ability:null,burn:0,slow:0,mark:false,alive:true,color:boss?"#8a2f3a":"#6e2430"};}
+ boss:!!boss,elite:false,shield:0,hidden:false,ability:null,burn:0,slow:0,mark:false,alive:true,color:boss?"#8a2f3a":"#6e2430"};}
 
 const ELEMS=[["tide","潮","#57a7ab"],["ember","燼","#e07a4a"],["mist","霧","#b8c8d8"],["rust","鏽","#c79a52"],["star","星","#f0cd8a"],["bell","鐘","#a88ad8"]];
 function modDeck(){return baseModDeck();}
@@ -535,12 +538,13 @@ const PARTY={humans:Math.min(6,Math.max(1,+QPARAM.get("humans")||1)),
              manualAll:QPARAM.get("manual")==="1"};
 if(PARTY.humans+PARTY.ai>6)PARTY.ai=6-PARTY.humans;
 if(PARTY.humans+PARTY.ai<1)PARTY.humans=1;
-const SCALE={1:{outer:2,inner:2,hp:-3,atk:-1,bossHp:9,level:1},
-             2:{outer:2,inner:3,hp:-2,atk:-1,bossHp:12,level:1},
-             3:{outer:3,inner:3,hp:0,atk:0,bossHp:15,level:2},
-             4:{outer:4,inner:3,hp:0,atk:0,bossHp:16,level:2},
-             5:{outer:4,inner:4,hp:1,atk:0,bossHp:18,level:3},
-             6:{outer:4,inner:4,hp:3,atk:1,bossHp:22,level:3}};
+// 難度依人數：人越多敵人越多/越硬，精英隻數跟著漲（精英血+(人數+3)、攻+1）
+const SCALE={1:{outer:2,inner:2,hp:-3,atk:-1,bossHp:9,level:1,elite:0},
+             2:{outer:2,inner:3,hp:0,atk:-1,bossHp:15,level:2,elite:1},
+             3:{outer:3,inner:3,hp:2,atk:0,bossHp:19,level:3,elite:2},
+             4:{outer:4,inner:3,hp:2,atk:1,bossHp:24,level:3,elite:3},
+             5:{outer:4,inner:4,hp:3,atk:1,bossHp:30,level:4,elite:4},
+             6:{outer:4,inner:4,hp:6,atk:1,bossHp:40,level:4,elite:6}};
 const HERO_DEFS={bellguard:["磬守","守鐘坦克",16,2,3,"#c79a52"],rivet:["鉚生","打撈人",13,2,6,"#57a7ab"],
  mist:["霧梭","霧行刺客",9,3,4,"#b8c8d8"],candle:["燭芯","提燈人",10,1,4,"#e8b95c"],
  tide:["汐羽","潮汐獵手",9,0,2,"#7ab8a0"],wave:["滄瀾","潮術元素師",9,0,6,"#6a9ad8"]};
@@ -600,6 +604,12 @@ function reset(){
                  ...pickIdx(sc.inner,true).map(i=>({t:innerT[i],inner:true}))].map(({t,inner})=>{
    const u=foe(t[0],t[7]?sc.bossHp+bossHpBonus:Math.max(3,t[1]+sc.hp+foeHpBonus),t[2],t[3],Math.max(1,t[4]+sc.atk+foeAtkBonus),t[5],t[6],t[7]);
    u.hidden=inner;return u;});
+ // 精英：非Boss中最硬的幾隻（外室/內室輪流），血+(人數+3)、攻+1，金圈標記
+ {const nonBoss=foeUnits.filter(u=>!u.boss);
+  const outerE=nonBoss.filter(u=>!u.hidden).sort((a,b)=>b.maxhp-a.maxhp);
+  const innerE=nonBoss.filter(u=>u.hidden).sort((a,b)=>b.maxhp-a.maxhp);
+  const order=[];while(outerE.length||innerE.length){if(outerE.length)order.push(outerE.shift());if(innerE.length)order.push(innerE.shift());}
+  order.slice(0,sc.elite||0).forEach(u=>{u.elite=true;u.hp+=total+3;u.maxhp+=total+3;u.atk+=1;});}
  S={obj:null,gold:0,xp:0,doorOpen:false,foeMod:modDeck(),elems:{tide:0,ember:0,mist:0,rust:0,star:0,bell:0},pendingElem:[],round:1,phase:"story",selHero:null,order:[],turnIdx:-1,cur:null,
     actions:[],actIdx:0,hl:new Map(),over:false,aiToken:0,traps:new Set(["3,3","4,5","7,3","8,5"]),difficult:new Set(["2,3","3,5","7,4","9,5"]),
     party:{humans:PARTY.humans,ai:PARTY.ai,total},scale:sc,avgLv,foeHpBonus,foeAtkBonus,bossHpBonus,foeLevel:sc.level+Math.floor((avgLv-1)/2),
@@ -671,14 +681,14 @@ function fillFoeInfo(){
  const status=[u.burn>0?"燃燒（行動前受"+(u.burnHot?2:1)+"傷）":"",u.slow>0?"緩速（下次移動 -"+u.slow+"）":"",u.mark?"獵標（汐羽打它加傷）":""].filter(Boolean).join("、")||"無";
  const art=(window.CHEN_IMG||{})[foeArtKey(u)]||"";
  card.innerHTML=`<button type="button" class="foe-close" data-close-foe aria-label="關閉">✕</button>
-  <h2>${u.name}</h2><div class="foe-sub">${info.kind}・第一章・敵人等級 Lv${S.foeLevel}（${S.party.total} 人隊伍）</div>
+  <h2>${u.elite?"精英・":""}${u.name}</h2><div class="foe-sub">${info.kind}・第一章・敵人等級 Lv${S.foeLevel}（${S.party.total} 人隊伍）</div>
   ${art?`<img class="foe-img" src="${art}" alt="${u.name}">`:""}
   <div class="foe-stats">
    <div class="foe-stat"><b>血量</b>${Math.max(0,u.hp)} / ${u.maxhp}</div>
    <div class="foe-stat"><b>護盾</b>${u.shield||0}</div>
    <div class="foe-stat"><b>攻擊</b>${Math.max(0,u.atk+(ab?ab.atk:0))}${ab&&ab.range>1?"・射程"+ab.range:"・近戰"}</div>
    <div class="foe-stat"><b>移動</b>${Math.max(0,u.move+(ab?ab.move:0)-(u.slow||0))}</div>
-   <div class="foe-stat"><b>特殊能力</b>${info.special||"無"}</div>
+   <div class="foe-stat"><b>特殊能力</b>${(u.elite?"精英（血攻更高）・":"")+(info.special||"無")}</div>
    <div class="foe-stat"><b>狀態</b>${status}</div>
   </div>`;
  m.classList.add("open");
@@ -724,7 +734,7 @@ function phaseText(){
 function scaleText(){const sc=S.scale;
  const hp=sc.hp===0?"血量不變":("血量 "+(sc.hp>0?"+":"")+sc.hp);
  const atk=sc.atk===0?"攻擊不變":("攻擊 "+(sc.atk>0?"+":"")+sc.atk);
- return "敵人等級 Lv"+S.foeLevel+"・敵人 "+(sc.outer+sc.inner)+" 隻（外室 "+sc.outer+"＋內室 "+sc.inner+"）・"+hp+"・"+atk+"・鐘衛長 "+(sc.bossHp+(S.bossHpBonus||0))+" 血"
+ return "敵人等級 Lv"+S.foeLevel+"・敵人 "+(sc.outer+sc.inner)+" 隻（外室 "+sc.outer+"＋內室 "+sc.inner+(sc.elite?"，含精英 "+sc.elite+" 隻":"")+"）・"+hp+"・"+atk+"・鐘衛長 "+(sc.bossHp+(S.bossHpBonus||0))+" 血"
   +"・隊伍平均 Lv"+(S.avgLv?S.avgLv.toFixed(1):1)+(S.foeHpBonus||S.foeAtkBonus?"（敵人血+"+S.foeHpBonus+(S.foeAtkBonus?"、攻+"+S.foeAtkBonus:"")+"）":"");}
 function renderParty(){
  const guest=!!QPARAM.get("room")&&QPARAM.get("host")!=="1";
@@ -929,16 +939,17 @@ function aiTurn(){
  aiUseEquip(u);
  let best=null;
  for(let i=0;i<2;i++)for(let j=0;j<2;j++){if(i===j)continue;
-  for(const hi of["top","bot"])for(const hj of["top","bot"]){
-   const a1=u.played[i][hi],a2=u.played[j][hj];
+  for(const hi of["top","bot","topBasic","botBasic"])for(const hj of["top","bot","topBasic","botBasic"]){
+   const a1=hi.endsWith("Basic")?basicAction(hi):u.played[i][hi],a2=hj.endsWith("Basic")?basicAction(hj):u.played[j][hj];
    const moveN=Math.max(a1.t==="move"?a1.n:0,a2.t==="move"?a2.n:0);
    let score=aiActionScore(u,a1,{moveN})+aiActionScore(u,a2,{moveN})
-     -lossPenalty(u.played[i])-lossPenalty(u.played[j]);
+     -(a1.basic?18:lossPenalty(u.played[i]))-(a2.basic?18:lossPenalty(u.played[j])); // 基礎行動是備案，別擠掉治療/護盾
    const foeInAtkRange=a=>a.t==="atk"&&foes().some(f=>f.alive&&dist(u,f)<=a.range);
    if(a1.t==="move"&&a2.t==="atk"&&!foeInAtkRange(a2))score+=12;
    if(foeInAtkRange(a1))score+=6;
    if((a1.t==="heal"||a1.t==="mend"||a1.t==="lampHeal")&&heroes().some(h=>h.alive&&h.hp<=h.maxhp/3))score+=6;
    if(!best||score>best.score)best={score,actions:[{...a1,card:i,half:hi},{...a2,card:j,half:hj}]};}}
+ best.actions.forEach(a=>{if(a.basic)rescueLossCard(u,u.played[a.card]);});
  S.actions=best.actions;S.actIdx=0;
  log("AI 隊友 "+u.name+" 自動行動：「"+best.actions[0].label+"」→「"+best.actions[1].label+"」。");
  render();
@@ -1185,16 +1196,17 @@ function renderCards(){
  }else if(S.phase==="act"&&S.cur&&S.cur.side==="hero"){
   box.innerHTML=S.cur.played.map((card,ci)=>
    `<div class="card"><h3>${card.name}${card.loss?"・消耗":""}${card.enh?"<span class=\"enh-mark\">✦強化</span>":""}<b>${card.init}</b></h3>
-    ${["top","bot"].map(h=>{
-      const a=card[h],chosen=S.actions.some(x=>x.card===ci&&x.half===h);
+    ${["top","topBasic","bot","botBasic"].map(h=>{
+      const basic=h.endsWith("Basic"),a=basic?basicAction(h):card[h],chosen=S.actions.some(x=>x.card===ci&&x.half===h);
       const done=chosen&&S.actions.findIndex(x=>x.card===ci&&x.half===h)<S.actIdx;
-      return `<div class="half ${chosen?"":"act"} ${done?"done":""}" data-half="${ci}:${h}">${a.label}<small>${h==="top"?"上半":"下半"}</small></div>`;}).join("")}
+      return `<div class="half ${chosen?"":"act"} ${done?"done":""}" data-half="${ci}:${h}" ${basic?'style="opacity:.75;font-size:13px"':""}>${a.label}<small>${h==="top"?"上半":h==="bot"?"下半":h==="topBasic"?"上半改基礎":"下半改基礎"}</small></div>`;}).join("")}
     </div>`).join("");
   box.querySelectorAll("[data-half]").forEach(el=>el.onclick=()=>{
    const[ci,h]=el.dataset.half.split(":");
    if(S.actions.some(x=>x.card===ci))return; // one half per card
    if(S.actions.length>=2)return;
-   const a=S.cur.played[ci][h];
+   const a=h.endsWith("Basic")?basicAction(h):S.cur.played[ci][h];
+   if(a.basic)rescueLossCard(S.cur,S.cur.played[ci]);
    S.actions.push({...a,card:+ci,half:h});
    if(S.actions.length===1)startAction();
    render();});
@@ -1241,7 +1253,7 @@ function renderBoard(){
   const artKey=u.side==="hero"?u.id:({"鏽衛":"rustguard","骸鐘徒":"cultist","鏽傀":"golem","鐘衛長":"warden"}[u.name]||"cultist");
   const art=(window.CHEN_IMG||{})[artKey];
   const mine=u.side==="hero"&&!u.summon&&u.id===MY_HERO;
-  const big=u.boss?1.10:1;
+  const big=u.boss?1.10:u.elite?1.06:1;
   // Alignment: base centre = hex centre (+2 optical), base fits inside the hex
   // (hex half-width 29.4). Each sprite is anchored by its body axis, not by
   // image centre, so weapons/capes/trains do not pull the figure off its cell.
@@ -1250,7 +1262,7 @@ function renderBoard(){
   let th=(60+u.r*1.2)*big*(u.summon?.62:1), tw=th*aspect;
    const maxW=u.boss?54:50; if(tw>maxW){th*=maxW/tw;tw=maxW;}
    const baseCy=cy+2, feet=cy+9, ix=cx-anchorX*tw;
-  const ringCol=u.side==="hero"?"#4fe8e2":"#ff5348";
+  const ringCol=u.side==="hero"?"#4fe8e2":u.elite?"#f0cd8a":"#ff5348";
   s+=`<g class="unit ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}" data-cx="${cx}" data-cy="${cy}"`:""} style="pointer-events:none">`;
   if(mine)s+=`<polygon class="my-ring" points="${hexPts(cx,cy,.97)}" fill="rgba(240,205,138,.14)" stroke="#ffe9bb" stroke-width="3"/>`;
   const isFocus=turnInfo().focus.includes(u);
@@ -1279,7 +1291,8 @@ function renderBoard(){
   const toks=[u.burn>0?"🔥":"",u.slow>0||u.slowMove>0?"🐌":"",u.mark?"◎":""].filter(Boolean);
   if(toks.length)s+=`<text x="${cx+21}" y="${baseCy+4}" font-size="12" style="pointer-events:none">${toks.join("")}</text>`;
   if(u.active&&u.active.length)s+=`<text x="${cx}" y="${baseCy+33}" text-anchor="middle" font-size="10" font-weight="900" fill="#f0cd8a" style="pointer-events:none">${u.active.map(e=>e.kind==="summon"?"召喚":"●".repeat(Math.max(0,e.uses))+"○".repeat(Math.max(0,(e.maxUses||e.uses)-e.uses))).join(" ")}</text>`;
-  if(u.summon)s+=`<text x="${cx}" y="${feet-th-4}" text-anchor="middle" font-size="11" font-weight="900" fill="#aef0e8" style="pointer-events:none">${u.name}</text>`;
+  if(u.elite)s+=`<text x="${cx}" y="${feet-th-4}" text-anchor="middle" font-size="11" font-weight="900" fill="#f0cd8a" style="pointer-events:none;text-shadow:0 1px 3px #000">精英</text>`;
+   if(u.summon)s+=`<text x="${cx}" y="${feet-th-4}" text-anchor="middle" font-size="11" font-weight="900" fill="#aef0e8" style="pointer-events:none">${u.name}</text>`;
   if(mine){const by=feet-th-11;
    s+=`<g class="my-token-badge"><polygon points="${cx},${by-12} ${cx+11},${by} ${cx},${by+12} ${cx-11},${by}" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2"/><text x="${cx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#3a2405">你</text></g>`;}
   if(isFocus){const fc=u.side==="foe"?"#ff8a7a":isAI(u)?"#c4a8ff":"#ffe9bb";const ay=feet-th-18;
@@ -1460,7 +1473,7 @@ function finishAction(){
  if(S.actions.length<2){render();return;} // wait for second half pick
  nextTurn();}
 function killUnit(src,t){if(!t.alive)return;t.alive=false;
- if(t.side==="foe"){const g=t.boss?6:3;S.gold+=g;S.xp+=t.boss?6:3;
+ if(t.side==="foe"){const g=t.boss?6:t.elite?5:3;S.gold+=g;S.xp+=g;
   if(src&&src.side==="hero"&&src.stats){src.stats.kills++;if(t.mark)src.stats.markKills++;}
   log(t.name+" 倒下了。金幣+"+g+" 經驗+"+(t.boss?6:3)+"。");}
  else if(t.summon)killSummon(t);
@@ -1744,8 +1757,8 @@ if(new URLSearchParams(location.search).has("auto")){
 <script src="rulebook.js"></script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",
 detail:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人（擊退所有敵人）／奪銅鑰匙（擊倒鐘衛長）"],["⏳","16 輪內完成，鐘聲落下前結束"],["🎁","每人一張個人目標，只有自己看得到內容，隊友只看到「目標進行中」；達成成長點 +1，沒達成不扣"]]},
-{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線，路線牌加入牌池"],["🃏","組牌：牌池（基礎10＋路線2＋等級新牌）選不帶的，帶 10 張進場"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序"],["⬆️","一張用上半、另一張用下半，各選一個行動"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
+{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面會顯示敵人等級、隻數與精英數"],["🛤️","每位角色選一種打法路線，路線牌加入牌池"],["🃏","組牌：牌池（基礎10＋路線2＋等級新牌）選不帶的，帶 10 張進場"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"]]},
+{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序"],["⬆️","一張用上半、另一張用下半，各選一個行動；任一上半可改基礎攻擊2、任一下半改基礎移動2（牌進棄牌，消耗牌改基礎行動不燒）"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
 ["♾️","持續牌：用持續半邊後牌進持續區，效果觸發消耗次數（棋子下圓點、持續區看剩幾次），次數用完移除。每位英雄一張：磬守每輪護盾+2、鉚生攻擊+1、霧梭移動+1、燭芯每輪燈火+1、汐羽攻擊附獵標"],
 ["🌊","召喚：滄瀾「漩渦」召喚潮靈（血4攻2移2），在主人回合前自動逼近攻擊，敵人也會打它；潮靈被打散，召喚牌移除"],
 ["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],
@@ -1762,8 +1775,8 @@ simplePages:[
 {t:"成長",rows:[["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量上限增加"],["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"]]},
-{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：牌池選不帶的，帶 10 張"],["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量增加"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
+{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面會顯示敵人等級、隻數與精英數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：牌池選不帶的，帶 10 張"],["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量增加"]]},
+{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半；上半可改基礎攻擊2、下半改基礎移動2（消耗牌不燒）"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
 {t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、特殊能力、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"]]}]});</script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('chen1');</script>
