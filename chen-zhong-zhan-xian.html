@@ -184,7 +184,7 @@ button.party-chip.mine-slot{outline:2px solid #57e6e0}
 <section class="panel">
 <div id="phase">先選本章目標</div>
 <div id="order"></div><div id="elems" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-<div class="traits"><b>選角</b> 開章前先選隊伍與角色：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌。金色「你」徽章＋腳下光圈是你的角色。<br><b>隊伍</b> 真人＋AI 隊友共 1–6 人，預設你只選自己的牌、AI 自動行動；熟悉的玩家可開「一人控全部」手控全隊。敵人數量／血量／攻擊依總人數調整。<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。<br><b>敵人專屬牌</b> 每種敵人自己一副 8 張能力牌，點敵人看本輪牌與剩餘張數。<b>個人目標</b> 每人一張只有自己看得到，達成成長點 +1。<b>工坊</b> 成長點學專長改判定牌組，金幣買裝備、強化牌。</div>
+<div class="traits"><b>選角</b> 開章前先選隊伍與角色：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌。金色「你」徽章＋腳下光圈是你的角色。<br><b>隊伍</b> 真人＋AI 隊友共 1–6 人，預設你只選自己的牌、AI 自動行動；熟悉的玩家可開「一人控全部」手控全隊。敵人數量／血量／攻擊依總人數調整。<br><b>強牌消耗</b> 標「消耗」的強牌用完丟棄、本章不回；一般牌進棄牌洗回。牌用光會力竭退場，強牌別太早丟。<br><b>敵人專屬牌</b> 每種敵人自己一副 8 張能力牌，點敵人看本輪牌與剩餘張數。<b>個人目標</b> 每人一張只有自己看得到，達成成長點 +1。<b>等級</b> 每位英雄獨立經驗，最高 Lv6（累計 30/70/120/180/250 升級）：升級新牌二選一加入牌池、成長點 +1 學專長、血量上限增加；敵人也會隨隊伍平均等級變強。<b>工坊</b> 成長點學專長改判定牌組，金幣買裝備、強化牌。</div>
 <div id="partyInfo"></div><div id="goalPanel" class="sys-panel"></div><div id="equipBar" class="sys-panel"></div><div id="workshop" class="sys-panel"></div>
 <div class="heroes" id="heroes"></div>
 <div class="cards" id="cards"></div>
@@ -281,44 +281,111 @@ const ROUTES={
        {id:"mistBind",name:"霧縛",desc:"控制繳械：緩速讓敵人移動 -2，緩速牌攻擊 +1。",cards:[["霧縛千絲",24,A.atk(3,3,{slow:1}),A.move(3)],["霧鎖",44,A.atk(2,2,{slow:1,aoe:1}),A.shield(2)]]}],
  wave:[{id:"surge",name:"蓄潮",desc:"大範圍爆發：波及攻擊 +1。",cards:[["蓄潮大浪",37,A.atk(5,3,{aoe:1}),A.shield(2)],["潮汐決堤",54,A.atk(4,4,{aoe:1,push:1}),A.move(1)]]},
        {id:"divert",name:"分流",desc:"輔助分流：治療 +1，給隊友護盾 +1。",cards:[["分流回春",20,A.mend(4,2),A.move(2)],["潮汐分盾",35,A.shield(4,2),A.heal(3)]]}]};
-const LOSS=new Set(["滿月燈會","守閘","沉底錨","不沉船","定潮","滿潮一箭","回春燈芯","爆芯","船塢防線","砸閘","浪打浪","大磬鳴","守鐘不退","霧中處決","終霧","大浪","滿月大潮","潮汐決堤"]);
+const LOSS=new Set(["大磬鎮場","沉鐘守望","沉錨墜擊","萬鉚歸錨","霧中獵首","終霧穿心","無聲處決","爆燈","永夜長明","燼燈燎原","滿潮獵殺","潮汐終箭","大浪壓境","滿潮決堤","沉鐘大潮","潮靈守望","滿月燈會","守閘","沉底錨","不沉船","定潮","滿潮一箭","回春燈芯","爆芯","船塢防線","砸閘","浪打浪","大磬鳴","守鐘不退","霧中處決","終霧","大浪","滿月大潮","潮汐決堤"]);
 // ===== 成長存檔：成長點/專長/裝備/強化/章節間事件（localStorage chenzhong-save）=====
-function defaultSave(){return{gold:0,xp:0,ch1:false,growth:{},perks:{},equipOwned:[],equip:{},enhance:{},pendingEvent:null,eventCount:0,discount:false};}
+function defaultSave(){return{gold:0,xp:0,heroXp:{},levelCards:{},ch1:false,growth:{},perks:{},equipOwned:[],equip:{},enhance:{},pendingEvent:null,eventCount:0,discount:false};}
 let SAVE=defaultSave();
 try{const raw=JSON.parse(localStorage.getItem("chenzhong-save")||"null");if(raw)SAVE=Object.assign(defaultSave(),raw);}catch(e){}
 function persist(){try{localStorage.setItem("chenzhong-save",JSON.stringify(SAVE));}catch(e){}}
+// ===== 等級 1–6：每位英雄獨立經驗；升級 = 新牌二選一加入牌池 + 成長點1（學專長）+ 血量上限增加 =====
+const LEVEL_XP=[0,30,70,120,180,250]; // Lv1..6 累計經驗門檻
+const HP_GAIN={bellguard:2,rivet:2,mist:1,candle:1,tide:1,wave:1}; // 每升一級血量上限 +N
+function xpOf(id){return (SAVE.heroXp&&SAVE.heroXp[id])||0;}
+function levelOf(id){let lv=1;LEVEL_XP.forEach((need,i)=>{if(xpOf(id)>=need)lv=i+1;});return Math.min(6,lv);}
+function nextLevelXp(id){const lv=levelOf(id);return lv>=6?null:LEVEL_XP[lv];}
+function baseHpOf(id){return {bellguard:16,rivet:13,mist:9,candle:10,tide:9,wave:9}[id];}
+function maxHpOf(id){return baseHpOf(id)+(HP_GAIN[id]||1)*(levelOf(id)-1);}
+const LEVEL_CARDS={
+ bellguard:{2:[["磬壁推進",32,A.atk(3,1,{push:1,wall:1}),A.shield(3)],["回磬護隊",21,A.shield(4,2),A.move(3)]],
+  3:[["鐘繩橫掃",43,A.atk(3,1,{aoe:1,push:1}),A.shield(2)],["沉磬守勢",18,A.shield(5),A.atk(2)]],
+  4:[["餘磬甲",26,A.persist("shieldRound",3,"每輪開始護盾+2"),A.atk(2)],["磬聲牽引",38,A.pullAtk(3),A.move(2)]],
+  5:[["大磬鎮場",50,A.atk(4,2,{aoe:1,slow:1}),A.shield(3)],["不退磬身",24,A.shield(6),A.move(1)]],
+  6:[["沉鐘守望",64,A.atk(5,2,{aoe:1,push:1}),A.shield(4)],["磬守誓言",30,A.shield(4,2),A.mend(4,2)]]},
+ rivet:{2:[["鏽鏈迴旋",33,A.atk(3,1,{aoe:1}),A.shield(2)],["打撈鉤索",16,A.pullAtk(3),A.move(3)]],
+  3:[["鉚釘連打",29,A.atk(4),A.move(2)],["鐵甲回鉚",22,A.shield(5),A.atk(2,1,{pierce:1})]],
+  4:[["拖錨橫掃",45,A.atk(3,1,{aoe:1,push:1,wall:1}),A.shield(2)],["以傷換鉚",20,A.bloodShield(1,7),A.atk(3)]],
+  5:[["沉錨墜擊",54,A.atk(6,1,{wall:1}),A.move(1)],["船塢鐵壁",28,A.shield(6),A.pullAtk(2)]],
+  6:[["萬鉚歸錨",62,A.atk(5,1,{aoe:1,push:1,wall:1}),A.shield(3)],["不沉鉚身",34,A.shield(5),A.atk(4,1,{pierce:1})]]},
+ mist:{2:[["霧梭迴刺",15,A.atk(4,1,{pierce:1}),A.move(3)],["霧縛針",26,A.atk(3,2,{slow:1,mark:1}),A.shield(1)]],
+  3:[["雙霧殺",24,A.atk(4,1,{pierce:1,aoe:1}),A.move(4)],["散霧護身",12,A.shield(3),A.move(5)]],
+  4:[["霧中獵首",36,A.atk(6,1,{pierce:1}),A.move(2)],["霧衣重織",18,A.persist("move",3,"移動+1"),A.atk(3,1,{pierce:1})]],
+  5:[["終霧穿心",44,A.atk(7,1,{pierce:1}),A.shield(1)],["千絲霧縛",32,A.atk(4,3,{slow:1,aoe:1}),A.move(3)]],
+  6:[["無聲處決",20,A.atk(6,1,{pierce:1}),A.move(4)],["霧海歸身",28,A.shield(4,2),A.atk(4,2,{slow:1})]]},
+ candle:{2:[["燈芯回暖",20,A.mend(3,2),A.lamp(1)],["焰舌迴旋",34,A.atk(3,2,{burn:1,aoe:1}),A.move(2)]],
+  3:[["長明護燈",24,A.shield(3,2),A.lamp(2)],["燭火蔓延",42,A.atk(4,2,{burn:1}),A.shield(2)]],
+  4:[["燈罩重編",26,A.persist("lampRound",3,"每輪開始燈火+1"),A.heal(3)],["爆燈",48,A.atk(5,3,{burn:1,aoe:1}),A.lamp(1)]],
+  5:[["滿燈回春",36,A.lampHeal(),A.mend(3,2)],["焰心燈會",58,A.lampShield(),A.atk(3,2,{burn:1})]],
+  6:[["永夜長明",30,A.mend(5,3),A.lamp(2)],["燼燈燎原",52,A.atk(6,3,{burn:1,aoe:1}),A.move(2)]]},
+ tide:{2:[["潮線連射",22,A.atk(3,3,{mark:1}),A.move(3)],["退潮絆索",30,A.atk(3,3,{slow:1}),A.move(4)]],
+  3:[["穿潮矢",34,A.atk(5,4,{far:1}),A.move(2)],["鹽晶獵標",16,A.atk(2,3,{mark:1,slow:1}),A.shield(2)]],
+  4:[["雙潮連珠",40,A.atk(4,3,{aoe:1,mark:1}),A.move(2)],["順潮疾行",14,A.move(5),A.atk(3,3,{far:1})]],
+  5:[["滿潮獵殺",48,A.atk(6,4,{far:1,mark:1}),A.move(2)],["冷潮封路",36,A.atk(4,3,{slow:1,aoe:1}),A.shield(2)]],
+  6:[["潮汐終箭",56,A.atk(7,4,{far:1,mark:1}),A.move(3)],["不退潮線",26,A.persist("markAtk",4,"攻擊附獵標"),A.atk(3,3)]]},
+ wave:{2:[["潮湧迴旋",28,A.atk(3,3,{aoe:1}),A.heal(2)],["分流護潮",20,A.mend(3,2),A.move(3)]],
+  3:[["漩渦再臨",40,A.summon("潮靈",5,2,2),A.shield(2)],["燼潮蔓延",38,A.atk(4,3,{burn:1,aoe:1}),A.move(2)]],
+  4:[["大浪壓境",50,A.atk(5,3,{aoe:1,push:1}),A.shield(2)],["潮汐回流",24,A.heal(4),A.shield(3,2)]],
+  5:[["滿潮決堤",58,A.atk(6,4,{aoe:1,push:1}),A.heal(3)],["雙潮分流",32,A.mend(4,3),A.atk(3,3,{slow:1})]],
+  6:[["沉鐘大潮",66,A.atk(7,4,{aoe:1}),A.shield(3)],["潮靈守望",36,A.summon("潮靈",6,3,2),A.mend(3,2)]]}};
+function chosenLevelCards(id){const got=(SAVE.levelCards&&SAVE.levelCards[id])||{};
+ return [2,3,4,5,6].filter(lv=>got[lv]).map(lv=>LEVEL_CARDS[id][lv].find(c=>c[0]===got[lv])).filter(Boolean);}
+function pendingLevelChoices(id){const lv=levelOf(id),got=(SAVE.levelCards&&SAVE.levelCards[id])||{};
+ return [2,3,4,5,6].filter(x=>x<=lv&&!got[x]);}
+function chooseLevelCard(id,lv,name){
+ if(levelOf(id)<lv)return false;
+ const opt=(LEVEL_CARDS[id]&&LEVEL_CARDS[id][lv]||[]).find(c=>c[0]===name);if(!opt)return false;
+ SAVE.levelCards=SAVE.levelCards||{};SAVE.levelCards[id]=SAVE.levelCards[id]||{};
+ if(SAVE.levelCards[id][lv])return false;
+ SAVE.levelCards[id][lv]=name;persist();
+ log(HERO_DEFS[id][0]+" Lv"+lv+" 新牌選了「"+name+"」，加入牌池，組牌時可帶進場（帶10張）。");
+ render();return true;}
+// 舊存檔遷移：原本只有全隊經驗 SAVE.xp，第一次進來把累計經驗記到每位英雄身上，不讓進度消失
+if(!SAVE.heroXp||!Object.keys(SAVE.heroXp).length){SAVE.heroXp={};
+ Object.keys(DECKS).forEach(id=>SAVE.heroXp[id]=SAVE.xp||0);}
+SAVE.levelCards=SAVE.levelCards||{};
 // ===== 判定牌組（攻擊修正牌組）=====
 // 基準 20 張：+0×6、+1×5、-1×5、+2、-2、×2、落空 各1。每位英雄自己一副，敵人共用一副。
 const MOD_BASE=[0,0,0,0,0,0,1,1,1,1,1,-1,-1,-1,-1,-1,2,-2,"x2","null"];
 const MOD_LABEL={"x2":"×2","null":"落空","bless":"祝福×2","curse":"詛咒落空","r1":"滾動+1","rShield":"滾動護盾1","rHeal":"滾動治療1","rPush":"滾動推開1","rBurn":"滾動燃燒","rMark":"滾動獵標","rPierce":"滾動破盾","rSplash":"滾動波及1"};
 function modLabel(v){return MOD_LABEL[v]||((v>=0?"+":"")+v);}
 function baseModDeck(){const d=[...MOD_BASE];shuffle(d);return d;}
-// 專長池：每位英雄 4 個，依身分差異化，核心都是改自己的判定牌組。cost=成長點
+// 專長池：每位英雄 6 個，依身分差異化，核心都是改自己的判定牌組。cost=成長點
 const PERKS={
  bellguard:[{id:"bg1",name:"磬紋校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
   {id:"bg2",name:"餘音不散",desc:"判定牌組一張 -1 換成 +1",op:["replace",-1,1]},
   {id:"bg3",name:"護磬滾動",desc:"判定牌組加入 2 張滾動護盾1",op:["add","rShield","rShield"]},
-  {id:"bg4",name:"沉磬重判定",desc:"判定牌組加入一張 +2",op:["add",2]}],
+  {id:"bg4",name:"沉磬重判定",desc:"判定牌組加入一張 +2",op:["add",2]},
+  {id:"bg5",name:"磬聲校準",desc:"判定牌組一張 +0 換成 +1",op:["replace",0,1]},
+  {id:"bg6",name:"餘磬滾動",desc:"判定牌組加入 1 張滾動護盾1、1 張滾動+1",op:["add","rShield","r1"]}],
  rivet:[{id:"rv1",name:"鉚釘校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
   {id:"rv2",name:"拖鏈滾動",desc:"判定牌組加入 2 張滾動推開1",op:["add","rPush","rPush"]},
   {id:"rv3",name:"鏽蝕換芯",desc:"判定牌組一張 -1 換成 +1",op:["replace",-1,1]},
-  {id:"rv4",name:"沉錨判定",desc:"判定牌組加入一張 +2",op:["add",2]}],
+  {id:"rv4",name:"沉錨判定",desc:"判定牌組加入一張 +2",op:["add",2]},
+  {id:"rv5",name:"鉚眼校準",desc:"判定牌組一張 +0 換成 +1",op:["replace",0,1]},
+  {id:"rv6",name:"拖錨滾動",desc:"判定牌組加入 1 張滾動推開1、1 張滾動+1",op:["add","rPush","r1"]}],
  mist:[{id:"ms1",name:"霧中無痕",desc:"判定牌組移除 -2",op:["remove",-2]},
   {id:"ms2",name:"雙梭滾動",desc:"判定牌組加入 2 張滾動+1",op:["add","r1","r1"]},
   {id:"ms3",name:"割霧換芯",desc:"判定牌組一張 -1 換成 +1",op:["replace",-1,1]},
-  {id:"ms4",name:"穿霧滾動",desc:"判定牌組加入 1 張滾動破盾、1 張滾動+1",op:["add","rPierce","r1"]}],
+  {id:"ms4",name:"穿霧滾動",desc:"判定牌組加入 1 張滾動破盾、1 張滾動+1",op:["add","rPierce","r1"]},
+  {id:"ms5",name:"霧梭校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
+  {id:"ms6",name:"無聲校準",desc:"判定牌組一張 +0 換成 +1",op:["replace",0,1]}],
  candle:[{id:"cd1",name:"燈芯校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
   {id:"cd2",name:"回春滾動",desc:"判定牌組加入 2 張滾動治療1",op:["add","rHeal","rHeal"]},
   {id:"cd3",name:"焰舌滾動",desc:"判定牌組加入 1 張滾動燃燒、1 張滾動+1",op:["add","rBurn","r1"]},
-  {id:"cd4",name:"長明換芯",desc:"判定牌組一張 -1 換成 +1",op:["replace",-1,1]}],
+  {id:"cd4",name:"長明換芯",desc:"判定牌組一張 -1 換成 +1",op:["replace",-1,1]},
+  {id:"cd5",name:"燭淚校準",desc:"判定牌組移除 -2",op:["remove",-2]},
+  {id:"cd6",name:"焰心滾動",desc:"判定牌組加入 1 張滾動治療1、1 張滾動燃燒",op:["add","rHeal","rBurn"]}],
  tide:[{id:"td1",name:"潮汐校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
   {id:"td2",name:"浪尖滾動",desc:"判定牌組加入 2 張滾動+1",op:["add","r1","r1"]},
   {id:"td3",name:"獵標滾動",desc:"判定牌組加入 1 張滾動獵標、1 張滾動+1",op:["add","rMark","r1"]},
-  {id:"td4",name:"滿潮判定",desc:"判定牌組加入一張 +2",op:["add",2]}],
+  {id:"td4",name:"滿潮判定",desc:"判定牌組加入一張 +2",op:["add",2]},
+  {id:"td5",name:"潮汐去濁",desc:"判定牌組移除 -2",op:["remove",-2]},
+  {id:"td6",name:"浪尖校準",desc:"判定牌組一張 +0 換成 +1",op:["replace",0,1]}],
  wave:[{id:"wv1",name:"分流校準",desc:"判定牌組移除一張 -1",op:["remove",-1]},
   {id:"wv2",name:"潮汐滾動",desc:"判定牌組加入 1 張滾動護盾1、1 張滾動治療1",op:["add","rShield","rHeal"]},
   {id:"wv3",name:"大浪滾動",desc:"判定牌組加入 2 張滾動波及1",op:["add","rSplash","rSplash"]},
-  {id:"wv4",name:"蓄潮換芯",desc:"判定牌組一張 -1 換成 +0",op:["replace",-1,0]}]};
+  {id:"wv4",name:"蓄潮換芯",desc:"判定牌組一張 -1 換成 +0",op:["replace",-1,0]},
+  {id:"wv5",name:"分流去濁",desc:"判定牌組移除 -2",op:["remove",-2]},
+  {id:"wv6",name:"大潮滾動",desc:"判定牌組加入 1 張滾動波及1、1 張滾動護盾1",op:["add","rSplash","rShield"]}]};
 function modDeckListFor(id){ // 未洗牌的組成清單（專長套用後）
  const d=[...MOD_BASE];const owned=(SAVE.perks[id]||[]);
  (PERKS[id]||[]).filter(p=>owned.includes(p.id)).forEach(p=>{
@@ -522,17 +589,20 @@ function reset(){
  uid=0;
  const total=PARTY.humans+PARTY.ai,sc=SCALE[total];
  const partyUnits=partyIds().map((id,i)=>{const d=HERO_DEFS[id];
-   const u=hero(id,d[0],d[1],d[2],d[3],d[4],d[5]);u.aiSeat=i>=PARTY.humans;return u;});
+   const u=hero(id,d[0],d[1],maxHpOf(id),d[3],d[4],d[5]);u.aiSeat=i>=PARTY.humans;u.level=levelOf(id);return u;});
+ const avgLv=partyUnits.reduce((a,u)=>a+u.level,0)/partyUnits.length;
+ const lvScale=total/3; // 敵人等級加成依人數等比：人少打折（單人不被壓死），人多加碼
+ const foeHpBonus=Math.floor((avgLv-1)/2*lvScale),foeAtkBonus=(avgLv>=5&&total>=2)?1:0,bossHpBonus=Math.round((avgLv-1)*2*lvScale);
  const outerT=[["鏽衛",6,4,2,2,2,41],["骸鐘徒",5,4,5,2,3,33],["鏽傀",9,3,6,3,1,58],["骸鐘徒",5,4,1,2,3,33]];
  const innerT=[["鏽衛",7,7,2,2,2,41],["骸鐘徒",6,8,5,2,3,33],["鏽傀",10,7,6,3,1,58],["鐘衛長",18,9,4,3,2,52,true]];
  const pickIdx=(n,inner)=>inner?(n===2?[1,3]:n===3?[0,1,3]:[0,1,2,3]):(n===2?[0,1]:n===3?[0,1,3]:[0,1,2,3]);
  const foeUnits=[...pickIdx(sc.outer,false).map(i=>({t:outerT[i],inner:false})),
                  ...pickIdx(sc.inner,true).map(i=>({t:innerT[i],inner:true}))].map(({t,inner})=>{
-   const u=foe(t[0],t[7]?sc.bossHp:Math.max(3,t[1]+sc.hp),t[2],t[3],Math.max(1,t[4]+sc.atk),t[5],t[6],t[7]);
+   const u=foe(t[0],t[7]?sc.bossHp+bossHpBonus:Math.max(3,t[1]+sc.hp+foeHpBonus),t[2],t[3],Math.max(1,t[4]+sc.atk+foeAtkBonus),t[5],t[6],t[7]);
    u.hidden=inner;return u;});
  S={obj:null,gold:0,xp:0,doorOpen:false,foeMod:modDeck(),elems:{tide:0,ember:0,mist:0,rust:0,star:0,bell:0},pendingElem:[],round:1,phase:"story",selHero:null,order:[],turnIdx:-1,cur:null,
     actions:[],actIdx:0,hl:new Map(),over:false,aiToken:0,traps:new Set(["3,3","4,5","7,3","8,5"]),difficult:new Set(["2,3","3,5","7,4","9,5"]),
-    party:{humans:PARTY.humans,ai:PARTY.ai,total},scale:sc,foeLevel:sc.level,
+    party:{humans:PARTY.humans,ai:PARTY.ai,total},scale:sc,avgLv,foeHpBonus,foeAtkBonus,bossHpBonus,foeLevel:sc.level+Math.floor((avgLv-1)/2),
     foeDecks:Object.fromEntries(Object.entries(FOE_DECKS).map(([n,cards])=>{const d=[...cards];shuffle(d);return[n,{deck:d,discard:[]}];})),
     units:[...partyUnits,...foeUnits]};
  S.selHero=partyUnits.find(u=>!isAI(u))||partyUnits[0];
@@ -643,7 +713,7 @@ function phaseText(){
  if(S.over)return"本章結束";
  if(S.phase==="story")return"先選本章目標";
  if(S.phase==="route"){const u=heroes()[S.routeIdx];return u?(isAI(u)?"AI 隊友 "+u.name+" 自動選打法路線…":"選打法路線（"+(S.routeIdx+1)+"/"+heroes().length+"）："+u.name+"（"+u.role+"）選一種，整章照這個打法"):"";}
- if(S.phase==="build"){const u=heroes()[S.buildIdx];return u?(isAI(u)?"AI 隊友 "+u.name+" 自動組牌…":"組牌（"+(S.buildIdx+1)+"/"+heroes().length+"）："+u.name+" 點2張不帶（已選 "+(u.exclude?u.exclude.length:0)+"/2），帶10張進場"):"";}
+ if(S.phase==="build"){const u=heroes()[S.buildIdx];return u?(isAI(u)?"AI 隊友 "+u.name+" 自動組牌…":"組牌（"+(S.buildIdx+1)+"/"+heroes().length+"）："+u.name+" 牌池"+(u.deck.length+u.hand.length)+"張，點"+Math.max(0,u.deck.length+u.hand.length-10)+"張不帶（已選 "+(u.exclude?u.exclude.length:0)+"/"+Math.max(0,u.deck.length+u.hand.length-10)+"），帶10張進場"):"";}
  if(S.phase==="pick"){const left=humanHeroes().filter(u=>u.alive&&!u.rested&&u.picked.length<2).length;
   const aiN=heroes().filter(u=>isAI(u)&&u.alive).length;
   return "選牌：你選自己的 2 張（先點的數字決定行動順序）"+(aiN?"・AI 隊友已自動選好":"")+(left?"・還剩 "+left+" 位真人":"");}
@@ -654,7 +724,8 @@ function phaseText(){
 function scaleText(){const sc=S.scale;
  const hp=sc.hp===0?"血量不變":("血量 "+(sc.hp>0?"+":"")+sc.hp);
  const atk=sc.atk===0?"攻擊不變":("攻擊 "+(sc.atk>0?"+":"")+sc.atk);
- return "敵人等級 Lv"+sc.level+"・敵人 "+(sc.outer+sc.inner)+" 隻（外室 "+sc.outer+"＋內室 "+sc.inner+"）・"+hp+"・"+atk+"・鐘衛長 "+sc.bossHp+" 血";}
+ return "敵人等級 Lv"+S.foeLevel+"・敵人 "+(sc.outer+sc.inner)+" 隻（外室 "+sc.outer+"＋內室 "+sc.inner+"）・"+hp+"・"+atk+"・鐘衛長 "+(sc.bossHp+(S.bossHpBonus||0))+" 血"
+  +"・隊伍平均 Lv"+(S.avgLv?S.avgLv.toFixed(1):1)+(S.foeHpBonus||S.foeAtkBonus?"（敵人血+"+S.foeHpBonus+(S.foeAtkBonus?"、攻+"+S.foeAtkBonus:"")+"）":"");}
 function renderParty(){
  const guest=!!QPARAM.get("room")&&QPARAM.get("host")!=="1";
  const box=$("partySetup");
@@ -728,7 +799,7 @@ function render(){
  $("heroes").innerHTML=heroes().map(u=>
   `<button class="hero ${S.selHero===u?"sel":""} ${u.picked.length===2?"done":""} ${u.id===MY_HERO?"mine":""} ${turnInfo().focus.includes(u)?"now":""}" data-hero="${u.uid}" data-hero-id="${u.id}" ${!u.alive?"disabled":""}>
    ${turnInfo().focus.includes(u)?'<span class="turn-badge">▶ 輪到他</span>':""}${u.id===MY_HERO?'<span class="my-badge">你的角色</span>':""}${isAI(u)?'<span class="ai-badge">AI</span>':""}<span class="mine-toggle" data-mine="${u.id}" title="設為我的角色">${u.id===MY_HERO?"★":"☆"}</span>
-   <img src="${(window.CHEN_IMG||{})[u.id]||''}" alt="" style="width:100%;height:86px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 3px #0008)"><b>${u.name}</b> 血 ${Math.max(0,u.hp)}/${u.maxhp}${u.shield?" 盾"+u.shield:""}
+   <img src="${(window.CHEN_IMG||{})[u.id]||''}" alt="" style="width:100%;height:86px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 3px #0008)"><b>${u.name}</b> Lv${u.level||levelOf(u.id)} 血 ${Math.max(0,u.hp)}/${u.maxhp}${u.shield?" 盾"+u.shield:""}
    <small>${u.role}・牌庫${u.deck.length+u.hand.length+u.discard.length}・手牌${u.hand.length}・已選${u.picked.length}/2${u.lost&&u.lost.length?"・已消耗"+u.lost.length:""}${u.routeName?"・"+u.routeName:""}${u.id==="candle"?"・燈火"+u.lamp:""}・判定剩${u.mod.length}</small></button>`).join("");
  document.querySelectorAll("[data-mine]").forEach(el=>el.onclick=e=>{e.stopPropagation();window.__chenSetMyHero(el.dataset.mine);});
  document.querySelectorAll("[data-hero]").forEach(b=>b.onclick=()=>{
@@ -743,17 +814,17 @@ function render(){
  $("rest").disabled=!(S.phase==="pick"&&S.selHero&&!isAI(S.selHero)&&S.selHero.alive&&S.selHero.picked.length<2&&!S.selHero.rested);}
 function chooseRoute(u,rt){
  u.route=rt.id;u.routeName=rt.name;
- const all=[...DECKS[u.id].slice(0,10),...rt.cards];
+ const all=[...DECKS[u.id].slice(0,10),...rt.cards,...chosenLevelCards(u.id)];
  u.deck=all.map(d=>makeCard(u.id,d));u.hand=[];u.discard=[];u.lost=[];shuffle(u.deck);drawHand(u);
  log((isAI(u)?"AI 隊友 ":"")+u.name+" 選擇打法路線「"+rt.name+"」。");
  S.routeIdx++;
  if(S.routeIdx>=heroes().length){S.phase="build";S.buildIdx=0;heroes().forEach(h=>h.exclude=[]);S.selHero=humanHeroes()[0]||heroes()[0];
-  log("組牌：每位從12張牌池選2張不帶，本章帶10張進場。AI 隊友自動組牌，你只組自己的。");}
+  log("組牌：每位從牌池（基礎10＋路線2＋等級新牌）選不帶的，本章帶10張進場。AI 隊友自動組牌，你只組自己的。");}
  render();maybeAdvanceAI();}
 function finishBuild(u){
  const pool=[...u.deck,...u.hand];
  const kept=pool.filter((_,i)=>!u.exclude.includes(i));
- log((isAI(u)?"AI 隊友 ":"")+u.name+" 組牌完成：不帶「"+u.exclude.map(i=>pool[i].name).join("、")+"」，帶10張。");
+ log((isAI(u)?"AI 隊友 ":"")+u.name+" 組牌完成：牌池"+pool.length+"張，不帶「"+u.exclude.map(i=>pool[i].name).join("、")+"」，帶10張。");
  u.deck=kept;shuffle(u.deck);u.hand=[];u.discard=[];drawHand(u);
  S.buildIdx++;
  if(S.buildIdx>=heroes().length){S.phase="pick";S.selHero=humanHeroes().find(h=>h.alive)||heroes()[0];
@@ -768,8 +839,25 @@ function aiRouteIdx(u){
  return S.party.total>=4?1:0;}
 function aiBuild(u){
  const pool=[...u.deck,...u.hand];
- u.exclude=pool.map((card,i)=>({i,score:card.init-(card.loss?100:0)-((card.top.t==="heal"||card.bot.t==="heal"||card.top.t==="mend"||card.bot.t==="mend")?15:0)}))
-  .sort((a,b)=>b.score-a.score).slice(0,2).map(x=>x.i);
+ const val=a=>a.t==="atk"?10+a.n*4+(a.aoe?4:0)+(a.pierce?3:0)+(a.mark?2:0)+(a.burn?2:0)+(a.slow?2:0)+(a.push?2:0)+(a.pull?3:0)+(a.far?2:0)+(a.wall?2:0)
+  :a.t==="shield"?8+a.n*2+(a.range?2:0):a.t==="heal"||a.t==="mend"?10+a.n*2:a.t==="move"?6+a.n*2
+  :a.t==="persist"?18:a.t==="summon"?22:a.t==="lamp"?10+a.n*2:a.t==="lampHeal"?20:a.t==="lampShield"?18:a.t==="bloodShield"?14:8;
+ const scored=pool.map((card,i)=>({i,card,score:Math.max(val(card.top),val(card.bot))+0.4*Math.min(val(card.top),val(card.bot))-(card.loss?4:0)}))
+  .sort((a,b)=>a.score-b.score);
+ const need=Math.max(0,pool.length-10);u.exclude=[];
+ const has=(card,t)=>card.top.t===t||card.bot.t===t;
+ let moveKept=pool.filter(c=>has(c,"move")).length,
+     guardKept=pool.filter(c=>has(c,"shield")||has(c,"heal")||has(c,"mend")).length,
+     lossKept=pool.filter(c=>c.loss).length;
+ for(const x of scored){if(u.exclude.length>=need)break;
+  if(has(x.card,"move")&&moveKept<=3)continue;
+  if((has(x.card,"shield")||has(x.card,"heal")||has(x.card,"mend"))&&guardKept<=2)continue;
+  u.exclude.push(x.i);
+  if(has(x.card,"move"))moveKept--;
+  if(has(x.card,"shield")||has(x.card,"heal")||has(x.card,"mend"))guardKept--;
+  if(x.card.loss)lossKept--;}
+ if(u.exclude.length<need)for(const x of scored){if(u.exclude.length>=need)break;
+  if(!u.exclude.includes(x.i))u.exclude.push(x.i);}
  finishBuild(u);}
 function aiActionScore(u,a,ctx={}){
  const aliveFoes=foes().filter(f=>f.alive);
@@ -784,17 +872,6 @@ function aiActionScore(u,a,ctx={}){
  if(a.t==="shield")return a.range?(missing>0?20:12)+a.n*2:14+a.n*2+(u.hp<=u.maxhp/2?8:0);
  if(a.t==="lamp")return (u.lamp||0)<2?14+a.n*3:5;
  if(a.t==="lampShield")return S.party.total>=2?22+(u.lamp||0)*4:8;
- if(a.t==="persist"){const card=u.played&&u.played[a.card];
-  activateCard(u,card?card.name:"持續牌",a.kind,a.uses);
-  log(u.name+" 持續牌「"+(card?card.name:"")+"」進入持續區："+a.label+"。");return finishAction();}
- if(a.t==="summon"){const card=u.played&&u.played[a.card];
-  const spot=neighbors(u).find(nb=>!walls.has(key(nb.c,nb.r))&&!unitAt(nb.c,nb.r)&&(S.doorOpen||nb.c<=5));
-  if(!spot){log(u.name+" 身邊沒有空位召喚。");return finishAction();}
-  activateCard(u,card?card.name:"召喚牌","summon",0);
-  S.units.push({uid:uid++,id:u.id,owner:u.id,summon:true,name:a.name,side:"hero",hp:a.hp,maxhp:a.hp,
-   atk:a.atk,move:a.move,c:spot.c,r:spot.r,shield:0,burn:0,slow:0,mark:false,alive:true,color:"#57a7ab",
-   mod:u.mod,stats:{kills:0,markKills:0,dmg:0,bossDmg:0,healDone:0,shieldGiven:0,moveDist:0,lossUsed:0,rests:0,hits:{}}});
-  log(u.name+" 召喚出"+a.name+"（血"+a.hp+" 攻"+a.atk+" 移"+a.move+"），在主人回合前自動行動。");return finishAction();}
  if(a.t==="bloodShield")return u.hp>7?20:2;
  if(a.t==="persist")return (u.active||[]).some(x=>x.kind===a.kind)?4:26;
  if(a.t==="summon")return S.units.some(x=>x.summon&&x.alive&&x.owner===u.id)?2:30;
@@ -929,7 +1006,7 @@ function aiUseEquip(u){
   else if((id==="eq_w1"||id==="eq_w2")&&foes().some(f=>f.alive&&dist(u,f)<=3))useEquip(u,id);
   else if(id==="eq_a2"&&!S.doorOpen)useEquip(u,id);});}
 // ===== 工坊：專長 / 裝備 / 強化 =====
-const WS={open:false,tab:"perk",hero:null,enhCard:null};
+const WS={open:false,tab:"level",hero:null,enhCard:null};
 function wsHero(){if(!WS.hero||!HERO_ORDER.includes(WS.hero))WS.hero=MY_HERO;return WS.hero;}
 function buyPerk(heroId,perkId){
  const p=(PERKS[heroId]||[]).find(x=>x.id===perkId);if(!p)return false;
@@ -955,7 +1032,7 @@ function equipItem(heroId,eid){
  if(u&&S.phase==="story")u.equipIds=Object.values(SAVE.equip[heroId]||{});
  log(HERO_DEFS[heroId][0]+" 裝備「"+e.name+"」（"+e.slotName+"欄）。");render();return true;}
 function enhanceCard(heroId,cardName,half){
- const all=[...DECKS[heroId],...ROUTES[heroId].flatMap(r=>r.cards)];
+ const all=[...DECKS[heroId],...ROUTES[heroId].flatMap(r=>r.cards),...chosenLevelCards(heroId)];
  const d=all.find(c=>c[0]===cardName);if(!d)return false;
  const a=half==="top"?d[2]:d[3];if(!enhanceable(a)){log("這個效果點不能強化。");return false;}
  const cost=enhanceCost(heroId,cardName,half,a);
@@ -970,12 +1047,27 @@ function renderWorkshop(){
  const hid=wsHero();const hname=HERO_DEFS[hid][0];
  const growth=SAVE.growth[hid]||0;
  let html="<div class='sys-title'>工坊・成長 <button class='ws-toggle' id='wsToggle'>"+(WS.open?"收起":"打開")+"</button></div>"
-  +"<div class='sys-note'>金幣 "+SAVE.gold+"・經驗 "+SAVE.xp+(SAVE.discount?"・強化七折中":"")+"・章節完成每位參戰英雄成長點 +1，個人目標達成再 +1</div>";
+  +"<div class='sys-note'>金幣 "+SAVE.gold+"・"+hname+" Lv"+levelOf(hid)+" 經驗 "+xpOf(hid)+(nextLevelXp(hid)?"/"+nextLevelXp(hid):"（滿等）")
+  +(pendingLevelChoices(hid).length?"・有升級新牌待選":"")+(SAVE.discount?"・強化七折中":"")+"・章節完成每位參戰英雄成長點 +1，個人目標達成再 +1</div>";
  if(WS.open){
-  html+="<div class='ws-tabs'>"+[["perk","專長"],["equip","裝備"],["enhance","強化"]].map(([k,n])=>
+  html+="<div class='ws-tabs'>"+[["level","等級"],["perk","專長"],["equip","裝備"],["enhance","強化"]].map(([k,n])=>
    "<button data-ws-tab='"+k+"' class='"+(WS.tab===k?"on":"")+"'>"+n+"</button>").join("")+"</div>"
    +"<div class='ws-heroes'>"+HERO_ORDER.map(id=>"<button data-ws-hero='"+id+"' class='"+(id===hid?"on":"")+"'>"+HERO_DEFS[id][0]+"</button>").join("")+"</div>";
-  if(WS.tab==="perk"){
+  if(WS.tab==="level"){
+   const lv=levelOf(hid),nx=nextLevelXp(hid),pend=pendingLevelChoices(hid);
+   html+="<div class='sys-note'>"+hname+" Lv"+lv+"／6・經驗 "+xpOf(hid)+(nx?"（Lv"+(lv+1)+" 需累計 "+nx+"）":"（已滿等）")
+    +"・血量上限 "+maxHpOf(hid)+"（基礎 "+baseHpOf(hid)+"，每升一級 +"+HP_GAIN[hid]+"）・成長點 "+growth+"</div>"
+    +"<div class='sys-note'>升級給：新牌二選一加入牌池（組牌時選帶不帶，進場帶10張）、成長點 +1（去專長頁學專長改判定牌組）、血量上限增加。經驗每位英雄獨立累計，參戰就拿本章經驗。</div>"
+    +(pend.length?"<div class='ws-deck'>"+hname+" 有 "+pend.length+" 次升級新牌還沒選，在下面點一張。</div>":"")
+    +[2,3,4,5,6].map(x=>{
+      const got=(SAVE.levelCards[hid]||{})[x];
+      return "<div class='sys-note'><b>Lv"+x+" 新牌</b>（累計經驗 "+LEVEL_XP[x-1]+"）"+(lv<x?"・還沒到":got?"・已選「"+got+"」":"・選一張")+"</div>"
+       +LEVEL_CARDS[hid][x].map(c=>{
+         const card=makeCard(hid,c);
+         return "<div class='ws-item'><b>"+c[0]+"</b><span>先攻"+c[1]+"・上半 "+card.top.label+"／下半 "+card.bot.label+(card.loss?"・消耗":"")+"</span>"
+          +(got===c[0]?"<em>已加入牌池</em>":got?"<em>未選</em>":lv>=x?"<button data-level-card='"+x+":"+c[0]+"'>選這張</button>":"<em>Lv"+x+" 解鎖</em>")+"</div>";}).join("");
+     }).join("");
+  }else if(WS.tab==="perk"){
    const owned=SAVE.perks[hid]||[];
    const inParty=heroes().find(u=>u.id===hid);
    html+="<div class='sys-note'>"+hname+" 成長點 "+growth+"・專長改自己的判定牌組，存檔保存、下一場生效</div>"
@@ -996,7 +1088,8 @@ function renderWorkshop(){
        :"<button data-buy-equip='"+e.id+"' "+(SAVE.gold>=price?"":"disabled")+">買（"+price+"金）</button>")+"</div>";}).join("");
   }else{
    const all=[...DECKS[hid].map(d=>({d,tag:""})),
-    ...ROUTES[hid].flatMap(r=>r.cards.map(d=>({d,tag:r.name})))];
+    ...ROUTES[hid].flatMap(r=>r.cards.map(d=>({d,tag:r.name}))),
+    ...chosenLevelCards(hid).map(d=>({d,tag:"等級新牌"}))];
    if(!WS.enhCard||!all.some(x=>x.d[0]===WS.enhCard))WS.enhCard=all[0].d[0];
    const sel=all.find(x=>x.d[0]===WS.enhCard);
    html+="<div class='sys-note'>強化 "+hname+" 一張牌的一個效果點 +1，費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效</div>"
@@ -1013,6 +1106,7 @@ function renderWorkshop(){
  const tg=$("wsToggle");if(tg)tg.onclick=()=>{WS.open=!WS.open;render();};
  box.querySelectorAll("[data-ws-tab]").forEach(b=>b.onclick=()=>{WS.tab=b.dataset.wsTab;render();});
  box.querySelectorAll("[data-ws-hero]").forEach(b=>b.onclick=()=>{WS.hero=b.dataset.wsHero;WS.enhCard=null;render();});
+ box.querySelectorAll("[data-level-card]").forEach(b=>b.onclick=()=>{const[lv,name]=b.dataset.levelCard.split(":");chooseLevelCard(hid,+lv,name);});
  box.querySelectorAll("[data-buy-perk]").forEach(b=>b.onclick=()=>buyPerk(hid,b.dataset.buyPerk));
  box.querySelectorAll("[data-buy-equip]").forEach(b=>b.onclick=()=>buyEquip(b.dataset.buyEquip));
  box.querySelectorAll("[data-equip-item]").forEach(b=>b.onclick=()=>equipItem(hid,b.dataset.equipItem));
@@ -1070,8 +1164,8 @@ function renderCards(){
    if(isAI(u))return;
    const i=+b.dataset.exclude;
    if(u.exclude.includes(i))u.exclude.splice(u.exclude.indexOf(i),1);
-   else if(u.exclude.length<2)u.exclude.push(i);
-   if(u.exclude.length===2)finishBuild(u);
+   else if(u.exclude.length<Math.max(0,pool.length-10))u.exclude.push(i);
+   if(u.exclude.length>=Math.max(0,pool.length-10))finishBuild(u);
    else render();});
  }else if(S.phase==="pick"&&S.selHero){
   const u=S.selHero;
@@ -1240,6 +1334,17 @@ function nextTurn(){
  else{summonAct(S.cur);log(S.cur.name+" 的回合：各選一張牌的上半或下半（共兩個行動）。");render();}}
 function startAction(){
  const a=S.actions[S.actIdx],u=S.cur;S.hl.clear();
+ if(a.t==="persist"){const card=u.played&&u.played[a.card];
+  activateCard(u,card?card.name:"持續牌",a.kind,a.uses);
+  log(u.name+" 持續牌「"+(card?card.name:"")+"」進入持續區："+a.label+"。");return finishAction();}
+ if(a.t==="summon"){const card=u.played&&u.played[a.card];
+  const spot=neighbors(u).find(nb=>!walls.has(key(nb.c,nb.r))&&!unitAt(nb.c,nb.r)&&(S.doorOpen||nb.c<=5));
+  if(!spot){log(u.name+" 身邊沒有空位召喚。");return finishAction();}
+  activateCard(u,card?card.name:"召喚牌","summon",0);
+  S.units.push({uid:uid++,id:u.id,owner:u.id,summon:true,name:a.name,side:"hero",hp:a.hp,maxhp:a.hp,
+   atk:a.atk,move:a.move,c:spot.c,r:spot.r,shield:0,burn:0,slow:0,mark:false,alive:true,color:"#57a7ab",
+   mod:u.mod,stats:{kills:0,markKills:0,dmg:0,bossDmg:0,healDone:0,shieldGiven:0,moveDist:0,lossUsed:0,rests:0,hits:{}}});
+  log(u.name+" 召喚出"+a.name+"（血"+a.hp+" 攻"+a.atk+" 移"+a.move+"），在主人回合前自動行動。");return finishAction();}
  if(a.t==="shield"&&!a.range){const v=a.n+((u.route==="anchorTank"||u.route==="immovable")?1:0);u.shield+=v;u.stats.shieldGiven+=v;log(u.name+" 獲得護盾 "+v+"。");return finishAction();}
  if(a.t==="lamp"){u.lamp=Math.min(u.route==="lampGuard"?4:3,(u.lamp||0)+a.n);if(a.m)u.shield+=a.m;log(u.name+" 燈火蓄到 "+u.lamp+"。");return finishAction();}
  if(a.t==="bloodShield"){u.hp=Math.max(1,u.hp-a.cost);u.shield+=a.n;log(u.name+" 自傷 "+a.cost+" 換護盾 "+a.n+"。");return finishAction();}
@@ -1484,6 +1589,13 @@ function finish(win,text){
  $("endText").textContent=text+"（第 "+S.round+" 輪・"+S.party.total+" 人隊伍：真人 "+S.party.humans+"＋AI "+S.party.ai+"・敵人等級 Lv"+S.foeLevel+"）";
 if(win){S.gold+=8;S.xp+=10;}
  SAVE.gold+=S.gold;SAVE.xp+=S.xp;if(win)SAVE.ch1=true;
+ const levelLog=[];
+ heroes().forEach(u=>{const before=levelOf(u.id);
+  SAVE.heroXp[u.id]=xpOf(u.id)+S.xp;
+  const after=levelOf(u.id);
+  if(after>before){SAVE.growth[u.id]=(SAVE.growth[u.id]||0)+(after-before);
+   levelLog.push(u.name+" 升級 Lv"+before+"→Lv"+after+"：血量上限 "+(baseHpOf(u.id)+(HP_GAIN[u.id])*(before-1))+"→"+maxHpOf(u.id)
+    +"、成長點 +"+(after-before)+"（學專長）、新牌待選 "+pendingLevelChoices(u.id).length+" 次（工坊・等級頁二選一）");}});
  // 成長點：章節完成每位參戰英雄 +1；個人目標達成再 +1，沒達成不扣
  const growthLog=[];
  heroes().forEach(u=>{let g=win?1:0;const goalOk=goalDone(u,win);if(goalOk)g+=1;
@@ -1492,13 +1604,17 @@ if(win){S.gold+=8;S.xp+=10;}
  persist();
  log((win?"勝利：":"失敗：")+text);
  log("成長結算："+growthLog.join("、")+"。");
+ levelLog.forEach(m=>log("⬆️ "+m));
  WS.open=true;render();
  $("end").style.display="block";
- $("shop").innerHTML="<p>回城結算：本章金幣 "+S.gold+"・經驗 "+S.xp+"（累計金幣 "+SAVE.gold+"・經驗 "+SAVE.xp+"，等級 "+(SAVE.xp>=30?2:1)+"）</p>"
+ $("shop").innerHTML="<p>回城結算：本章金幣 "+S.gold+"・經驗 "+S.xp+"（每位參戰英雄各得 "+S.xp+" 經驗，累計金幣 "+SAVE.gold+"）</p>"
+  +"<p>"+heroes().map(u=>u.name+" Lv"+levelOf(u.id)+"（經驗 "+xpOf(u.id)+(nextLevelXp(u.id)?"/"+nextLevelXp(u.id):"，滿等")+"，血量上限 "+maxHpOf(u.id)+"）").join("、")+"</p>"
+  +(levelLog.length?"<p>⬆️ "+levelLog.join("<br>⬆️ ")+"</p>":"")
   +"<p>"+growthLog.join("、")+"</p>"
   +(win?"<p>第一章完成，第二章「潮下迴廊」待開放；回程先遇到一件事，再決定下一步。</p>":"<p>失敗保留經驗金幣與個人目標成長點，可重打；回程先遇到一件事。</p>");
  renderEndSys(win);}
 window.__chenTest={S:()=>S,SAVE:()=>SAVE,heroes,foes,damage,reset,startChapter,buyPerk,buyEquip,equipItem,enhanceCard,useEquip,
+ levelOf,xpOf,maxHpOf,chooseLevelCard,pendingLevelChoices,chosenLevelCards,LEVEL_XP,LEVEL_CARDS,HP_GAIN,chooseRoute,aiBuild,aiPick,
  addBlessCurse,finish,renderEndSys,modDeckListFor,deckComposition,goalDone,GOALS,PERKS,EQUIP,EVENTS,FOE_DECKS,flipChain,activateCard,persistUse,summonAct,trapCheck,reachable,roundStartPersist,
  resetSave:()=>{SAVE=defaultSave();persist();},
  give:(gold,growth)=>{SAVE.gold+=gold||0;if(growth)HERO_ORDER.forEach(id=>SAVE.growth[id]=(SAVE.growth[id]||0)+growth);persist();render();}};
@@ -1628,25 +1744,25 @@ if(new URLSearchParams(location.search).has("auto")){
 <script src="rulebook.js"></script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",
 detail:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人（擊退所有敵人）／奪銅鑰匙（擊倒鐘衛長）"],["⏳","16 輪內完成，鐘聲落下前結束"],["🎁","每人一張個人目標，只有自己看得到內容，隊友只看到「目標進行中」；達成成長點 +1，沒達成不扣"]]},
-{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線，路線牌加入牌池"],["🃏","組牌：12 張選 2 張不帶，帶 10 張進場"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"]]},
+{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線，路線牌加入牌池"],["🃏","組牌：牌池（基礎10＋路線2＋等級新牌）選不帶的，帶 10 張進場"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序"],["⬆️","一張用上半、另一張用下半，各選一個行動"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
 ["♾️","持續牌：用持續半邊後牌進持續區，效果觸發消耗次數（棋子下圓點、持續區看剩幾次），次數用完移除。每位英雄一張：磬守每輪護盾+2、鉚生攻擊+1、霧梭移動+1、燭芯每輪燈火+1、汐羽攻擊附獵標"],
 ["🌊","召喚：滄瀾「漩渦」召喚潮靈（血4攻2移2），在主人回合前自動逼近攻擊，敵人也會打它；潮靈被打散，召喚牌移除"],
 ["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],
 ["🏷️","指示物有才顯示：🔥燃燒、🐌緩速、◎獵標、持續次數圓點；血量徽章的 +N 是護盾"],["😴","長休：回血 2、回收棄牌並永久失去 1 張、橫置裝備刷新"]]},
 {t:"判定牌組",rows:[["🎴","每位英雄自己一副判定牌組，敵人共用一副；基準 20 張：+0×6、+1×5、-1×5、+2、-2、×2、落空各 1"],["🔢","結算順序：攻擊加成先加 → 翻判定牌（×2 倍增、落空歸零）→ 再扣護盾"],["🖐️","真人攻擊時自己點牌抽判定牌；AI 隊友與敵人自動翻"],["⚖️","優勢翻 2 張選好、劣勢翻 2 張選差；有同伴與目標相鄰是優勢，被 3 隻以上敵方包圍是劣勢，兩者抵銷；單人隊伍時敵人不夾擊優勢"],["🔁","滾動判定翻到再翻一張累加（滾動+1／護盾／治療／推開等）"],["✨","祝福把 ×2 洗入自己判定牌組、詛咒把落空洗入，翻到後移除不回牌組；牌組翻完自動洗回，祝福詛咒不跟著洗回"],["👀","自己判定牌組剩幾張看角色卡與裝備欄；點敵人看血盾攻移"]]},
-{t:"成長工坊",rows:[["⭐","章節完成每位參戰英雄成長點 +1，個人目標達成再 +1"],["🌱","專長：花成長點學，改自己的判定牌組（移除 -1、-1 換 +1、加 +2、加滾動效果），每位英雄專長池不同；工坊專長頁看得到改完的牌組組成，存檔保存、下一場生效"],["🎒","裝備：工坊用金幣買，武器／防具／飾品各裝 1 件；消耗型整章一次、用完移除，橫置型長休刷新"],["🔨","強化：花金幣強化一張牌的一個效果點 +1（傷害／治療／移動等），費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效"],["🪙","金幣是遊戲內貨幣；樂幣是平台幣，兩者不能互換"]]},
+{t:"成長工坊",rows:[["⬆️","等級：每位英雄獨立經驗，最高 Lv6，累計經驗 30/70/120/180/250 升到 Lv2/3/4/5/6；參戰英雄各得本章經驗"],["🃏","升級新牌：每升一級在工坊・等級頁二選一張新牌加入牌池，組牌時決定帶不帶，進場固定帶 10 張"],["❤️","升級血量：磬守／鉚生每級血量上限 +2，霧梭／燭芯／汐羽／滄瀾 +1"],["👹","敵人隨隊伍平均等級變強：平均 Lv3 起敵人血量增加，平均 Lv5 起攻擊 +1，鐘衛長血量也增加"],["⭐","章節完成每位參戰英雄成長點 +1，個人目標達成再 +1，升級再 +1（學專長）"],["🌱","專長：花成長點學，改自己的判定牌組（移除 -1、-1 換 +1、加 +2、加滾動效果），每位英雄專長池不同；工坊專長頁看得到改完的牌組組成，存檔保存、下一場生效"],["🎒","裝備：工坊用金幣買，武器／防具／飾品各裝 1 件；消耗型整章一次、用完移除，橫置型長休刷新"],["🔨","強化：花金幣強化一張牌的一個效果點 +1（傷害／治療／移動等），費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效"],["🪙","金幣是遊戲內貨幣；樂幣是平台幣，兩者不能互換"]]},
 {t:"章節間事件",rows:[["🚪","章節結算後回程會遇到一件事，全隊二選一決定"],["🤔","事件只給情境與選項，不先說下一章會發生什麼；決定後下一章開局時才會知道"],["📖","目前第一章可玩，目標 15 章；事件的影響會保存，下一章（或重玩）開局生效"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣、經驗、成長點保留，回城在工坊學專長、買裝備、強化牌"],["🔥","強牌用完消耗，本章不回；牌用光力竭退場"]]},
 {t:"常見問題",rows:[["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、特殊能力、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"],["🎴","真人攻擊自己抽判定牌，抽完看結果按確定；翻牌結果也會跳提示"]]}],
 simplePages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"],["🎁","個人目標只有自己看得到，達成成長點 +1"]]},
-{t:"準備",rows:[["👥","真人＋AI 共 1–6 人，選角不重複"],["🛤️","選路線，12 張組牌選 2 張不帶"],["🎒","工坊先裝好武器／防具／飾品各 1"]]},
+{t:"準備",rows:[["👥","真人＋AI 共 1–6 人，選角不重複"],["🛤️","選路線，牌池組牌帶 10 張進場"],["🎒","工坊先裝好武器／防具／飾品各 1"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
-{t:"成長",rows:[["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
+{t:"成長",rows:[["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量上限增加"],["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"]]},
-{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：12 張選 2 張不帶，帶 10 張"]]},
+{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後才選路線／組牌"],["🤖","預設你只選自己的牌，AI 自動選路線／組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整，開章前畫面會顯示敵人等級與隻數"],["🛤️","每位角色選一種打法路線"],["🃏","組牌：牌池選不帶的，帶 10 張"],["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量增加"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
 {t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、特殊能力、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"]]}]});</script>
