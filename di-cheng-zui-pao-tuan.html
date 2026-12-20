@@ -1460,7 +1460,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <div id="shopBox"></div>
 <div class="chips" id="quickChips"></div><p class="type-hint">看場景圖、讀故事，自己想、自己打字。想查哪裡就打哪裡；閃回打「閃回佈局：物資／情報／人情」，推演打「用線索推演」。</p>
 <input type="text" id="propInput" maxlength="40" placeholder="自己打字：你發現什麼、要怎麼做">
-<button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button>
+<button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button><div id="geminiDm" class="dm hidden" style="margin-top:10px"><div class="who">🎙 DM</div><div class="say" id="geminiDmSay"></div></div>
 <div id="propStatus" style="margin-top:10px"></div>
 </div>
 
@@ -3059,7 +3059,7 @@ if(msg.type==="latency"){var p=playerById(c.peer);if(p){p.latency=msg.ms;p.lastS
 if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress,false,msg.outfit);broadcastState();return;}
 if(msg.type==="outfit"&&G){var _op=playerById(c.peer);if(_op){_op.outfit=clampOutfit(msg.outfit);broadcastState();}return;}
 if(msg.type==="belief"&&G){hostPickBelief(c.peer,msg.id);return;}
-if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text);return;}
+if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text,msg.dm);return;}
 if(msg.type==="loot"&&G){hostPickLoot(c.peer,msg.idx);return;}
 if(msg.type==="shopBuy"&&G){hostShopBuy(c.peer,msg.idx);return;}
 if(msg.type==="card"&&G){var cp=playerById(c.peer);if(cp&&cp.hp>0&&cp.hand&&cp.hand.indexOf(msg.cardId)>=0){G.combatPicks[c.peer]=msg.cardId;broadcastState();checkAutoCombat();}return;}
@@ -4182,7 +4182,7 @@ log(_cline);G.dmSay+="\n"+_cline;
 }});
 G.lastLevelUps=[];
 }
-function hostAddProposal(pid,text){
+function hostAddProposal(pid,text,dm){
 if(G.phase!=="propose")return;
 ensureStoryActors();var _bp=playerById(pid);if(_bp&&!(storyState().v2.belief[actorKey(_bp)]||{}).id){log("🧭 "+_bp.name+" 先從信念池抽 3 選 1。");broadcastState();return;}
 var _dp=playerById(pid);if(isDowned(_dp)){log("💤 "+_dp.name+" 倒下了，無法行動，等隊友治療復活。");broadcastState();return;}
@@ -4190,7 +4190,8 @@ text=(text||"").trim().slice(0,40);if(!text)return;
 if(text.indexOf("閃回")>=0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
 var p=playerById(pid);if(!p)return;
 G.proposals=G.proposals.filter(function(x){return x.playerId!==pid;});
-G.proposals.push({id:"pr"+pid,playerId:pid,name:p.name,hero:p.hero,text:text});
+var _dm=(dm&&["hit","near","miss"].indexOf(dm.verdict)>=0&&dm.dm)?{verdict:dm.verdict,dm:String(dm.dm).slice(0,300)}:null;
+G.proposals.push({id:"pr"+pid,playerId:pid,name:p.name,hero:p.hero,text:text,dm:_dm});
 log("⚡ "+p.name+" 已行動（內容保密，結算揭曉）。");
 broadcastState();
 checkAutoResolve();
@@ -4287,8 +4288,9 @@ var roll=rollD20();
 var _play=heroPlay(actor.hero);
 var _isSpecial=!!(_play&&(prop.text===_play.action||prop.text.indexOf(String(_play.label||"").replace(/^[^\u4e00-\u9fff]+/,""))>=0));
 var _attr=actionAttr(parsed,G.scene.type);
+var _dmBonus=prop.dm?(prop.dm.verdict==="hit"?2:(prop.dm.verdict==="near"?1:0)):0;
 var mod=attrCheckMod(actor,_attr)+skillBonus(actor,"mod")+focusBonus(actor)+parsed.mod
- +passiveMod(actor,sceneCategory(G.scene.type))+(_isSpecial?2:0);
+ +passiveMod(actor,sceneCategory(G.scene.type))+(_isSpecial?2:0)+_dmBonus;
 if(h.id==="diviner")mod+=1;
 if(h.id==="scholar")mod+=(sceneCategory(G.scene.type)==="explore"?2:1);
 var diceList=[];
@@ -4414,6 +4416,7 @@ if(success&&(point||parsed.verb==="search"||parsed.verb==="talk"||parsed.verb===
 var clue=clueFor(G.scene,point,G.advId);
 if(st.clues.indexOf(clue)<0){st.clues.push(clue);eff.push("🔍 "+actor.name+" 獲得線索："+clue);}
 }
+if(prop.dm)txt="🎙 DM："+prop.dm.dm+(_dmBonus?"（抓到線索，判定 +"+_dmBonus+"）":"")+" "+txt;
 if(_isSpecial){
  txt+=" "+_play.dm;
  var _npc=(STORY[G.advId]||{}).npc;
@@ -5789,20 +5792,33 @@ $("btnBackHome").onclick=function(){leaveRoom();};
 
 /* ================= 訪客動作 ================= */
 function sendToHost(msg){if(isHost)return false;if(hostConn&&hostConn.open){hostConn.send(msg);return true;}toast("連線中斷，請按重新連線");return false;}
+var _dmBusy=false;
 function submitProposal(text){
+if(_dmBusy)return;
 if(isDowned(me())){toast(DOWNED_TXT);return;}
 ensureStoryActors();var _me=me();if(_me&&!(storyState().v2.belief[actorKey(_me)]||{}).id){toast("先選本場信念：抽 3 選 1");return;}
 text=String(text||"").trim().slice(0,40);if(!text)return;
 var _inp=$("propInput");if(_inp)_inp.value="";
 ensureAudio();sfx("click");
-if(isHost){hostAddProposal(myId,text);}
-else sendToHost({type:"propose",text:text});
+var _box=$("geminiDm"),_say=$("geminiDmSay");
+var _scene=(G&&G.scene)?((G.scene.t||"")+"\n"+(G.scene.x||"")):"";
+var _clues=(G&&G.scene&&G.scene.points)?G.scene.points.filter(function(pt){return !pt.done;}).map(function(pt){return pt.label+"："+(pt.clue||"");}).join("；"):"";
+var _hist=(G&&G.log)?G.log.slice(-6).join("\n"):"";
+var _done=function(dm){
+ _dmBusy=false;var b=$("btnPropose");if(b){b.disabled=false;b.textContent="送出行動（可覆蓋，全員到齊自動結算）";}
+ if(dm&&_box&&_say){_box.classList.remove("hidden");_say.textContent=dm.dm;}
+ if(isHost){hostAddProposal(myId,text,dm);}
+ else if(sendToHost({type:"propose",text:text,dm:dm}))toast("行動送出了！全員到齊一起結算");
+};
+if(window.LeGeminiDM){
+ _dmBusy=true;var b2=$("btnPropose");if(b2){b2.disabled=true;b2.textContent="🎙 DM 思考中…";}
+ if(_box&&_say){_box.classList.remove("hidden");_say.textContent="DM 思考中…";}
+ LeGeminiDM.ask({scene:_scene,clues:_clues,history:_hist,playerText:text}).then(_done,_done);
+}else _done(null);
 }
 $("btnPropose").onclick=function(){
 var text=$("propInput").value.trim();if(!text){toast("先寫一個行動啦，哪怕是『衝啊』也行");return;}
-if(isHost){hostAddProposal(myId,text);}
-else if(sendToHost({type:"propose",text:text})){$("propInput").value="";toast("行動送出了！全員到齊一起結算");}
-if(isHost)$("propInput").value="";
+submitProposal(text);
 };
 $("btnCopy").onclick=function(){
 var code=roomCode;
@@ -9027,7 +9043,7 @@ document.addEventListener("click",function(e){
 <button id="btnLatest" class="hidden" aria-label="回到最新內容">⬇ 最新</button><div id="fxFlash"></div>
 <script src="fullscreen.js"></script>
 <script src="moba-select.js"></script>
-<script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script><script src="private-chat.js" defer></script>
+<script src="gemini-dm.js"></script><script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script><script src="private-chat.js" defer></script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js?v=4" defer></script>
 <script>/*lobby-room-param*/
 (function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
