@@ -194,7 +194,7 @@ button.party-chip.mine-slot{outline:2px solid #57e6e0}
 <div class="cards" id="cards"></div>
 <div class="row">
 <button id="confirm" disabled>確認選牌</button>
-<button id="skip" class="ghost" disabled>跳過這個行動</button><button id="shortRest" class="ghost" disabled>短休（回收棄牌・隨機失1）</button><button id="rest" class="ghost" disabled>長休（回血2・回收棄牌失1）</button>
+<button id="shortRest" class="ghost" disabled>短休（回收棄牌・隨機失1）</button><button id="rest" class="ghost" disabled>長休（回血2・回收棄牌失1）</button>
 <button id="restart" class="ghost">重開本章</button>
 </div>
 <div id="log"></div>
@@ -746,7 +746,7 @@ function phaseText(){
   return "選牌：選 2 張"+(aiN?"・AI 隊友已自動選好":"")+(left?"・還剩 "+left+" 位真人":"");}
  if(S.phase==="act"&&S.cur){
   const a=S.actions[S.actIdx];
-  return S.cur.name+(isAI(S.cur)?"（AI）自動行動中…":" 行動中"+(a?"：點亮起的格子執行「"+a.label+"」，或跳過":""));}
+  return S.cur.name+(isAI(S.cur)?"（AI）自動行動中…":" 行動中"+(a?"：點亮起的格子執行「"+a.label+"」":""));}
  return"";}
 function scaleText(){const sc=S.scale;
  return "敵人 "+(sc.outer+sc.inner)+" 隻"+(sc.elite?"・精英 "+sc.elite:"")+"・鐘衛長 "+(sc.bossHp+(S.bossHpBonus||0))+" 血";}
@@ -833,7 +833,6 @@ function render(){
  if(openFoeUid!=null)fillFoeInfo();
  renderCards();renderBoard();
  $("confirm").disabled=!(S.phase==="pick"&&humanHeroes().every(u=>!u.alive||u.rested||u.picked.length===2)&&heroes().every(u=>!u.alive||u.rested||u.picked.length===2));
- $("skip").disabled=!(S.phase==="act"&&S.cur&&!isAI(S.cur)&&S.actions[S.actIdx]);
  $("rest").disabled=!(S.phase==="pick"&&S.selHero&&!isAI(S.selHero)&&S.selHero.alive&&S.selHero.picked.length<2&&!S.selHero.rested);
  $("shortRest").disabled=!(S.phase==="pick"&&S.selHero&&!isAI(S.selHero)&&S.selHero.alive&&S.selHero.picked.length<2&&!S.selHero.rested&&S.selHero.discard.length>=2);}
 function finishBuild(u){
@@ -1423,7 +1422,7 @@ function startAction(){
  if(a.t==="move"){const pb=persistUse(u,"move")?1:0;if(pb)log(u.name+" 持續牌：移動 +1。");
   const mv=Math.max(0,a.n+pb+(u.nextMove||0)-(u.slowMove||0));
   if(u.nextMove)log(u.name+" 裝備移動加成 +"+u.nextMove+"。");if(u.slowMove)log(u.name+" 被緩速，移動 -"+u.slowMove+"。");
-  u.nextMove=0;u.slowMove=0;reachable(u,mv).forEach(p=>S.hl.set(key(p.c,p.r),"move"));}
+  u.nextMove=0;u.slowMove=0;reachable(u,mv).forEach(p=>S.hl.set(key(p.c,p.r),"move"));S.hl.set(key(u.c,u.r),"move");}
  if(a.t==="atk"){foes().filter(f=>f.alive&&dist(u,f)<=a.range)
    .forEach(f=>S.hl.set(key(f.c,f.r),"atk"));}
  if(a.t==="heal"){heroes().filter(h=>h.alive&&dist(u,h)<=a.range)
@@ -1435,7 +1434,7 @@ function startAction(){
  if(a.t==="ctrlAlly"){S.pendingCtrl={stage:"pickAlly",left:1,used:[]};
   heroes().filter(h=>h.alive&&h!==u&&dist(u,h)<=a.range).forEach(h=>S.hl.set(key(h.c,h.r),"heal"));
   if(S.hl.size)log(u.name+" 催戰：點一位隊友，再點格子讓他移動、或點相鄰敵人讓他攻擊。");}
- if(!S.hl.size){log(u.name+" 的「"+a.label+"」沒有可選目標。");}}
+ if(!S.hl.size){log(u.name+" 的「"+a.label+"」沒有可選目標，自動結束。");finishAction();}}
 function reachable(u,n){
  const seen=new Map([[key(u.c,u.r),0]]),q=[{c:u.c,r:u.r,d:0}],out=[];
  while(q.length){q.sort((a,b)=>a.d-b.d);const p=q.shift();
@@ -1520,6 +1519,7 @@ function ctrlDamage(src,actor,victim,dmg){
 function ctrlClick(k){
  const pc=S.pendingCtrl,u=S.cur,a=S.actions[S.actIdx];
  const[c,r]=k.split(",").map(Number),t=unitAt(c,r);
+ if(pc.stage==="pickFoe"&&t===u){finishAction();render();return;}
  if(pc.stage==="pickFoe"&&t&&t.side==="foe"&&!t.boss){
   pc.actorUid=t.uid;pc.used.push(t.uid);S.hl.clear();
   if(a.t==="ctrl"){pc.stage="move";
@@ -1547,7 +1547,7 @@ function ctrlClick(k){
    const cand=foes().filter(f=>f.alive&&!f.boss&&!pc.used.includes(f.uid)&&dist(u,f)<=a.range
     &&foes().some(g=>g.alive&&g!==f&&dist(f,g)===1));
    if(cand.length){pc.stage="pickFoe";cand.forEach(f=>S.hl.set(key(f.c,f.r),"atk"));
-    log(u.name+" 還可再控制一隻敵人（或按跳過）。");render();return;}}
+    S.hl.set(key(u.c,u.r),"heal");log(u.name+" 還可再控制一隻敵人（或點自己結束）。");render();return;}}
   finishAction();render();return;}
  if(pc.stage==="pickAlly"&&t&&t.side==="hero"&&!t.summon){
   pc.actorUid=t.uid;pc.stage="allyAct";S.hl.clear();
@@ -1587,7 +1587,6 @@ function cellClick(k,byAI){
  if(a.t==="heal"){const t=unitAt(c,r);if(t){const v=a.n;t.hp=Math.min(t.maxhp,t.hp+v);u.stats.healDone+=v;
    log(u.name+" 治療 "+t.name+" "+v+"，血 "+t.hp+"。");}}
  finishAction();render();}
-$("skip").onclick=()=>{if(S.actions[S.actIdx]){log(S.cur.name+" 跳過「"+S.actions[S.actIdx].label+"」。");finishAction();render();}};
 function finishAction(){
  S.hl.clear();S.pendingCtrl=null;S.actIdx++;
  if(checkEnd())return;
@@ -1779,7 +1778,7 @@ if(new URLSearchParams(location.search).has("auto")){
    }else if(S.actions[S.actIdx]){
     const cells=[...S.hl.keys()];
     if(cells.length)cellClick(aiBestCell(S.cur,S.actions[S.actIdx]));
-    else $("skip").click();
+    else finishAction();
    }}},30);}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
