@@ -949,7 +949,7 @@ body.no-anim.hotspot{animation:none}
 .action-row .rolln{flex:0 0 auto;font-weight:900;font-size:1.05rem;min-width:2.2em;text-align:center}
 .action-row.ok{outline:1.5px solid rgba(120,200,150,.55)}
 .action-row.bad{outline:1.5px solid rgba(220,120,110,.5)}
-.phase-banner{margin:10px 0;padding:12px 14px;border-radius:14px;border:2px solid rgba(255,209,102,.75);background:linear-gradient(135deg,rgba(255,209,102,.22),rgba(167,139,250,.18));font-size:1.05rem;font-weight:900;line-height:1.45;text-align:center}.phase-banner small{display:block;font-size:.86rem;font-weight:700;opacity:.9}.private-card{margin:10px 0;padding:11px 13px;border-radius:14px;border:1.5px solid rgba(125,211,252,.55);background:rgba(14,116,144,.16);line-height:1.55}.private-card b{color:#bae6fd}.intent-box{padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);line-height:1.6;margin:8px 0}
+.phase-banner{margin:10px 0;padding:12px 14px;border-radius:14px;border:2px solid rgba(255,209,102,.75);background:linear-gradient(135deg,rgba(255,209,102,.22),rgba(167,139,250,.18));font-size:1.05rem;font-weight:900;line-height:1.45;text-align:center}.phase-banner small{display:block;font-size:.86rem;font-weight:700;opacity:.9}.private-card{margin:10px 0;padding:11px 13px;border-radius:14px;border:1.5px solid rgba(125,211,252,.55);background:rgba(14,116,144,.16);line-height:1.55}.private-card b{color:#bae6fd}.belief-choices{display:grid;gap:8px;margin:8px 0}.belief-choice{min-height:48px;text-align:left;border-radius:12px;border:1.5px solid rgba(125,211,252,.65);background:rgba(14,116,144,.28);color:var(--ink);font-weight:800;padding:10px 12px}.belief-choice:active{transform:scale(.98)}.intent-box{padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.14);border:1.5px solid rgba(167,139,250,.5);line-height:1.6;margin:8px 0}
 .cd-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;background:rgba(140,140,160,.18);font-size:.8rem;opacity:.75}
 .loot-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
 @media(min-width:640px){.loot-grid{grid-template-columns:1fr 1fr 1fr}}
@@ -3038,6 +3038,7 @@ if(sender){sender.lastSeen=Date.now();if(!sender.connected){sender.connected=tru
 if(msg.type==="latency"){var p=playerById(c.peer);if(p){p.latency=msg.ms;p.lastSeen=Date.now();if(G.phase==="lobby")updateLatencyPill(c.peer,msg.ms);}return;}
 if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress,false,msg.outfit);broadcastState();return;}
 if(msg.type==="outfit"&&G){var _op=playerById(c.peer);if(_op){_op.outfit=clampOutfit(msg.outfit);broadcastState();}return;}
+if(msg.type==="belief"&&G){hostPickBelief(c.peer,msg.id);return;}
 if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text);return;}
 if(msg.type==="loot"&&G){hostPickLoot(c.peer,msg.idx);return;}
 if(msg.type==="shopBuy"&&G){hostShopBuy(c.peer,msg.idx);return;}
@@ -3359,9 +3360,12 @@ function ensureStoryActors(){
  G.players.forEach(function(p){
   if(!p.hero)return;var k=actorKey(p);
   if(st.v2.flash[k]==null)st.v2.flash[k]=2;
-  if(!st.v2.belief[k]||!st.v2.belief[k].id)st.v2.belief[k]={id:BELIEFS[heroHash((p.hero||"")+"|"+(G.advId||""))%BELIEFS.length].id,follow:0,breaks:0,rewrites:0};
+  if(!st.v2.belief[k]){var _base=heroHash(k+"|"+(p.hero||"")+"|"+(G.advId||"")+"|"+(G.runId||""))%BELIEFS.length;st.v2.belief[k]={id:null,offers:[BELIEFS[_base].id,BELIEFS[(_base+3)%BELIEFS.length].id,BELIEFS[(_base+5)%BELIEFS.length].id],follow:0,breaks:0,rewrites:0};}
  });
 }
+function beliefPending(){ensureStoryActors();var st=storyState();return G.players.filter(function(p){return p.connected&&p.hero&&!(st.v2.belief[actorKey(p)]||{}).id;});}
+function hostPickBelief(pid,id){var p=playerById(pid);if(!p)return;ensureStoryActors();var b=storyState().v2.belief[actorKey(p)];if(!b||b.id||(b.offers||[]).indexOf(id)<0)return;b.id=id;log("🧭 "+p.name+" 選好了本場信念。");broadcastState();}
+function pickBelief(id){if(isHost)hostPickBelief(myId,id);else sendToHost({type:"belief",id:id});}
 function stateForPlayer(pid){return G;}
 function phaseBannerHtml(){
  if(!G)return "";
@@ -3372,8 +3376,9 @@ function phaseBannerHtml(){
   var noHero=G.players.filter(function(p){return p.connected&&!p.hero;});
   title="🪑 準備階段：選英雄";sub=noHero.length?("等 "+names(noHero)+" 選英雄"):"全員選好，等房主開始冒險";
  }else if(G.phase==="propose"){
-  var acted={};(G.proposals||[]).forEach(function(x){acted[x.playerId]=1;});
-  var wait=pending(acted);title="⚡ 行動階段：每人選一件事";sub=wait.length?("等 "+names(wait)+" 行動"):"全員到齊，結算中";
+  var bp=beliefPending();if(bp.length){title="🧭 信念階段：抽 3 選 1";sub="等 "+names(bp)+" 選本場信念";}
+  else{var acted={};(G.proposals||[]).forEach(function(x){acted[x.playerId]=1;});
+  var wait=pending(acted);title="⚡ 行動階段：每人選一件事";sub=wait.length?("等 "+names(wait)+" 行動"):"全員到齊，結算中";}
  }else if(G.phase==="roll"){title=G.dice&&G.dice.rolling?"🎲 結算階段：擲骰中":"🎲 結算階段：看結果";sub=G.lootOffers?"先選戰利品":(isHost?"房主決定下一步":"等房主決定下一步");}
  else if(G.phase==="route"){var rw=pending(G.routeVotes||{});title="🧭 路線階段：全員投票";sub=rw.length?("等 "+names(rw)+" 投票"):"開票中";}
  else if(G.phase==="combat"){var cw=pending(G.combatPicks||{});title="⚔️ 戰鬥階段：每人選一張牌";sub=cw.length?("等 "+names(cw)+" 出牌"):"全員出牌，結算中";}
@@ -3388,13 +3393,14 @@ function privateCardHtml(){
  var p=me();if(!p||!p.hero||!G||G.phase==="lobby")return "";
  ensureStoryActors();var st=storyState(),k=actorKey(p),b=st.v2.belief[k];
  if(!b)return "";
+ if(!b.id)return '<div class="private-card"><b>🧭 信念池：抽 3 選 1</b> <span class="small">選一句當本場信念；照做成功 +6 經驗，違背 +10，違背兩次改寫</span><div class="belief-choices">'+(b.offers||[]).map(function(id){return '<button class="belief-choice" onclick="pickBelief(\''+id+'\')">「'+esc(beliefDef(id).text)+'」</button>';}).join("")+'</div><b>🎬 閃回佈局</b> <span class="small">剩 '+(st.v2.flash[k]||0)+' 次</span></div>';
  var bd=beliefDef(b.id);
  return '<div class="private-card"><b>🧭 我的信念</b>「'+esc(bd.text)+'」<span class="small">（照做成功 +6 經驗；違背 +10 經驗，違背兩次會改寫）</span><br>'
  +'<b>🎬 閃回佈局</b> <span class="small">剩 '+(st.v2.flash[k]||0)+' 次；行動階段選它，危機時鐘 +1，換物資／情報／人情</span></div>';
 }
 function evaluateBelief(actor,tag,success,tier,isFlash,eff){
  ensureStoryActors();var st=storyState(),k=actorKey(actor),b=st.v2.belief[k];
- if(b){
+ if(b&&b.id){
   var bd=beliefDef(b.id);
   if(success&&bd.tags.indexOf(tag)>=0){b.follow=(b.follow||0)+1;actor.xp+=6;eff.push("🧭 信念「"+bd.text+"」："+actor.name+" 照著做，經驗 +6。");}
   else if(bd.against.indexOf(tag)>=0){
@@ -4146,6 +4152,7 @@ G.lastLevelUps=[];
 }
 function hostAddProposal(pid,text){
 if(G.phase!=="propose")return;
+ensureStoryActors();var _bp=playerById(pid);if(_bp&&!(storyState().v2.belief[actorKey(_bp)]||{}).id){log("🧭 "+_bp.name+" 先從信念池抽 3 選 1。");broadcastState();return;}
 var _dp=playerById(pid);if(isDowned(_dp)){log("💤 "+_dp.name+" 倒下了，無法行動，等隊友治療復活。");broadcastState();return;}
 text=(text||"").trim().slice(0,40);if(!text)return;
 if(text.indexOf("閃回佈局：")===0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
@@ -5412,7 +5419,7 @@ var attribution="結局歸因："
 var _ckE=storyState().clocks,_tiE=storyState().tiers;
 var _keyChoices=(_stE.choices||[]).filter(function(c){return c.nat==="nat20"||c.nat==="nat1";}).slice(-3)
  .map(function(c){return c.actor+"「"+c.text+"」"+(c.nat==="nat20"?"🌟大成功":"💀大失敗")+"（"+(c.scene||"")+"）";});
-var _beliefResults=G.players.map(function(p){ensureStoryActors();var _k=actorKey(p),_bel=storyState().v2.belief[_k];return{name:p.name,belief:_bel?beliefDef(_bel.id).text:"",follow:_bel?(_bel.follow||0):0,rewrites:_bel?(_bel.rewrites||0):0};});
+var _beliefResults=G.players.map(function(p){ensureStoryActors();var _k=actorKey(p),_bel=storyState().v2.belief[_k];return{name:p.name,belief:_bel&&_bel.id?beliefDef(_bel.id).text:"未選",follow:_bel?(_bel.follow||0):0,rewrites:_bel?(_bel.rewrites||0):0};});
 var recap={
  beliefs:_beliefResults,
  clues:(_stE.clues||[]).slice(),
@@ -5694,6 +5701,7 @@ $("btnBackHome").onclick=function(){leaveRoom();};
 function sendToHost(msg){if(isHost)return false;if(hostConn&&hostConn.open){hostConn.send(msg);return true;}toast("連線中斷，請按重新連線");return false;}
 function submitProposal(text){
 if(isDowned(me())){toast(DOWNED_TXT);return;}
+ensureStoryActors();var _me=me();if(_me&&!(storyState().v2.belief[actorKey(_me)]||{}).id){toast("先選本場信念：抽 3 選 1");return;}
 text=String(text||"").trim().slice(0,40);if(!text)return;
 var _inp=$("propInput");if(_inp)_inp.value="";
 ensureAudio();sfx("click");
