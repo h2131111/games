@@ -1328,6 +1328,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:url(data:im
 body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(66,38,24,.48),rgba(66,38,24,.64));pointer-events:none}
 :root{--bg:#3a2620;--panel:rgba(52,33,27,.94);--card:rgba(62,40,32,.94);--ink:#ffffff;--tx:#ffffff;--muted:#f5e6dc}
 </style><style>/* 3B 規則書側頁籤不壓字：內容左內距加大，頁籤維持原大小（2026-12-18） */@media(max-width:900px){.wrap{padding-left:44px}}</style>
+<style id="scene-scroll-2026-12-20">
+.scene-frame{height:320px;touch-action:none}
+.scene-frame>img{left:-35%;right:auto;width:170%;max-width:none;height:100%;object-fit:cover;object-position:center}
+.scene-frame>#hotspots{display:none}
+@media(max-width:560px){.scene-frame{height:300px}}
+.narration,.dm .say{font-weight:400}
+.narration b,.narration strong,.dm .say b,.dm .say strong{font-weight:400;color:inherit}
+#quickChips{display:none!important}
+.type-hint{font-size:.86rem;line-height:1.7;opacity:.85;margin:8px 2px}
+</style>
 </head>
 <body data-screen="scrHome">
 <div class="home-bg" aria-hidden="true"><img data-img="cover-main" alt="" decoding="async"></div>
@@ -1430,7 +1440,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 </div>
 
 <div class="card" id="sceneCard">
-<div class="scene-frame" id="sceneFrame"><img id="sceneImgA" alt="" decoding="async"><img id="sceneImgB" class="under" alt="" decoding="async"><div class="fx"></div><div id="hotspots"></div><span class="genre-tag" id="sceneTag"></span><span class="pz-hint" aria-hidden="true">雙指縮放・拖動看細節・雙擊重置</span></div>
+<div class="scene-frame" id="sceneFrame"><img id="sceneImgA" alt="" decoding="async"><img id="sceneImgB" class="under" alt="" decoding="async"><div class="fx"></div><div id="hotspots"></div><span class="genre-tag" id="sceneTag"></span><span class="pz-hint" aria-hidden="true">左右滑看場景・雙指放大・雙擊還原</span></div>
 <div class="scene-title" id="sceneTitle">場景</div>
 <p class="narration" id="sceneText"></p>
 <div class="dm" id="sceneDmBox"><div class="who">🎙 DM（嘴砲模式開啟中）</div><div class="say" id="dmSay"></div></div>
@@ -1448,8 +1458,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <p class="small">不用投票——每個人各做一件事，全員到齊一起擲骰結算。成功的人越多，局面越好；失敗要付出代價。別人的行動先保密，結算才揭曉。</p>
 <div id="dcInfo"></div>
 <div id="shopBox"></div>
-<div class="chips" id="quickChips"></div>
-<input type="text" id="propInput" maxlength="40" placeholder="例如：把哥布林騙去買保險">
+<div class="chips" id="quickChips"></div><p class="type-hint">看場景圖、讀故事，自己想、自己打字。想查哪裡就打哪裡；閃回打「閃回佈局：物資／情報／人情」，推演打「用線索推演」。</p>
+<input type="text" id="propInput" maxlength="40" placeholder="自己打字：你發現什麼、要怎麼做">
 <button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button>
 <div id="propStatus" style="margin-top:10px"></div>
 </div>
@@ -3801,7 +3811,7 @@ _matches.forEach(function(m){
  if(pts.length>=3)return;
  var o=m.o;
  if(pts.some(function(p){return p.label===o[2];}))return;
- pts.push({id:"pt"+pts.length,type:"object",icon:o[1],label:o[2],
+ pts.push({id:"pt"+pts.length,type:"object",icon:o[1],label:o[2],kw:o[0],
  desc:"就在眼前，查了才知道藏了什麼。",reward:o[3],clue:o[4],
  x:pos[pts.length].x,y:pos[pts.length].y,done:false,locked:false});
 });
@@ -3834,6 +3844,13 @@ desc:"先在本場景拿到一條線索，才知道要挖哪裡。",reward:sc.ki
 clue:"照著剛拿到的線索對照"+place+"，之前沒注意到的地方果然藏了東西。",
 x:38,y:66,done:false,locked:true,unlockAt:clueBase+1});
 return pts;
+}
+function pointMatch(pt,text){
+ if(!pt||!text)return false;
+ if(text===pt.label)return true;
+ if(pt.kw&&text.indexOf(pt.kw)>=0)return true;
+ var core=String(pt.label||"").replace(/^(檢查|翻|研究|搜查|對照|盯著|隔著玻璃看|讀|聽|偷看|看|跟|照線索查|照線索挖)/,"").replace(/(背面|底下|角落|的.*|套話)$/,"");
+ return core.length>=2&&text.indexOf(core)>=0;
 }
 function pointUnlocked(pt){
 if(!pt||!pt.locked)return true;
@@ -3890,7 +3907,7 @@ var npc=(STORY[G.advId]||{}).npc;
 if(npc&&text.indexOf(npc)>=0)target=npc;
 if(!target&&G.scene&&G.scene.points){
 for(var k=0;k<G.scene.points.length;k++){
-if(text===G.scene.points[k].label){target=G.scene.points[k].label;break;}
+if(pointMatch(G.scene.points[k],text)){target=G.scene.points[k].label;break;}
 }
 }
 var item=null;
@@ -4170,7 +4187,7 @@ if(G.phase!=="propose")return;
 ensureStoryActors();var _bp=playerById(pid);if(_bp&&!(storyState().v2.belief[actorKey(_bp)]||{}).id){log("🧭 "+_bp.name+" 先從信念池抽 3 選 1。");broadcastState();return;}
 var _dp=playerById(pid);if(isDowned(_dp)){log("💤 "+_dp.name+" 倒下了，無法行動，等隊友治療復活。");broadcastState();return;}
 text=(text||"").trim().slice(0,40);if(!text)return;
-if(text.indexOf("閃回佈局：")===0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
+if(text.indexOf("閃回")>=0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
 var p=playerById(pid);if(!p)return;
 G.proposals=G.proposals.filter(function(x){return x.playerId!==pid;});
 G.proposals.push({id:"pr"+pid,playerId:pid,name:p.name,hero:p.hero,text:text});
@@ -4258,17 +4275,17 @@ var h=heroById(actor.hero);
 var parsed=parseFreeAction(prop.text,actor);
 if(parsed.adult&&!adultActor)adultActor=actor;
 var point=null;
-if(G.scene.points){for(var pi=0;pi<G.scene.points.length;pi++){var pt=G.scene.points[pi];if(!pt.done&&pointUnlocked(pt)&&prop.text===pt.label){point=pt;break;}}}
+if(G.scene.points){for(var pi=0;pi<G.scene.points.length;pi++){var pt=G.scene.points[pi];if(!pt.done&&pointUnlocked(pt)&&pointMatch(pt,prop.text)){point=pt;break;}}}
 var opt=null;
 if(G.scene.opts){for(var oi=0;oi<G.scene.opts.length;oi++){if(G.scene.opts[oi].text===prop.text){opt=G.scene.opts[oi];break;}}
 if(!opt){var _tag0=choiceTag(prop.text);for(var oj=0;oj<G.scene.opts.length;oj++){if(G.scene.opts[oj].tag===_tag0){opt=G.scene.opts[oj];break;}}}}
 var isQuick=(G.scene.quick||[]).indexOf(prop.text)>=0;
- var isClueAction=prop.text.indexOf("用線索推演")>=0;
- var isFlash=prop.text.indexOf("閃回佈局：")===0;
- var flashKind=isFlash?prop.text.slice(5):"";
+ var isClueAction=/線索推演|推演局面/.test(prop.text);
+ var isFlash=prop.text.indexOf("閃回")>=0;
+ var flashKind=isFlash?(/物資/.test(prop.text)?"物資":(/人情/.test(prop.text)?"人情":"情報")):"";
 var roll=rollD20();
 var _play=heroPlay(actor.hero);
-var _isSpecial=!!(_play&&prop.text===_play.action);
+var _isSpecial=!!(_play&&(prop.text===_play.action||prop.text.indexOf(String(_play.label||"").replace(/^[^\u4e00-\u9fff]+/,""))>=0));
 var _attr=actionAttr(parsed,G.scene.type);
 var mod=attrCheckMod(actor,_attr)+skillBonus(actor,"mod")+focusBonus(actor)+parsed.mod
  +passiveMod(actor,sceneCategory(G.scene.type))+(_isSpecial?2:0);
@@ -6179,26 +6196,7 @@ $("phasePropose").classList.remove("hidden");
 var _dc=sceneDC();
 var _need=Math.max(1,Math.ceil(ablePlayers().length/2));
 setHtml("dcInfo",'<div class="intent-box">🎲 本場難度 <b>DC '+_dc+'</b>（擲 d20 + 對應屬性修正 ≥ DC 成功）· 成功 <b>'+_need+'</b> 人以上局面打開，全隊有獎'+(ablePlayers().length>=3&&ablePlayers().length%2===1?'；奇數人數差 1 人成功時，全隊擲骰總和平均差 DC 不到 1 也算比例險勝打開':'')+(ablePlayers().length<=1?'；單人判定 DC 已 -1、敵人血量/攻擊已縮放':'')+'；三段檢定：超出 DC 5 以上🌟乾淨成功（經驗 +6）、剛好達標到超出 4⚖️成功付代價（賠錢／受傷／危機時鐘 +1 輪替）、未達標💥失敗出事（經驗照給 +10 起跳，另給一條失敗情報）。金幣、回復、受傷都擲骰決定，幸運事件擲 d100。'+(G.scene.clueBuff?"<br>🔍 線索推演生效中：難度 -1。":"")+(G.scene.round>1?"<br>🧭 探索第 "+G.scene.round+" 輪：警戒提高，難度已 +"+(G.scene.round-1)+"。":"")+'</div>'+clocksHtml());
-var chips="";
-var _mePlay=me()?heroPlay(me().hero):null;
-if(_mePlay&&(_mePlay.kinds.indexOf(G.scene.kind)>=0||_mePlay.kinds.indexOf(G.scene.type)>=0))chips+='<button class="chip" data-act="'+esc(_mePlay.action)+'" style="border-color:#a68fd0;color:#d9cffb">🎭 專屬：'+esc(_mePlay.label)+'（判定 +2）</button>';
-(G.scene.points||[]).filter(function(pt){return!pt.done;}).forEach(function(pt){
-if(pointUnlocked(pt))chips+='<button class="chip" data-act="'+esc(pt.label)+'" title="'+esc(pt.desc)+'">'+pt.icon+" "+esc(pt.label)+"</button>";
-else chips+='<button class="chip locked" data-locked="1" title="'+esc(pt.desc)+'">🔒 '+esc(pt.label.replace(/^深挖/,"深挖"))+"（先拿線索）</button>";
-});
-var _flashLeft=me()?(storyState().v2.flash[actorKey(me())]||0):0;
-if(_flashLeft>0){["物資","情報","人情"].forEach(function(kind){chips+='<button class="chip" data-act="閃回佈局：'+kind+'" style="border-color:#7dd3fc;color:#bae6fd">🎬 閃回佈局：'+kind+'（剩 '+_flashLeft+'，危機 +1）</button>';});}
-(G.scene.quick||[]).forEach(function(q){chips+='<button class="chip" data-act="'+esc(q)+'">'+esc(q)+"</button>";});
-var _clueN=(G.story&&G.story.clues)?G.story.clues.length:0;
-if(_clueN>=2&&!G.scene.clueBuff)chips+='<button class="chip" data-act="用線索推演局面">🔍 用線索推演（成功全隊 DC-1）</button>';
-if(setHtml("quickChips",chips)){
-$("quickChips").querySelectorAll(".chip").forEach(function(c){c.onclick=function(){
-if(c.dataset.locked){toast("🔒 深挖點還沒解鎖：先在本場景成功搜查/套話拿到線索");return;}
-ensureAudio();sfx("click");
-submitProposal(c.dataset.act);
-toast("⚡ 已送出行動：「"+c.dataset.act+"」（點別的選項可覆蓋）");
-};});
-}
+setHtml("quickChips","");
 var _myShop=(G.shopOffers&&G.shopOffers[myId])||null;
 if(_myShop){
 var _meGold=me()?me().gold:0;
@@ -6220,7 +6218,7 @@ var aliveP=ablePlayers().length;
 var _meDown=isDowned(me());
 $("propInput").disabled=_meDown;$("btnPropose").disabled=_meDown;
 $("quickChips").querySelectorAll(".chip").forEach(function(c){c.disabled=_meDown;});
-if(setHtml("propStatus",(_meDown?'<div class="downed-note">'+DOWNED_TXT+"</div>":"")+'<p class="small">'+(mine.length?"✅ 你已行動：「"+esc(mine[0].text)+"」（再送一次可覆蓋）":(_meDown?"你倒下了，等隊友治療復活。":"你還沒行動，選一個或自己打。"))+"<br>已行動 "+G.proposals.length+" / "+aliveP+" 人（倒下者不計）："+(actedNames.map(esc).join("、")||"還沒人")+"（內容保密，全員到齊一起揭曉結算）</p>"+(isHost?'<button class="btn dm" id="btnForceResolve" style="margin-top:6px">📣 房主：不等了，直接結算</button>':""))){
+if(setHtml("propStatus",(_meDown?'<div class="downed-note">'+DOWNED_TXT+"</div>":"")+'<p class="small">'+(mine.length?"✅ 你已行動：「"+esc(mine[0].text)+"」（再送一次可覆蓋）":(_meDown?"你倒下了，等隊友治療復活。":"你還沒行動，看圖讀故事自己打字。"))+"<br>已行動 "+G.proposals.length+" / "+aliveP+" 人（倒下者不計）："+(actedNames.map(esc).join("、")||"還沒人")+"（內容保密，全員到齊一起揭曉結算）</p>"+(isHost?'<button class="btn dm" id="btnForceResolve" style="margin-top:6px">📣 房主：不等了，直接結算</button>':""))){
 var fv=$("btnForceResolve");if(fv)fv.onclick=function(){if(isHost)forceResolve();};
 }
 }
@@ -8833,8 +8831,18 @@ document.body.appendChild(box);
 }
 /* ================= 場景圖切換（交叉淡入） ================= */
 var curSceneSrc="";
+var ADV_PANO={goblin:1,tavern:1,treasure:1,dragon:1,slime:1,pirate:1,undead:1,altar:1,manor:1,carnival:1,circus:1,eighth:1,village:1,isekai1:1,isekai2:1,scifi1:1,scifi2:1,wuxia1:1,wuxia2:1,fairy1:1,fairy2:1};
 function setSceneImage(){
-var src=imgSrc((G.scene&&G.scene.img)||GENRE_IMG[G.genre]||GENRE_IMG.adventure);
+var _panoId=(G.advId&&ADV_PANO[G.advId])?G.advId:null;
+if(_panoId&&!(window.__PANO&&window.__PANO[_panoId])){
+ window.__PANO_LOADING=window.__PANO_LOADING||{};
+ if(!window.__PANO_LOADING[_panoId]){window.__PANO_LOADING[_panoId]=1;
+  var _ps=document.createElement("script");_ps.src="adv-pano/"+_panoId+".js";
+  _ps.onload=function(){delete window.__PANO_LOADING[_panoId];curSceneSrc="";setSceneImage();};
+  _ps.onerror=function(){delete window.__PANO_LOADING[_panoId];};
+  document.head.appendChild(_ps);}
+}
+var src=(_panoId&&window.__PANO&&window.__PANO[_panoId])?window.__PANO[_panoId]:imgSrc((G.scene&&G.scene.img)||GENRE_IMG[G.genre]||GENRE_IMG.adventure);
 var tag=$("sceneTag");
 if(tag)tag.textContent=(GENRES[G.genre]||"冒險")+(G.scene&&G.scene.kind&&KIND_TXT[G.scene.kind]?" · "+KIND_TXT[G.scene.kind]:"");
 if(src===curSceneSrc)return;
@@ -8866,7 +8874,8 @@ function pzTargets(frame){
 function pzApply(frame){
  var s=pzState(frame),r=frame.getBoundingClientRect();
  s.scale=Math.max(1,Math.min(4,s.scale));
- var maxX=(s.scale-1)*r.width/2,maxY=(s.scale-1)*r.height/2;
+ var _wide=frame.classList.contains("scene-frame")?1.7:1;
+ var maxX=Math.max(0,(_wide*s.scale-1)*r.width/2),maxY=(s.scale-1)*r.height/2;
  s.tx=Math.max(-maxX,Math.min(maxX,s.tx));
  s.ty=Math.max(-maxY,Math.min(maxY,s.ty));
  var tf=(s.scale<=1.001&&!s.tx&&!s.ty)?"":
@@ -8875,8 +8884,8 @@ function pzApply(frame){
   el.style.transformOrigin="center center";el.style.transform=tf;});
  frame.classList.toggle("pz-zoomed",s.scale>1.01);
  var hint=frame.querySelector(".pz-hint");
- if(hint)hint.textContent=s.scale>1.01?"已放大 "+s.scale.toFixed(1)+"×・拖動平移・雙擊重置":
-  "雙指縮放・拖動看細節・雙擊重置";
+ if(hint)hint.textContent=s.scale>1.01?"已放大 "+s.scale.toFixed(1)+"×・拖動平移・雙擊還原":
+  "左右滑看場景・雙指放大・雙擊還原";
 }
 function resetPanZoom(frame){
  if(!frame)return;
@@ -8927,6 +8936,7 @@ function pzFrameOf(e){
   }
   if(Math.hypot(e.clientX-s.downX,e.clientY-s.downY)>7)s.moved=true;
   if(s.scale>1.01){s.tx+=dx;s.ty+=dy;pzApply(frame);}
+  else if(frame.classList.contains("scene-frame")&&Math.abs(dx)>=Math.abs(dy)){s.tx+=dx;pzApply(frame);}
   else if(e.pointerType!=="mouse"&&s.moved){window.scrollBy(0,-dy);}
  },{passive:true});
  function pzUp(e){
@@ -8941,7 +8951,7 @@ function pzFrameOf(e){
    if(now-s.lastTap<320){resetPanZoom(frame);s.lastTap=0;s.suppressUntil=now+350;}
    else s.lastTap=now;
   }
-  if(s.scale<1.02)resetPanZoom(frame);
+  if(s.scale<1.02&&!frame.classList.contains("scene-frame"))resetPanZoom(frame);
  }
  document.addEventListener("pointerup",pzUp,{passive:true});
  document.addEventListener("pointercancel",pzUp,{passive:true});
