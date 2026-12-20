@@ -1422,7 +1422,7 @@ function guestEnterGameRoom(gameId,code){
 }
 /* 殼直接驅動朋友 iframe 填房號加入（不依賴遊戲頁的邀請自動進房） */
 function shellDriveJoin(g,code){
-  var map={dnd:['nameInput','codeInput','btnJoin'],card:['inp-name','inp-code','btn-join'],escape:['nameIn','joinIn','joinBtn'],yuanan:['nameInput','codeInput','joinBtn'],shop:['inp-name','inp-code','btn-join']};
+  var map={dnd:['nameInput','codeInput','btnJoin'],card:['inp-name','inp-code','btn-join'],escape:['nameIn','joinIn','joinBtn'],yuanan:['nameInput','codeInput','joinBtn'],shop:['inp-name','inp-code','btn-join'],nextstation:['inp-name','inp-code','btn-join']};
   var ids=map[g.id];if(!ids)return;
   var tries=0;
   var iv=setInterval(function(){
@@ -1574,14 +1574,20 @@ html body #chatClose#chatClose#chatClose{border-radius:50%!important;background:
  var name=(q.get('name')||'').slice(0,12);
  if(name){document.getElementById('nameIn').value=name;try{localStorage.setItem('leyou-room-name',name)}catch(e){}}
  var create=q.get('create'),solo=q.get('solo')==='1';
+ var preGame=q.get('game');if(preGame&&typeof GAMES!=='undefined'&&GAMES.some(function(g){return g.id===preGame})){pickedGame=preGame;if(typeof renderModes==='function')renderModes();if(typeof updateStartBtn==='function')updateStartBtn();}
  if(create!==null||solo){
   document.body.classList.add('embed-create');
   if(/^\d{4}$/.test(create||''))window.__fixedRoomCode=create;
   if(solo)document.getElementById('roomVisibility').value='private';
   if(q.get('pw'))document.getElementById('roomPwCreate').value=q.get('pw').slice(0,12);
-  if(document.getElementById('nameIn').value.trim())
-   setTimeout(function(){document.getElementById('btnCreate').click()},450);
-  else document.getElementById('nameIn').focus();
+  if(document.getElementById('nameIn').value.trim()){
+   /* 先進房：自動建房，不讓玩家再按一次「建立房間」；連線元件慢就等它載入再建 */
+   var bc=document.getElementById('btnCreate');bc.disabled=true;bc.textContent='建立房間中…';
+   var tries=0,iv=setInterval(function(){tries++;
+    if(document.getElementById('scrRoom')&&!document.getElementById('scrRoom').classList.contains('hidden')){clearInterval(iv);return}
+    if(typeof Peer!=='undefined'){clearInterval(iv);bc.disabled=false;bc.click();bc.disabled=true;bc.textContent='建立房間中…'}
+    else if(tries>40){clearInterval(iv);bc.disabled=false;bc.textContent='建立房間（當房主）'}},400);
+  }else document.getElementById('nameIn').focus();
  }else if(/^\d{4}$/.test(q.get('join')||'')){
   document.body.classList.add('embed-join');
   /* 名字欄移到加入卡，客人看得到也能改；建立卡收起 */

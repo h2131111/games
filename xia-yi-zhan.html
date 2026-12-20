@@ -164,7 +164,7 @@ button,input,select{min-height:44px}input,select{font-size:16px}
 </section>
 
 <section id="scr-lobby" class="hidden"><div class="card">
- <h2>房間 <span id="lobbyCode">----</span></h2><div id="seatList"></div>
+ <h2>房號 <span id="lobbyCode">----</span></h2><div id="seatList"></div>
  <div class="row"><button id="btn-addai">加 AI</button><button class="primary grow" id="btn-start">開始</button><button id="btn-leave">離開</button></div>
  <div class="muted" id="lobbyMsg"></div></div>
 </section>
@@ -465,7 +465,7 @@ function renderLobby(){
  $("lobbyMsg").textContent=mode==="host"?"把房號給朋友，最多 4 人。":"等房主開始…"}
 function broadcast(){if(mode!=="host")return;Object.values(conns).forEach(c=>{if(c.open)c.send({t:"state",lobby:lobby,view:G})})}
 function createRoom(){
- readName();mode="host";myId="host";roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
+ readName();mode="host";myId="host";roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));window.roomCode=roomCode;
  lobby={code:roomCode,players:[{id:"host",name:myName,isAI:false,host:true}],opts:opts()};
  show("scr-lobby");renderLobby();
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";return}
@@ -479,7 +479,7 @@ function createRoom(){
 function joinRoom(code){
  readName();mode="guest";code=String(code||$("inp-code").value||"").trim();
  if(!/^\d{4}$/.test(code)){toast("輸入 4 位房號");return}
- roomCode=code;myId="guest-"+Math.random().toString(36).slice(2,8);
+ roomCode=code;window.roomCode=code;myId="guest-"+Math.random().toString(36).slice(2,8);
  lobby={code:code,players:[]};show("scr-lobby");renderLobby();
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";return}
  if(peer)try{peer.destroy()}catch(e){}
@@ -490,7 +490,8 @@ function joinRoom(code){
    if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;renderLobby()}
    else if(msg.t==="state"){lobby=msg.lobby;if(msg.view){view=msg.view;G=view;show("scr-game");render()}else renderLobby()}
    else if(msg.t==="full")toast("房間滿了或已開始")});
-  hostConn.on("close",()=>toast("與房主斷線"))})}
+  hostConn.on("close",()=>toast("與房主斷線"))});
+  peer.on("error",e=>{if(e.type==="peer-unavailable"&&(window.__joinRetry=(window.__joinRetry||0)+1)<=8){$("lobbyMsg").textContent="等房主開好遊戲房…";setTimeout(()=>joinRoom(code),1500)}else $("lobbyMsg").textContent="連線錯誤："+e.type})}
 function hostMsg(conn,msg){
  if(msg.t==="join"){
   if(G&&G.phase!=="over"||lobby.players.length>=4){conn.send({t:"full"});return}
@@ -757,8 +758,10 @@ $("rulesClose").onclick=()=>$("rulesModal").classList.add("hidden");
 $("inp-name").value=myName;
 /* 房間殼參數 */
 (function(){const q=new URLSearchParams(location.search),room=q.get("room"),host=q.get("host"),name=(q.get("name")||"").slice(0,8);
- if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;if(name){myName=name;$("inp-name").value=name}
- setTimeout(()=>{if(host==="1")createRoom();else joinRoom(room)},350)})();
+ if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;window.roomCode=room;if(name){myName=name;$("inp-name").value=name}
+ /* 先進房再選遊戲：房殼帶房號進來就直接進遊戲房，不閃首頁、不出現「建立房間」 */
+ show("scr-lobby");$("lobbyCode").textContent=room;$("lobbyMsg").textContent=host==="1"?"沿用平台房號開遊戲房…":"進遊戲房中…";
+ if(host==="1")createRoom();else joinRoom(room)})();
 /* 自動試跑：?auto=1 全 AI 一局 */
 if(new URLSearchParams(location.search).get("auto")==="1"){
  mode="solo";myId="host";

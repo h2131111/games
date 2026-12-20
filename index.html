@@ -401,7 +401,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <section class="rl" id="rlSection">
  <div class="rlcard" id="rlLobby">
   <h2 id="rlTitle"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;vertical-align:-3px;margin-right:7px" fill="none" stroke="#d8b36a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>先進房，再選遊戲</h2>
-  <p class="rlsub">建房或輸房號進房，房裡一起選遊戲，朋友不用每款重輸房號。下方輪播也可直接選遊戲。</p>
+  <p class="rlsub">建房或輸房號進房，房裡一起選遊戲，朋友不用每款重輸房號。輪播點「進入遊戲」也會先進房。</p>
   <div class="rlrow">
    <input id="rlName" maxlength="8" placeholder="你的名字（8字內）" autocomplete="off">
    <input id="rlPwCreate" maxlength="12" placeholder="鎖碼密碼（可不填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
@@ -599,7 +599,7 @@ GAMES.forEach(function(g,i){
 });
 var idx=0,timer=null;
 function show(i){
-  idx=(i+GAMES.length)%GAMES.length;
+  idx=(i+GAMES.length)%GAMES.length;window.__carouselIdx=idx;
   track.style.transform='translateX(-'+(idx*100)+'%)';
   document.getElementById('gname').textContent=GAMES[idx].name;
   document.getElementById('gcount').textContent=(idx+1)+' / '+GAMES.length;
@@ -1354,7 +1354,7 @@ document.querySelectorAll('.modal .sheet').forEach(function(s){
 <script src="lobby-rooms.js"></script>
 <script>/*room-lobby-main*/
 (function(){"use strict";
-var META=[{min:2,max:8},{min:2,max:8},{min:2,max:4,canAI:true},{min:1,max:6,canAI:true},{min:2,max:6,canAI:true},{min:1,max:6,canAI:true},{min:2,max:6,canAI:true}];
+var META=[{min:1,max:8},{min:2,max:8},{min:2,max:4,canAI:true},{min:1,max:6,canAI:true},{min:2,max:4,canAI:true},{min:1,max:6,canAI:true},{min:1,max:4,canAI:true},{min:2,max:6,canAI:true}];
 var st={peer:null,conns:{},hostConn:null,room:null,myName:"",isHost:false,solo:false,players:[],sel:null,retries:0,started:false};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -1583,6 +1583,10 @@ window.addEventListener('message',function(e){
 });
 function msg(t){var m=document.getElementById('rlMsg');if(m)m.textContent=t||''}
 document.getElementById('rlCreate').onclick=function(){msg('');var pw=(document.getElementById('rlPwCreate').value||'').trim();openRoom(pw?{create:'1',pw:pw}:{create:'1'})};
+/* 先進房再選遊戲：輪播「進入遊戲」不直達遊戲頁，先建房進正式房間，房裡預選這款（可換）再開始 */
+document.getElementById('enterBtn').onclick=function(){var g=(window.GAMES||[])[window.__carouselIdx||0];
+ if(!g||!g.url||g.locked)return;var ids={'di-cheng-zui-pao-tuan.html':'dnd','he-zuo-tao-tuo.html':'escape','qia-pai-dui-zhan.html':'card','kai-fang-tan-suo.html':'yuanan','duan-shai-zhi-lu.html':'dice','chen-zhong-zhan-xian.html':'chen','xia-yi-zhan.html':'nextstation'};
+ var pw=(document.getElementById('rlPwCreate').value||'').trim();var o={create:'1',game:ids[g.url]||''};if(pw)o.pw=pw;openRoom(o)};
 document.getElementById('rlSolo').onclick=function(){msg('');openRoom({solo:'1'})};
 document.getElementById('rlJoin').onclick=function(){
  var code=document.getElementById('rlCode').value.trim();
