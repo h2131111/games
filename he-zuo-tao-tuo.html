@@ -169,8 +169,25 @@ details.how div{color:var(--muted);font-size:14px;line-height:1.75;padding-botto
 .scene{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);
   touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .scene:active{cursor:grabbing}
-.scene>img{width:100%;height:min(44dvh,400px);object-fit:cover;filter:saturate(.85);
-  transform-origin:center center;will-change:transform;pointer-events:none}
+.scene{height:min(46dvh,400px);background:#0b0e14}
+.scene>img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;filter:saturate(.92);
+  transform-origin:0 0;will-change:transform;pointer-events:none}
+.splitpanel{background:linear-gradient(180deg,#1d2a3a,#141c28);border:1px solid #c9a86a;border-radius:16px;padding:14px;margin-top:12px;font-weight:400}
+.splitpanel h4{margin:0 0 4px;font-size:17px;font-weight:400}
+.splitpanel .sub{color:#b9c9d4;font-size:13px;line-height:1.6;font-weight:400}
+.splitstage{position:relative;margin-top:10px;height:340px;overflow:hidden;border:2px solid #c9a86a;border-radius:14px;background:#000;touch-action:none;cursor:grab}
+.splitstage img{position:absolute;left:0;top:0;height:340px;width:auto;max-width:none;display:block;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
+.zoomtag{position:absolute;right:10px;bottom:10px;background:rgba(10,16,22,.72);color:#ffe9b0;border:1px solid rgba(201,168,106,.7);border-radius:99px;padding:3px 10px;font-size:12px;pointer-events:none;z-index:3}
+.splitstory{background:#182634;border:1px solid #41617a;border-radius:14px;padding:14px;margin-top:12px;line-height:1.85;font-size:15.5px;font-weight:400}
+.splitstory b,.splitstory strong{font-weight:400}
+.splitrow{display:flex;gap:8px;margin-top:10px}.splitrow input{flex:1;min-width:0;padding:13px;border-radius:12px;border:1px solid #7d99ad;background:#f4f8fa;color:#14202b;font-size:16px;font-weight:400}
+.splitrow button{padding:0 18px;border:0;border-radius:12px;background:#c9a86a;color:#1c1710;font-size:16px;font-weight:400}
+.splitfb{margin-top:10px;line-height:1.7;background:#1d3042;border-left:4px solid #c9a86a;border-radius:10px;padding:11px 13px;font-weight:400}
+.dials{display:flex;justify-content:center;gap:14px;margin:12px 0 4px}
+.dial{width:88px;height:88px;border-radius:50%;border:6px dashed #b08d4f;background:radial-gradient(circle at 50% 42%,#3d5a73,#1b2c3d 72%);color:#fff;font-size:38px;display:flex;align-items:center;justify-content:center;transition:transform .35s;cursor:pointer;user-select:none}
+.dial span{display:block;transition:transform .35s}
+.rope{margin:14px auto 2px;width:72px;padding:12px 0;border-radius:12px;background:#7a5a2e;color:#fff8ea;font-size:15px;cursor:pointer;user-select:none;text-align:center;font-weight:400}
+.splittabs{display:flex;gap:8px;margin-top:10px}.splittabs button{flex:1;padding:11px;border-radius:12px;border:1px solid #c9a86a;background:#1b2c3d;color:#eef2f4;font-size:15px;font-weight:400}.splittabs button.on{background:#c9a86a!important;color:#1c1710!important;font-weight:400!important}
 .zoomctl{position:absolute;top:10px;right:10px;z-index:5;display:flex;gap:6px}
 .zoomctl button{width:40px;height:40px;min-height:40px;border-radius:10px;border:1px solid var(--purple);
   background:rgba(13,12,18,.78);color:var(--purple2);font-size:17px;font-weight:800;padding:0}
@@ -556,7 +573,8 @@ var ITEMS={
  deadKey2:{name:"彎掉的小鑰匙",icon:"🗝️",desc:"鑰身彎了一截，不知道還插不插得進去。"},
  deadKey3:{name:"沒齒的鑰匙",icon:"🔑",desc:"只剩一個圓圈和一根棒子。"},
  oldPaper:{name:"舊報紙",icon:"📰",desc:"1925 年，星期四的報紙。頭版被剪掉一角。"},
- singleGlove:{name:"單隻手套",icon:"🧤",desc:"左手的，另一隻不在這裡。"}
+ singleGlove:{name:"單隻手套",icon:"🧤",desc:"左手的，另一隻不在這裡。"},
+ copperKey:{name:"小銅鑰匙",icon:"🗝️",desc:"鐘塔木板後拿到的，疑似某個房間的鑰匙。"}
 };
 var ROOMS={
  hall:{name:"玄關大廳",img:"__IMG8__",desc:"大門被鐵鍊鎖死，兩側各有一支拉桿。衣帽架與傘架還留著前住客的東西，牆上掛著一幅褪色的畫。"},
@@ -666,7 +684,7 @@ var me={name:"",role:"detective",id:null,isHost:false,solo:false,roomCode:""};
 var peer=null,hostConn=null,guestConns={}; /* host: id->conn */
 var G=null;          /* host 權威狀態（只有房主有完整版） */
 var S=null;          /* 我收到的 snapshot */
-var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:"normal",err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null,skinView:{},confirmAct:null};
+var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:"normal",err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null,skinView:{},confirmAct:null,splitView:null,splitDraft:"",panoLoading:{},splitZoom:{s:1,x:0,y:0}};
 var lastSfxSeq=0,toastTimer=null,remainLocal=null,remainAt=0;
 
 function confirmStep(key,label,fn){
@@ -1852,6 +1870,8 @@ function publicSub(){
     }
   };
 }
+function splitState(){if(!G.split)G.split={cluePts:0,found:{},dials:[0,3,0],turns:[0,0,0],mechOpen:false,tries:0,fbBy:{}};return G.split;}
+function teamOf(p){var i=G.players.indexOf(p);return i%2===0?"A":"B";}
 function snapshotFor(pid){
   var meP=playerById(pid);
   var stage=G.phase==="playing"?currentStage():"";
@@ -1891,7 +1911,9 @@ secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     stars:G.phase==="ended"?starRating():null,
     gameId:G.gameId||G.startedAt,remainAtEnd:G.remainAtEnd||0,sedativeUntil:G.sedativeUntil||0,
     sfxSeq:G.sfxSeq,sfxKind:G.sfxKind,
-    solo:onlineCount()<=1
+    solo:onlineCount()<=1,
+    yourTeam:meP?teamOf(meP):"A",
+    split:(function(){var sp=splitState();return{cluePts:sp.cluePts,found:Object.keys(sp.found),dials:sp.dials.slice(),turns:sp.turns.slice(),mechOpen:sp.mechOpen,tries:sp.tries,fb:sp.fbBy[pid]||""};})()
   };
 }
 var slotSaveAt=0;
@@ -1971,6 +1993,42 @@ function applyAction(pid,act){
   }
   if(G.phase!=="playing")return;
 
+  if(a==="splitAnswer"){
+    var sp=splitState();
+    if(onlineCount()>1&&teamOf(p)!=="A"){deny(pid,"你在 B 隊鐘塔，看不到書房。請 A 隊把發現唸給你聽。");return;}
+    var t=String(act.text||"").slice(0,160);
+    var groups=[["tea",/茶|熱|冒煙/],["foot",/腳印|濕|泥/],["key",/鑰匙|空鉤|少一支|少了/],["cat",/貓/],["clock",/鐘|十一|時間|停/]];
+    var fresh=0,hit=0;
+    groups.forEach(function(g){if(g[1].test(t)){hit++;if(!sp.found[g[0]]){sp.found[g[0]]=p.name;sp.cluePts++;fresh++;}}});
+    if(fresh>0)sp.fbBy[pid]="抓到 "+fresh+" 處對不起來的地方，線索分 +"+fresh+"（目前 "+sp.cluePts+" 分）。"+(sp.cluePts>=3?"線索分夠了，鐘塔的齒輪盤可以拉繩了。把帳本三個小圖唸給 B 隊聽。":"再找找圖裡跟管家說的不一樣的地方。");
+    else if(hit>0)sp.fbBy[pid]="這處已經記下了。再對照管家說的，看看還有哪裡對不起來。";
+    else sp.fbBy[pid]="先左右滑場景，雙指放大，找找跟管家說的不一樣的地方。";
+    if(fresh>0){logMsg("<b>"+esc(p.name)+"</b> 在書房發現對不起來的地方，線索分 "+sp.cluePts+"。","good");emitSfx("pick");}
+    broadcast();return;
+  }
+  if(a==="splitDial"){
+    var sp2=splitState();
+    if(sp2.mechOpen){deny(pid,"木板已經彈開了。");return;}
+    if(onlineCount()>1&&teamOf(p)!=="B"){deny(pid,"你在 A 隊書房，齒輪盤在 B 隊鐘塔。把排法唸給他們聽。");return;}
+    var di=+act.i;if(!(di>=0&&di<3))return;
+    sp2.dials[di]=(sp2.dials[di]+1)%5;sp2.turns[di]++;emitSfx("click");broadcast();return;
+  }
+  if(a==="splitRope"){
+    var sp3=splitState();
+    if(sp3.mechOpen){deny(pid,"木板已經彈開了。");return;}
+    if(onlineCount()>1&&teamOf(p)!=="B"){deny(pid,"拉繩在 B 隊鐘塔。");return;}
+    if(sp3.cluePts<3){sp3.fbBy[pid]="齒輪盤紋風不動。線索分還不夠（"+sp3.cluePts+"/3），先請 A 隊在書房找對不起來的地方。";broadcast();return;}
+    sp3.tries++;
+    if(sp3.dials.join(",")==="2,1,4"){
+      sp3.mechOpen=true;giveItem(p,"copperKey");
+      sp3.fbBy[pid]="齒輪咬合，鐘聲響起，木板彈開——裡面躺著一支小銅鑰匙，收進你的背包。";
+      logMsg("<b>"+esc(p.name)+"</b> 拉動鐘塔拉繩，木板彈開，拿到小銅鑰匙！","good");emitSfx("good");
+    }else{
+      sp3.fbBy[pid]="齒輪卡住，鐘只悶響一聲。排法不在這間房，問問書房那隊看到了什麼。";
+      penalize(30,"鐘塔齒輪排錯，警鈴悶響");
+    }
+    broadcast();return;
+  }
   if(a==="search"){
 var s=SEARCHES[act.spot];
 if(act.spot==="painting"){
@@ -2052,8 +2110,8 @@ emitSfx("pick");broadcast();return;
 
  if(a==="unlockLibrary"){
     if(f.libraryOpen){deny(pid,"書房已經開了");return;}
-    if(hasItem(p,"brassKey")){f.libraryOpen=true;removeItem(p,"brassKey");
-      logMsg("<b>"+esc(p.name)+"</b> 用黃銅鑰匙打開了書房門！","good");emitSfx("good");}
+    if(hasItem(p,"brassKey")||hasItem(p,"copperKey")){var _ck=hasItem(p,"copperKey")&&!hasItem(p,"brassKey");f.libraryOpen=true;removeItem(p,_ck?"copperKey":"brassKey");
+      logMsg("<b>"+esc(p.name)+"</b> 用"+(_ck?"小銅":"黃銅")+"鑰匙打開了書房門！","good");emitSfx("good");}
     else if(p.role==="locksmith"&&p.abilityLeft>0){p.abilityLeft--;f.libraryOpen=true;
       logMsg("<b>"+esc(p.name)+"</b>（鎖匠）用髮夾撬開了書房門！","good");emitSfx("good");
       penalize(20,"撬鎖觸發警鈴");}
@@ -2955,7 +3013,7 @@ out.push(actBtn({a:"search",spot:"letter"},"玄關信件匣","一封沒有火漆
 out.push(actBtn({a:"search",spot:"corner"},"查看樓梯下暗角",
 f.cornerRead?"刻字已看過，內容在紀錄裡":(has("litCandle")||has("flashlight")||has("uvLight"))?"照亮刻字（蠟燭或手電筒）":"太暗了，需要燃燒的蠟燭（蠟燭＋打火機）或手電筒","",f.cornerRead));
 if(!f.libraryOpen)out.push(actBtn({a:"unlockLibrary"},"書房門（上鎖）",
-has("brassKey")?"用黃銅鑰匙開門":(S.yourRole==="locksmith"?"用髮夾撬開（警鈴 −20 秒）":"需要鑰匙，或請鎖匠撬鎖"),"key"));
+(has("brassKey")||has("copperKey"))?"用鑰匙開門":(S.yourRole==="locksmith"?"用髮夾撬開（警鈴 −20 秒）":"需要鑰匙，或請鎖匠撬鎖"),"key"));
 if(!f.basementOpen)out.push(actBtn({a:"installGear"},"地下室機關",
 has("oiledGear")?"裝上潤滑齒輪":has("gear")?(S.yourRole==="engineer"?"校準生鏽齒輪（−15 秒）":"齒輪生鏽，先跟潤滑油組合"):(S.yourRole==="locksmith"?"撬開機關門（警鈴 −30 秒）":"缺一個齒輪（溫室藤蔓後／石像下）"),"key"));
 if(f.safeOpen&&!f.keyInserted)out.push(actBtn({a:"insertKey"},"插入大門鑰匙",
@@ -3328,6 +3386,78 @@ function renderTop(){
   var vb=document.getElementById("voiceBtn2");
   if(vb)vb.addEventListener("click",toggleVoice);
 }
+function panoSrc(id){
+  if(window.__ESC_PANO&&window.__ESC_PANO[id])return window.__ESC_PANO[id];
+  if(!ui.panoLoading[id]){ui.panoLoading[id]=1;
+    var sc=document.createElement("script");sc.src="escape-pano/"+id+".js";
+    sc.onload=function(){render();};document.head.appendChild(sc);}
+  return "";
+}
+function splitPanel(){
+  var sp=S.split||{cluePts:0,found:[],dials:[0,3,0],turns:[0,0,0],mechOpen:false,fb:""};
+  var view=S.solo?(ui.splitView||S.yourTeam):S.yourTeam;
+  var syms=["🕰","🌙","🐱","⭐","🗝"];
+  var out='<div class="splitpanel"><h4>🕰 分隊探索・'+(view==="A"?"A 隊・書房":"B 隊・鐘塔")+'</h4>'+
+    '<div class="sub">兩隊在不同房間，靠語音把看到的拼起來。線索分 '+sp.cluePts+' 分'+(sp.mechOpen?"・木板已彈開":"")+'</div>';
+  if(S.solo)out+='<div class="splittabs"><button data-splitview="A" class="'+(view==="A"?"on":"")+'">A 隊・書房</button><button data-splitview="B" class="'+(view==="B"?"on":"")+'">B 隊・鐘塔</button></div>';
+  var pid=view==="A"?"library":"tower",src=panoSrc(pid);
+  out+='<div class="splitstage" id="splitStage">'+(src?'<img id="splitImg" src="'+src+'" alt="'+(view==="A"?"公館書房":"鐘塔齒輪房")+'" draggable="false">':'<div style="color:#d9e6ee;padding:20px;font-weight:400">場景載入中…</div>')+'<span class="zoomtag" id="splitZoomTag">100%</span></div>'+
+    '<div class="sub" style="text-align:center;margin-top:6px">← 左右滑看完整場景・雙指放大・雙擊還原 →</div>';
+  if(view==="A"){
+    out+='<div class="splitstory">管家說，十點熄燈後沒人進過書房，桌上的茶是下午剩的，牆上的鑰匙一支沒少，貓從不進這間房。<br><br>帳本攤在桌上，最後一頁有人用鉛筆畫了三個小圖，旁邊寫著「鐘響之前，照著排」。三個小圖是：貓、月亮、鑰匙。<br><br>落地鐘停著，不走了。</div>'+
+    '<div style="font-size:17px;margin:14px 2px 8px;font-weight:400">你發現了什麼？你要怎麼做？</div>'+
+    '<div class="splitrow"><input id="splitAns" placeholder="自己打字回答…" value="'+esc(ui.splitDraft||"")+'"><button id="splitGo">送出</button></div>';
+  }else{
+    out+='<div class="splitstory">鐘塔裡三口鐘大小不一，繩子都垂著。牆邊木板上有三個圓孔，旁邊的樑柱刻滿粉筆正字，最新一排只寫了一半。<br><br>木板下方嵌著三個齒輪盤，轉得動。拉繩之前，齒輪要先排對——排什麼，這間房裡沒有寫。</div>'+
+    '<div style="text-align:center;margin-top:12px;font-weight:400">齒輪盤（點一下轉一格）</div><div class="dials">'+
+    sp.dials.map(function(d,i){return '<div class="dial" data-dial="'+i+'" style="transform:rotate('+((sp.turns[i]||0)*72)+'deg)"><span style="transform:rotate('+(-(sp.turns[i]||0)*72)+'deg)">'+syms[d]+'</span></div>';}).join("")+
+    '</div><div class="rope" id="splitRope">拉繩</div>';
+  }
+  if(sp.fb)out+='<div class="splitfb">'+esc(sp.fb)+'</div>';
+  return out+'</div>';
+}
+function bindPano(boxId,imgId,tagId,state){
+  var box=document.getElementById(boxId),img=document.getElementById(imgId);
+  if(!box||!img)return;
+  function apply(){
+    var bw=box.clientWidth,bh=box.clientHeight,iw=img.offsetWidth,ih=img.offsetHeight;
+    state.s=Math.min(4,Math.max(1,state.s));
+    var w=iw*state.s,h=ih*state.s;
+    state.x=Math.min(0,Math.max(bw-w,state.x));
+    state.y=h<=bh?(bh-h)/2:Math.min(0,Math.max(bh-h,state.y));
+    img.style.transform="translate("+state.x+"px,"+state.y+"px) scale("+state.s+")";
+    var tag=tagId?document.getElementById(tagId):null;
+    if(tag)tag.textContent=Math.round(state.s*100)+"%";
+  }
+  img.addEventListener("load",apply);apply();
+  function zoomAt(cx,cy,next){next=Math.max(1,Math.min(4,next));var r=next/state.s;
+    state.x=cx-(cx-state.x)*r;state.y=cy-(cy-state.y)*r;state.s=next;apply();}
+  var pts=new Map(),lastPinch=0,lastTap=0,moved=0;
+  box.addEventListener("pointerdown",function(e){
+    if(e.target.closest&&e.target.closest(".zoomctl"))return;
+    try{box.setPointerCapture(e.pointerId);}catch(_){}
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
+    if(pts.size===2){var p=[...pts.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
+  });
+  box.addEventListener("pointermove",function(e){
+    if(!pts.has(e.pointerId))return;
+    var prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){state.x+=e.clientX-prev.x;state.y+=e.clientY-prev.y;moved+=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);apply();}
+    else if(pts.size===2){var p=[...pts.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+      var rect=box.getBoundingClientRect(),cx=(p[0].x+p[1].x)/2-rect.left,cy=(p[0].y+p[1].y)/2-rect.top;
+      if(lastPinch>0)zoomAt(cx,cy,state.s*d/lastPinch);lastPinch=d;moved+=10;}
+  });
+  function endPt(e){var wasOne=pts.size===1;pts.delete(e.pointerId);lastPinch=0;
+    if(wasOne&&moved<8){var now=Date.now();
+      if(now-lastTap<350){var rect=box.getBoundingClientRect();
+        if(state.s>1.01){state.s=1;state.x=0;state.y=0;apply();}
+        else zoomAt(e.clientX-rect.left,e.clientY-rect.top,2.2);
+        lastTap=0;}else lastTap=now;}}
+  box.addEventListener("pointerup",endPt);box.addEventListener("pointercancel",endPt);
+  box.addEventListener("wheel",function(e){e.preventDefault();var rect=box.getBoundingClientRect();
+    zoomAt(e.clientX-rect.left,e.clientY-rect.top,state.s*(e.deltaY<0?1.12:0.89));},{passive:false});
+  box._panoApply=apply;box._panoZoomAt=zoomAt;
+}
 function renderGame(){
   if(roomLocked(ui.room)&&ui.room!=="hall"){
     /* 停留在鎖住的房間時顯示鎖定畫面，仍可切換 */
@@ -3345,17 +3475,38 @@ S.selLocks.map(function(l){return esc(l.label)+"（"+esc(l.name)+(l.mine?"・你
     '<div class="roomtabs">'+Object.keys(ROOMS).map(function(k){
       return '<button class="rtab'+(ui.room===k?" sel":"")+'" data-room="'+k+'">'+ROOMS[k].name+
         (roomLocked(k)?' <span class="lock">🔒</span>':"")+'</button>';}).join("")+'</div>'+
-    '<div class="scene" id="sceneBox"><img id="sceneImg" src="'+room.img+'" alt="'+room.name+'" draggable="false">'+
-    '<div class="zoomhint">雙指縮放・拖動平移・雙擊重置</div>'+
+     '<div class="scene" id="sceneBox">'+(panoSrc(ui.room)?'<img id="sceneImg" src="'+panoSrc(ui.room)+'" alt="'+room.name+'" draggable="false">':'<img id="sceneImg" src="'+room.img+'" alt="'+room.name+'" draggable="false">')+'<span class="zoomtag" id="sceneZoomTag">100%</span>'+
+     '<div class="zoomhint">左右滑看完整場景・雙指放大・雙擊還原</div>'+
     '<div class="zoomctl"><button id="zoomIn" aria-label="放大場景">＋</button>'+
     '<button id="zoomOut" aria-label="縮小場景">－</button>'+
     '<button id="zoomReset" aria-label="重置場景">⟲</button></div><div class="shade"></div>'+
     '<div class="cap"><h3>'+room.name+(locked?"（上鎖）":"")+'</h3><p>'+
     (locked?(ui.room==="library"?"門鎖著。黃銅鑰匙可能在玄關，或請鎖匠撬鎖。":"機關門紋風不動，缺一個齒輪。"):room.desc)+
     '</p></div></div>'+
-    (locked?lockedPanel(ui.room):'<div class="actions">'+roomActions(ui.room)+'</div>'+puzzlePanel(ui.room))+
+    splitPanel()+(locked?lockedPanel(ui.room):'<div class="actions">'+roomActions(ui.room)+'</div>'+puzzlePanel(ui.room))+
     '</div><div>'+sidePanel()+'</div></div></div>';
   renderTop();
+  bindPano("sceneBox","sceneImg","sceneZoomTag",ui.zoom);
+  bindPano("splitStage","splitImg","splitZoomTag",ui.splitZoom);
+  var _sb=document.getElementById("sceneBox");
+  function _zc(f){if(_sb&&_sb._panoZoomAt)_sb._panoZoomAt(_sb.clientWidth/2,_sb.clientHeight/2,ui.zoom.s*f);}
+  var _zi=document.getElementById("zoomIn"),_zo=document.getElementById("zoomOut"),_zr=document.getElementById("zoomReset");
+  if(_zi)_zi.addEventListener("click",function(){_zc(1.35);});
+  if(_zo)_zo.addEventListener("click",function(){_zc(1/1.35);});
+  if(_zr)_zr.addEventListener("click",function(){ui.zoom={s:1,x:0,y:0};if(_sb&&_sb._panoApply)_sb._panoApply();});
+  app.querySelectorAll("[data-splitview]").forEach(function(b){
+    b.addEventListener("click",function(){ui.splitView=b.getAttribute("data-splitview");ui.splitZoom={s:1,x:0,y:0};render();});
+  });
+  var sa=document.getElementById("splitAns");
+  if(sa){sa.addEventListener("input",function(e){ui.splitDraft=e.target.value;});
+    function sendSplit(){var t=ui.splitDraft.trim();if(!t)return;ui.splitDraft="";dispatch({a:"splitAnswer",text:t});}
+    document.getElementById("splitGo").addEventListener("click",sendSplit);
+    sa.addEventListener("keydown",function(e){if(e.key==="Enter")sendSplit();});}
+  app.querySelectorAll("[data-dial]").forEach(function(d){
+    d.addEventListener("click",function(){dispatch({a:"splitDial",i:+d.getAttribute("data-dial")});});
+  });
+  var sr=document.getElementById("splitRope");
+  if(sr)sr.addEventListener("click",function(){dispatch({a:"splitRope"});});
   app.querySelectorAll("[data-room]").forEach(function(b){
     b.addEventListener("click",function(){
       ui.room=b.getAttribute("data-room");ui.zoom={s:1,x:0,y:0};sfx("click");render();
@@ -3421,7 +3572,6 @@ S.selLocks.map(function(l){return esc(l.label)+"（"+esc(l.name)+(l.mine?"・你
   if(hl)hl.addEventListener("click",function(){dispatch({a:"handle",side:"left"});});
   if(hr)hr.addEventListener("click",function(){dispatch({a:"handle",side:"right"});});
   bindSide();
-  bindZoom();
 }
 function bindZoom(){
   var box=document.getElementById("sceneBox"),img=document.getElementById("sceneImg");
