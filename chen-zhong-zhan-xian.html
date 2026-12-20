@@ -816,7 +816,7 @@ function reset(){
   const order=[];while(outerE.length||innerE.length){if(outerE.length)order.push(outerE.shift());if(innerE.length)order.push(innerE.shift());}
   order.slice(0,sc.elite||0).forEach(u=>{u.elite=true;u.hp+=total+3;u.maxhp+=total+3;u.atk+=1;});}
  S={obj:null,gold:0,xp:0,doorOpen:false,foeMod:modDeck(),elems:{tide:0,ember:0,mist:0,rust:0,star:0,bell:0},pendingElem:[],round:1,phase:"story",selHero:null,order:[],turnIdx:-1,cur:null,
-    actions:[],actIdx:0,hl:new Map(),over:false,aiToken:0,traps:new Set(["3,3","4,5","7,3","8,5"]),difficult:new Set(["2,3","3,5","7,4","9,5"]),
+    actions:[],actIdx:0,hl:new Map(),over:false,aiToken:0,traps:new Set(["3,3","4,5","7,3","8,5"]),difficult:new Set(["2,3","3,5","7,4","9,5"]),chests:[{id:"outer",c:0,r:0,opened:false},{id:"inner",c:7,r:0,opened:false}],
     party:{humans:PARTY.humans,ai:PARTY.ai,total},scale:sc,avgLv,foeHpBonus,foeAtkBonus,bossHpBonus,foeLevel:sc.level+Math.floor((avgLv-1)/2),
     foeDecks:Object.fromEntries(Object.entries(FOE_DECKS).map(([n,cards])=>{const d=[...cards];shuffle(d);return[n,{deck:d,discard:[]}];})),
     units:[...partyUnits,...foeUnits]};
@@ -937,8 +937,8 @@ function phaseText(){
  return"";}
 // 章節特殊機制顯示時機（自己判斷）：開局可知＝會影響組牌/節奏、且場上看得到的（鐘聲棄牌、外室地形、16輪時限）→開章前顯示。
 // 開門揭露＝門後才觸發/才看得到（內室敵種、內室地形、Boss常駐能力）→開門前不顯示，開門當下橫幅揭露。
-const CHAPTER_MECH_OPEN="鐘聲每 3 輪響起（第 3、6、9、12、15 輪開始）：全員隨機棄 1 張手牌（手牌剩 2 張以下不棄）。外室有鏽刺陷阱（踩到受 2 傷）與積水難行（進入花 2 移動）。16 輪內完成目標。";
-const CHAPTER_MECH_DOOR="內室也有鏽刺陷阱與積水難行；鐘衛長護盾 1＋反擊 1（近戰打他會受 1 傷）。點內室敵人可看血盾攻移與特殊能力。";
+const CHAPTER_MECH_OPEN="鐘聲每 3 輪響起（第 3、6、9、12、15 輪開始）：全員隨機棄 1 張手牌（手牌剩 2 張以下不棄）。外室有鏽刺陷阱（踩到受 2 傷）與積水難行（進入花 2 移動）。外室角落有一個寶箱，內容不明，回合結束時站在上面才開得開——繞過去拿會偏離銅門，要不要拿自己衡量。16 輪內完成目標。";
+const CHAPTER_MECH_DOOR="內室角落也有一個寶箱（回合結束站在上面開，內容不明，繞過去會離鐘衛長更遠）。內室也有鏽刺陷阱與積水難行；鐘衛長護盾 1＋反擊 1（近戰打他會受 1 傷）。點內室敵人可看血盾攻移與特殊能力。";
 function openDoor(){
  if(S.doorOpen)return;S.doorOpen=true;
  const inner=S.units.filter(x=>x.side==="foe"&&x.hidden).map(x=>x.name);
@@ -1173,7 +1173,8 @@ function aiBestCell(u,a){
   else if(a.t==="move"){const aliveFoes=foes().filter(f=>f.alive);
    const d=aliveFoes.length?Math.min(...aliveFoes.map(f=>dist({c,r},f))):9;
    score=-Math.abs(d-ideal)*10-(d===0?50:0);
-   if(!S.doorOpen){score-=dist({c,r},{c:5,r:4})*3;if(dist({c,r},{c:5,r:4})<=1)score+=25;}}
+   if(!S.doorOpen){score-=dist({c,r},{c:5,r:4})*3;if(dist({c,r},{c:5,r:4})<=1)score+=25;}
+   if((S.chests||[]).some(x=>!x.opened&&x.c===c&&x.r===r)&&(S.doorOpen||c<=5))score+=20;}
   else if(t)score=(t.maxhp-t.hp)*10-t.hp;
   if(score>bestScore){bestScore=score;best=k;}}
  return best;}
@@ -1492,6 +1493,17 @@ function renderBoard(){
   if(k===DOOR&&S.doorOpen)s+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="13" fill="#ffd98a">門</text>`;
   if(S.difficult&&S.difficult.has(k))s+=`<polygon points="${hexPts(cx,cy,.72,.6)}" fill="rgba(70,150,190,.45)" stroke="rgba(160,220,245,.7)" stroke-width="1.2" style="pointer-events:none"/><text x="${cx}" y="${cy+13}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#e8f8ff" style="pointer-events:none;paint-order:stroke" stroke="rgba(4,20,27,.9)" stroke-width="3">積水・移動2</text>`;
   if(S.traps&&S.traps.has(k))s+=`<g style="pointer-events:none"><polygon points="${cx-13},${cy+9} ${cx-6},${cy-8} ${cx},${cy+9} ${cx+6},${cy-8} ${cx+13},${cy+9}" fill="rgba(210,90,70,.85)" stroke="#ffd2c2" stroke-width="1.2"/><text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffe3da" style="paint-order:stroke" stroke="rgba(4,20,27,.9)" stroke-width="3">陷阱2</text></g>`;
+  const chest=(S.chests||[]).find(x=>x.c===c&&x.r===r);
+  if(chest&&(S.doorOpen||c<=5)){const op=chest.opened;
+   s+=`<g class="chest" data-chest="${chest.id}" style="pointer-events:none" opacity="${op?.55:1}" transform="translate(${cx} ${cy}) scale(1.28) translate(${-cx} ${-cy})">`
+    +(op?"":`<ellipse cx="${cx}" cy="${cy+2}" rx="24" ry="15" fill="rgba(240,205,138,.30)"/>`)
+    +`<ellipse cx="${cx}" cy="${cy+13}" rx="17" ry="5" fill="rgba(0,0,0,.55)"/>`
+    +(op?`<path d="M ${cx-16} ${cy-2} L ${cx-20} ${cy-14} L ${cx+14} ${cy-16} L ${cx+16} ${cy-2} Z" fill="#5a3d1e" stroke="#2c1c0c" stroke-width="1.2"/>`
+        :`<path d="M ${cx-16} ${cy-1} Q ${cx} ${cy-17} ${cx+16} ${cy-1} Z" fill="#7a5226" stroke="#2c1c0c" stroke-width="1.2"/>`)
+    +`<rect x="${cx-16}" y="${cy-1}" width="32" height="13" rx="2" fill="${op?"#4a3319":"#6b4720"}" stroke="#2c1c0c" stroke-width="1.2"/>`
+    +`<rect x="${cx-16}" y="${cy-1}" width="32" height="3" fill="#c79a52"/>`
+    +`<rect x="${cx-3}" y="${cy-4}" width="6" height="8" rx="1.5" fill="${op?"#8a7648":"#f0cd8a"}" stroke="#2c1c0c" stroke-width="1"/>`
+    +`<text x="${cx}" y="${cy+24}" text-anchor="middle" font-size="11" font-weight="900" fill="${op?"#cbb98a":"#ffe9bb"}" style="paint-order:stroke" stroke="rgba(4,20,27,.92)" stroke-width="3">${op?"寶箱・已開":"寶箱"}</text></g>`;}
  }
  // units, painter-sorted so front rows overlap back rows (dimensional)
  const units=S.units.filter(u=>u.alive&&!u.hidden).slice().sort((a,b)=>a.r-b.r||a.c-b.c);
@@ -1612,7 +1624,7 @@ function nextTurn(){
  if(S.turnIdx>=S.order.length)return endRound();
  S.cur=S.order[S.turnIdx].u;
  if(S.cur.side==="foe"){render();setTimeout(enemyTurn,450);}
- else if(S.cur.rested){log(S.cur.name+" 長休中，跳過本輪。");render();setTimeout(nextTurn,350);}
+ else if(S.cur.rested){lootChest(S.cur);log(S.cur.name+" 長休中，跳過本輪。");render();setTimeout(nextTurn,350);}
  else if(isAI(S.cur)){summonAct(S.cur);log("AI 隊友 "+S.cur.name+" 的回合，自動行動。");render();setTimeout(aiTurn,500);}
  else{summonAct(S.cur);log(S.cur.name+" 的回合：各選一張牌的上半或下半（共兩個行動）。");render();}}
 function startAction(){
@@ -1705,6 +1717,20 @@ function trapCheck(u){
  S.traps.delete(k);
  u.hp-=2;log("🪤 "+u.name+" 踩到鏽刺陷阱，受 2 傷（血 "+Math.max(0,u.hp)+"），陷阱移除。");
  if(u.hp<=0){if(u.summon)killSummon(u);else{u.alive=false;log(u.name+" 倒下了。");}}}
+function lootChest(u){ // 寶箱：回合結束站在上面才開（路過不算）；內容開了才知道
+ if(!u||u.side!=="hero"||u.summon||!u.alive||!S.chests)return false;
+ const chest=S.chests.find(x=>!x.opened&&x.c===u.c&&x.r===u.r);
+ if(!chest)return false;
+ chest.opened=true;u.stats.chests=(u.stats.chests||0)+1;
+ if(chest.id==="outer"){S.gold+=10;
+  log("🎁 "+u.name+" 繞到角落打開寶箱：金幣 +10，祝福洗入判定牌組。");
+  addBlessCurse(u,"bless");}
+ else{const unowned=EQUIP.filter(e=>!SAVE.equipOwned.includes(e.id));
+  if(unowned.length){const e=unowned[Math.floor(Math.random()*unowned.length)];
+   SAVE.equipOwned.push(e.id);persist();
+   log("🎁 "+u.name+" 繞到內室角落打開寶箱：得到裝備「"+e.name+"」（"+e.desc+"），回工坊裝備欄裝上。");}
+  else{S.gold+=18;log("🎁 "+u.name+" 打開寶箱：金幣 +18。");}}
+ return true;}
 let pendingAtk=null;
 function showDrawMod(u,t,a){
  pendingAtk={u,t,a};
@@ -1806,6 +1832,7 @@ function cellClick(k,byAI){
  finishAction();render();}
 function finishAction(){
  S.hl.clear();S.pendingCtrl=null;S.actIdx++;
+ if(S.actIdx>=S.actions.length&&S.actions.length>=2)lootChest(S.cur);
  if(checkEnd())return;
  if(S.actIdx<S.actions.length){startAction();return;}
  if(S.actions.length<2){render();return;} // wait for second half pick
@@ -1965,7 +1992,7 @@ if(win){S.gold+=8;S.xp+=10;}
  renderEndSys(win);}
 window.__chenTest={S:()=>S,SAVE:()=>SAVE,heroes,foes,damage,reset,startChapter,buyPerk,buyEquip,equipItem,enhanceCard,useEquip,
  levelOf,xpOf,maxHpOf,chooseLevelCard,pendingLevelChoices,chosenLevelCards,LEVEL_XP,LEVEL_CARDS,HP_GAIN,aiBuild,aiPick,
- addBlessCurse,finish,poolFor,aiShortRest,applyShortRest,applyLongRest,CONTROL_CARDS,ctrlDamage,renderEndSys,modDeckListFor,deckComposition,goalDone,GOALS,PERKS,EQUIP,EVENTS,FOE_DECKS,flipChain,activateCard,persistUse,summonAct,trapCheck,reachable,roundStartPersist,
+ addBlessCurse,finish,poolFor,aiShortRest,applyShortRest,applyLongRest,CONTROL_CARDS,ctrlDamage,renderEndSys,modDeckListFor,deckComposition,goalDone,GOALS,PERKS,EQUIP,EVENTS,FOE_DECKS,flipChain,activateCard,persistUse,summonAct,trapCheck,lootChest,reachable,roundStartPersist,
  resetSave:()=>{SAVE=defaultSave();persist();},
  give:(gold,growth)=>{SAVE.gold+=gold||0;if(growth)HERO_ORDER.forEach(id=>SAVE.growth[id]=(SAVE.growth[id]||0)+growth);persist();render();}};
 reset();
@@ -2101,7 +2128,7 @@ detail:[
 ["🐚","牧潮（獸人牧獸，血11）：召喚潮獸夥伴、治療護盾指揮獸群，也能號令隊友立刻移動或攻擊"],
 ["⚙️","發條（發條炮手，血10）：蓄力指示物上限3，炮擊耗盡蓄力每點傷害+1；耗2點以上過熱自傷1。蓄太滿打得痛，但要付過熱代價"],
 ["⌖","牌面瞄準圖示後的數字＝射程格數（攻擊 6 瞄準2＝2 格內可打）；沒圖示＝要相鄰"],["🪔","燭芯控怪：燈影牽絲控制 3 格內敵人移動2、結束相鄰敵人則攻擊2；添燈催戰讓 2 格內隊友立刻移動2或攻擊2；借燈相殘（消耗）至多2隻敵人各攻擊相鄰敵人2。精英可以被控，Boss（鐘衛長）不可被控（可被打）；控怪攻擊固定2傷不翻判定牌，護盾照擋，擊倒獎勵算燭芯"],
-["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],
+["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],["🎁","寶箱：外室與內室角落各一個（內室的開門後才看得到），內容不明，回合結束時站在上面才開得開，路過不算。兩個都在偏離主線的角落，繞過去拿會花移動、晚到銅門或離鐘衛長更遠——順路還是繞路自己衡量。開到的金幣／裝備就算本章失敗也保留"],
 ["🏷️","指示物有才顯示：🔥燃燒、🐌緩速、◎獵標、持續次數圓點；血量徽章的 +N 是護盾"],["😴","短休：選牌前可做，回收全部棄牌、隨機永久失去 1 張；不滿意可受 1 傷重抽一次。不回血、不刷新裝備，照常選牌行動"],["🌙","長休：整輪不行動（先攻99），回血 2、回收棄牌並自選永久失去 1 張、橫置裝備刷新"],["🃏","帶進場 10 張全在手上，每輪打 2 張進棄牌；手牌不足 2 張必須休息，休息也湊不回 2 張就力竭退場"]]},
 {t:"判定牌組",rows:[["🎴","每位英雄自己一副判定牌組，敵人共用一副；基準 20 張：+0×6、+1×5、-1×5、+2、-2、×2、落空各 1"],["🔢","結算順序：攻擊加成先加 → 翻判定牌（×2 倍增、落空歸零）→ 再扣護盾"],["🖐️","真人攻擊時自己點牌抽判定牌；AI 隊友與敵人自動翻"],["⚖️","優勢翻 2 張選好、劣勢翻 2 張選差；有同伴與目標相鄰是優勢，被 3 隻以上敵方包圍是劣勢，兩者抵銷；單人隊伍時敵人不夾擊優勢"],["🔁","滾動判定翻到再翻一張累加（滾動+1／護盾／治療／推開等）"],["✨","祝福把 ×2 洗入自己判定牌組、詛咒把落空洗入，翻到後移除不回牌組；牌組翻完自動洗回，祝福詛咒不跟著洗回"],["👀","自己判定牌組剩幾張看角色卡與裝備欄；點敵人看血盾攻移"]]},
 {t:"成長工坊",rows:[["⬆️","等級：每位英雄獨立經驗，最高 Lv6，累計經驗 30/70/120/180/250 升到 Lv2/3/4/5/6；參戰英雄各得本章經驗"],["🃏","升級新牌：每升一級在工坊・等級頁二選一張新牌加入牌池，組牌時決定帶不帶，進場固定帶 10 張"],["❤️","升級血量：磬守／鉚生／砧心每級血量上限 +2，其餘 +1"],["👹","敵人隨隊伍平均等級變強：平均 Lv3 起敵人血量增加，平均 Lv5 起攻擊 +1，鐘衛長血量也增加"],["⭐","章節完成每位參戰英雄成長點 +1，個人目標達成再 +1，升級再 +1（學專長）"],["🌱","專長：花成長點學，改自己的判定牌組（移除 -1、-1 換 +1、加 +2、加滾動效果），每位英雄專長池不同；工坊專長頁看得到改完的牌組組成，存檔保存、下一場生效"],["🎒","裝備：工坊用金幣買，武器／防具／飾品各裝 1 件；消耗型整章一次、用完移除，橫置型長休刷新"],["🔨","強化：花金幣強化一張牌的一個效果點 +1（傷害／治療／移動等），費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效"],["🪙","金幣是遊戲內貨幣；樂幣是平台幣，兩者不能互換"]]},
@@ -2113,7 +2140,7 @@ simplePages:[
 {t:"準備",rows:[["👥","真人＋AI 共 1–6 人，選角不重複"],["🃏","不選路線：牌池14張組牌帶10張進場"],["🎒","工坊先裝好武器／防具／飾品各 1"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動"],["😴","短休回收棄牌隨機失1（可受1傷重抽）；長休整輪不動、回血2、自選失1"],["⌖","瞄準圖示後的數字＝射程格數；沒圖示＝要相鄰"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
 {t:"成長",rows:[["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量上限增加"],["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
-{t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
+{t:"勝利",rows:[["🏆","達成目標本章完成"],["🎁","寶箱在角落，回合結束站在上面開；繞路拿還是直衝自己衡量"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"]]},
 {t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後直接組牌（不選路線）"],["🤖","預設你只選自己的牌，AI 自動組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前只顯示敵人隻數與有無 Boss＋開局特殊機制（鐘聲每 3 輪棄 1 張、外室地形）；門後機制開門才揭露"],["🃏","不選路線：牌池14張（基礎10＋招牌4），組牌帶 10 張；打法靠帶牌與配牌取捨"],["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量增加"],
 ["👥","十位英雄：磬守／鉚生／霧梭／燭芯／汐羽／滄瀾／砧心（破盾撞牆）／更漏（沙漏延敵換位，耗沙漏傷害+2）／牧潮（潮獸夥伴）／發條（蓄力炮擊，耗2點以上過熱自傷1）"]]},
