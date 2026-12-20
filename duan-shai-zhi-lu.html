@@ -1628,8 +1628,9 @@ var gameKey="",coinAwarded=false,selectFrom="home";
 var selFace=null; /* 已點選待換上的市場骰面 id */
 var shopTab="market",pinnedUid=null; /* 委託分頁與釘選收集目標 */
 var lastDestroySeen=0,aiTimer=null;
-function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;
- document.body.appendChild(t);setTimeout(function(){t.remove()},3200)}
+function toast(msg,ms){var t=document.createElement("div");t.className="toast";t.textContent=msg;
+ t.onclick=function(){t.remove()};
+ document.body.appendChild(t);setTimeout(function(){t.remove()},ms||3200)}
 function show(id){["scr-home","scr-select","scr-lobby","screen-game","scr-over"].forEach(function(s){
  $(s).classList.toggle("hidden",s!==id)});
  if(window.LeMusic){
@@ -1937,7 +1938,7 @@ function onView(){
  if(view.lastDestroy&&view.lastDestroy.at>lastDestroySeen){
   lastDestroySeen=view.lastDestroy.at;
   var d=view.lastDestroy;
-  toast("💥 "+d.from+" 指定 "+d.target+" 擲骰，擲到 "+d.face+" 面被砸出裂面！");
+  toast("💥 "+d.from+" 指定 "+d.target+" 擲骰，擲到 "+d.face+" 面被砸出裂面！",1500);
  }
  if(view.phase==="over"){showOver();return}
  show("screen-game");renderGame();
