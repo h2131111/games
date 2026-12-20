@@ -160,6 +160,17 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 #screen-lobby .bigbtn.ghost{background:rgba(18,14,32,.72);border:1.5px solid #55447f;color:#d8d3ee;box-shadow:none}
 #screen-lobby .bigbtn:disabled{background:#23202e;border:1.5px dashed #4a4560;color:#7d7699;box-shadow:none;opacity:1;cursor:not-allowed}
 .lobby-row{display:flex;gap:10px}
+.bp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0}
+.bp-card{position:relative;border:1.5px solid #55447f;border-radius:14px;overflow:hidden;background:#17132a;color:#fff;padding:0;text-align:center;cursor:pointer}
+.bp-card img{width:100%;height:86px;object-fit:cover;object-position:50% 14%;display:block}
+.bp-card .bp-name{display:block;padding:6px 2px 8px;font-size:13px;font-weight:900}
+.bp-card:disabled{cursor:not-allowed}
+.bp-card.banned{opacity:.38;filter:grayscale(.9)}
+.bp-card.banned:after{content:"✕ 已禁";position:absolute;top:8px;left:8px;background:rgba(90,10,20,.88);border:1px solid #ff8fab;color:#ffd7e0;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900}
+.bp-card.picked{opacity:.55;border-color:#8a6d3b}
+.bp-card .bp-owner{position:absolute;top:8px;left:8px;background:rgba(20,14,8,.88);border:1px solid #e8c87a;color:#e8c87a;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900}
+.bp-turn{text-align:left;color:#f3e7c8;font-size:15px;font-weight:900;line-height:1.6}
+.bp-sub{text-align:left;color:#a79fc0;font-size:12.5px;line-height:1.6}
 .lobby-row .bigbtn{flex:1}
 @media (max-width:380px){.lobby-title{font-size:20px}.room-code{font-size:27px;padding:5px 10px 7px}#screen-lobby .lp img{height:88px}}
 .lp{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc,#9a6bff) 16%,#14121f),#14121f);border:1px solid var(--line);border-radius:13px;padding:8px 12px}
@@ -1036,7 +1047,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
   .logbox{height:42px}
   .battle{gap:4px}.ppanel{padding:5px 8px}.hpbar{margin:2px 0 3px}.bf-banner{margin:2px auto}.bf-next{margin-top:2px;padding:2px 6px}
   .energy-strip{padding-top:3px}
-  .energy-strip .me-row{flex-wrap:nowrap;gap:7px}
+  .energy-strip .me-row{flex-wrap:wrap;gap:7px}
   .skillbtn{padding:7px 8px;font-size:11px}
   .endbtn{padding:8px 13px;font-size:13.5px}
   .hand-dock{height:calc(min(22dvh,196px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -2029,7 +2040,7 @@ function applySummonFx(owner,sm,kind){
   if(e.draw)for(var i=0;i<e.draw;i++)drawCard(owner,false);
   if(e.heal){var b=owner.hp;owner.hp=Math.min(owner.maxHp,owner.hp+e.heal);if(owner.hp>b)fx("heal",owner.id,owner.hp-b)}
   if(e.shield){owner.shield=Math.min(shieldCapOf(owner),owner.shield+e.shield);fx("shield",owner.id,e.shield)}
-  if(e.poison)opps.forEach(function(o){o.poison=Math.max(o.poison,e.poison);o.poisonTurns=Math.max(o.poisonTurns,2);log("<b>"+esc(o.name)+"</b> 中毒 "+e.poison+"。")});
+  if(e.poison){if(owner.char==="ghost")gateAdd(owner,1);opps.forEach(function(o){o.poison=Math.max(o.poison,e.poison);o.poisonTurns=Math.max(o.poisonTurns,2);log("<b>"+esc(o.name)+"</b> 中毒 "+e.poison+"。")});}
   if(e.buffAtk)owner.summons.forEach(function(x){if(x.uid!==sm.uid)x.atk+=e.buffAtk});
   if(e.healSummons)owner.summons.forEach(function(x){x.hp=Math.min(x.maxHp,x.hp+e.healSummons)});
   if(e.dmgHero)opps.forEach(function(o){dealDamage(owner,o,e.dmgHero,{})});
@@ -2056,6 +2067,13 @@ function killSummon(owner,sm,msg){
   applySummonFx(owner,sm,"death");
 }
 function summonEnterFx(owner,sm){
+if(owner.char==="robot"||owner.char==="orc"||owner.char==="beast"||owner.char==="commander")gateAdd(owner,1);
+if(owner.char==="element"){owner._gateElems=owner._gateElems||{};
+  ["火焰","冰霜","雷霆","風精靈","疾風","寒冰","烈焰"].forEach(function(k){
+    if(sm.n.indexOf(k)>=0)owner._gateElems[k==="疾風"?"風":k==="寒冰"?"冰":k==="烈焰"?"火":k]=1});
+  owner.gate=Math.max(owner.gate||0,Object.keys(owner._gateElems).length);
+  if(gateMet(owner)&&!owner._gateLogged){owner._gateLogged=true;
+    if(G&&G.phase==="play")log("🔓 <b>"+esc(owner.name)+"</b> 覺醒解鎖條件達成（"+gateDef(owner).label+"）！充能滿即可免費施放覺醒。")}}
 if(G&&G.teamMode&&!sm._teamHp){sm._teamHp=1;sm.hp+=1;sm.maxHp+=1} /* 2v2 保守補救：召喚物生命 +1（全員） */
 if(hasContract(owner,"zhaohuan"))gainShield(owner,2,"召喚契：");
 if(owner.char==="orc"&&owner.route==="B"&&owner.summons.length>=3&&!owner._packBuff){
@@ -2363,10 +2381,29 @@ function skillOf(charId){return SKILLS[charId]||null}
 /* 2v2 專屬逐角微調（2026-12-19 使用者定版：只在 2v2 生效、不動 1v1 數值，選角卡旁備註）。
    劑量：固定種子成對測，基準角色範圍 62-41%（約21pp）→ 微調後 47-54%（兩種子 5.8/6.7pp）。
    強角在 2v2 被雙目標放大（清場/毒），弱角單體價值被稀釋，故以生命為主、覺醒充能為輔。 */
-var TEAM_TUNE={ghost:{hp:-5},dragon:{hp:-6},slime:{hp:-4},element:{hp:-6,awake:6},cat:{hp:3},beast:{hp:4},robot:{hp:8,awake:-6},dwarf:{hp:8},commander:{hp:9}};
+var TEAM_TUNE={ghost:{hp:-7},dragon:{hp:-6},slime:{hp:-4},element:{hp:-6,awake:6},cat:{hp:3},beast:{hp:4},robot:{hp:8,awake:-6},dwarf:{hp:8},commander:{hp:9},elf:{hp:3}};
 function teamTuneNote(key){var t=TEAM_TUNE[key];if(!t)return "";var parts=[];if(t.hp)parts.push("生命"+(t.hp>0?"+":"")+t.hp);if(t.awake)parts.push("覺醒充能"+(t.awake>0?"+":"")+t.awake);return "2v2微調："+parts.join("・");}
 function awakeNeed(p){var v=(p.awakeUsed||0)>=1?AWAKE_NEED2:AWAKE_NEED;if(G&&G.teamMode&&TEAM_TUNE[p.char]&&TEAM_TUNE[p.char].awake)v+=TEAM_TUNE[p.char].awake;return v}
-function awakeReady(p){return p.alive&&(p.awakeUsed||0)<2&&(p.awakeCharge||0)>=awakeNeed(p)}
+/* ===== 覺醒解鎖條件（2026-12-20）：充能滿還要做到角色身分條件才解鎖，解鎖後免費施放一次、不耗能量。
+   進度整場累計、雙方都看得到（玩家面板標籤＋技能預覽）；達標後第二次覺醒不用重做，只看充能 54。 */
+var AWAKE_GATE={
+ cat:{need:3,label:"燃血累計 3 次"},
+ ghost:{need:3,label:"施加中毒 3 次"},
+ dwarf:{need:12,label:"累計獲得護盾 12"},
+ robot:{need:2,label:"召喚物進場 2 次"},
+ elf:{need:8,label:"累計抽牌 8 張"},
+ dragon:{need:15,label:"累計造成英雄傷害 15"},
+ orc:{need:4,label:"召喚物進場 4 次"},
+ slime:{need:5,label:"累計對敵方召喚物造成傷害 5"},
+ element:{need:2,label:"召喚 2 種元素精靈"},
+ beast:{need:3,label:"召喚獸進場 3 次"},
+ commander:{need:3,label:"士兵進場 3 次"}};
+function gateDef(p){return AWAKE_GATE[p.char]||{need:0,label:"無"}}
+function gateProg(p){return Math.min(gateDef(p).need,p.gate||0)}
+function gateMet(p){return (p.gate||0)>=gateDef(p).need}
+function gateAdd(p,n){if(!p||!n)return;var was=gateMet(p);p.gate=(p.gate||0)+n;
+  if(!was&&gateMet(p)&&G&&G.phase==="play")log("🔓 <b>"+esc(p.name)+"</b> 覺醒解鎖條件達成（"+gateDef(p).label+"）！充能滿即可免費施放覺醒。");}
+function awakeReady(p){return p.alive&&(p.awakeUsed||0)<2&&(p.awakeCharge||0)>=awakeNeed(p)&&gateMet(p)}
 function addCharge(p,amt){
   if(!p||!p.alive||amt<=0||(p.awakeUsed||0)>=2)return;
   var rk=G?G.round:0;
@@ -2384,7 +2421,7 @@ function weakestEnemySummon(p){
 }
 function hitWeakestSummonOrHero(p,dmg,heroDmg){
   var t=weakestEnemySummon(p);
-  if(t){t.sm.hp-=dmg;addCharge(p,dmg);log(esc(t.sm.n)+" 受 "+dmg+" 點技能傷害（剩 "+Math.max(0,t.sm.hp)+" 血）。");fx("hit",t.o.id,dmg);
+  if(t){t.sm.hp-=dmg;addCharge(p,dmg);if(p.char==="slime")gateAdd(p,dmg);log(esc(t.sm.n)+" 受 "+dmg+" 點技能傷害（剩 "+Math.max(0,t.sm.hp)+" 血）。");fx("hit",t.o.id,dmg);
     if(t.sm.hp<=0){killSummon(t.o,t.sm);return true}return false}
   var opps=aliveOpponents(p);
   if(opps.length){var tgt=opps.slice().sort(function(a,b){return a.hp-b.hp})[0];dealDamage(p,tgt,heroDmg==null?dmg:heroDmg,{})}
@@ -2397,6 +2434,7 @@ function healPlayer(p,amt,label){
 function gainShield(p,amt,label){
   if(hasContract(p,"tiebi")&&G&&G.phase==="play"&&cur()&&cur().id===p.id&&!p._tiebiUsed){p._tiebiUsed=true;amt+=2;log("<b>"+esc(p.name)+"</b> 鐵壁契：額外 +2 護盾。")}
   var b=p.shield;p.shield=Math.min(shieldCapOf(p),p.shield+amt);
+  if(p.char==="dwarf")gateAdd(p,p.shield-b);
   log("<b>"+esc(p.name)+"</b> "+(label||"")+"獲得 "+(p.shield-b)+" 點護盾（共 "+p.shield+"/"+shieldCapOf(p)+"）。");fx("shield",p.id,p.shield-b);
 }
 function engineSkill(playerId,targetId){
@@ -2413,7 +2451,7 @@ function engineSkill(playerId,targetId){
   if(p.char==="cat")hitWeakestSummonOrHero(p,1,1);
   else if(p.char==="ghost"){
     if(opps.length){var t=opps.slice().sort(function(a,b){return a.hp-b.hp})[0];
-      t.poison=Math.max(t.poison,1);t.poisonTurns=Math.max(t.poisonTurns,3);
+      gateAdd(p,1);t.poison=Math.max(t.poison,1);t.poisonTurns=Math.max(t.poisonTurns,3);
       log("<b>"+esc(t.name)+"</b> 中毒 1（持續 3 回合）。");fx("spell",t.id,0)}
   }
   else if(p.char==="dwarf")gainShield(p,2,"酒意：");
@@ -2458,7 +2496,8 @@ function engineAwake(playerId){
   var sk=SKILLS[p.char];
   if((p.awakeUsed||0)>=2)return "覺醒本場已用完（最多 2 次）";
   if((p.awakeCharge||0)<awakeNeed(p))return "覺醒充能不足（"+(p.awakeCharge||0)+"／"+awakeNeed(p)+"）";
-  p.awakeCharge=0; p.awakeUsed=(p.awakeUsed||0)+1;
+  if(!gateMet(p))return "覺醒解鎖條件未達成："+gateDef(p).label+"（目前 "+gateProg(p)+"／"+gateDef(p).need+"）";
+  p.awakeCharge=0; p.awakeUsed=(p.awakeUsed||0)+1; /* 解鎖後免費施放，不耗能量 */
   log("🌟 <b>"+esc(p.name)+"</b> 覺醒！「"+sk.awake.name+"」——"+esc(skinQuoteOf(p)));
   fx("awake",p.id,0,{char:p.char,skin:clampSkin(p.skin),awakeName:sk.awake.name});
   speakVoice(p.char,"attack");
@@ -2595,7 +2634,40 @@ function engineAwake(playerId){
   if(G.phase==="play"&&!cur().alive)advanceTurn();
   return null;
 }
+/* ===== 2v2 共享契能池（2026-12-20）：每隊一池上限 6、開局 2、每輪 +2。
+   花法（自己回合、每隊每輪各一次）：盾牆 2＝全隊 +2 護盾；援護 2＝隊友抽 1 張並回復 1 生命。
+   覺醒解鎖後免費施放，不花契能也不耗能量——池子是拿來幫隊友的取捨。 */
+function enginePool(playerId,kind2){
+  if(!G||G.phase!=="play")return "對戰已結束";
+  if(!G.teamMode)return "契能池只在 2v2";
+  var p=cur(); if(p.id!==playerId)return "還沒輪到你";
+  var t=p.team; G.pool=G.pool||[2,2]; G.poolUsedRound=G.poolUsedRound||[0,0];
+  if(kind2!=="wall"&&kind2!=="aid")return "未知契能用法";
+  if(G.pool[t]<3)return "契能不足（目前 "+G.pool[t]+"／6，需要 3）";
+  var mark=kind2==="wall"?1:2;
+  if((G.poolUsedRound[t]&mark)&&G._poolRound&&G._poolRound[t]===G.round)return "本輪已用過"+(kind2==="wall"?"盾牆":"援護");
+  G._poolRound=G._poolRound||[0,0];
+  if(G._poolRound[t]!==G.round){G._poolRound[t]=G.round;G.poolUsedRound[t]=0}
+  G.pool[t]-=3; G.poolUsedRound[t]|=mark;
+  var team=G.players.filter(function(x){return x.alive&&x.team===t});
+  if(kind2==="wall"){
+    log("🔷 <b>"+esc(p.name)+"</b> 花 3 契能開盾牆（"+(t===0?"藍隊":"紅隊")+"剩 "+G.pool[t]+"／6）：全隊 +2 護盾。");
+    team.forEach(function(x){gainShield(x,2,"契能盾牆：")});
+  }else{
+    var mate=team.filter(function(x){return x.id!==p.id})[0]||p;
+    log("🔷 <b>"+esc(p.name)+"</b> 花 3 契能援護 <b>"+esc(mate.name)+"</b>（"+(t===0?"藍隊":"紅隊")+"剩 "+G.pool[t]+"／6）：抽 1 張並回復 1 生命。");
+    drawCard(mate,false); healPlayer(mate,1,"契能援護：");
+  }
+  fx("shield",p.id,2);
+  return null;
+}
 function aiMaybeSkill(p){
+  if(G&&G.teamMode&&G.pool&&G.pool[p.team]>=2&&aiLevel(p)!=="weak"){
+    var _mate=G.players.filter(function(x){return x.alive&&x.team===p.team&&x.id!==p.id})[0];
+    var _teamShield=G.players.filter(function(x){return x.alive&&x.team===p.team}).reduce(function(a,x){return a+x.shield},0);
+    if(_mate&&_mate.hp<=_mate.maxHp*0.4&&G.pool[p.team]>=4){if(!enginePool(p.id,"aid"))return true}
+    else if(G.round>=3&&_teamShield<=2&&G.pool[p.team]>=4){if(!enginePool(p.id,"wall"))return true}
+  }
   if(hasContract(p,"huanshou")&&!p._huanshouUsed&&p.hand.length>=4&&p.hand.some(function(cid){return CARDS[cid].c>=5})){
     if(!engineHuanshou(p.id))return true;
   }
@@ -2848,11 +2920,11 @@ var sk=clampSkin(skin);
 var chHp=CHARS[chId].hp;
 return {id:id,name:name,prof:CHARS[chId].prof,char:chId,skin:sk,isAI:!!isAI,team:(team===0||team===1)?team:null,aiDiff:(aiDiffLv==="weak"||aiDiffLv==="strong")?aiDiffLv:"normal",hp:chHp,maxHp:chHp,
 shield:2,energy:0,maxEnergy:2,firstTurnEnergy:0,hand:[],deck:buildDeck(chId),discard:0,discardPile:[],reshuffles:0,
-summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0,skillUsed:false,awakeCharge:0,awakeUsed:0,mulliganDone:false,contracts:[],contractPicked:false,route:null,routePicked:false};
+summons:[],traps:[],poison:0,poisonTurns:0,weak:0,alive:true,fatigue:0,skillUsed:false,awakeCharge:0,awakeUsed:0,gate:0,mulliganDone:false,contracts:[],contractPicked:false,route:null,routePicked:false};
 }
 function startGame(playerDefs,opts){
 var teamMode=!!(opts&&opts.teamMode&&playerDefs.length===4);
-G={players:playerDefs.map(function(d,i){return newPlayer(d.id,d.name,d.prof,d.isAI,d.char,d.skin,d.aiDiff,teamMode?((d.team===0||d.team===1)?d.team:i%2):null)}),
+G={pool:[2,2],poolUsedRound:[0,0],players:playerDefs.map(function(d,i){return newPlayer(d.id,d.name,d.prof,d.isAI,d.char,d.skin,d.aiDiff,teamMode?((d.team===0||d.team===1)?d.team:i%2):null)}),
 turnIdx:0,round:1,chain:0,typesPlayed:[],chainDrawn:false,phase:"contract",contractOptions:[],winnerId:null,teamMode:teamMode,winnerTeam:null,coinTeam:null,coinSeq:0,orderPick:null,log:[],fx:[],field:null,nextField:null,fieldChangeRound:4};
 if(teamMode){G.players.forEach(function(p){var t=TEAM_TUNE[p.char];if(t&&t.hp){p.hp+=t.hp;p.maxHp+=t.hp;}});}
 if(teamMode){beginCoinOrder();afterChange();return}
@@ -3041,6 +3113,7 @@ if(!(p.reshuffles>0)&&p.discardPile&&p.discardPile.length){
 var c=p.deck.pop();
 if(p.hand.length>=8){p.discard++; (p.discardPile=p.discardPile||[]).push(c);if(!silent)log("<b>"+esc(p.name)+"</b> 手牌已滿，抽到的牌被棄掉。");return}
 p.hand.push(c);
+if(p.char==="elf"&&G&&G.phase==="play")gateAdd(p,1);
 if(!silent)fx("draw",p.id,0);
 if(G&&G.phase==="play"&&cur()&&cur().id===p.id){
   p._drawsTurn=(p._drawsTurn||0)+1;
@@ -3092,7 +3165,7 @@ if(p.char==="robot"&&p.route==="A"&&p.alive&&p.shield>=7){p.shield=Math.min(SHIE
 if(p.char==="element"&&p.route==="A"&&p.alive){var _efk=fieldKind();if(_efk==="fog")gainShield(p,2,"四象輪轉・霧：");else if(_efk==="moon")healPlayer(p,1,"四象輪轉・月：");else if(_efk==="storm"){p.energy+=1;log("<b>"+esc(p.name)+"</b> 四象輪轉・雷：能量 +1。")}}
 if(p.char==="commander"&&p.route==="A"&&p.alive&&formationComplete(p)){p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+2)});gainShield(p,2,"鐵旗方陣：");log("<b>"+esc(p.name)+"</b> 鐵旗方陣：陣型完整，士兵各回復 2 生命。")}
 if(p.char==="robot"&&p.alive&&p.shield<SHIELD_CAP){p.shield+=1;log("<b>"+esc(p.name)+"</b> 程序死守：回合開始獲得 1 點護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,1)}
-if(p.char==="beast"&&p.route==="B"&&p.alive&&p.summons.length===1&&(p._soloGrow||0)<5){p._soloGrow=(p._soloGrow||0)+1;var _solo=p.summons[0];_solo.atk+=1;_solo.hp+=1;_solo.maxHp+=1;log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_solo.n)+" 成長 +1/+1（第 "+p._soloGrow+" 次）。")} if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){sm.poison=Math.max(sm.poison||0,1);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
+if(p.char==="beast"&&p.route==="B"&&p.alive&&p.summons.length===1&&(p._soloGrow||0)<5){p._soloGrow=(p._soloGrow||0)+1;var _solo=p.summons[0];_solo.atk+=1;_solo.hp+=1;_solo.maxHp+=1;log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_solo.n)+" 成長 +1/+1（第 "+p._soloGrow+" 次）。")} if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;gateAdd(p,1);log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){sm.poison=Math.max(sm.poison||0,1);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
 if(p.firstTurnEnergy){var _fte=p.firstTurnEnergy;p.energy+=_fte;p.firstTurnEnergy=0;log("<b>"+esc(p.name)+"</b> 後手補償：第一回合能量 +"+_fte+"（共 "+p.energy+"）。")}
@@ -3108,6 +3181,8 @@ for(var k=0;k<n;k++){
 idx=(idx+1)%n;
 if(G.players[idx].alive){
 if(idx<=G.turnIdx){G.round++;
+if(G.teamMode&&G.pool){G.pool=[Math.min(6,G.pool[0]+2),Math.min(6,G.pool[1]+2)];
+  log("🔷 契能池：兩隊各 +2（藍隊 "+G.pool[0]+"／6、紅隊 "+G.pool[1]+"／6）。");}
 /* 新一輪開始先結算場地輪替，回合開始的場地效果用新場地 */
 if(G.round>=G.fieldChangeRound)rotateField();
 else if(G.round===G.fieldChangeRound-1&&G.nextField&&FIELDS[G.nextField])
@@ -3189,6 +3264,7 @@ if(!opts.pierce&&target.shield>0){
 blocked=Math.min(target.shield,dmg); target.shield-=blocked; dmg-=blocked;
 }
 target.hp-=dmg;
+if(src&&src.char==="dragon"&&src.id!==target.id)gateAdd(src,dmg+blocked);
 if(src&&src.id!==target.id)addCharge(src,dmg+blocked);
 addCharge(target,dmg+blocked);
 fx(dmg>=10?"big":"hit",target.id,dmg+blocked);
@@ -3346,7 +3422,7 @@ dealDamage(p,tgt,dmg,{pierce:card.pierce});
 }
 }
 if(tgt.alive&&hitHero){
-if(card.poison){tgt.poison=Math.max(tgt.poison,card.poison);tgt.poisonTurns=(p.char==="ghost"?3:2);log("<b>"+esc(tgt.name)+"</b> 中毒 "+card.poison+"。")}
+if(card.poison){if(p.char==="ghost")gateAdd(p,1);tgt.poison=Math.max(tgt.poison,card.poison);tgt.poisonTurns=(p.char==="ghost"?3:2);log("<b>"+esc(tgt.name)+"</b> 中毒 "+card.poison+"。")}
 if(card.weak){tgt.weak=Math.max(tgt.weak||0,card.weak);log("<b>"+esc(tgt.name)+"</b> 被弱化（下一次攻擊 −"+tgt.weak+"）。")}
 if(card.bleed){tgt.bleed=Math.max(tgt.bleed||0,card.bleed);tgt._bleedSrc=p.id;log("<b>"+esc(tgt.name)+"</b> 流血 "+card.bleed+"。");if(p.char==="dragon"&&p.route==="B")healPlayer(p,1,"逆鱗撕裂：")}
 if(card.mark){tgt._mark=1;log("<b>"+esc(tgt.name)+"</b> 被燈芯標記。")}
@@ -3365,7 +3441,7 @@ var otherDmg=Math.max(1,card.dmgOthers+resonance-weakCut+sameBonus+passiveBonus+
 aoeCalcLog("「"+card.n+"」波及傷害（主目標以外的敵人）",card.dmgOthers,resonance,weakCut,otherDmg);
 dealAoE(p,otherDmg,tgt.id);
 }
-if(card.shield){var sh=card.shield+resonance;if(hasContract(p,"tiebi")&&!p._tiebiUsed){p._tiebiUsed=true;sh+=2;log("<b>"+esc(p.name)+"</b> 鐵壁契：額外 +2 護盾。")}var shBefore=p.shield;p.shield=Math.min(shieldCapOf(p),p.shield+sh);var shGain=p.shield-shBefore;log("<b>"+esc(p.name)+"</b> 獲得 "+shGain+" 點護盾（共 "+p.shield+"/"+shieldCapOf(p)+(shGain<sh?"，已達上限 "+shieldCapOf(p):"")+"）。");fx("shield",p.id,shGain)}
+if(card.shield){var sh=card.shield+resonance;if(hasContract(p,"tiebi")&&!p._tiebiUsed){p._tiebiUsed=true;sh+=2;log("<b>"+esc(p.name)+"</b> 鐵壁契：額外 +2 護盾。")}var shBefore=p.shield;p.shield=Math.min(shieldCapOf(p),p.shield+sh);var shGain=p.shield-shBefore;if(p.char==="dwarf")gateAdd(p,shGain);log("<b>"+esc(p.name)+"</b> 獲得 "+shGain+" 點護盾（共 "+p.shield+"/"+shieldCapOf(p)+(shGain<sh?"，已達上限 "+shieldCapOf(p):"")+"）。");fx("shield",p.id,shGain)}
 if(card.drink){p._drink=Math.floor(Math.random()*4)+(p.char==="dwarf"&&p.route==="B"?1:0);log("<b>"+esc(p.name)+"</b> 灌一口：下一次攻擊 +"+p._drink+" 傷害。")}
 if(card.repairSummons){p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+card.repairSummons)});log("<b>"+esc(p.name)+"</b> 零件回收：召喚物各回復 "+card.repairSummons+" 生命。")}
 if(card.formationBuff&&formationComplete(p)){p.summons.forEach(function(sm){sm.atk+=1});log("<b>"+esc(p.name)+"</b> 方陣成形：士兵全體攻擊 +1。")}
@@ -3400,7 +3476,7 @@ log("異式連鎖成立！<b>"+esc(p.name)+"</b> 額外抽 1 張牌。");
 }
 if(G.chain===3&&p.alive){drawCard(p,false);log("🔥 combo 里程碑：第 3 張，<b>"+esc(p.name)+"</b> 抽 1 張牌。");fx("draw",p.id,0)}
 if(G.chain===5&&p.alive){drawCard(p,false);p.energy+=1;log("🔥 combo 里程碑：第 5 張，<b>"+esc(p.name)+"</b> 抽 1 張牌並回復 1 點能量。");fx("draw",p.id,0)}
-if(p.char==="cat"&&G.chain>=2&&p.alive){p.hp-=1;addCharge(p,1);log("🩸 <b>"+esc(p.name)+"</b> 燃血影步：本回合第 "+G.chain+" 張，扣 1 血（剩 "+Math.max(0,p.hp)+" 血）。");fx("hit",p.id,1);checkDeath(p,null)}
+if(p.char==="cat"&&G.chain>=2&&p.alive){p.hp-=1;addCharge(p,1);gateAdd(p,1);log("🩸 <b>"+esc(p.name)+"</b> 燃血影步：本回合第 "+G.chain+" 張，扣 1 血（剩 "+Math.max(0,p.hp)+" 血）。");fx("hit",p.id,1);checkDeath(p,null)}
 if(p.bleed&&p.alive){var _bs=p._bleedSrc?byId(p._bleedSrc):null;log("🩸 <b>"+esc(p.name)+"</b> 流血發作，受 "+p.bleed+" 點傷害。");dealDamage(_bs&&_bs.alive?_bs:null,p,p.bleed,{noTrap:true})}
 if(card.t==="atk"||card.t==="spell"||card.t==="summon"||card.r==="legend")speakVoice(p.char,"attack");
 if(G.phase==="play"&&!cur().alive)advanceTurn();
@@ -3694,10 +3770,10 @@ function publicState(forId){
     round:G.round,chain:G.chain,typesPlayed:G.typesPlayed.slice(),phase:G.phase,contractOptions:(G.contractOptions||[]).slice(),winnerId:G.winnerId,teamMode:!!G.teamMode,winnerTeam:(G.winnerTeam===0||G.winnerTeam===1)?G.winnerTeam:null,
     field:G.field?{kind:G.field.kind,byId:G.field.byId,byName:G.field.byName,round:G.field.round,auto:!!G.field.auto}:null,
     nextField:G.nextField||null,fieldChangeRound:G.fieldChangeRound||0,
-    turnId:cur().id,coinTeam:(G.coinTeam===0||G.coinTeam===1)?G.coinTeam:null,coinSeq:G.coinSeq||0,orderPick:G.orderPick?{0:G.orderPick[0]||null,1:G.orderPick[1]||null}:null,log:G.log.slice(-14),fx:G.fx.slice(),
+    turnId:cur().id,pool:G.pool?G.pool.slice():null,coinTeam:(G.coinTeam===0||G.coinTeam===1)?G.coinTeam:null,coinSeq:G.coinSeq||0,orderPick:G.orderPick?{0:G.orderPick[0]||null,1:G.orderPick[1]||null}:null,log:G.log.slice(-14),fx:G.fx.slice(),
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
-        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,drink:p._drink||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
+        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,drink:p._drink||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,gate:gateProg(p),gateNeed:gateDef(p).need,gateLabel:gateDef(p).label,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
         handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
         summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof,char:s.char,skin:clampSkin(s.skin),art:s.art,fxId:s.fxId||null,poison:s.poison||0,poisonTurns:s.poisonTurns||0}}),
@@ -3810,7 +3886,7 @@ function createRoom(){
   cardSlotApply();
   cleanupPeer(); mode="host"; myId="host";
   roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
-  lobby={code:roomCode,teamMode:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
+  lobby={code:roomCode,bpOn:false,bp:null,teamMode:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
   showLobby(); toast("正在建立房間…");
   peer=new Peer("le-card-duel-"+roomCode);
   peer.on("open",function(){renderLobby()});
@@ -3843,6 +3919,8 @@ function hostOnData(pid,conn,msg){
   }else if(msg.t==="team"&&lobby){
     var tp=lobby.players.filter(function(x){return x.id===pid})[0];
     if(tp){tp.team=tp.team===0?1:0;broadcastLobby();renderLobby()}
+  }else if(msg.t==="bp"&&lobby&&lobby.bp){
+    bpAct(pid,msg.char);
   }else if(msg.t==="prof"&&lobby){
     var pl=lobby.players.filter(function(x){return x.id===pid})[0];
     if(pl&&CHARS[msg.char]){pl.char=msg.char;pl.prof=CHARS[msg.char].prof;pl.skin=clampSkin(msg.skin);broadcastLobby();renderLobby()}
@@ -3857,13 +3935,18 @@ function hostOnData(pid,conn,msg){
     else if(a.kind==="route")err=engineRoute(pid,a.route);
     else if(a.kind==="order")err=engineOrder(pid,a.firstId);
     else if(a.kind==="huanshou")err=engineHuanshou(pid);
+    else if(a.kind==="pool")err=enginePool(pid,a.poolKind);
     else if(a.kind==="end")err=engineEndTurn(pid);
     if(err){if(conn.open)conn.send({t:"err",msg:err})}
     else afterChange();
   }
 }
 function hostOnDisconnect(pid){
-  if(lobby&&!G){
+  if(lobby&&!G&&lobby.bp){
+    var bpP=lobby.players.filter(function(x){return x.id===pid})[0];
+    if(bpP){bpP.isAI=true;bpP.aiDiff="normal";bpP.name=bpP.name+"（AI接手）"}
+    broadcastLobby(); renderLobby(); bpMaybeAI();
+  }else if(lobby&&!G){
     lobby.players=lobby.players.filter(function(x){return x.id!==pid});
     broadcastLobby(); renderLobby();
   }else if(G){
@@ -3926,7 +4009,7 @@ st.fx=Array.isArray(st.fx)?st.fx.filter(function(f){return f&&typeof f.kind==="s
 return {kind:f.kind,targetId:String(f.targetId||""),amount:Number(f.amount)||0,srcUid:parseInt(f.srcUid,10)||0,tgtUid:parseInt(f.tgtUid,10)||0,srcOwner:String(f.srcOwner||"").slice(0,40),fieldKind:FIELDS[f.fieldKind]?f.fieldKind:null,char:CHARS[f.char]?f.char:null,skin:clampSkin(f.skin),awakeName:String(f.awakeName||"").slice(0,20)}}):[];
 st.chain=Math.max(0,parseInt(st.chain,10)||0);
 st.contractOptions=Array.isArray(st.contractOptions)?st.contractOptions.filter(function(c){return CONTRACTS[c]}).slice(0,3):[];
-st.teamMode=!!st.teamMode; st.winnerTeam=(st.winnerTeam===0||st.winnerTeam===1)?st.winnerTeam:null;
+st.teamMode=!!st.teamMode; st.pool=(Array.isArray(st.pool)&&st.pool.length===2)?st.pool.map(function(v){return Math.max(0,Math.min(6,parseInt(v,10)||0))}):null; st.winnerTeam=(st.winnerTeam===0||st.winnerTeam===1)?st.winnerTeam:null;
  st.coinTeam=(st.coinTeam===0||st.coinTeam===1)?st.coinTeam:null; st.coinSeq=Math.max(0,parseInt(st.coinSeq,10)||0);
  st.orderPick=(st.orderPick&&typeof st.orderPick==="object")?{0:st.orderPick[0]?String(st.orderPick[0]).slice(0,40):null,1:st.orderPick[1]?String(st.orderPick[1]).slice(0,40):null}:null;
 st.field=(st.field&&FIELDS[st.field.kind])?{kind:st.field.kind,byId:String(st.field.byId||"").slice(0,40),byName:String(st.field.byName||"").slice(0,20),round:Math.max(1,parseInt(st.field.round,10)||1),auto:!!st.field.auto}:null;
@@ -3940,7 +4023,7 @@ return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20
 team:(p.team===0||p.team===1)?p.team:null,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",
 hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
 energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
-poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,bleed:Number(p.bleed)||0,_mark:p.mark?1:0,_drink:Number(p.drink)||0,weak:Math.max(0,Math.min(1,parseInt(p.weak,10)||0)),skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
+poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,bleed:Number(p.bleed)||0,_mark:p.mark?1:0,_drink:Number(p.drink)||0,weak:Math.max(0,Math.min(1,parseInt(p.weak,10)||0)),skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),gate:Math.max(0,parseInt(p.gate,10)||0),gateNeed:Math.max(0,parseInt(p.gateNeed,10)||0),gateLabel:String(p.gateLabel||"").slice(0,30),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
 handCount:Number(p.handCount)||0,
 hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
 deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
@@ -3955,7 +4038,12 @@ return st;
 }
 function sanitizeLobby(lb){
 if(!lb||!Array.isArray(lb.players))return null;
-lb.code=String(lb.code||"").slice(0,8); lb.teamMode=!!lb.teamMode;
+lb.code=String(lb.code||"").slice(0,8); lb.teamMode=!!lb.teamMode; lb.bpOn=!!lb.bpOn;
+lb.bp=(lb.bp&&typeof lb.bp==="object")?{stage:lb.bp.stage==="pick"?"pick":"ban",
+ order:Array.isArray(lb.bp.order)?lb.bp.order.slice(0,4).map(function(x){return String(x).slice(0,40)}):[],
+ idx:Math.max(0,parseInt(lb.bp.idx,10)||0),
+ bans:Array.isArray(lb.bp.bans)?lb.bp.bans.filter(function(c){return CHARS[c]}).slice(0,4):[],
+ picks:(lb.bp.picks&&typeof lb.bp.picks==="object")?Object.fromEntries(Object.entries(lb.bp.picks).filter(function(e){return CHARS[e[1]]}).map(function(e){return [String(e[0]).slice(0,40),e[1]]})):{}}:null;
 lb.players=lb.players.slice(0,4).map(function(p){p=p||{};
 var chId=CHARS[p.char]?p.char:"cat";
 return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20),
@@ -4003,6 +4091,7 @@ function sendAction(action){
   else if(action.kind==="route")err=engineRoute(myId,action.route);
   else if(action.kind==="order")err=engineOrder(myId,action.firstId);
   else if(action.kind==="huanshou")err=engineHuanshou(myId);
+  else if(action.kind==="pool")err=enginePool(myId,action.poolKind);
   else if(action.kind==="end")err=engineEndTurn(myId);
   if(err)toast(err);
   else afterChange();
@@ -4291,7 +4380,7 @@ return '<div class="'+cls+'" id="pp-'+esc(p.id)+'" data-player="'+esc(p.id)+'"'+
 +'<div class="pp-quote">「'+esc(skinQuoteOf(p))+'」</div></div>'
 +'<div class="pp-hpnum">'+p.hp+'<small> / '+p.maxHp+' 生命</small></div></div>'
 +'<div class="hpbar"><i style="width:'+Math.max(0,p.hp/p.maxHp*100)+'%"></i></div>'
- +'<div class="pp-meta">'+metaTags(p,isMe)+'<button class="mtag skill-tag" data-skill-info="'+esc(p.id)+'">被動「'+SKILLS[p.char].passive.name+'」・覺醒 '+(p.awakeCharge||0)+'/'+(p.awakeNeed||42)+'</button>'
+ +'<div class="pp-meta">'+metaTags(p,isMe)+'<button class="mtag skill-tag" data-skill-info="'+esc(p.id)+'">被動「'+SKILLS[p.char].passive.name+'」・覺醒 '+(p.awakeCharge||0)+'/'+(p.awakeNeed||42)+'・解鎖 '+(p.gate||0)+'/'+(p.gateNeed||0)+((p.gate||0)>=(p.gateNeed||0)?' ✓':'')+'</button>'
 +((p.route&&ROUTES[p.char])?'<button class="mtag" data-route-info="'+p.char+':'+p.route+'">🧭'+ROUTES[p.char][p.route].name+'</button>':"")
 +((view.phase==="contract"||view.phase==="contract2")?"":(p.contracts||[]).map(function(cid){return '<button class="mtag" data-contract-info="'+cid+'">📜'+CONTRACTS[cid].name+'</button>'}).join(""))
 +'</div></div>';
@@ -4580,7 +4669,7 @@ var passiveDesc=routeDef?routeDef.passive:sk.passive.desc;
 var passiveName=routeDef?routeDef.name:sk.passive.name;
 var awakeDesc=routeDef?routeDef.awake:sk.awake.desc;
 var canSmall=isOwn&&myTurn&&!sp.skillUsed&&me.energy>=1;
-var canAwake=isOwn&&myTurn&&(sp.awakeUsed||0)<2&&(sp.awakeCharge||0)>=(sp.awakeNeed||42);
+var canAwake=isOwn&&myTurn&&(sp.awakeUsed||0)<2&&(sp.awakeCharge||0)>=(sp.awakeNeed||42)&&(sp.gate||0)>=(sp.gateNeed||0);
 return '<div class="card-preview-backdrop" id="skill-backdrop"></div>'
 +'<div class="float-panel card-preview" role="dialog" aria-label="技能預覽"><div class="cp-info"><div class="d-txt">'
 +'<b>'+esc(charOf(sp).name)+'・技能三層</b><br>'
@@ -4588,6 +4677,7 @@ return '<div class="card-preview-backdrop" id="skill-backdrop"></div>'
 +'⚡ <b>小技能「'+sk.small.name+'」</b>：'+esc(sk.small.desc)+(sp.skillUsed?'（本回合已用）':'')+'<br>'
 +'🌟 <b>覺醒「'+sk.awake.name+'」</b>：'+esc(awakeDesc)
 +'<br><span style="color:var(--dim)">覺醒充能 '+(sp.awakeCharge||0)+'／'+(sp.awakeNeed||42)+'（造成＋受到傷害累積，每回合上限 12；每場最多 2 次，已用 '+(sp.awakeUsed||0)+' 次）'
++'<br>🔓 解鎖條件：'+esc(sp.gateLabel||"")+'（目前 '+(sp.gate||0)+'／'+(sp.gateNeed||0)+((sp.gate||0)>=(sp.gateNeed||0)?'，已解鎖，充能滿免費施放、不耗能量':'，未達成前充能滿也不能放')+'）'
 +(isOwn?(myTurn?"。純預覽中，尚未施放。":"。還沒輪到你。"):"。")+'</span>'
 +'</div><div class="cp-btns"><button class="cancelbtn" id="btn-skill-close">取消</button>'
 +(isOwn?'<button class="playbtn" id="btn-skill-cast" '+(canSmall?"":"disabled")+'>小技能（1 能量）</button>':"")
@@ -4700,7 +4790,8 @@ h+='<div class="energy-strip"><div class="me-row"><div class="energy" role="img"
 +Array.from({length:eSegN},function(_,i){return '<span class="e-seg'+(i>=me.energy?" off":i>=me.maxEnergy?" over":"")+'"></span>'}).join("")
 +'</div><div class="e-lab">能量 · 上限 '+me.maxEnergy+'</div></div></div>'
 +'<button class="skillbtn" id="btn-skill" '+((myTurn&&!me.skillUsed&&me.energy>=1)?"":"disabled")+'>⚡'+SKILLS[me.char].small.name+' 1</button>'
-+'<button class="awakebtn'+(((me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42))?" ready":"")+'" id="btn-awake" '+((myTurn&&(me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42))?"":"disabled")+'><i style="width:'+Math.min(100,Math.round((me.awakeCharge||0)/(me.awakeNeed||42)*100))+'%"></i><span>🌟覺醒 '+(me.awakeCharge||0)+'/'+(me.awakeNeed||42)+'</span></button>'
++'<button class="awakebtn'+(((me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42)&&(me.gate||0)>=(me.gateNeed||0))?" ready":"")+'" id="btn-awake" '+((myTurn&&(me.awakeUsed||0)<2&&(me.awakeCharge||0)>=(me.awakeNeed||42)&&(me.gate||0)>=(me.gateNeed||0))?"":"disabled")+'><i style="width:'+Math.min(100,Math.round((me.awakeCharge||0)/(me.awakeNeed||42)*100))+'%"></i><span>🌟覺醒 '+(me.awakeCharge||0)+'/'+(me.awakeNeed||42)+'・解鎖 '+(me.gate||0)+'/'+(me.gateNeed||0)+'</span></button>'
++(view.teamMode&&view.pool?'<span style="flex:1 1 100%;display:flex;gap:7px;align-items:center;justify-content:flex-end"><span class="mtag" style="white-space:nowrap">🔷契能 藍'+view.pool[0]+'・紅'+view.pool[1]+'/6</span><button class="skillbtn" id="btn-pool-wall" '+((myTurn&&view.pool[me.team]>=3)?"":"disabled")+'>盾牆 3</button><button class="skillbtn" id="btn-pool-aid" '+((myTurn&&view.pool[me.team]>=3)?"":"disabled")+'>援護 3</button></span>':"")
 +((me.contracts&&me.contracts.indexOf("huanshou")>=0)?'<button class="skillbtn" id="btn-huanshou" '+(myTurn?"":"disabled")+'>換手</button>':"")
 +'<button class="endbtn" id="btn-end" '+(myTurn?"":"disabled")+'>結束回合</button></div></div>';
 }
@@ -4860,6 +4951,8 @@ var pkxbd=$("peek-pick-backdrop"); if(pkxbd)pkxbd.onclick=function(){peekPick=fa
 document.querySelectorAll("[data-peek-target]").forEach(function(el){el.onclick=function(){peekPick=false;sendAction({kind:"skill",targetId:el.getAttribute("data-peek-target")})}});
 var awcast=$("btn-awake-cast"); if(awcast)awcast.onclick=function(){selSkillInfo=null;sendAction({kind:"awake"})};
 var awb=$("btn-awake"); if(awb)awb.onclick=function(){selSkillInfo=myId;selCard=-1;targeting=null;renderGame()};
+var pwb=$("btn-pool-wall"); if(pwb)pwb.onclick=function(){sendAction({kind:"pool",poolKind:"wall"})};
+var pab=$("btn-pool-aid"); if(pab)pab.onclick=function(){sendAction({kind:"pool",poolKind:"aid"})};
 document.querySelectorAll("[data-mulligan]").forEach(function(el){el.onclick=function(){
 var i=parseInt(el.getAttribute("data-mulligan"),10),at=mulliganSel.indexOf(i);
 if(at>=0)mulliganSel.splice(at,1);
@@ -5359,13 +5452,101 @@ $("screen-game").classList.add("hidden");
 $("screen-lobby").classList.remove("hidden");
 renderLobby();
 }
+/* ===== BP 禁選（2026-12-20）：房間開關，房主切換、客人看得到狀態。
+   開啟後按開始先進 BP：依座位順序每人禁 1 隻，再反序輪選（蛇形），選到的角色不重複；
+   每步 30 秒逾時自動選，AI 自動禁選。單人模式不進 BP。 */
+var bpTimer=null;
+function bpCurrentId(){if(!lobby||!lobby.bp)return null;return lobby.bp.order[lobby.bp.idx]||null}
+function bpAvailable(){var used=(lobby.bp.bans||[]).concat(Object.values(lobby.bp.picks||{}));
+  return Object.keys(CHARS).filter(function(k){return used.indexOf(k)<0})}
+function startBP(){
+  lobby.bp={stage:"ban",order:lobby.players.map(function(p){return p.id}),idx:0,bans:[],picks:{}};
+  broadcastLobby(); renderLobby(); bpArmTimer(); bpMaybeAI();
+}
+function bpArmTimer(){
+  clearTimeout(bpTimer);
+  if(mode!=="host"||!lobby||!lobby.bp)return;
+  bpTimer=setTimeout(function(){
+    if(!lobby||!lobby.bp)return;
+    var avail=bpAvailable(); if(!avail.length)return;
+    bpAct(bpCurrentId(),avail[Math.floor(Math.random()*avail.length)]);
+  },30000);
+}
+function bpMaybeAI(){
+  if(mode!=="host"||!lobby||!lobby.bp)return;
+  var cur=lobby.players.filter(function(p){return p.id===bpCurrentId()})[0];
+  if(cur&&cur.isAI){
+    setTimeout(function(){
+      if(!lobby||!lobby.bp||bpCurrentId()!==cur.id)return;
+      var avail=bpAvailable(); if(!avail.length)return;
+      bpAct(cur.id,avail[Math.floor(Math.random()*avail.length)]);
+    },650);
+  }
+}
+function bpAct(pid,charId){
+  if(mode!=="host"||!lobby||!lobby.bp)return;
+  if(bpCurrentId()!==pid||!CHARS[charId])return;
+  if(bpAvailable().indexOf(charId)<0)return;
+  if(lobby.bp.stage==="ban")lobby.bp.bans.push(charId);
+  else lobby.bp.picks[pid]=charId;
+  lobby.bp.idx++;
+  if(lobby.bp.idx>=lobby.bp.order.length){
+    if(lobby.bp.stage==="ban"){
+      lobby.bp.stage="pick"; lobby.bp.order=lobby.bp.order.slice().reverse(); lobby.bp.idx=0;
+    }else{finishBP();return}
+  }
+  broadcastLobby(); renderLobby(); bpArmTimer(); bpMaybeAI();
+}
+function finishBP(){
+  clearTimeout(bpTimer);
+  var picks=lobby.bp.picks; lobby.bp=null;
+  lobby.players.forEach(function(p){
+    var c=picks[p.id]; if(!c||!CHARS[c])return;
+    p.char=c; p.prof=CHARS[c].prof;
+    p.skin=p.isAI?Math.floor(Math.random()*CHARS[c].skins.length)
+      :(p.id===myId?mySkinFor(c):(typeof SKIN_DEFAULT!=="undefined"&&SKIN_DEFAULT[c]!=null?SKIN_DEFAULT[c]:0));
+  });
+  broadcastLobby();
+  launchLobbyGame();
+}
+function launchLobbyGame(){
+  $("screen-lobby").classList.add("hidden");
+  $("screen-game").classList.remove("hidden");
+  selCard=-1;targeting=null;window.scrollTo(0,0);
+  var _defs=lobby.players.map(function(p,i){return{id:p.id,name:p.name,prof:p.prof,char:p.char,skin:p.skin,isAI:p.isAI,aiDiff:p.aiDiff,team:lobby.teamMode?((p.team===0||p.team===1)?p.team:i%2):null}});
+  if(lobby.teamMode){var _b=_defs.filter(function(d){return d.team===0}),_r=_defs.filter(function(d){return d.team===1});_defs=[_b[0],_r[0],_b[1],_r[1]].filter(Boolean)}
+  startGame(_defs,{teamMode:!!lobby.teamMode});
+}
+function bpHTML(){
+  var bp=lobby.bp, curId=bpCurrentId();
+  var cur=lobby.players.filter(function(p){return p.id===curId})[0];
+  var myTurn=curId===myId;
+  var h='<div class="bp-turn">'+(bp.stage==="ban"?"🚫 BP 禁角":"🎭 BP 選角")+'：'
+    +(myTurn?"輪到你"+(bp.stage==="ban"?"禁一隻":"選一隻"):"等 "+esc(cur?cur.name:"")+(bp.stage==="ban"?" 禁角":" 選角"))
+    +'</div><div class="bp-sub">'
+    +(bp.stage==="ban"?"每人禁 1 隻，禁掉的這局不能選。":"反序輪選，選到的角色不重複。")
+    +'每步 30 秒，逾時自動選。</div><div class="bp-grid">';
+  h+=Object.keys(CHARS).map(function(k){
+    var ch=CHARS[k], banned=bp.bans.indexOf(k)>=0;
+    var ownerId=Object.keys(bp.picks).filter(function(pid){return bp.picks[pid]===k})[0];
+    var owner=ownerId?lobby.players.filter(function(p){return p.id===ownerId})[0]:null;
+    var dis=!myTurn||banned||!!owner;
+    return '<button class="bp-card'+(banned?" banned":owner?" picked":"")+'" data-bp-char="'+k+'" '+(dis?"disabled":"")+'>'
+      +'<img src="'+charImg(ch,typeof SKIN_DEFAULT!=="undefined"?SKIN_DEFAULT[k]:0)+'" alt="">'
+      +(owner?'<span class="bp-owner">'+esc(owner.name)+'</span>':"")
+      +'<span class="bp-name">'+ch.emblem+' '+ch.name+'</span></button>';
+  }).join("");
+  h+='</div>';
+  if(mode==="host")h+='<button class="bigbtn ghost" id="btn-bp-cancel">取消 BP，回房間</button>';
+  return h;
+}
 function renderLobby(){
 if(!lobby)return;reportVoiceTeam();
 $("lobby-code").textContent=lobby.code;
 $("lobby-note").textContent=mode==="host"
 ?"朋友從平台房間進來就會自動坐進來，不用再建房。湊滿 2 人即可開始，也可補 AI 到 4 人。"+(lobby.teamMode?"2v2 分隊可自選（點席位「換隊」）或按「隨機分隊」，兩隊各 2 人才能開始。":"")
 :"已坐在房間裡，等待房主開始。可以在下方更換你的牌手。"+(lobby.teamMode?"本局 2v2 組隊：點你席位的「換隊」自選藍／紅隊。":"");
-var _lm=$("lobby-meta");if(_lm)_lm.innerHTML='<span><b>'+lobby.players.length+' / 4</b> 人</span><span>'+(lobby.teamMode?'2v2 組隊':'自由混戰')+'</span><span>'+(mode==="host"?'你是房主':'等待房主開始')+'</span>';
+var _lm=$("lobby-meta");if(_lm)_lm.innerHTML='<span><b>'+lobby.players.length+' / 4</b> 人</span><span>'+(lobby.teamMode?'2v2 組隊':'自由混戰')+'</span><span>BP 禁選：'+(lobby.bpOn?'開':'關')+'</span><span>'+(mode==="host"?'你是房主':'等待房主開始')+'</span>';
 $("lobby-players").innerHTML=lobby.players.map(function(p,idx){
 var ch=charOf(p);
 return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+charImgStyle(ch)+'><div class="lp-body"><div class="lp-name">'+esc(p.name)+(p.id===myId?"（你）":"")+(lobby.teamMode?'<span class="team-badge t'+((p.team===0||p.team===1)?p.team:idx%2)+'">'+(((p.team===0||p.team===1)?p.team:idx%2)===0?"🔵藍隊":"🔴紅隊")+'</span>':"")+'</div>'
@@ -5379,21 +5560,24 @@ return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+
 return '<div class="lp lp-empty"><div class="lp-seat">◇</div><div class="lp-name">空席位</div><div class="lp-sub">等朋友進房，或補 AI</div></div>';
 }).join("");
 var btns="";
-if(mode==="guest"){
+if(lobby.bp){
+btns+=bpHTML();
+}else if(mode==="guest"){
 btns+='<div style="text-align:left;color:var(--dim);font-size:13px;font-weight:800;margin-bottom:7px">更換你的牌手</div>'
 +'<div class="seg" id="seg-prof" style="flex-wrap:wrap">'+Object.keys(CHARS).map(function(k){
 var me=lobby.players.filter(function(x){return x.id===myId})[0];
 return '<button data-lchar="'+k+'" class="'+(me&&me.char===k?"on":"")+'" style="flex:1 1 30%">'+CHARS[k].name+'</button>';
 }).join("")+'</div>';
 }
-if(mode==="host"){
+if(mode==="host"&&!lobby.bp){
 btns+='<div class="lobby-sec">模式</div><div class="seg" id="seg-room-mode"><button data-rm="ffa" class="'+(!lobby.teamMode?"on":"")+'">自由混戰</button><button data-rm="team" class="'+(lobby.teamMode?"on":"")+'">2v2 組隊</button></div>';
+btns+='<div class="lobby-sec">BP 禁選</div><div class="seg" id="seg-bp"><button data-bp="off" class="'+(!lobby.bpOn?"on":"")+'">關閉</button><button data-bp="on" class="'+(lobby.bpOn?"on":"")+'">開啟</button></div><p class="wait-note" style="margin:0 0 4px;font-size:12.5px">開啟後開始先禁角再輪選，每人禁 1 隻。</p>';
 if(lobby.teamMode)btns+='<div class="lobby-sec">分隊（自選或隨機）</div><div class="lobby-row"><button class="bigbtn ghost" id="btn-random-team">隨機分隊</button></div><p class="wait-note" style="margin:0 0 4px;font-size:12.5px">自選：點席位上的「換隊」。隨機：按上面按鈕重新洗牌分藍／紅隊。</p>';
 if(lobby.players.length<4)btns+='<button class="bigbtn ghost" id="btn-add-ai">加入一位 AI</button>';
 var _t0=lobby.players.filter(function(p,i){return ((p.team===0||p.team===1)?p.team:i%2)===0}).length;var canStart=lobby.teamMode?(lobby.players.length===4&&_t0===2):lobby.players.length>=2;
-btns+='<button class="bigbtn" id="btn-start" '+(canStart?"":"disabled")+'>'+(canStart?(lobby.teamMode?"開始 2v2 組隊":"開始對戰（"+lobby.players.length+" 人）"):(lobby.teamMode?(lobby.players.length!==4?"還不能開始：2v2 要湊滿 4 人（目前 "+lobby.players.length+" 人）":"還不能開始：兩隊要各 2 人（藍 "+_t0+"／紅 "+(4-_t0)+"）"):"還不能開始：至少 2 人（目前 "+lobby.players.length+" 人，可補 AI）"))+'</button>';
+btns+='<button class="bigbtn" id="btn-start" '+(canStart?"":"disabled")+'>'+(canStart?(lobby.bpOn?"開始 BP 禁選":lobby.teamMode?"開始 2v2 組隊":"開始對戰（"+lobby.players.length+" 人）"):(lobby.teamMode?(lobby.players.length!==4?"還不能開始：2v2 要湊滿 4 人（目前 "+lobby.players.length+" 人）":"還不能開始：兩隊要各 2 人（藍 "+_t0+"／紅 "+(4-_t0)+"）"):"還不能開始：至少 2 人（目前 "+lobby.players.length+" 人，可補 AI）"))+'</button>';
 }
-btns+='<button class="bigbtn ghost" id="btn-leave-lobby">離開房間</button>';
+if(!lobby.bp)btns+='<button class="bigbtn ghost" id="btn-leave-lobby">離開房間</button>';
 $("lobby-btns").innerHTML=btns;
 document.querySelectorAll("[data-remove-ai]").forEach(function(el){
 el.onclick=function(){
@@ -5414,6 +5598,18 @@ myChar=el.getAttribute("data-lchar"); myProf=CHARS[myChar].prof;
 if(hostConn&&hostConn.open)hostConn.send({t:"prof",char:myChar,skin:mySkinFor(myChar)});
 };
 });
+document.querySelectorAll("[data-bp]").forEach(function(el){
+el.onclick=function(){lobby.bpOn=el.getAttribute("data-bp")==="on";broadcastLobby();renderLobby()};
+});
+document.querySelectorAll("[data-bp-char]").forEach(function(el){
+el.onclick=function(){
+var c=el.getAttribute("data-bp-char");
+if(mode==="host")bpAct(myId,c);
+else if(hostConn&&hostConn.open)hostConn.send({t:"bp",char:c});
+};
+});
+var bpCancel=$("btn-bp-cancel");
+if(bpCancel)bpCancel.onclick=function(){clearTimeout(bpTimer);lobby.bp=null;broadcastLobby();renderLobby()};
 document.querySelectorAll("[data-rm]").forEach(function(el){
 el.onclick=function(){lobby.teamMode=el.getAttribute("data-rm")==="team";broadcastLobby();renderLobby()};
 });
@@ -5435,14 +5631,10 @@ broadcastLobby(); renderLobby();
 };
 var start=$("btn-start");
 if(start)start.onclick=function(){
-$("screen-lobby").classList.add("hidden");
-$("screen-game").classList.remove("hidden");
-selCard=-1;targeting=null;window.scrollTo(0,0);
-var _defs=lobby.players.map(function(p,i){return{id:p.id,name:p.name,prof:p.prof,char:p.char,skin:p.skin,isAI:p.isAI,aiDiff:p.aiDiff,team:lobby.teamMode?((p.team===0||p.team===1)?p.team:i%2):null}});
-if(lobby.teamMode){var _b=_defs.filter(function(d){return d.team===0}),_r=_defs.filter(function(d){return d.team===1});_defs=[_b[0],_r[0],_b[1],_r[1]].filter(Boolean)}
-startGame(_defs,{teamMode:!!lobby.teamMode});
+if(lobby.bpOn){startBP();return}
+launchLobbyGame();
 };
-$("btn-leave-lobby").onclick=leaveGame;
+var _lv=$("btn-leave-lobby"); if(_lv)_lv.onclick=leaveGame;
 }
 function toggleMusic(){
 musicOn=!musicOn; if(window.LeSound)LeSound.set({music:{on:musicOn}});
