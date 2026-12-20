@@ -49,6 +49,9 @@ button.ghost{background:#10262e;color:#cfe6e1;border-color:#3d8a8f}
 .card h3 b{background:#7a2e2e;color:#ffe9bb;border-radius:999px;min-width:30px;text-align:center;padding:1px 6px}
 .half{border-top:1px dashed #8a6d3b;padding:6px 2px;font-weight:700;font-size:14.5px}
 .half small{float:right;color:#7a5c22;font-weight:600}
+.rng-tag{display:inline-flex;align-items:center;gap:1px;vertical-align:-.18em;margin:0 .12em;font-weight:900;white-space:nowrap}
+.rng-ico{width:1.08em;height:1.08em;flex:none}
+.card .rng-tag{color:#7a2e2e}
 .half.act{cursor:pointer;border-radius:8px}.half.act:hover{background:#fff3d6}
 .half.done{opacity:.4;text-decoration:line-through}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -210,23 +213,26 @@ function neighbors(p){const out=[];
   if(c<0||r<0||c>=COLS||r>=ROWS)continue;
   if(dist(p,{c,r})===1)out.push({c,r});}
  return out;}
+// 瞄準圖示（原創繪製）：圓環＋四向刻度＋中心點；牌面排版照圖示＋數字一組，數字＝射程格數
+const RNG_ICO='<svg class="rng-ico" viewBox="0 0 24 24" role="img" aria-label="射程" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg>';
+const rngTag=n=>'<span class="rng-tag" title="射程'+n+'">'+RNG_ICO+n+'</span>';
 // action: {t:'move'|'atk'|'shield'|'heal'|'push',n,range,label}
 const A={
  move:n=>({t:"move",n,label:"移動 "+n}),
- atk:(n,range=1,o={})=>({t:"atk",n,range,...o,label:"攻擊 "+n+(range>1?"（射程"+range+"）":"")+(o.push?" 推1":"")+(o.pull?" 拉1":"")+(o.pierce?" 破盾":"")+(o.aoe?" 波及相鄰1":"")+(o.mark?" 上獵標":"")+(o.slow?" 緩速":"")+(o.burn?" 燃燒":"")+(o.far?" 距離3+傷害+1":"")+(o.wall?" 撞牆+2":"")}),
- shield:(n,range=0)=>({t:"shield",n,range,label:(range?"給隊友":"")+"護盾 "+n+(range?"（射程"+range+"）":"")}),
- heal:n=>({t:"heal",n,label:"治療 "+n+"（射程2）",range:2}),
- mend:(n,m)=>({t:"mend",n,m,range:2,label:"治療 "+n+"＋護盾 "+m+"（射程2）"}),
+ atk:(n,range=1,o={})=>({t:"atk",n,range,...o,label:"攻擊 "+n+(range>1?" "+rngTag(range):"")+(o.push?" 推1":"")+(o.pull?" 拉1":"")+(o.pierce?" 破盾":"")+(o.aoe?" 波及相鄰1":"")+(o.mark?" 上獵標":"")+(o.slow?" 緩速":"")+(o.burn?" 燃燒":"")+(o.far?" 距離3+傷害+1":"")+(o.wall?" 撞牆+2":"")}),
+ shield:(n,range=0)=>({t:"shield",n,range,label:(range?"給隊友":"")+"護盾 "+n+(range?" "+rngTag(range):"")}),
+ heal:n=>({t:"heal",n,label:"治療 "+n+" "+rngTag(2),range:2}),
+ mend:(n,m)=>({t:"mend",n,m,range:2,label:"治療 "+n+"＋護盾 "+m+" "+rngTag(2)}),
  lamp:(n,m=0)=>({t:"lamp",n,m,label:"燈火+"+n+(m?" 護盾"+m:"")}),
- lampHeal:()=>({t:"lampHeal",range:3,label:"耗盡燈火：治療 2+燈火（射程3）"}),
+ lampHeal:()=>({t:"lampHeal",range:3,label:"耗盡燈火：治療 2+燈火 "+rngTag(3)}),
  lampShield:()=>({t:"lampShield",range:3,label:"耗盡燈火：全隊護盾 1+燈火"}),
  bloodShield:(cost,n)=>({t:"bloodShield",cost,n,label:"自傷 "+cost+" 換護盾 "+n}),
- pullAtk:n=>({t:"atk",n,range:3,pull:1,label:"鐵鏈拉近＋攻擊 "+n+"（射程3）"}),
+ pullAtk:n=>({t:"atk",n,range:3,pull:1,label:"鐵鏈拉近＋攻擊 "+n+" "+rngTag(3)}),
  persist:(kind,uses,label)=>({t:"persist",kind,uses,label:"持續："+label+"（"+uses+" 次，用完移除）"}),
  summon:(name,hp,atk,move)=>({t:"summon",name,hp,atk,move,label:"召喚"+name+"（血"+hp+" 攻"+atk+" 移"+move+"，在主人回合前自動行動）"}),
- ctrl:()=>({t:"ctrl",range:3,move:2,dmg:2,label:"控制射程3敵人移動2，結束相鄰敵人則攻擊2（精英可控，Boss不可控）"}),
- ctrlAlly:()=>({t:"ctrlAlly",range:2,dmg:2,label:"射程2隊友立刻移動2或攻擊2（點隊友後點格子移動、點相鄰敵人攻擊）"}),
- ctrlMulti:()=>({t:"ctrlMulti",range:3,dmg:2,label:"射程3內至多2隻敵人各攻擊相鄰一隻敵人2（精英可控，Boss不可控）"})};
+ ctrl:()=>({t:"ctrl",range:3,move:2,dmg:2,label:"控制 "+rngTag(3)+" 敵人移動2，結束相鄰敵人則攻擊2（精英可控，Boss不可控）"}),
+ ctrlAlly:()=>({t:"ctrlAlly",range:2,dmg:2,label:rngTag(2)+" 隊友立刻移動2或攻擊2（點隊友後點格子移動、點相鄰敵人攻擊）"}),
+ ctrlMulti:()=>({t:"ctrlMulti",range:3,dmg:2,label:rngTag(3)+" 內至多2隻敵人各攻擊相鄰一隻敵人2（精英可控，Boss不可控）"})};
 // 基礎行動（原作）：任一上半可改基礎攻擊2、任一下半改基礎移動2；牌一律進棄牌（消耗牌不燒）、無額外效果
 function basicAction(half){return half==="topBasic"?{t:"atk",n:2,range:1,basic:true,label:"基礎攻擊 2"}:{t:"move",n:2,basic:true,label:"基礎移動 2"};}
 function rescueLossCard(u,card){const i=u.lost.indexOf(card);if(i>=0){u.lost.splice(i,1);u.discard.push(card);log(u.name+" 的「"+card.name+"」改用基礎行動，進棄牌不消耗。");}}
@@ -416,10 +422,10 @@ const equipById=id=>EQUIP.find(e=>e.id===id);
 // ===== 強化：花金幣強化一張牌的一個效果點 =====
 function labelFor(a){
  if(a.t==="move")return "移動 "+a.n;
- if(a.t==="atk")return "攻擊 "+a.n+(a.range>1?"（射程"+a.range+"）":"")+(a.push?" 推1":"")+(a.pull?" 拉1":"")+(a.pierce?" 破盾":"")+(a.aoe?" 波及相鄰1":"")+(a.mark?" 上獵標":"")+(a.slow?" 緩速":"")+(a.burn?" 燃燒":"")+(a.far?" 距離3+傷害+1":"")+(a.wall?" 撞牆+2":"");
- if(a.t==="shield")return (a.range?"給隊友":"")+"護盾 "+a.n+(a.range?"（射程"+a.range+"）":"");
- if(a.t==="heal")return "治療 "+a.n+"（射程2）";
- if(a.t==="mend")return "治療 "+a.n+"＋護盾 "+a.m+"（射程2）";
+ if(a.t==="atk")return "攻擊 "+a.n+(a.range>1?" "+rngTag(a.range):"")+(a.push?" 推1":"")+(a.pull?" 拉1":"")+(a.pierce?" 破盾":"")+(a.aoe?" 波及相鄰1":"")+(a.mark?" 上獵標":"")+(a.slow?" 緩速":"")+(a.burn?" 燃燒":"")+(a.far?" 距離3+傷害+1":"")+(a.wall?" 撞牆+2":"");
+ if(a.t==="shield")return (a.range?"給隊友":"")+"護盾 "+a.n+(a.range?" "+rngTag(a.range):"");
+ if(a.t==="heal")return "治療 "+a.n+" "+rngTag(2);
+ if(a.t==="mend")return "治療 "+a.n+"＋護盾 "+a.m+" "+rngTag(2);
  return a.label;}
 function enhanceable(a){return ["atk","move","shield","heal","mend"].includes(a.t);}
 function enhanceCost(heroId,cardName,half,a){
@@ -445,7 +451,7 @@ const FOE_DECKS={
   ["號令鏽甲",36,0,0,2,{heal:1}],["疾退守門",24,-1,0,1,{}],["鑰齒突刺",44,1,0,0,{}],["最後鐘響",58,0,1,0,{range:2}]]};
 function foeAbilityText(u,ab){
  if(!ab)return "尚未翻開（全員確認選牌後翻）";
- const sp=[];if(ab.push)sp.push("推開1");if(ab.range>1)sp.push("射程"+ab.range);if(ab.heal)sp.push("自療"+ab.heal);
+ const sp=[];if(ab.push)sp.push("推開1");if(ab.range>1)sp.push(rngTag(ab.range));if(ab.heal)sp.push("自療"+ab.heal);
  if(ab.curse)sp.push("命中詛咒");if(ab.slow)sp.push("命中緩速");if(ab.pull)sp.push("拉近1");if(ab.splash)sp.push("波及相鄰英雄1");
  return "「"+ab.name+"」先攻 "+ab.init+"・移動 "+Math.max(0,u.move+ab.move)+"・攻擊 "+Math.max(0,u.atk+ab.atk)+(ab.shield?"・護盾+"+ab.shield:"")+(sp.length?"・"+sp.join("、"):"");}
 function drawFoeAbility(name){
@@ -692,7 +698,7 @@ function fillFoeInfo(){
   <div class="foe-stats">
    <div class="foe-stat"><b>血量</b>${Math.max(0,u.hp)} / ${u.maxhp}</div>
    <div class="foe-stat"><b>護盾</b>${u.shield||0}</div>
-   <div class="foe-stat"><b>攻擊</b>${Math.max(0,u.atk+(ab?ab.atk:0))}${ab&&ab.range>1?"・射程"+ab.range:"・近戰"}</div>
+   <div class="foe-stat"><b>攻擊</b>${Math.max(0,u.atk+(ab?ab.atk:0))}${ab&&ab.range>1?"・"+rngTag(ab.range):"・近戰"}</div>
    <div class="foe-stat"><b>移動</b>${Math.max(0,u.move+(ab?ab.move:0)-(u.slow||0))}</div>
    <div class="foe-stat"><b>特殊能力</b>${(u.elite?"精英（血攻更高）・":"")+(info.special||"無")}</div>
    <div class="foe-stat"><b>狀態</b>${status}</div>
@@ -1821,7 +1827,7 @@ detail:[
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序"],["⬆️","一張用上半、另一張用下半，各選一個行動；任一上半可改基礎攻擊2、任一下半改基礎移動2（牌進棄牌，消耗牌改基礎行動不燒）"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
 ["♾️","持續牌：用持續半邊後牌進持續區，效果觸發消耗次數（棋子下圓點、持續區看剩幾次），次數用完移除。每位英雄一張：磬守每輪護盾+2、鉚生攻擊+1、霧梭移動+1、燭芯每輪燈火+1、汐羽攻擊附獵標"],
 ["🌊","召喚：滄瀾「漩渦」召喚潮靈（血4攻2移2），在主人回合前自動逼近攻擊，敵人也會打它；潮靈被打散，召喚牌移除"],
-["🪔","燭芯控怪：燈影牽絲控制射程3敵人移動2、結束相鄰敵人則攻擊2；添燈催戰讓射程2隊友立刻移動2或攻擊2；借燈相殘（消耗）至多2隻敵人各攻擊相鄰敵人2。精英可以被控，Boss（鐘衛長）不可被控（可被打）；控怪攻擊固定2傷不翻判定牌，護盾照擋，擊倒獎勵算燭芯"],
+["⌖","牌面瞄準圖示後的數字＝射程格數（攻擊 6 瞄準2＝2 格內可打）；沒圖示＝要相鄰"],["🪔","燭芯控怪：燈影牽絲控制 3 格內敵人移動2、結束相鄰敵人則攻擊2；添燈催戰讓 2 格內隊友立刻移動2或攻擊2；借燈相殘（消耗）至多2隻敵人各攻擊相鄰敵人2。精英可以被控，Boss（鐘衛長）不可被控（可被打）；控怪攻擊固定2傷不翻判定牌，護盾照擋，擊倒獎勵算燭芯"],
 ["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],
 ["🏷️","指示物有才顯示：🔥燃燒、🐌緩速、◎獵標、持續次數圓點；血量徽章的 +N 是護盾"],["😴","長休：回血 2、回收棄牌並永久失去 1 張、橫置裝備刷新"]]},
 {t:"判定牌組",rows:[["🎴","每位英雄自己一副判定牌組，敵人共用一副；基準 20 張：+0×6、+1×5、-1×5、+2、-2、×2、落空各 1"],["🔢","結算順序：攻擊加成先加 → 翻判定牌（×2 倍增、落空歸零）→ 再扣護盾"],["🖐️","真人攻擊時自己點牌抽判定牌；AI 隊友與敵人自動翻"],["⚖️","優勢翻 2 張選好、劣勢翻 2 張選差；有同伴與目標相鄰是優勢，被 3 隻以上敵方包圍是劣勢，兩者抵銷；單人隊伍時敵人不夾擊優勢"],["🔁","滾動判定翻到再翻一張累加（滾動+1／護盾／治療／推開等）"],["✨","祝福把 ×2 洗入自己判定牌組、詛咒把落空洗入，翻到後移除不回牌組；牌組翻完自動洗回，祝福詛咒不跟著洗回"],["👀","自己判定牌組剩幾張看角色卡與裝備欄；點敵人看血盾攻移"]]},
@@ -1832,12 +1838,12 @@ detail:[
 simplePages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"],["🎁","個人目標只有自己看得到，達成成長點 +1"]]},
 {t:"準備",rows:[["👥","真人＋AI 共 1–6 人，選角不重複"],["🃏","不選路線：牌池14張組牌帶10張進場"],["🎒","工坊先裝好武器／防具／飾品各 1"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
+{t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動"],["⌖","瞄準圖示後的數字＝射程格數；沒圖示＝要相鄰"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
 {t:"成長",rows:[["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量上限增加"],["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",pages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"]]},
 {t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後直接組牌（不選路線）"],["🤖","預設你只選自己的牌，AI 自動組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面會顯示敵人隻數與精英數"],["🃏","不選路線：牌池14張（基礎10＋招牌4），組牌帶 10 張；打法靠帶牌與配牌取捨"],["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量增加"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⬆️","一張用上半、另一張用下半；上半可改基礎攻擊2、下半改基礎移動2（消耗牌不燒）"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
+{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定順序"],["⌖","瞄準圖示後的數字＝射程格數；沒圖示＝要相鄰"],["⬆️","一張用上半、另一張用下半；上半可改基礎攻擊2、下半改基礎移動2（消耗牌不燒）"],["🎴","攻擊翻判定牌加減"],["🌊","屬性產生後隊友可消耗強化"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["💰","金幣經驗保留，回城買強化"]]},
 {t:"常見問題",rows:[["🔥","強牌用完消耗，本章不回"],["😴","長休回血回收棄牌，永久失去 1 張"],["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、特殊能力、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"]]}]});</script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('chen1');</script>
