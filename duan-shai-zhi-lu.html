@@ -339,7 +339,13 @@ body.leInGame #leFsBtn{display:none!important}
 #screen-game .bottombar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;background:linear-gradient(165deg,rgba(74,44,24,.98),rgba(46,28,16,.98));border:1.5px solid #c98a4b;box-shadow:0 8px 24px rgba(24,12,4,.5),inset 0 0 0 1px rgba(255,217,168,.22)}
 #screen-game .log{max-height:none;overflow:visible}
 #screen-game .log>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
-@media(max-width:900px) and (orientation:portrait){#screen-game .log{max-height:none}#screen-game .hotline{font-size:14px;line-height:1.45}#btn-endturn{margin-right:30px}}
+@media(max-width:900px) and (orientation:portrait){
+#screen-game .bottombar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hot btn" "log log";column-gap:10px;row-gap:5px;padding:10px 12px;align-items:center}
+#screen-game .bbLeft{display:contents}
+#screen-game .hotline{grid-area:hot;font-size:14px;line-height:1.45;min-width:0}
+#screen-game .log{grid-area:log;max-height:none;margin-top:0;font-size:12.5px}
+#btn-endturn{grid-area:btn;width:112px;min-width:0;max-width:112px;margin-right:26px;font-size:16px;line-height:1.3;padding:12px 6px;white-space:normal}
+}
 </style></head>
 <body>
 <div class="wrap">
@@ -1975,11 +1981,11 @@ phaseTxt=rcur.id===myId?"🎲 第 "+view.rollsUsed+" / "+maxRolls(view)+" 擲，
    +'<div class="turntag'+(isTurn?"":" wait")+'">'+(isTurn?"輪到他":"等待")+"</div></div></div>"}).join("");
  renderEventGoals();renderMarket();renderMine();
  var hot="";
- if(lid)hot+='<span class="warn">👑 '+esc(pById(view,lid).name)+" 領先被集火（被偷+1、買+1稅）</span> ";
- if(last&&scoreGap(view)>=CFG.catchGap)hot+="🛟 "+esc(pById(view,last).name)+" 落後追尾（補資源・買東西折扣） ";
+ if(lid)hot+='<span class="warn">👑 '+esc(pById(view,lid).name)+" 領先被集火</span> ";
+ if(last&&scoreGap(view)>=CFG.catchGap)hot+="🛟 "+esc(pById(view,last).name)+" 落後追尾 ";
  if(view.lastDestroy&&view.lastDestroy.round===view.round)
   hot+="💥 "+esc(view.lastDestroy.target)+" 擲到 "+esc(view.lastDestroy.face)+" 面被銷毀 ";
- $("hotLine").innerHTML=hot||"共 3 擲鎖骰重擲→收手→偷→買/交委託最多 2 樣→補市場，換下一位；買別人站著的格子要多付 1 資源給他，他再選一顆骰補擲。";
+ $("hotLine").innerHTML=hot||"共 3 擲→收手→偷→買/交 2 樣→補市場";
  $("logBox").innerHTML=view.log.slice(-2).map(function(l){
   return '<div class="'+(l.k||"")+'">'+esc(l.t)+"</div>"}).join("");
  var endBtn=$("btn-endturn");
