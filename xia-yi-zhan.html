@@ -27,7 +27,7 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}
 #flip{display:inline-flex;align-items:center;gap:10px}
 .flipcard{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(160deg,#fff8e6,#f3dfae);color:#26324a;border:2px solid #c9a45c;border-radius:12px;padding:5px 12px 5px 7px;box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 2px #fffdf4;font-weight:900;font-size:18px}
 .flipcard .fsym{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:23px;color:#fffdf4;background:linear-gradient(160deg,#33415e,#1d2947);border:1px solid #c9a45c}
-.flipcard.metro{border-color:#7fd4a8}.flipcard.metro .fsym{background:linear-gradient(160deg,#1f9d55,#116b38)}
+.flipcard.metro{background:linear-gradient(160deg,#27b364,#116b38);border-color:#7fd4a8;color:#eafff1;box-shadow:0 6px 16px rgba(17,107,56,.55),inset 0 0 0 2px rgba(234,255,241,.35)}.flipcard.metro .fsym{background:linear-gradient(160deg,#eafff1,#b9e8cc);color:#0e5c2e;border-color:#eafff1}.flipcard.metro .fkind{color:#d6f5e2}
 .flipcard .fkind{font-size:12px;font-weight:800;color:#8a6d2f;letter-spacing:.06em}
 .metropips{display:inline-flex;gap:4px;align-items:center}
 .metropips i{width:9px;height:9px;border-radius:50%;border:2px solid #1f9d55;background:transparent;display:block}
@@ -43,11 +43,20 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .sc .n{font-size:30px;font-weight:900;color:#ffe6a8;line-height:1.1}
 .sc .t{font-weight:900;color:#ffe9b8;margin:3px 0}.sc .d{font-size:13px;color:#d8c99e;line-height:1.55}
 .formula{background:linear-gradient(160deg,#fff8e6,#f3dfae);color:#26324a;border:2px solid #c9a45c;border-radius:13px;padding:11px 13px;font-weight:900;text-align:center;line-height:1.7}
+.sc{text-align:left}.sc .n,.sc .t{text-align:center}
+.sc .dia{width:100%;height:auto;border-radius:10px;border:1px solid #b98f3e;background:#fff8e6;margin:2px 0 7px}
+.sc .d b{color:#ffe6a8}
+#scoreBar h3{margin:2px 0 4px;color:#ffe6a8}
+#scoreBar .scoregrid{display:flex;overflow-x:auto;padding-bottom:7px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#scoreBar .sc{flex:0 0 252px;scroll-snap-align:start}
+@media(max-width:640px){#scoreBar .sc{flex-basis:80vw;max-width:262px}.sc .n{font-size:25px}}
 table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #44506e;text-align:left}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
 .modal .box{background:linear-gradient(180deg,#1d2a47,#141f38);border:1px solid #c9a45c;border-radius:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px;line-height:1.65;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000d;border:1px solid #c9a45c;color:#ffe9b8;padding:10px 16px;border-radius:999px;z-index:60;display:none}
 #btn-rules2,#btn-quit{padding:8px 11px}
+.specialchip{background:linear-gradient(160deg,#5b3a8a,#3a2560);border-color:#c9a45c;color:#ffe6a8;font-weight:900}
+.flipcard .fspecial{display:inline-block;white-space:nowrap;margin-top:2px;font-size:12px;font-weight:900;color:#5b3a8a;background:#ffe6a8;border-radius:999px;padding:1px 8px}
 @media(max-width:640px){.hero h1{font-size:32px}.hero img{height:260px}button{padding:9px 11px}.flipcard{font-size:16px}}
 </style></head><body><div class="wrap">
 <section id="scr-home">
@@ -88,6 +97,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px so
   <span class="muted" id="waitInfo"></span></div>
   <div class="muted">點發光的車站畫線。地圖只有一張紙，線畫下去不能擦。</div>
  </div>
+ <div class="card" id="scoreBar"></div>
  <div class="card hidden" id="resultCard"><h2>結算</h2><div id="result"></div>
  <div class="row"><button class="primary" id="btn-again">再來一局</button><button id="btn-home">回首頁</button></div></div>
 </section>
@@ -109,7 +119,7 @@ const OBJECTIVES=[
  {id:"dist13",n:"13 區每區至少一站"},
  {id:"central8",n:"中央區 8 站全接上"}];
 const SYM_ICON={square:"■",triangle:"▲",pentagon:"⬟",circle:"●",joker:"★",switch:"⇄"};
-const EFFECTS={switch:"轉轍",joker:"萬用／雙軌",extension:"延伸",double:"雙倍站"};
+const EFFECTS={switch:"轉轍",joker:"萬用／雙軌",extension:"延伸",double:"雙倍站",express:"🚄 快車",tour:"🚌 觀光巴士"};
 /* 原創地圖：設計座標 0..10 放大 1.2 倍成 0..12。district: 0中央 1-4內圈四區 5-8外圍四邊 9-12四角次區 */
 const ST=[];
 function addSt(x,y,d,opt){opt=opt||{};x*=1.2;y*=1.2;ST.push({id:ST.length,x:x,y:y,d:d,sym:opt.sym||SYMS[(Math.round(x*2)+Math.round(y*3))%4],loop:!!opt.loop,dep:opt.dep||null});return ST.length-1}
@@ -227,6 +237,20 @@ function legalMoves(g,p,extra){
      if(segInt(ST[from],ST[to],ST[e[0]],ST[e[1]]))return}
    const mk=from+">"+to;if(seen.has(mk))return;seen.add(mk);
    moves.push({from:from,to:to,double:cnt===1})})});
+ /* 原創特殊牌・快車：隔一站直達同符號站，跳過的中間站不算經過 */
+  if(eff==="express"&&!extra.fromAny){
+   starts.forEach(from=>{const hop=new Set();
+    ADJ[from].forEach(mid=>ADJ[mid].forEach(to=>{if(to!==from)hop.add(to)}));
+    hop.forEach(to=>{
+     if(line.visited.includes(to))return;
+     if(ST[to].sym!==sym)return;
+     const k=ekey(from,to),cnt=(used[k]||0)+(LOOP_EDGES.has(k)?1:0);
+     if(cnt>=1)return;
+     if(crossesLoop(from,to))return;
+     for(const e of drawn){if(e[0]===from||e[0]===to||e[1]===from||e[1]===to)continue;
+       if(segInt(ST[from],ST[to],ST[e[0]],ST[e[1]]))return}
+     const mk=from+">"+to;if(seen.has(mk))return;seen.add(mk);
+     moves.push({from:from,to:to,double:false,express:true})})})}
  return moves}
 function applyMove(g,p,m){
  const line=p.lines[g.round];
@@ -237,7 +261,8 @@ function applyMove(g,p,m){
  const d=ST[m.to].d;
  if(d>=5&&!p.stamps[d]){
    const colors=new Set();p.lines.forEach(l=>{if(l&&l.visited.includes(m.to))colors.add(l.color)});
-   if(colors.size>=2)p.stamps[d]=true}
+   /* 原創特殊牌・觀光巴士：外圍站一條線到站也蓋章 */
+   if(colors.size>=2||effectFor(g)==="tour")p.stamps[d]=true}
  return m}
 function lineScore(g,p,ri){
  const line=p.lines[ri];if(!line)return 0;
@@ -280,7 +305,7 @@ function moveValue(g,p,m){
  if(ST[m.to].d===0)v+=1.6;
  const colors=new Set();p.lines.forEach(l=>{if(l&&l.visited.includes(m.to))colors.add(l.color)});
  if(colors.size>=2)v+=colors.size*2.6;
- if(ST[m.to].d>=5&&colors.size>=2&&!p.stamps[ST[m.to].d])v+=4;
+ if(ST[m.to].d>=5&&(colors.size>=2||effectFor(g)==="tour")&&!p.stamps[ST[m.to].d])v+=4;
  if(m.double)v+=0.4;
  const o=JSON.parse(snap);line.edges=o.e;line.visited=o.v;line.ends=o.en;p.stamps=o.st;
  return v+(rnd()-0.5)*1.6}
@@ -405,11 +430,12 @@ function render(){
  $("roundInfo").innerHTML='<span class="dot" style="background:'+COLORS[(g.players.indexOf(me)+g.round)%4].c+'"></span> 第 '+(g.round+1)+' 輪・'+COLORS[(g.players.indexOf(me)+g.round)%4].n;
  if(g.phase==="over"){$("flip").innerHTML='<span class="flipcard"><span class="fsym">🏁</span>完成</span>'}
  else if(g.card){const metro=g.card.metro;
-  $("flip").innerHTML='<span class="flipcard'+(metro?" metro":"")+'"><span class="fsym">'+SYM_ICON[g.card.sym]+'</span><span>'+SYM_TXT[g.card.sym].split(" ")[1]+(g.switchCard?'＋轉轍':"")+'<br><span class="fkind">'+(metro?"地鐵牌":"街景牌")+'</span></span></span>'+
+  const effNow=effectFor(g);
+  $("flip").innerHTML='<span class="flipcard'+(metro?" metro":"")+'"><span class="fsym">'+SYM_ICON[g.card.sym]+'</span><span>'+SYM_TXT[g.card.sym].split(" ")[1]+(g.switchCard?'＋轉轍':"")+'<br><span class="fkind">'+(metro?"地鐵牌":"街景牌")+'</span>'+(effNow?'<br><span class="fspecial">特殊・'+EFFECTS[effNow]+'</span>':"")+'</span></span>'+
   '<span class="metropips" title="地鐵牌"><b>地鐵</b>'+[1,2,3,4,5,6,7,8].map(i=>'<i class="'+(i<=g.underground?"on":"")+'"></i>').join("")+'</span>'}
  $("infoRow").innerHTML=
+  (g.special?'<span class="chip specialchip">特殊牌 '+SYM_TXT[g.special.sym]+' → '+EFFECTS[g.special.effect]+'</span>':"")+
   g.objectives.map(id=>'<span class="chip">目標 '+OBJECTIVES.find(o=>o.id===id).n+' +10</span>').join("")+
-  (g.special?'<span class="chip">特殊 '+SYM_TXT[g.special.sym]+' → '+EFFECTS[g.special.effect]+'</span>':"")+
   g.players.map(p=>'<span class="chip">'+esc(p.name)+' '+p.scores.reduce((a,b)=>a+b,0)+' 分・印章 '+Object.keys(p.stamps).length+'</span>').join("");
  const eff=effectFor(g),pend=g.pendingExt[me.id];
  let moves=[];
@@ -420,6 +446,8 @@ function render(){
    }else if(!pend)moves=legalMoves(g,me)}
  const legalTo=new Set(moves.map(m=>m.to));
  $("hint").textContent=g.phase==="over"?"":pend?(pend.extension?"特殊車站・延伸：同方向再連一站，或按延伸結束。":"特殊車站・雙倍站：按雙倍站把剛連的站算兩站。"):
+    (eff==="express"&&!g.acted[me.id]?"🚄 快車：可以隔一站直達同符號站，跳過的中間站不算經過。":
+    eff==="tour"&&!g.acted[me.id]?"🚌 觀光巴士：這回合連到外圍站，一條線也蓋觀光印章。":"")+
    (g.acted[me.id]?"等其他玩家畫完…":(moves.length?"點發光車站畫線，也可以跳過。":"這張沒有可畫的站，按跳過。"));
  $("btn-pass").disabled=g.phase!=="play"||!!g.acted[me.id];
  $("btn-extension").classList.toggle("hidden",!(pend&&pend.extension));
@@ -535,22 +563,78 @@ const LEGEND_HTML='<h3>翻牌圖例（車站牌共 19 張）</h3><div class="leg
 +'<div class="lg"><div class="big">★</div><div class="t">萬用／雙軌 ×2</div><div class="d">終點任選；還可沿既有段或環線平行雙軌（不同色、最多兩段）。</div></div>'
 +'<div class="lg"><div class="big">⇄</div><div class="t">轉轍 ×1</div><div class="d">再翻一張，可從本線任一站分岔。前兩回合翻到忽略、重翻。</div></div>'
 +'<div class="lg"><div class="big">🏙️</div><div class="t">街景牌 ×9</div><div class="d">牌面米色。只決定符號，不影響輪次長度。</div></div>'
-+'<div class="lg"><div class="big">🚇</div><div class="t">地鐵牌（綠牌）×10</div><div class="d">牌面綠邊，畫面上有 8 格計數。翻到第 8 張綠牌、畫完該段，本輪結束。</div></div>'
++'<div class="lg"><div class="big">🚇</div><div class="t">地鐵牌（綠牌）×10</div><div class="d">整張牌綠底，畫面上有 8 格計數。翻到第 8 張綠牌、畫完該段，本輪結束。</div></div>'
++'<div class="lg"><div class="big">🚄</div><div class="t">原創特殊牌・快車</div><div class="d">特殊符號翻到時，可隔一站直達同符號站；跳過的中間站不算經過，也不能穿環線。</div></div>'
++'<div class="lg"><div class="big">🚌</div><div class="t">原創特殊牌・觀光巴士</div><div class="d">特殊符號翻到時，連到外圍站一條線也蓋觀光印章（角10／邊5，每區一次照舊）。</div></div>'
 +'<div class="lg"><div class="big"><span style="color:#8b5cf6">●</span><span style="color:#2f7fe0">●</span><span style="color:#ef5da8">●</span><span style="color:#c07f3e">●</span></div><div class="t">四輪四色</div><div class="d">顏色決定起始站（地圖上同色大圈）。每輪換一色，共畫四條線。</div></div></div>';
-const SCORE_HTML='<h3>計分圖</h3><div class="scoregrid">'
-+'<div class="sc"><div class="n">區數 × 單區最多站</div><div class="t">① 每條線</div><div class="d">例：線經過 6 區、其中一區有 4 站 → 6×4＝24 分。四條線各算一次。</div></div>'
-+'<div class="sc"><div class="n">角 10／邊 5</div><div class="t">② 觀光印章</div><div class="d">在外圍區建成轉乘站（兩條自己的線同站）蓋章，每區一次。紅色「角10」印章區最值錢。</div></div>'
-+'<div class="sc"><div class="n">3線5・4線15・5線30</div><div class="t">③ 轉乘站</div><div class="d">同一站接的線越多分越高，中央綠環線也算一線。</div></div>'
-+'<div class="sc"><div class="n">每站 −3</div><div class="t">④ 環線未連</div><div class="d">環線 8 站沒接上的，每站扣 3 分，最高扣 24 分。</div></div>'
-+'<div class="sc"><div class="n">各 +10</div><div class="t">⑤ 共同目標</div><div class="d">開局抽 2 張公開目標，達成一張 +10 分（可關閉模組）。</div></div></div>'
+const DIA1='<svg class="dia" viewBox="0 0 240 150" role="img" aria-label="每條線計分圖解">'
++'<rect width="240" height="150" fill="#fff8e6"/>'
++'<g stroke="#b98f3e" stroke-width="1.6"><rect x="8" y="8" width="72" height="52" fill="#f6e3c2"/><rect x="84" y="8" width="72" height="52" fill="#e2ecd2"/><rect x="160" y="8" width="72" height="52" fill="#f3ddc8"/><rect x="8" y="64" width="72" height="52" fill="#e6e2f0"/><rect x="84" y="64" width="72" height="52" fill="#ffe28a"/><rect x="160" y="64" width="72" height="52" fill="#dce8c8"/></g>'
++'<rect x="84" y="64" width="72" height="52" fill="none" stroke="#c0453e" stroke-width="3" stroke-dasharray="6 4"/>'
++'<g font-size="11" font-weight="800" fill="#7a5a1e"><text x="14" y="22">區1</text><text x="90" y="22">區2</text><text x="166" y="22">區3</text><text x="14" y="78">區4</text><text x="166" y="78">區6</text></g>'
++'<text x="120" y="78" text-anchor="middle" font-size="11.5" font-weight="900" fill="#a33327">區5・有4站</text>'
++'<polyline points="28,34 58,46 102,32 196,32 212,88 180,100 148,106 124,88 102,102 90,84 42,94" fill="none" stroke="#fffdf4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
++'<polyline points="28,34 58,46 102,32 196,32 212,88 180,100 148,106 124,88 102,102 90,84 42,94" fill="none" stroke="#2f7fe0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
++'<g fill="#fffdf4" stroke="#26324a" stroke-width="2"><circle cx="28" cy="34" r="6"/><circle cx="58" cy="46" r="6"/><circle cx="102" cy="32" r="6"/><circle cx="196" cy="32" r="6"/><circle cx="212" cy="88" r="6"/><circle cx="180" cy="100" r="6"/><circle cx="148" cy="106" r="6.5"/><circle cx="124" cy="88" r="6.5"/><circle cx="102" cy="102" r="6.5"/><circle cx="90" cy="84" r="6.5"/><circle cx="42" cy="94" r="6"/></g>'
++'<text x="120" y="140" text-anchor="middle" font-size="14" font-weight="900" fill="#26324a">經過 6 區 × 一區最多 4 站 ＝ 24 分</text></svg>';
+const DIA2='<svg class="dia" viewBox="0 0 240 196" role="img" aria-label="觀光印章角與邊位置圖解">'
++'<rect width="240" height="196" fill="#fff8e6"/>'
++'<rect x="30" y="8" width="180" height="132" fill="#f3dfae" stroke="#b98f3e" stroke-width="2"/>'
++'<rect x="60" y="38" width="120" height="72" fill="#e9e4d2" stroke="#b98f3e" stroke-width="1.6" stroke-dasharray="6 4"/>'
++'<text x="120" y="70" text-anchor="middle" font-size="13" font-weight="900" fill="#6b6250">中央・內圈</text>'
++'<text x="120" y="90" text-anchor="middle" font-size="12" font-weight="800" fill="#6b6250">不蓋印章</text>'
++'<g font-size="12.5" font-weight="900" fill="#7a5a1e" text-anchor="middle"><text x="120" y="28">北邊 5</text><text x="120" y="132">南邊 5</text>'
++'<text x="45" y="74" transform="rotate(-90 45 74)">西邊 5</text><text x="195" y="74" transform="rotate(90 195 74)">東邊 5</text></g>'
++'<g><circle cx="42" cy="20" r="14" fill="#c0453e" stroke="#fff3d6" stroke-width="2"/><circle cx="198" cy="20" r="14" fill="#c0453e" stroke="#fff3d6" stroke-width="2"/><circle cx="198" cy="128" r="14" fill="#c0453e" stroke="#fff3d6" stroke-width="2"/><circle cx="42" cy="128" r="14" fill="#c0453e" stroke="#fff3d6" stroke-width="2"/></g>'
++'<g font-size="10.5" font-weight="900" fill="#fff3d6" text-anchor="middle"><text x="42" y="24">角10</text><text x="198" y="24">角10</text><text x="198" y="132">角10</text><text x="42" y="132">角10</text></g>'
++'<g stroke-linecap="round"><line x1="14" y1="168" x2="44" y2="158" stroke="#8b5cf6" stroke-width="5"/><line x1="14" y1="152" x2="44" y2="162" stroke="#2f7fe0" stroke-width="5"/>'
++'<line x1="128" y1="168" x2="158" y2="158" stroke="#ef5da8" stroke-width="5"/><line x1="128" y1="152" x2="158" y2="162" stroke="#a1622d" stroke-width="5"/></g>'
++'<circle cx="52" cy="160" r="10" fill="#c0453e" stroke="#fffdf4" stroke-width="2.5"/><text x="52" y="164" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff3d6">角10</text>'
++'<circle cx="166" cy="160" r="10" fill="#fffdf4" stroke="#7a5a1e" stroke-width="2.5"/><text x="166" y="164" text-anchor="middle" font-size="9.5" font-weight="900" fill="#7a5a1e">邊5</text>'
++'<g font-size="13" font-weight="900" fill="#26324a"><text x="68" y="165">＋10</text><text x="182" y="165">＋5</text></g>'
++'<text x="120" y="189" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7a5a1e">兩線同站才蓋章・每區只蓋一次</text></svg>';
+const DIA3='<svg class="dia" viewBox="0 0 240 138" role="img" aria-label="轉乘站計分圖解">'
++'<rect width="240" height="138" fill="#fff8e6"/>'
++'<g stroke-linecap="round" stroke-width="5"><line x1="40" y1="56" x2="12" y2="24" stroke="#8b5cf6"/><line x1="40" y1="56" x2="68" y2="24" stroke="#2f7fe0"/><line x1="40" y1="56" x2="40" y2="92" stroke="#ef5da8"/>'
++'<line x1="120" y1="56" x2="92" y2="24" stroke="#8b5cf6"/><line x1="120" y1="56" x2="148" y2="24" stroke="#2f7fe0"/><line x1="120" y1="56" x2="92" y2="90" stroke="#ef5da8"/><line x1="120" y1="56" x2="148" y2="90" stroke="#a1622d"/>'
++'<line x1="200" y1="56" x2="172" y2="24" stroke="#8b5cf6"/><line x1="200" y1="56" x2="228" y2="24" stroke="#2f7fe0"/><line x1="200" y1="56" x2="170" y2="62" stroke="#ef5da8"/><line x1="200" y1="56" x2="230" y2="62" stroke="#a1622d"/><line x1="200" y1="56" x2="200" y2="94" stroke="#1f9d55" stroke-width="7"/></g>'
++'<g fill="#fffdf4" stroke="#26324a" stroke-width="2.5"><circle cx="40" cy="56" r="11"/><circle cx="120" cy="56" r="11"/><circle cx="200" cy="56" r="11"/></g>'
++'<g text-anchor="middle" font-weight="900"><text x="40" y="114" font-size="14" fill="#26324a">3 線</text><text x="120" y="114" font-size="14" fill="#26324a">4 線</text><text x="200" y="114" font-size="14" fill="#26324a">5 線</text>'
++'<text x="40" y="132" font-size="15" fill="#a33327">＋5</text><text x="120" y="132" font-size="15" fill="#a33327">＋15</text><text x="200" y="132" font-size="15" fill="#a33327">＋30</text></g></svg>';
+const DIA4='<svg class="dia" viewBox="0 0 240 154" role="img" aria-label="環線未連扣分圖解">'
++'<rect width="240" height="154" fill="#fff8e6"/>'
++'<polygon points="120,16 154,30 168,64 154,98 120,112 86,98 72,64 86,30" fill="rgba(31,157,85,.10)" stroke="#1f9d55" stroke-width="8" stroke-linejoin="round"/>'
++'<g stroke-linecap="round" stroke-width="4.5"><line x1="120" y1="16" x2="120" y2="2" stroke="#8b5cf6"/><line x1="154" y1="30" x2="166" y2="18" stroke="#2f7fe0"/><line x1="168" y1="64" x2="184" y2="64" stroke="#ef5da8"/><line x1="154" y1="98" x2="166" y2="110" stroke="#a1622d"/><line x1="86" y1="98" x2="74" y2="110" stroke="#8b5cf6"/><line x1="86" y1="30" x2="74" y2="18" stroke="#2f7fe0"/></g>'
++'<g fill="#fffdf4" stroke="#116b38" stroke-width="2.5"><circle cx="120" cy="16" r="9"/><circle cx="154" cy="30" r="9"/><circle cx="168" cy="64" r="9"/><circle cx="154" cy="98" r="9"/><circle cx="86" cy="98" r="9"/><circle cx="86" cy="30" r="9"/></g>'
++'<g fill="#ffe1de" stroke="#c0453e" stroke-width="2.5"><circle cx="120" cy="112" r="10"/><circle cx="72" cy="64" r="10"/></g>'
++'<g stroke="#c0453e" stroke-width="3" stroke-linecap="round"><line x1="115" y1="107" x2="125" y2="117"/><line x1="125" y1="107" x2="115" y2="117"/><line x1="67" y1="59" x2="77" y2="69"/><line x1="77" y1="59" x2="67" y2="69"/></g>'
++'<g font-size="13" font-weight="900" fill="#a33327"><text x="132" y="117">−3</text><text x="38" y="69">−3</text></g>'
++'<text x="120" y="68" text-anchor="middle" font-size="12.5" font-weight="900" fill="#116b38">環線 8 站</text>'
++'<text x="120" y="144" text-anchor="middle" font-size="12.5" font-weight="900" fill="#26324a">例：2 站沒接上 ＝ −6 分（全沒接 −24）</text></svg>';
+const DIA5='<svg class="dia" viewBox="0 0 240 132" role="img" aria-label="共同目標計分圖解">'
++'<rect width="240" height="132" fill="#fff8e6"/>'
++'<g><rect x="18" y="14" width="92" height="76" rx="10" fill="#fffdf4" stroke="#b98f3e" stroke-width="2"/><rect x="130" y="14" width="92" height="76" rx="10" fill="#fffdf4" stroke="#b98f3e" stroke-width="2"/></g>'
++'<circle cx="64" cy="42" r="17" fill="none" stroke="#c0453e" stroke-width="4"/><circle cx="64" cy="42" r="9" fill="none" stroke="#c0453e" stroke-width="3.5"/><circle cx="64" cy="42" r="3.5" fill="#c0453e"/>'
++'<circle cx="176" cy="42" r="17" fill="none" stroke="#2f7fe0" stroke-width="4"/><circle cx="176" cy="42" r="9" fill="none" stroke="#2f7fe0" stroke-width="3.5"/><circle cx="176" cy="42" r="3.5" fill="#2f7fe0"/>'
++'<path d="M46 74 l12 12 l24 -26" fill="none" stroke="#1f9d55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
++'<text x="176" y="82" text-anchor="middle" font-size="15" font-weight="900" fill="#8a8a7a">未達成 ＋0</text>'
++'<g text-anchor="middle" font-size="16" font-weight="900"><text x="64" y="112" fill="#a33327">達成 ＋10</text><text x="176" y="112" fill="#a33327">達成 ＋10</text></g>'
++'<text x="120" y="128" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7a5a1e">開局公開抽 2 張・全員同目標</text></svg>';
+const SCORE_HTML='<h3>計分圖解</h3><div class="scoregrid">'
++'<div class="sc"><div class="t">① 每條線（四條各算）</div>'+DIA1+'<div class="n">區數 × 單區最多站</div><div class="d">先數這條線<b>經過幾區</b>，再找<b>站最多的一區</b>有幾站，兩個數字相乘。</div></div>'
++'<div class="sc"><div class="t">② 觀光印章</div>'+DIA2+'<div class="n">角 10／邊 5</div><div class="d"><b>角</b>＝地圖四個角落那一站；<b>邊</b>＝北／東／南／西外區（地圖四邊）。兩條自己的線在同一站相遇才蓋章，每區一次。</div></div>'
++'<div class="sc"><div class="t">③ 轉乘站</div>'+DIA3+'<div class="n">3線5・4線15・5線30</div><div class="d">同一站接幾條線就看圖。中央綠環線也算一線；只有 2 線相遇，轉乘分是 0（外圍另算印章）。</div></div>'
++'<div class="sc"><div class="t">④ 環線未連</div>'+DIA4+'<div class="n">每站 −3</div><div class="d">中央綠環線共 8 站，自己的線沒接上的站，每站扣 3 分。</div></div>'
++'<div class="sc"><div class="t">⑤ 共同目標</div>'+DIA5+'<div class="n">各 ＋10</div><div class="d">開局抽 2 張公開目標，達成一張 +10 分（可關閉模組）。</div></div></div>'
 +'<div class="formula">總分 ＝ 四線分 ＋ 印章 ＋ 轉乘 ＋ 目標 － 環線未連<br>例：76 ＋ 10 ＋ 5 ＋ 0 － 6 ＝ 85 分</div>';
-const RULES_DETAIL='<h3>配件</h3><p>環都地圖一張紙、4 色線、車站牌 19 張（街景 9＋綠色地鐵 10）、共同目標 5 張、特殊車站 8 張（符號 4＋效果 4）。</p>'+
+$("scoreBar").innerHTML=SCORE_HTML+'<div class="muted" style="margin-top:6px">計分圖解在棋盤下方，左右滑看五項；規則書裡也有同一份。</div>';
+const RULES_DETAIL='<h3>配件</h3><p>環都地圖一張紙、4 色線、車站牌 19 張（街景 9＋綠色地鐵 10）、共同目標 5 張、特殊車站（符號 4＋效果 6，每輪各抽 1 配對）。</p>'+
 '<h3>流程</h3><p>共 4 輪，每輪一種顏色。顏色決定起始站。翻車站牌，全員同時從自己線的任一端，沿灰色虛線連到同符號車站；可以跳過。翻到第 8 張綠色地鐵牌，畫完該段本輪結束。每輪約 8–17 回合，之後換顏色。</p>'+
 LEGEND_HTML+
 '<h3>建造限制</h3><p>只能直線連相鄰兩站；不可穿站、不可交叉已畫線、不可回到本線已到站、同兩站不可重複連。中央綠色環線不可穿越，進出中央要經環線 8 站。</p>'+
 '<h3>特殊牌</h3><p>萬用／雙軌：終點任選，並可沿既有段或環線平行雙軌（不同色、最多兩段）。轉轍：再翻一張，可從本線任一站分岔；前兩回合翻到忽略。</p>'+
 SCORE_HTML+
-'<h3>進階模組</h3><p>共同目標抽 2 張公開，達成各 +10。特殊車站每輪配一組符號＋效果，該輪翻到該符號可選用：轉轍、萬用／雙軌、延伸（同方向再連一站）、雙倍站（剛連的站本輪算兩站）。萬用牌不觸發特殊車站。</p>'+
+'<h3>進階模組</h3><p>共同目標抽 2 張公開，達成各 +10。特殊車站每輪配一組符號＋效果，該輪翻到該符號可選用：轉轍、萬用／雙軌、延伸（同方向再連一站）、雙倍站（剛連的站本輪算兩站）、🚄快車（隔一站直達同符號站，中間站不算經過）、🚌觀光巴士（連到外圍站一條線也蓋印章）。後兩張是環都原創特殊牌。萬用牌不觸發特殊車站。</p>'+
 '<h3>勝負</h3><p>四輪後總分最高者勝；同分比單線最高分。單人挑戰用模組，每個模組扣 10 分看成就。</p>';
 const RULES_SIMPLE=LEGEND_HTML+'<p>翻牌 → 從線的端點連同符號站（可跳過）→ 第 8 張綠牌結束本輪 → 換顏色，共 4 輪。</p><p>不可交叉、不可繞回本線、不可穿中央環線。萬用可雙軌，轉轍可分岔。</p><p>每線分＝區數×單區最多站。外圍轉乘拿印章，3 線以上轉乘加分，環線沒接扣分。</p>'+SCORE_HTML;
 function openRules(detail){$("rulesBody").innerHTML=detail?RULES_DETAIL:RULES_SIMPLE;$("rulesModal").classList.remove("hidden")}
