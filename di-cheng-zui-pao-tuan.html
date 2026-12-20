@@ -3337,10 +3337,10 @@ if(!G.story)G.story={flags:{},score:0,comedy:0,mood:0,choices:[],finaleSuccess:n
  if(!G.story.clocks)G.story.clocks={goal:0,goalMax:8,danger:0,dangerMax:6,goalDone:false,dangerHit:0};
  if(!G.story.tiers)G.story.tiers={clean:0,cost:0,fail:0};
  if(G.story.failXp==null)G.story.failXp=0;
- if(!G.story.v2)G.story.v2={flash:{},belief:{},secret:{}};
+ if(!G.story.v2)G.story.v2={flash:{},belief:{}};
  if(!G.story.v2.flash)G.story.v2.flash={};
  if(!G.story.v2.belief)G.story.v2.belief={};
- if(!G.story.v2.secret)G.story.v2.secret={};
+ if(G.story.v2.secret)delete G.story.v2.secret;
 return G.story;
 }
 var BELIEFS=[
@@ -3352,43 +3352,17 @@ var BELIEFS=[
 {id:"quiet",text:"先看懂局面，才伸手碰它",tags:["careful","talk"],against:["force","greed"]},
 {id:"charm",text:"能讓人自己開門，就不踹門",tags:["seduce","talk","mercy"],against:["force"]},
 {id:"share",text:"戰利品先分，功勞後算",tags:["mercy","greed"],against:["force"]}];
-var SECRETS=[
-{id:"kind2",text:"讓兩次善意或交涉行動成功",tags:["mercy","talk"],need:2},
-{id:"careful2",text:"讓兩次謹慎行動成功",tags:["careful"],need:2},
-{id:"bold2",text:"讓兩次強硬或貪心行動成功",tags:["force","greed"],need:2},
-{id:"funny1",text:"用搞笑行動成功一次",tags:["funny"],need:1},
-{id:"charm1",text:"用魅惑行動成功一次",tags:["seduce"],need:1},
-{id:"flash1",text:"成功用閃回佈局一次",tags:["flashback"],need:1},
-{id:"clean1",text:"打出一次乾淨成功",tags:["clean"],need:1},
-{id:"fail1",text:"失敗後仍把情報帶回隊伍一次",tags:["fail"],need:1}];
 function actorKey(p){return p?(p.acct?("a:"+p.acct):("n:"+normName(p.name)+"|"+(p.hero||""))):"";}
 function beliefDef(id){for(var i=0;i<BELIEFS.length;i++)if(BELIEFS[i].id===id)return BELIEFS[i];return BELIEFS[0];}
-function secretDef(id){for(var i=0;i<SECRETS.length;i++)if(SECRETS[i].id===id)return SECRETS[i];return SECRETS[0];}
 function ensureStoryActors(){
- if(!G||!G.players)return;var st=storyState(),used={};
- Object.keys(st.v2.secret).forEach(function(k){var x=st.v2.secret[k];if(x&&x.id)used[x.id]=1;});
+ if(!G||!G.players)return;var st=storyState();
  G.players.forEach(function(p){
   if(!p.hero)return;var k=actorKey(p);
   if(st.v2.flash[k]==null)st.v2.flash[k]=2;
   if(!st.v2.belief[k]||!st.v2.belief[k].id)st.v2.belief[k]={id:BELIEFS[heroHash((p.hero||"")+"|"+(G.advId||""))%BELIEFS.length].id,follow:0,breaks:0,rewrites:0};
-  if(!st.v2.secret[k]||!st.v2.secret[k].id){
-   var base=heroHash(k+"|"+(G.advId||"")+"|"+(G.runId||""))%SECRETS.length,idx=base;
-   for(var j=0;j<SECRETS.length;j++){idx=(base+j)%SECRETS.length;if(!used[SECRETS[idx].id])break;}
-   st.v2.secret[k]={id:SECRETS[idx].id,progress:0,done:false};used[SECRETS[idx].id]=1;
-  }
  });
 }
-function stateForPlayer(pid){
- if(!G)return G;
- var copy;try{copy=JSON.parse(JSON.stringify(G));}catch(e){return G;}
- if(copy.story&&copy.story.v2&&copy.story.v2.secret&&copy.phase!=="end"){
-  var mine=playerById(pid),mk=mine?actorKey(mine):"";
-  Object.keys(copy.story.v2.secret).forEach(function(k){
-   if(k!==mk){var x=copy.story.v2.secret[k]||{};copy.story.v2.secret[k]={hidden:true,done:!!x.done};}
-  });
- }
- return copy;
-}
+function stateForPlayer(pid){return G;}
 function phaseBannerHtml(){
  if(!G)return "";
  var able=ablePlayers(),names=function(list){return list.map(function(p){return p.name;}).join("、");};
@@ -3406,37 +3380,26 @@ function phaseBannerHtml(){
  else if(G.phase==="accuse"){var aw=pending(G.accuseVotes||{});title="🔍 指認階段：全員投票";sub=aw.length?("等 "+names(aw)+" 投票"):"揭曉中";}
  else if(G.phase==="loot"){var lw=G.players.filter(function(p){return p.connected&&(!G.lootPicks||G.lootPicks[p.id]==null);});title="🎁 戰利品階段：每人選一份";sub=lw.length?("等 "+names(lw)+" 選戰利品"):"全員選完，前進中";}
  else if(G.phase==="combatResult"||G.phase==="accuseResult"){title="📜 結算階段：看結果";sub=G.lootOffers?"先選戰利品":(isHost?"房主決定下一步":"等房主決定下一步");}
- else if(G.phase==="end"){title="🎭 結局階段";sub="私人秘密目標已揭曉";}
+ else if(G.phase==="end"){title="🎭 結局階段";sub="冒險結束，看結局復盤";}
  else{title="📖 冒險進行中";sub="看畫面提示行動";}
  return esc(title)+"<small>"+esc(sub)+"</small>";
 }
 function privateCardHtml(){
  var p=me();if(!p||!p.hero||!G||G.phase==="lobby")return "";
- ensureStoryActors();var st=storyState(),k=actorKey(p),b=st.v2.belief[k],sec=st.v2.secret[k];
- if(!b||!sec||sec.hidden)return "";
- var bd=beliefDef(b.id),sd=secretDef(sec.id);
+ ensureStoryActors();var st=storyState(),k=actorKey(p),b=st.v2.belief[k];
+ if(!b)return "";
+ var bd=beliefDef(b.id);
  return '<div class="private-card"><b>🧭 我的信念</b>「'+esc(bd.text)+'」<span class="small">（照做成功 +6 經驗；違背 +10 經驗，違背兩次會改寫）</span><br>'
- +'<b>🤫 我的私人秘密目標</b> '+esc(sd.text)+' <span class="small">進度 '+Math.min(sec.progress||0,sd.need)+"/"+sd.need+(sec.done?"・已完成，結局揭曉":"・只有你看得到")+'</span><br>'
  +'<b>🎬 閃回佈局</b> <span class="small">剩 '+(st.v2.flash[k]||0)+' 次；行動階段選它，危機時鐘 +1，換物資／情報／人情</span></div>';
 }
-function evaluateBeliefSecret(actor,tag,success,tier,isFlash,eff){
- ensureStoryActors();var st=storyState(),k=actorKey(actor),b=st.v2.belief[k],sec=st.v2.secret[k];
+function evaluateBelief(actor,tag,success,tier,isFlash,eff){
+ ensureStoryActors();var st=storyState(),k=actorKey(actor),b=st.v2.belief[k];
  if(b){
   var bd=beliefDef(b.id);
   if(success&&bd.tags.indexOf(tag)>=0){b.follow=(b.follow||0)+1;actor.xp+=6;eff.push("🧭 信念「"+bd.text+"」："+actor.name+" 照著做，經驗 +6。");}
   else if(bd.against.indexOf(tag)>=0){
    b.breaks=(b.breaks||0)+1;actor.xp+=10;eff.push("🧭 信念「"+bd.text+"」："+actor.name+" 這次違背了，經驗 +10（成長有代價）。");
    if(b.breaks>=2){var ni=(BELIEFS.indexOf(bd)+1)%BELIEFS.length;b.id=BELIEFS[ni].id;b.breaks=0;b.rewrites=(b.rewrites||0)+1;eff.push("🧭 "+actor.name+" 的信念改寫為「"+BELIEFS[ni].text+"」。");}
-  }
- }
- if(sec&&sec.id&&!sec.done){
-  var sd=secretDef(sec.id),hit=false;
-  if(sd.tags.indexOf("flashback")>=0)hit=!!(isFlash&&success);
-  else if(sd.tags.indexOf("clean")>=0)hit=tier==="clean";
-  else if(sd.tags.indexOf("fail")>=0)hit=!success;
-  else hit=!!(success&&sd.tags.indexOf(tag)>=0);
-  if(hit){sec.progress=(sec.progress||0)+1;
-   if(sec.progress>=sd.need){sec.done=true;actor.xp+=30;actor.gold+=15;eff.push("🤫 "+actor.name+" 的私人秘密目標完成了（內容結局揭曉），經驗 +30、金幣 +15。");}
   }
  }
  levelUpCheck(actor);
@@ -4385,7 +4348,7 @@ var ap=applyPersonal(actor,out,success,nat,diceList);
 var eff=ap.eff,xpGain=ap.xpGain;
 if(tierNote)eff.push(tierNote);
 if(tier==="fail")eff.push("💥 失敗出事，但經驗照給（+"+out.xp+"）。🔍 失敗情報："+failInfoText(G.scene.kind));
-evaluateBeliefSecret(actor,isFlash?"careful":_choiceTag,success,tier,isFlash,eff);
+evaluateBelief(actor,isFlash?"careful":_choiceTag,success,tier,isFlash,eff);
 if(success&&parsed.verb==="heal"){
 var _down=G.players.filter(function(q){return q.connected&&q.hp<=0&&q.id!==actor.id;})[0];
 if(_down){var _rhr=rollDice(1,8,2);diceList.push({label:"復活治療",roll:_rhr});
@@ -5449,9 +5412,9 @@ var attribution="結局歸因："
 var _ckE=storyState().clocks,_tiE=storyState().tiers;
 var _keyChoices=(_stE.choices||[]).filter(function(c){return c.nat==="nat20"||c.nat==="nat1";}).slice(-3)
  .map(function(c){return c.actor+"「"+c.text+"」"+(c.nat==="nat20"?"🌟大成功":"💀大失敗")+"（"+(c.scene||"")+"）";});
-var _secretResults=G.players.map(function(p){ensureStoryActors();var _k=actorKey(p),_sec=storyState().v2.secret[_k],_bel=storyState().v2.belief[_k];return{name:p.name,secret:_sec&&_sec.id?secretDef(_sec.id).text:"",done:!!(_sec&&_sec.done),belief:_bel?beliefDef(_bel.id).text:"",follow:_bel?(_bel.follow||0):0,rewrites:_bel?(_bel.rewrites||0):0};});
+var _beliefResults=G.players.map(function(p){ensureStoryActors();var _k=actorKey(p),_bel=storyState().v2.belief[_k];return{name:p.name,belief:_bel?beliefDef(_bel.id).text:"",follow:_bel?(_bel.follow||0):0,rewrites:_bel?(_bel.rewrites||0):0};});
 var recap={
- secrets:_secretResults,
+ beliefs:_beliefResults,
  clues:(_stE.clues||[]).slice(),
  twist:_stE.twistTag?("轉折點選了「"+tagName(_stE.twistTag)+"」路線，"+(_stE.twistSuccess?"執行成功":"執行翻車")):"",
  routes:(_stE.routes||[]).map(routeLabel),
@@ -6496,7 +6459,7 @@ var _rc=G.endData.recap;
 if(_rc){
  var _rows=[];
  _rows.push(["🔍 真相線索",_rc.clues.length?(_rc.clues.length+" 條："+_rc.clues.join("；")):"一條都沒收集到，靠運氣和臉皮走到結局"]);
- if(_rc.secrets&&_rc.secrets.length)_rows.push(["🤫 私人秘密揭曉",_rc.secrets.map(function(x){return x.name+"："+x.secret+"（"+(x.done?"完成":"未完成")+"）；信念「"+x.belief+"」照做 "+x.follow+" 次"+(x.rewrites?"、改寫 "+x.rewrites+" 次":"");}).join("；")]);
+ if(_rc.beliefs&&_rc.beliefs.length)_rows.push(["🧭 信念紀錄",_rc.beliefs.map(function(x){return x.name+"：信念「"+x.belief+"」照做 "+x.follow+" 次"+(x.rewrites?"、改寫 "+x.rewrites+" 次":"");}).join("；")]);
  if(_rc.twist)_rows.push(["🔀 關鍵抉擇",_rc.twist]);
  if(_rc.routes.length)_rows.push(["🧭 走過的路",_rc.routes.join(" → ")]);
  _rows.push(["🎲 三段檢定","🌟乾淨成功 "+_rc.tiers.clean+" 次／⚖️成功付代價 "+_rc.tiers.cost+" 次／💥失敗出事 "+_rc.tiers.fail+" 次（失敗經驗共 +"+_rc.failXp+"）"]);
