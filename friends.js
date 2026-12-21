@@ -7,9 +7,9 @@ var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var GAMES={hub:{name:'樂遊戲平台',file:'index.html'},
   dnd:{name:'異界冒險團',file:'di-cheng-zui-pao-tuan.html'},
   escape:{name:'《鐘樓公館》',file:'he-zuo-tao-tuo.html'},
-  card:{name:'《刃與契》',file:'qia-pai-dui-zhan.html'}};
+  card:{name:'《刃與契》',file:'qia-pai-dui-zhan.html'},room:{name:'樂遊戲平台房間',file:'index.html'},nextstation:{name:'《觀光路線規劃師》',file:'xia-yi-zhan.html'},dice:{name:'《鍛骰之路》',file:'duan-shai-zhi-lu.html'},bell:{name:'《沉鐘戰線》',file:'chen-zhong-zhan-xian.html'},yuanan:{name:'《遠岸旅人》',file:'yuan-an-lv-ren.html'}};
 var path=location.pathname;
-var GAME=/di-cheng/.test(path)?'dnd':/he-zuo/.test(path)?'escape':/qia-pai/.test(path)?'card':'hub';
+var GAME=/room-test/.test(path)?'room':/di-cheng/.test(path)?'dnd':/he-zuo/.test(path)?'escape':/qia-pai/.test(path)?'card':/xia-yi-zhan/.test(path)?'nextstation':/duan-shai/.test(path)?'dice':/chen-zhong/.test(path)?'bell':'hub';
 var sb=null,me=null,myProfile=null,setupNeeded=false,pollTimer=null,beatTimer=null,lastInviteId=0;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -155,7 +155,7 @@ async function showInvite(iv){
     try{await sb.from('invites').update({status:'declined'}).eq('id',iv.id)}catch(e){}poll()};
   $('frInvYes').onclick=async function(){if(!leaveGuard())return;
     try{await sb.from('invites').update({status:'accepted'}).eq('id',iv.id)}catch(e){}
-    location.href=g.file+'?room='+encodeURIComponent(iv.room_code);
+    location.href=iv.game==='room'?('index.html?join='+encodeURIComponent(iv.room_code)+'&auto=1'+(iv.room_pw?'&pw='+encodeURIComponent(iv.room_pw):'')):(g.file+'?room='+encodeURIComponent(iv.room_code));
   };
 }
 /* ---------- 邀請連結自動進房 ---------- */
@@ -252,7 +252,7 @@ async function render(){
       var meta=online?('🟢 在線 · '+(GAMES[pr.game]?GAMES[pr.game].name:'樂遊戲平台')+(pr.room_code?'（房號 '+esc(pr.room_code)+'）':''))
         :(pr?('離線 · 上次上線 '+new Date(pr.last_seen).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):'離線');
       var act='<button class="frBtn2 ghost" data-dm="'+fid+'">私聊</button>';
-      if(myRoom&&GAME!=='hub')act+='<button class="frBtn2" data-invite="'+fid+'">邀進房</button>';
+      if(myRoom){var _st=window.__roomInviteState||{};var _full=_st.max&&_st.count>=_st.max;act+='<button class="frBtn2" data-invite="'+fid+'"'+((!online||_full)?' disabled':'')+'>'+(_full?'房間已滿':online?'邀進房':'離線不可邀')+'</button>'}
       else if(online&&pr.room_code&&pr.game&&pr.game!=='hub')
         act+='<button class="frBtn2" data-join="'+esc(pr.game)+':'+esc(pr.room_code)+'">加入</button>';
       h+=item(p,meta,act,online);
@@ -261,7 +261,7 @@ async function render(){
       h+='<h4>已送出申請</h4>';
       pendingOut.forEach(function(r){h+=item(profs[r.addressee],'等待對方接受','',false)});
     }
-    if(GAME!=='hub'&&!myRoom)h+='<p class="frSub" style="margin-top:14px">開好房間後，這裡會出現「邀進房」按鈕。</p>';
+    if(!myRoom)h+='<p class="frSub" style="margin-top:14px">開好房間後，這裡會出現「邀進房」按鈕。</p>';else{var _st2=window.__roomInviteState||{};if(_st2.max)h+='<p class="frSub" style="margin-top:14px">目前房間 '+(_st2.count||0)+'/'+_st2.max+' 人'+(_st2.count>=_st2.max?'，已滿不可再邀。':'，點在線好友的「邀進房」即可。')+'</p>'}
     body.innerHTML=h;
     $('frAdd').onclick=addFriend;
     $('frCode').addEventListener('keydown',function(e){if(e.key==='Enter')addFriend()});
@@ -278,7 +278,7 @@ async function render(){
         if(window.LePrivateChat)LePrivateChat.open(b.dataset.dm)};});
     Array.prototype.forEach.call(body.querySelectorAll('[data-invite]'),function(b){
       b.onclick=async function(){b.disabled=true;b.textContent='已邀請';
-        var r=await sb.from('invites').insert({from_id:me.id,to_id:b.dataset.invite,game:GAME,room_code:myRoom});
+        var _pw=(window.__roomInviteState||{}).pw||null;var r=await sb.from('invites').insert({from_id:me.id,to_id:b.dataset.invite,game:GAME,room_code:myRoom,room_pw:_pw});if(r.error&&_pw)r=await sb.from('invites').insert({from_id:me.id,to_id:b.dataset.invite,game:GAME,room_code:myRoom});
         if(r.error){b.disabled=false;b.textContent='邀進房';alert('邀請失敗，稍後再試')}};});
     Array.prototype.forEach.call(body.querySelectorAll('[data-join]'),function(b){
       b.onclick=function(){if(!leaveGuard())return;var p=b.dataset.join.split(':');
@@ -316,6 +316,7 @@ async function addFriend(){
     msg.textContent=isMissing(e)?'好友功能準備中，資料庫還沒開通':'失敗了，稍後再試';
   }
 }
+window.LeFriends={open:function(){modal.className='frModal open';render()}};
 window.LeSyncTitle=function(title){
  if(!me||!sb||setupNeeded)return;
  try{sb.from('profiles').update({title:title}).eq('id',me.id).then(function(r){
