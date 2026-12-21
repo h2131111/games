@@ -12,8 +12,7 @@
 3. Google 登入：Supabase 專案 213 的 Google provider 已於 2026-12-21 啟用，
 按鈕即時查證後走 OAuth，redirect 回本頁本身。
 4. 其他 AI（ChatGPT/Claude/Perplexity/Manus/Grok/即夢AI/Kling AI/Tripo AI/ElevenLabs/Mureka/CapCut/遠岸 Muse）只給官方站登入連結＋任務包複製，
-   Albo 是收藏用、不進專案分工名單（到期不用續）。Gemini/Groq/OpenRouter 已接真 API；
-   Cloudflare/SambaNova 尚未接好驗證（等登入），不在供應商下拉出現，避免選了送出失敗。
+   Albo 是收藏用、不進專案分工名單（到期不用續）。Gemini/Groq/OpenRouter 已實測真回覆；Cloudflare/SambaNova 金鑰已存入後端密鑰區、供應商已開放選擇，待使用者登入各送一題實測真回覆。
 本頁不收它們的密碼、不收任何 API 金鑰，只記「已登入」狀態。
 -->
 <style>
@@ -107,7 +106,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 2. 回來確認是「真 API 模式」（預設就是；示範模式會標假回覆）。<br>
 3. 內容已預填「請只回覆：真回覆測試成功」，按「送給 Gemini（真 API）」，把結果截圖。<br>
 ・Gemini 後端（gemini-worker）已部署新程式；未登入送工作會被擋（401），這是正常的防盜用，<b>不是壞掉</b>。<br>
-・Gemini／Groq／OpenRouter 已實測真回覆成功；會用一點免費額度（Gemini 與遊戲 DM 共用）。Cloudflare／SambaNova 待接，還不能選。
+・Gemini／Groq／OpenRouter 已實測真回覆成功；Cloudflare／SambaNova 已接真 API（金鑰在後端密鑰區），請在下方供應商各選一次送出實測。會用一點免費額度（Gemini 與遊戲 DM 共用）。
 <div class="row"><button class="btn btn2" id="probe" type="button">再查證一次後端（不花額度）</button></div>
 <div class="hint" id="probeResult"></div>
 </div>
@@ -161,6 +160,8 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <option value="gemini" selected>Gemini（免費）</option>
 <option value="groq">Groq（免費）</option>
 <option value="openrouter">OpenRouter 免費模型</option>
+<option value="cloudflare">Cloudflare Workers AI（免費）</option>
+<option value="sambanova">SambaNova（免費）</option>
 </select>
 <label for="gtask">工作種類</label>
 <select id="gtask">
@@ -201,7 +202,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>⑦ 主控紀錄</h2><div class="log" id="log"></div></section>
 </main></div>
 
-<footer>Gemini／Groq／OpenRouter 免費模型已接真 API 並實測成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。Cloudflare／SambaNova 尚未接好驗證（等登入），先不開放選。
+<footer>Gemini／Groq／OpenRouter 免費模型已接真 API 並實測成功；Cloudflare／SambaNova 已接真 API、金鑰已存後端密鑰區，待登入實測真回覆（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。
 ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut／遠岸 Muse 還沒有直接串接自動送出（遠岸 Muse 是另一個 Muse 帳號，只能手動任務包）自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
 </div>
 
@@ -326,7 +327,7 @@ ideas:'示範回覆（未呼叫 Gemini、不花額度）\n1.（示範）範例�
 long:'示範回覆（未呼叫 Gemini、不花額度）\n重點：（示範）\n待確認：（示範）\n建議下一步：（示範）',
 rules:'示範回覆（未呼叫 Gemini、不花額度）\n目標／準備／流程／計分／範例：（示範骨架）',
 check:'示範回覆（未呼叫 Gemini、不花額度）\n要查什麼／去哪查／查到什麼算數：（示範清單）'};
-const PROV={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter'};
+const PROV={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',cloudflare:'Cloudflare',sambanova:'SambaNova'};
 function provName(p){return PROV[p||$('#gprovider').value]||'AI'}
 $('#gprovider').onchange=()=>setMode(mode);
 function setMode(m){
@@ -339,7 +340,7 @@ go.classList.toggle('demo',m==='demo');
 go.textContent=m==='demo'?'跑示範（假回覆，不花額度）':'送給 '+provName()+'（真 API）';
 $('#modeHint').innerHTML=m==='demo'
 ?'示範模式：畫面和流程是真的，<b>回覆是假的範例文字，沒有呼叫 Gemini、不花額度</b>。結果區會標「示範回覆」。'
-:'真 API 模式：登入平台帳號後真的送到後端代理，由代理呼叫 Gemini，<b>會用一點免費額度</b>（與遊戲 DM 共用）。回覆是真的。';
+:'真 API 模式：登入平台帳號後真的送到後端代理，由代理呼叫所選供應商，<b>會用一點免費額度</b>（Gemini 與遊戲 DM 共用）。回覆是真的。';
 }
 $('#modeDemo').onclick=()=>setMode('demo');
 $('#modeReal').onclick=()=>setMode('real');
