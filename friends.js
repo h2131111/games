@@ -257,6 +257,9 @@ async function render(){
         act+='<button class="frBtn2" data-join="'+esc(pr.game)+':'+esc(pr.room_code)+'">加入</button>';
       h+=item(p,meta,act,online);
     });
+    try{var _inv=await sb.from('profiles').select('id,display_name,avatar,invited_at').eq('invited_by',me.id);
+    if(_inv.data&&_inv.data.length){h+='<h4>我邀請的人（'+_inv.data.length+'）</h4>';
+     _inv.data.forEach(function(p){h+=item(p,'帳號 '+esc(String(p.id).slice(0,8))+'… · '+(_inv&&p.invited_at?new Date(p.invited_at).toLocaleString('zh-TW'):'')+' · 已發 500 樂幣','',false)})}}catch(e){}
     if(pendingOut.length){
       h+='<h4>已送出申請</h4>';
       pendingOut.forEach(function(r){h+=item(profs[r.addressee],'等待對方接受','',false)});

@@ -684,7 +684,7 @@ function setMode(m){mode=m;
   document.getElementById('authToggle').textContent=m==='login'?'還沒有帳號？註冊':'已經有帳號？登入';
   document.getElementById('authMsg').textContent='';}
 document.getElementById('authToggle').onclick=function(e){e.preventDefault();setMode(mode==='login'?'register':'login')};
-function setAccountHint(loggedIn){var ah=document.getElementById('accountHint');if(!ah)return;ah.parentElement.style.display='';ah.dataset.state=loggedIn?'in':'out';ah.title=loggedIn?'複製平台連結，傳給朋友註冊':'註冊帳號送 1500 樂幣';ah.innerHTML=loggedIn?'<span class="ahCoin">$</span><span>邀朋友註冊送 <b>1500 樂幣</b> · 進度跨裝置同步</span><span class="ahGo">›</span>':'<span class="ahCoin">$</span><span>註冊帳號送 <b>1500 樂幣</b>，換手機也能跨裝置登入</span><span class="ahGo">›</span>'}
+function setAccountHint(loggedIn){var ah=document.getElementById('accountHint');if(!ah)return;ah.parentElement.style.display='';ah.dataset.state=loggedIn?'in':'out';ah.title=loggedIn?'複製平台連結，傳給朋友註冊':'註冊帳號送 1500 樂幣';ah.innerHTML=loggedIn?'<span class="ahCoin">$</span><span>邀朋友註冊，他拿 <b>1500</b>、你拿 <b>500 樂幣</b></span><span class="ahGo">›</span>':'<span class="ahCoin">$</span><span>註冊帳號送 <b>1500 樂幣</b>，換手機也能跨裝置登入</span><span class="ahGo">›</span>'}
 function showProfile(name,ava){
   document.getElementById('loginBtn').style.display='none';setAccountHint(true);
   var chip=document.getElementById('profileChip');chip.style.display='flex';
@@ -710,6 +710,7 @@ function grantRegisterBonus(user){
   var sc=document.getElementById('shopCoins');if(sc)sc.textContent=coins()+' 樂幣';
   return Promise.resolve(true);
 }
+try{var _iv=/[?&]invite=([0-9a-fA-F-]{36})/.exec(location.search);if(_iv)localStorage.setItem('leyou-invited-by',_iv[1])}catch(e){}
 async function loadProfile(user){
   if(!sb)return;
   curUser=user;
@@ -717,7 +718,7 @@ async function loadProfile(user){
   if(r.data){if(r.data.title&&!localStorage.getItem('leyou-title-combo')){try{localStorage.setItem('leyou-title',r.data.title);var _tc=window.LeMoba&&LeMoba.title.parse(r.data.title);if(_tc)localStorage.setItem('leyou-title-combo',JSON.stringify(_tc));}catch(e){}}if(window.LeCoins)await LeCoins.syncProfile(sb,user,r.data);showProfile(r.data.display_name,r.data.avatar)}
   else{
     var nm=(user.email||'玩家').split('@')[0];
-    await sb.from('profiles').upsert({id:user.id,display_name:nm,avatar:'🎲'});
+    await sb.from('profiles').upsert({id:user.id,display_name:nm,avatar:'🎲'});try{var _ib=localStorage.getItem('leyou-invited-by');if(_ib&&_ib!==user.id)await sb.rpc('claim_invite_bonus',{inviter:_ib})}catch(e){}
     await grantRegisterBonus(user);
     showProfile(nm,'🎲');
   }
@@ -743,7 +744,7 @@ document.getElementById('loginBtn').onclick=function(){
     });
   }
 };
-document.getElementById('accountHint').onclick=async function(){var ah=this;if(ah.dataset.state!=='in'){setMode('register');modal.className='modal open';loadSupabase();return}var url=location.origin+location.pathname,copied=false;if(navigator.share){try{await navigator.share({title:'樂遊戲平台',text:'註冊帳號送 1500 樂幣，一起來玩',url:url});ah.innerHTML='<span class="ahCoin">$</span><span>已分享，朋友註冊送 <b>1500 樂幣</b></span>';setTimeout(function(){setAccountHint(true)},2400);return}catch(e){if(e&&e.name==='AbortError'){setAccountHint(true);return}}}try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(url);copied=true}}catch(e){}if(!copied){var ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();try{copied=document.execCommand('copy')}catch(e){}ta.remove()}ah.innerHTML='<span class="ahCoin">$</span><span>'+(copied?'連結已複製，傳給朋友註冊送 <b>1500 樂幣</b>':'複製這個連結給朋友：'+url)+'</span>';setTimeout(function(){setAccountHint(true)},2400)};
+document.getElementById('accountHint').onclick=async function(){var ah=this;if(ah.dataset.state!=='in'){setMode('register');modal.className='modal open';loadSupabase();return}var url=location.origin+location.pathname+((typeof curUser!=='undefined'&&curUser)?'?invite='+curUser.id:''),copied=false;if(navigator.share){try{await navigator.share({title:'樂遊戲平台',text:'註冊帳號送 1500 樂幣，一起來玩',url:url});ah.innerHTML='<span class="ahCoin">$</span><span>已分享，朋友註冊送 <b>1500 樂幣</b></span>';setTimeout(function(){setAccountHint(true)},2400);return}catch(e){if(e&&e.name==='AbortError'){setAccountHint(true);return}}}try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(url);copied=true}}catch(e){}if(!copied){var ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();try{copied=document.execCommand('copy')}catch(e){}ta.remove()}ah.innerHTML='<span class="ahCoin">$</span><span>'+(copied?'連結已複製，傳給朋友註冊送 <b>1500 樂幣</b>':'複製這個連結給朋友：'+url)+'</span>';setTimeout(function(){setAccountHint(true)},2400)};
 document.getElementById('profileChip').onclick=function(){modal.className='modal open'};
 document.getElementById('cancelLogin').onclick=function(){modal.className='modal'};
 modal.addEventListener('click',function(e){if(e.target===modal)modal.className='modal'});
