@@ -151,7 +151,13 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>④ AI 軟體・登入口・流量</h2><div class="providers" id="providers"></div></section>
 <section class="card"><h2>⑤ 自動分工結果</h2><div id="tasks"></div></section>
 
-<section class="card"><h2>⑥ 直接送給 Gemini（真 API）</h2>
+<section class="card"><h2>⑥ 直接送給 AI（真 API）</h2>
+<label for="gprovider">供應商</label>
+<select id="gprovider">
+<option value="gemini" selected>Gemini（免費）</option>
+<option value="groq">Groq（免費）</option>
+<option value="openrouter">OpenRouter 免費模型</option>
+</select>
 <label for="gtask">工作種類</label>
 <select id="gtask">
 <option value="ideas">點子發想</option>
@@ -159,7 +165,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <option value="rules">規則書初稿</option>
 <option value="check">查證清單</option>
 </select>
-<label for="gprompt">要 Gemini 做的事</label>
+<label for="gprompt">要 AI 做的事</label>
 <textarea id="gprompt" maxlength="4000">請只回覆：真回覆測試成功</textarea>
 <div class="count"><span id="gcount">0</span> / 4000 字</div>
 <label>模式</label>
@@ -191,8 +197,8 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>⑦ 主控紀錄</h2><div class="log" id="log"></div></section>
 </main></div>
 
-<footer>目前只有 Gemini 接了真 API（經 Supabase 後端代理 gemini-worker，登入平台帳號才能送、每帳號每小時上限 30 次）。
-ChatGPT／Claude／Perplexity／Grok 還沒有直接串接自動送出，先用官方站登入＋任務包複製；之後要接再一間一間接，不一次全開。</footer>
+<footer>Gemini／Groq／OpenRouter 免費模型接了真 API（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。
+ChatGPT／Claude／Perplexity／Grok 還沒有直接串接自動送出，先用官方站登入＋任務包複製。</footer>
 </div>
 
 <script>
@@ -308,6 +314,9 @@ ideas:'示範回覆（未呼叫 Gemini、不花額度）\n1.（示範）範例�
 long:'示範回覆（未呼叫 Gemini、不花額度）\n重點：（示範）\n待確認：（示範）\n建議下一步：（示範）',
 rules:'示範回覆（未呼叫 Gemini、不花額度）\n目標／準備／流程／計分／範例：（示範骨架）',
 check:'示範回覆（未呼叫 Gemini、不花額度）\n要查什麼／去哪查／查到什麼算數：（示範清單）'};
+const PROV={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter'};
+function provName(p){return PROV[p||$('#gprovider').value]||'AI'}
+$('#gprovider').onchange=()=>setMode(mode);
 function setMode(m){
 mode=m;
 $('#modeDemo').classList.toggle('on',m==='demo');
@@ -315,7 +324,7 @@ $('#modeReal').classList.toggle('on',m==='real');
 $('#realBox').classList.toggle('hidden',m!=='real');
 const go=$('#go');
 go.classList.toggle('demo',m==='demo');
-go.textContent=m==='demo'?'跑示範（假回覆，不花額度）':'送給 Gemini（真 API）';
+go.textContent=m==='demo'?'跑示範（假回覆，不花額度）':'送給 '+provName()+'（真 API）';
 $('#modeHint').innerHTML=m==='demo'
 ?'示範模式：畫面和流程是真的，<b>回覆是假的範例文字，沒有呼叫 Gemini、不花額度</b>。結果區會標「示範回覆」。'
 :'真 API 模式：登入平台帳號後真的送到後端代理，由代理呼叫 Gemini，<b>會用一點免費額度</b>（與遊戲 DM 共用）。回覆是真的。';
@@ -421,9 +430,9 @@ return accessToken;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function runGemini(){
-const prompt=$('#gprompt').value.trim(),task=$('#gtask').value;
+const prompt=$('#gprompt').value.trim(),task=$('#gtask').value,provider=$('#gprovider').value;
 const out=$('#out'),wrap=$('#outwrap');
-if(!prompt){out.textContent='先寫要 Gemini 做的事。';out.classList.remove('empty');return}
+if(!prompt){out.textContent='先寫要 AI 做的事。';out.classList.remove('empty');return}
 $('#go').disabled=true;$('#usage').textContent='';
 out.classList.remove('empty');
 try{
@@ -437,11 +446,11 @@ log('Gemini 示範模式跑完一輪（假回覆，未呼叫 API）。');
 wrap.classList.remove('demo');out.classList.remove('isdemo');
 out.textContent='登入確認中…';
 const token=await ensureLogin();
-out.textContent='已送到後端代理，Gemini 處理中…';
+out.textContent='已送到後端代理，'+provName()+' 處理中…';
 const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
 headers.apikey=SB_PUB;
 const res=await fetch(WORKER_URL,{method:'POST',headers:headers,
-body:JSON.stringify({task:task,prompt:prompt})});
+body:JSON.stringify({task:task,prompt:prompt,provider:provider})});
 const data=await res.json().catch(()=>({}));
 if(!res.ok){
 if(res.status===401){clearSession();refreshLoginState();
@@ -450,15 +459,15 @@ if(res.status===403)throw new Error('被擋下（403）：這個帳號沒有使�
 if(res.status===429)throw new Error(data.error||'額度或次數到了上限，稍後再試。');
 throw new Error((data.error||('後端回應失敗（'+res.status+'）'))+(data.detail&&!(data.error||'').includes(data.detail)?'｜'+data.detail:'')+(data.model?'（模型 '+data.model+'）':''));
 }
-out.textContent=data.text||'（Gemini 沒有回覆內容）';
-$('#usage').textContent='這是 Gemini 真回覆。'+(data.usage?'用量：'+JSON.stringify(data.usage):'');
+out.textContent=data.text||'（'+provName()+' 沒有回覆內容）';
+$('#usage').textContent='這是 '+provName(data.provider||provider)+' 真回覆'+(data.model?'（模型 '+data.model+'）':'')+'。'+(data.usage?'用量：'+JSON.stringify(data.usage):'');
 state.gemini.load=Math.min(100,state.gemini.load+5);save();render();
-log('<span class="ok">Gemini 真 API 回覆已收到。</span>');
+log('<span class="ok">'+provName()+' 真 API 回覆已收到。</span>');
 }
 }catch(e){
 wrap.classList.remove('demo');out.classList.remove('isdemo');
 out.textContent=String(e.message||e);
-log('<span class="warn">Gemini 送出失敗：'+esc(String(e.message||e))+'</span>');
+log('<span class="warn">'+provName()+' 送出失敗：'+esc(String(e.message||e))+'</span>');
 }finally{$('#go').disabled=false}
 }
 $('#go').onclick=runGemini;
