@@ -11,7 +11,9 @@
 平台首頁原始碼就有）；GEMINI_API_KEY 永遠只在 Supabase 密鑰區，不進網頁。
 3. Google 登入：Supabase 專案 213 的 Google provider 已於 2026-12-21 啟用，
 按鈕即時查證後走 OAuth，redirect 回本頁本身。
-4. 其他 AI（ChatGPT/Claude/Perplexity/Grok）只給官方站登入連結＋任務包複製，
+4. 其他 AI（ChatGPT/Claude/Perplexity/Manus/Grok/即夢AI/Kling AI/Tripo AI/ElevenLabs/Mureka/CapCut）只給官方站登入連結＋任務包複製，
+   Albo 是收藏用、不進專案分工名單（到期不用續）。Gemini/Groq/OpenRouter 已接真 API；
+   Cloudflare/SambaNova 尚未接好驗證（等登入），不在供應商下拉出現，避免選了送出失敗。
 本頁不收它們的密碼、不收任何 API 金鑰，只記「已登入」狀態。
 -->
 <style>
@@ -105,7 +107,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 2. 回來確認是「真 API 模式」（預設就是；示範模式會標假回覆）。<br>
 3. 內容已預填「請只回覆：真回覆測試成功」，按「送給 Gemini（真 API）」，把結果截圖。<br>
 ・Gemini 後端（gemini-worker）已部署新程式；未登入送工作會被擋（401），這是正常的防盜用，<b>不是壞掉</b>。<br>
-・<span class="warn">登入後真送一題還沒實測過</span>，這次就是測這個；會用一點免費額度（與遊戲 DM 共用）。
+・Gemini／Groq／OpenRouter 已實測真回覆成功；會用一點免費額度（Gemini 與遊戲 DM 共用）。Cloudflare／SambaNova 待接，還不能選。
 <div class="row"><button class="btn btn2" id="probe" type="button">再查證一次後端（不花額度）</button></div>
 <div class="hint" id="probeResult"></div>
 </div>
@@ -125,7 +127,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 </select>
 <label class="check"><input type="checkbox" id="onlyMaomi">
 <span><b>這是《觀光路線規劃師》的工作</b>——只給卯咪，不分派其他 AI。</span></label>
-<div class="locknote hidden" id="lockNote">已鎖定：這件工作全部由卯咪做，不會分給 ChatGPT／Gemini／Claude／Perplexity／Grok。</div>
+<div class="locknote hidden" id="lockNote">已鎖定：這件工作全部由卯咪做，不會分給 ChatGPT／Gemini／Claude／Perplexity／Manus／Grok／即夢AI 等其他 AI。</div>
 <div class="row"><button class="btn" id="assign" type="button">自動分給不同 AI</button>
 <button class="btn btn2" id="resetLoad" type="button">流量歸零</button></div>
 <p class="muted">分配後，每件工作會產生一段「任務包」。按複製，貼到那個 AI 就能開工；做完把結果貼回卯咪彙整。Gemini 的工作也可以直接用下方真 API 模式送出，不用複製貼上。</p>
@@ -133,9 +135,10 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <div class="formula"><b>適合度</b> ＝ 專長符合 55%<br>＋ 帳號還有流量 30% ＋ 已登入 15%<br>
 <span class="muted">某個 AI 流量用到 80% 以上，自動改派下一個適合的；沒登入的先排好並提醒登入，不把工作全壓回主控。《觀光路線規劃師》例外：一律只給卯咪。</span></div>
 <ul class="rules">
-<li>生圖不壓在卯咪帳號，分給 ChatGPT／Gemini。</li>
-<li>查資料分給會附來源的，減少亂編。</li>
-<li>長文、規則書分給長文強的。</li>
+<li>生圖不壓在卯咪帳號，分給 ChatGPT／Gemini／即夢AI（備援）。</li>
+<li>查證分給 Perplexity（附來源）；背景研究初稿丟 Manus 免費版，回來卯咪驗，不直接定版。</li>
+<li>長文、規則書分給 Claude；長資料、看圖分給 Gemini／AI Studio。</li>
+<li>專用工具只做專用事：Kling 生影片、Tripo 生 3D、ElevenLabs 配音、Mureka 生音樂、CapCut 剪宣傳影片，不搶一般分派。</li>
 <li>程式與上線留在卯咪，因為檔案和網站都在這裡。</li>
 <li>需要你拍板的，停下來等，不自行批量。</li>
 </ul></div>
@@ -197,8 +200,8 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>⑦ 主控紀錄</h2><div class="log" id="log"></div></section>
 </main></div>
 
-<footer>Gemini／Groq／OpenRouter 免費模型接了真 API（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。
-ChatGPT／Claude／Perplexity／Grok 還沒有直接串接自動送出，先用官方站登入＋任務包複製。</footer>
+<footer>Gemini／Groq／OpenRouter 免費模型已接真 API 並實測成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。Cloudflare／SambaNova 尚未接好驗證（等登入），先不開放選。
+ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut 還沒有直接串接自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
 </div>
 
 <script>
@@ -207,12 +210,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- 分工 ---------- */
 const providers=[
-{id:'maomi',icon:'卯',name:'卯咪（Muse）',spec:'主控・拆解・程式・上線・彙整',color:'#f5c86b',url:'',skills:{map:88,art:55,code:98,research:78,doc:85,sim:98}},
-{id:'gpt',icon:'G',name:'ChatGPT',spec:'生圖・造型一致性・點子發想',color:'#a8d8b9',url:'https://chatgpt.com/',skills:{map:76,art:97,code:84,research:72,doc:80,sim:70}},
-{id:'gemini',icon:'✦',name:'Google Gemini',spec:'生圖・長資料・多模態看圖（已接真 API）',color:'#8ecbff',url:'https://gemini.google.com/',skills:{map:80,art:92,code:82,research:85,doc:88,sim:72}},
+{id:'maomi',icon:'卯',name:'卯咪（Muse）',spec:'主控・拆解・程式・模擬・上線・彙整',color:'#f5c86b',url:'',skills:{map:88,art:55,code:98,research:78,doc:85,sim:98}},
+{id:'gpt',icon:'G',name:'ChatGPT',spec:'生圖・造型一致性・點子',color:'#a8d8b9',url:'https://chatgpt.com/',skills:{map:76,art:97,code:84,research:72,doc:80,sim:70}},
+{id:'gemini',icon:'✦',name:'Google Gemini / AI Studio',spec:'長資料・看圖・DM（已接真 API）',color:'#8ecbff',url:'https://aistudio.google.com/',skills:{map:80,art:88,code:82,research:85,doc:88,sim:72}},
 {id:'claude',icon:'C',name:'Claude',spec:'長文・規則書・審查挑錯',color:'#ffcf9f',url:'https://claude.ai/',skills:{map:84,art:40,code:90,research:80,doc:97,sim:68}},
-{id:'perplexity',icon:'P',name:'Perplexity',spec:'查證・新聞・附來源研究',color:'#7ce7d4',url:'https://www.perplexity.ai/',skills:{map:62,art:25,code:55,research:97,doc:70,sim:40}},
-{id:'grok',icon:'X',name:'Grok',spec:'即時話題・社群風向',color:'#e8edf8',url:'https://grok.com/',skills:{map:58,art:60,code:70,research:82,doc:66,sim:55}}];
+{id:'perplexity',icon:'P',name:'Perplexity',spec:'查證・附來源',color:'#7ce7d4',url:'https://www.perplexity.ai/',skills:{map:62,art:25,code:55,research:97,doc:70,sim:40}},
+{id:'manus',icon:'M',name:'Manus',spec:'背景研究初稿（免費版・手動任務包・回來卯咪驗）',color:'#ffd98a',url:'https://manus.im/',skills:{map:70,art:20,code:60,research:92,doc:85,sim:30}},
+{id:'grok',icon:'X',name:'Grok',spec:'即時話題・社群風向',color:'#e8edf8',url:'https://grok.com/',skills:{map:58,art:60,code:70,research:82,doc:66,sim:55}},
+{id:'jimeng',icon:'即',name:'即夢AI',spec:'生圖備援・中文提示',color:'#c9b8ff',url:'https://jimeng.jianying.com/',skills:{map:40,art:90,code:20,research:30,doc:35,sim:20}},
+{id:'kling',icon:'K',name:'Kling AI',spec:'專用：生影片',color:'#9fe8d8',url:'https://klingai.com/',skills:{map:25,art:45,code:15,research:20,doc:20,sim:15}},
+{id:'tripo',icon:'T',name:'Tripo AI',spec:'專用：生 3D 棋子/模型',color:'#f5c86b',url:'https://www.tripo3d.ai/',skills:{map:30,art:50,code:20,research:20,doc:20,sim:15}},
+{id:'elevenlabs',icon:'11',name:'ElevenLabs',spec:'專用：角色配音',color:'#ffb4a2',url:'https://elevenlabs.io/',skills:{map:15,art:20,code:20,research:20,doc:30,sim:10}},
+{id:'mureka',icon:'♪',name:'Mureka',spec:'專用：生音樂',color:'#7ce7d4',url:'https://www.mureka.ai/',skills:{map:15,art:20,code:15,research:20,doc:25,sim:10}},
+{id:'capcut',icon:'✂',name:'CapCut',spec:'專用：剪輯宣傳影片・字幕・剪接・配樂',color:'#e8edf8',url:'https://www.capcut.com/',skills:{map:15,art:35,code:15,research:15,doc:25,sim:10}}];
 const plans={
 map:[['research','查原作與同類作品','規則、計分、精髓先弄清楚，不亂生。'],
 ['design','定玩法取捨','多路線、得分取捨、不能一條線全通。'],
