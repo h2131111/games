@@ -15,7 +15,7 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function roomCode(){
   if(window.roomCode&&/^\d{4}$/.test(window.roomCode))return window.roomCode;
-  var el=$('roomCodeBig')||$('roomCodeShow')||$('lobbyCode');if(el&&/^\d{4}$/.test(el.textContent.trim()))return el.textContent.trim();
+  var el=$('roomCodeBig')||$('roomCodeShow')||$('lobbyCode')||$('tbCode');if(el){var mm=/(\d{4})/.exec(el.textContent);if(mm)return mm[1]}
   var cb=document.querySelector('.codebig');if(cb&&/^\d{4}$/.test(cb.textContent.trim()))return cb.textContent.trim();
   return '';
 }
