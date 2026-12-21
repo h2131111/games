@@ -11,7 +11,7 @@
 平台首頁原始碼就有）；GEMINI_API_KEY 永遠只在 Supabase 密鑰區，不進網頁。
 3. Google 登入：Supabase 專案 213 的 Google provider 已於 2026-12-21 啟用，
 按鈕即時查證後走 OAuth，redirect 回本頁本身。
-4. 其他 AI（ChatGPT/Claude/Perplexity/Manus/Grok/即夢AI/Kling AI/Tripo AI/ElevenLabs/Mureka/CapCut）只給官方站登入連結＋任務包複製，
+4. 其他 AI（ChatGPT/Claude/Perplexity/Manus/Grok/即夢AI/Kling AI/Tripo AI/ElevenLabs/Mureka/CapCut/遠岸 Muse）只給官方站登入連結＋任務包複製，
    Albo 是收藏用、不進專案分工名單（到期不用續）。Gemini/Groq/OpenRouter 已接真 API；
    Cloudflare/SambaNova 尚未接好驗證（等登入），不在供應商下拉出現，避免選了送出失敗。
 本頁不收它們的密碼、不收任何 API 金鑰，只記「已登入」狀態。
@@ -139,7 +139,8 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <li>查證分給 Perplexity（附來源）；背景研究初稿丟 Manus 免費版，回來卯咪驗，不直接定版。</li>
 <li>長文、規則書分給 Claude；長資料、看圖分給 Gemini／AI Studio。</li>
 <li>專用工具只做專用事：Kling 生影片、Tripo 生 3D、ElevenLabs 配音、Mureka 生音樂、CapCut 剪宣傳影片，不搶一般分派。</li>
-<li>程式與上線留在卯咪，因為檔案和網站都在這裡。</li>
+<li>程式與上線留在卯咪，因為檔案和網站都在這裡。卯咪這個帳號流量還很多、額外流量充足，主控可多承擔整合與驗證；但生圖仍分出去，不全壓回卯咪。</li>
+<li>遠岸 Muse（另一個 Muse 帳號）只做《遠岸旅人》整合／上線，手動任務包、不能自動 API 連接；生圖不壓它（流量會爆），《觀光路線規劃師》不給它、只給卯咪。</li>
 <li>需要你拍板的，停下來等，不自行批量。</li>
 </ul></div>
 
@@ -201,7 +202,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 </main></div>
 
 <footer>Gemini／Groq／OpenRouter 免費模型已接真 API 並實測成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。Cloudflare／SambaNova 尚未接好驗證（等登入），先不開放選。
-ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut 還沒有直接串接自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
+ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut／遠岸 Muse 還沒有直接串接自動送出（遠岸 Muse 是另一個 Muse 帳號，只能手動任務包）自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
 </div>
 
 <script>
@@ -210,7 +211,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- 分工 ---------- */
 const providers=[
-{id:'maomi',icon:'卯',name:'卯咪（Muse）',spec:'主控・拆解・程式・模擬・上線・彙整',color:'#f5c86b',url:'',skills:{map:88,art:55,code:98,research:78,doc:85,sim:98}},
+{id:'maomi',icon:'卯',name:'卯咪（Muse）',spec:'主控・拆解・程式・模擬・上線・彙整（流量充足）',color:'#f5c86b',url:'',skills:{map:88,art:55,code:98,research:78,doc:85,sim:98}},
 {id:'gpt',icon:'G',name:'ChatGPT',spec:'生圖・造型一致性・點子',color:'#a8d8b9',url:'https://chatgpt.com/',skills:{map:76,art:97,code:84,research:72,doc:80,sim:70}},
 {id:'gemini',icon:'✦',name:'Google Gemini / AI Studio',spec:'長資料・看圖・DM（已接真 API）',color:'#8ecbff',url:'https://aistudio.google.com/',skills:{map:80,art:88,code:82,research:85,doc:88,sim:72}},
 {id:'claude',icon:'C',name:'Claude',spec:'長文・規則書・審查挑錯',color:'#ffcf9f',url:'https://claude.ai/',skills:{map:84,art:40,code:90,research:80,doc:97,sim:68}},
@@ -222,7 +223,8 @@ const providers=[
 {id:'tripo',icon:'T',name:'Tripo AI',spec:'專用：生 3D 棋子/模型',color:'#f5c86b',url:'https://www.tripo3d.ai/',skills:{map:30,art:50,code:20,research:20,doc:20,sim:15}},
 {id:'elevenlabs',icon:'11',name:'ElevenLabs',spec:'專用：角色配音',color:'#ffb4a2',url:'https://elevenlabs.io/',skills:{map:15,art:20,code:20,research:20,doc:30,sim:10}},
 {id:'mureka',icon:'♪',name:'Mureka',spec:'專用：生音樂',color:'#7ce7d4',url:'https://www.mureka.ai/',skills:{map:15,art:20,code:15,research:20,doc:25,sim:10}},
-{id:'capcut',icon:'✂',name:'CapCut',spec:'專用：剪輯宣傳影片・字幕・剪接・配樂',color:'#e8edf8',url:'https://www.capcut.com/',skills:{map:15,art:35,code:15,research:15,doc:25,sim:10}}];
+{id:'capcut',icon:'✂',name:'CapCut',spec:'專用：剪輯宣傳影片・字幕・剪接・配樂',color:'#e8edf8',url:'https://www.capcut.com/',skills:{map:15,art:35,code:15,research:15,doc:25,sim:10}},
+{id:'yuanan',icon:'遠',name:'遠岸 Muse',spec:'只做《遠岸旅人》整合/上線・手動任務包・生圖不壓它',color:'#a8d8b9',url:'',skills:{map:20,art:10,code:45,research:25,doc:30,sim:20}}];
 const plans={
 map:[['research','查原作與同類作品','規則、計分、精髓先弄清楚，不亂生。'],
 ['design','定玩法取捨','多路線、得分取捨、不能一條線全通。'],
