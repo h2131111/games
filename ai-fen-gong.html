@@ -157,7 +157,8 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>⑥ 直接送給 AI（真 API）</h2>
 <label for="gprovider">供應商</label>
 <select id="gprovider">
-<option value="gemini" selected>Gemini（免費）</option>
+<option value="auto" selected>自動切換（推薦）</option>
+<option value="gemini">Gemini（免費）</option>
 <option value="groq">Groq（免費）</option>
 <option value="openrouter">OpenRouter 免費模型</option>
 <option value="cloudflare">Cloudflare Workers AI（免費）</option>
@@ -191,7 +192,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 </div>
 <p class="hint"><b>不要把 Gemini API 金鑰貼到這頁。</b>金鑰只放在 Supabase 密鑰區，後端代理自己會讀。真 API 模式會用一點免費額度（與遊戲 DM 共用同一份）。</p>
 </div>
-<button class="go" id="go" type="button">送給 Gemini（真 API）</button>
+<button class="go" id="go" type="button">自動切換送出（真 API）</button>
 <div class="outwrap" id="outwrap"><span class="demobadge">示範回覆・不是 Gemini 回的</span>
 <div class="out empty" id="out">還沒送出。</div></div>
 <div class="usage" id="usage"></div>
@@ -201,7 +202,7 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 <section class="card"><h2>⑦ 主控紀錄</h2><div class="log" id="log"></div></section>
 </main></div>
 
-<footer>真 API 供應商共四家：Gemini／Groq／OpenRouter／Cloudflare，皆已接真 API 並實測真回覆成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。SambaNova 需綁付款方式，已停用。
+<footer>真 API 供應商共四家：Gemini／Groq／OpenRouter／Cloudflare，皆已接真 API 並實測真回覆成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。預設「自動切換」依序試 Gemini → Groq → Cloudflare → OpenRouter，額度滿或沒回覆自動換下一家，結果寫明實際回覆的供應商。SambaNova 需綁付款方式，已停用，自動切換不會試它。
 ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut／遠岸 Muse 還沒有直接串接自動送出（遠岸 Muse 是另一個 Muse 帳號，只能手動任務包）自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
 </div>
 
@@ -326,7 +327,7 @@ ideas:'示範回覆（未呼叫 Gemini、不花額度）\n1.（示範）範例�
 long:'示範回覆（未呼叫 Gemini、不花額度）\n重點：（示範）\n待確認：（示範）\n建議下一步：（示範）',
 rules:'示範回覆（未呼叫 Gemini、不花額度）\n目標／準備／流程／計分／範例：（示範骨架）',
 check:'示範回覆（未呼叫 Gemini、不花額度）\n要查什麼／去哪查／查到什麼算數：（示範清單）'};
-const PROV={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',cloudflare:'Cloudflare'};
+const PROV={auto:'自動切換',gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',cloudflare:'Cloudflare'};
 function provName(p){return PROV[p||$('#gprovider').value]||'AI'}
 $('#gprovider').onchange=()=>setMode(mode);
 function setMode(m){
@@ -336,10 +337,12 @@ $('#modeReal').classList.toggle('on',m==='real');
 $('#realBox').classList.toggle('hidden',m!=='real');
 const go=$('#go');
 go.classList.toggle('demo',m==='demo');
-go.textContent=m==='demo'?'跑示範（假回覆，不花額度）':'送給 '+provName()+'（真 API）';
+go.textContent=m==='demo'?'跑示範（假回覆，不花額度）':($('#gprovider').value==='auto'?'自動切換送出（真 API）':'送給 '+provName()+'（真 API）');
 $('#modeHint').innerHTML=m==='demo'
 ?'示範模式：畫面和流程是真的，<b>回覆是假的範例文字，沒有呼叫 Gemini、不花額度</b>。結果區會標「示範回覆」。'
-:'真 API 模式：登入平台帳號後真的送到後端代理，由代理呼叫所選供應商，<b>會用一點免費額度</b>（Gemini 與遊戲 DM 共用）。回覆是真的。';
+:($('#gprovider').value==='auto'
+?'真 API 模式・自動切換：依序試 Gemini → Groq → Cloudflare → OpenRouter，哪家額度滿或沒回覆就自動換下一家，結果會寫明是哪家回的。<b>會用一點免費額度</b>。'
+:'真 API 模式：登入平台帳號後真的送到後端代理，由代理呼叫所選供應商，<b>會用一點免費額度</b>（Gemini 與遊戲 DM 共用）。回覆是真的。');
 }
 $('#modeDemo').onclick=()=>setMode('demo');
 $('#modeReal').onclick=()=>setMode('real');
@@ -458,7 +461,7 @@ log('Gemini 示範模式跑完一輪（假回覆，未呼叫 API）。');
 wrap.classList.remove('demo');out.classList.remove('isdemo');
 out.textContent='登入確認中…';
 const token=await ensureLogin();
-out.textContent='已送到後端代理，'+provName()+' 處理中…';
+out.textContent='已送到後端代理，'+(provider==='auto'?'自動切換（Gemini → Groq → Cloudflare → OpenRouter）':provName())+' 處理中…';
 const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
 headers.apikey=SB_PUB;
 const res=await fetch(WORKER_URL,{method:'POST',headers:headers,
@@ -471,10 +474,12 @@ if(res.status===403)throw new Error('被擋下（403）：這個帳號沒有使�
 if(res.status===429)throw new Error(data.error||'額度或次數到了上限，稍後再試。');
 throw new Error((data.error||('後端回應失敗（'+res.status+'）'))+(data.detail&&!(data.error||'').includes(data.detail)?'｜'+data.detail:'')+(data.model?'（模型 '+data.model+'）':''));
 }
-out.textContent=data.text||'（'+provName()+' 沒有回覆內容）';
-$('#usage').textContent='這是 '+provName(data.provider||provider)+' 真回覆'+(data.model?'（模型 '+data.model+'）':'')+'。'+(data.usage?'用量：'+JSON.stringify(data.usage):'');
-state.gemini.load=Math.min(100,state.gemini.load+5);save();render();
-log('<span class="ok">'+provName()+' 真 API 回覆已收到。</span>');
+out.textContent=data.text||'（'+provName(data.provider||provider)+' 沒有回覆內容）';
+const failed=(data.attempts||[]).filter(a=>!a.ok);
+const switchNote=failed.length?failed.map(a=>provName(a.provider)+' '+(a.reason||'失敗')).join('、')+'，改用 '+provName(data.provider||provider)+' 回覆。':'';
+$('#usage').textContent=(switchNote?switchNote+' ':'')+'這是 '+provName(data.provider||provider)+' 真回覆'+(data.model?'（模型 '+data.model+'）':'')+'。'+(data.usage?'用量：'+JSON.stringify(data.usage):'');
+if(state[data.provider]){state[data.provider].load=Math.min(100,state[data.provider].load+5);save();render()}
+log('<span class="ok">'+(switchNote?esc(switchNote)+' ':'')+provName(data.provider||provider)+' 真 API 回覆已收到。</span>');
 }
 }catch(e){
 wrap.classList.remove('demo');out.classList.remove('isdemo');
