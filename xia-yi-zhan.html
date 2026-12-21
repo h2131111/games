@@ -358,8 +358,8 @@ const FULL_GOALS={
  B1:[6,'一條線經過6座城市'],B2:[10,'10個站有兩線相遇'],B3:[18,'走過18段城際線（含船線）'],B10:[2,'到過2座離島'],B5:[13,'13個站有兩線相遇'],B6:[24,'走過24段城際線（含船線）'],B11:[3,'到過3座離島'],B7:[16,'16個站有兩線相遇'],B8:[27,'走過27段城際線（含船線）'],B9:[8,'一條線經過8座城市'],B12:[4,'到過4座離島'],
  G1:[3,'3條線都踏上南北兩岸'],G2:[8,'接上8座碼頭站'],G3:[10,'10個站有兩線相遇'],G10:[3,'走過3段跨海橋隧'],G4:[4,'4條線都踏上南北兩岸'],G5:[9,'接上9座碼頭站'],G6:[6,'一條線經過6區'],G11:[2,'接上2個山頂站'],G7:[5,'走過5段跨海橋隧'],G8:[15,'15個站有兩線相遇'],G12:[10,'接上10座碼頭站'],
  S1:[8,'走過8段運河段'],S2:[7,'接上7座水鎮站'],S3:[10,'10個站有兩線相遇'],S10:[3,'連續沿運河3段成串'],S4:[11,'走過11段運河段'],S5:[8,'接上8座水鎮站'],S6:[5,'一條線經過5區'],S11:[4,'連續沿運河4段成串'],S7:[14,'走過14段運河段'],S8:[14,'14個站有兩線相遇'],S12:[5,'連續沿運河5段成串'],
- L1:[7,'接上7座驛站'],L2:[4,'完成4次驛站接力'],L3:[10,'10個站有兩線相遇'],L10:[9,'9區各至少1站'],L4:[8,'接上8座驛站'],L5:[5,'完成5次驛站接力'],L6:[5,'一條線經過5區'],L11:[13,'13個站有兩線相遇'],L7:[9,'接上9座驛站'],L8:[6,'完成6次驛站接力'],L12:[16,'16個站有兩線相遇'],
- Y1:[2,'2條線集齊高山・中坡・谷地'],Y2:[4,'接上4座溫泉站'],Y3:[11,'11個站有兩線相遇'],Y10:[9,'9區各至少1站'],Y4:[3,'3條線集齊三層海拔'],Y5:[6,'接上6座溫泉站'],Y6:[3,'走過3段纜車線'],Y11:[14,'14個站有兩線相遇'],Y8:[7,'一條線經過7區'],Y9:[16,'16個站有兩線相遇'],Y12:[4,'走過4段纜車線'],
+ L1:[7,'接上7座驛站'],L2:[4,'完成4次驛站接力'],L3:[10,'10個站有兩線相遇'],L10:[9,'9區各至少1站'],L4:[8,'接上8座驛站'],L5:[6,'完成6次驛站接力'],L6:[6,'一條線經過6區'],L11:[14,'14個站有兩線相遇'],L7:[9,'接上9座驛站'],L8:[6,'完成6次驛站接力'],L12:[16,'16個站有兩線相遇'],
+ Y1:[2,'2條線集齊高山・中坡・谷地'],Y2:[4,'接上4座溫泉站'],Y3:[11,'11個站有兩線相遇'],Y10:[9,'9區各至少1站'],Y4:[4,'4條線集齊三層海拔'],Y5:[6,'接上6座溫泉站'],Y6:[4,'走過4段纜車線'],Y11:[15,'15個站有兩線相遇'],Y8:[7,'一條線經過7區'],Y9:[16,'16個站有兩線相遇'],Y12:[4,'走過4段纜車線'],
  H1:[6,'觀光印章 6 個以上'],H2:[5,'有 1 站 5 線以上相遇']};
 /* 交會分：標準版維持原表；完整版六線相遇較多，改用較平的專屬表（含5/6線） */
 function interPts(g,c,kind){
@@ -376,7 +376,7 @@ function interLabel(g,kind){
  if(kind==='wuhe')return '2線3／3線7／4線12';
  return '2線2／3線6／4線12'}
 function goalObjs(g){const pool=g.map==='huandu'?HUANDU_GOALS:g.map==='huadu'?HUADU_GOALS:g.map==='baodao'?BAODAO_GOALS:g.map==='gangwan'?GANGWAN_GOALS:g.map==='shuixiang'?SHUIXIANG_GOALS:g.map==='silu'?SILU_GOALS:g.map==='xueyuan'?XUEYUAN_GOALS:GOAL_POOL;
- return g.goals.map(id=>{const o=pool.find(x=>x.id===id);const f=g.gameMode==='full'?FULL_GOALS[id]:null;return f?{...o,thr:f[0],desc:f[1]}:o})}
+ return g.goals.map(id=>{const o=pool.find(x=>x.id===id);const f=g.gameMode==='full'?FULL_GOALS[id]:null;return f?{...o,thr:f[0],desc:f[1],name:o.name.replace(/([一二三四五六七八九十]+)(?=[^一二三四五六七八九十]*$)/,String(f[0]))}:o})}
 function connInfo(g,p){const st={};
  p.segs.forEach(([a,b,r])=>{[a,b].forEach(i=>{(st[i]=st[i]||new Set()).add(r)})});
  MAP.starts.forEach((s,r)=>{if(p.lines[r]&&p.lines[r].length)(st[s]=st[s]||new Set()).add(r)});
@@ -1336,7 +1336,7 @@ function fitView(){const b=$('board');
  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
 function drawExpansionStarts(){if(activePenCount<=4)return;MAP.starts.slice(4,6).forEach((st,k)=>{const r=k+4,p=P[st];if(!p)return;
  el('circle',{cx:p[0],cy:p[1],r:.30,fill:'none',stroke:COLORS[r],'stroke-width':.055,'stroke-dasharray':'.09 .06','pointer-events':'none'});
- const t=el('text',{x:p[0],y:p[1]-.36,'font-size':.19,'text-anchor':'middle','font-weight':900,fill:COLORS[r],'pointer-events':'none'});t.textContent='擴充起點'})}
+ const t=el('text',{x:p[0],y:p[1]-.36,'font-size':.19,'text-anchor':'middle','font-weight':900,fill:COLORS[r],stroke:'#fffdf4','stroke-width':.055,'paint-order':'stroke','pointer-events':'none'});t.textContent='擴充起點'})}
 function drawAll(){svg.innerHTML='';drawBase();dyn=el('g',{});drawStations();drawExpansionStarts()}
 fitView();drawAll();
 window.addEventListener('resize',()=>{if(!viewDirty&&!$('scr-game').classList.contains('hidden')){fitView();drawAll();render()}});
