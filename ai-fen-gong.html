@@ -448,7 +448,7 @@ if(res.status===401){clearSession();refreshLoginState();
 throw new Error('被擋下（401）：登入狀態失效或還沒登入。已清除舊登入，按「用 Google 登入」重新登入再送。'+(data.error?' 後端訊息：'+data.error:''))}
 if(res.status===403)throw new Error('被擋下（403）：這個帳號沒有使用權限（後端 ALLOWED_EMAILS 名單外）。');
 if(res.status===429)throw new Error(data.error||'額度或次數到了上限，稍後再試。');
-throw new Error(data.error||('後端回應失敗（'+res.status+'）'));
+throw new Error((data.error||('後端回應失敗（'+res.status+'）'))+(data.detail&&!(data.error||'').includes(data.detail)?'｜'+data.detail:'')+(data.model?'（模型 '+data.model+'）':''));
 }
 out.textContent=data.text||'（Gemini 沒有回覆內容）';
 $('#usage').textContent='這是 Gemini 真回覆。'+(data.usage?'用量：'+JSON.stringify(data.usage):'');
