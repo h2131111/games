@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>觀光路線規劃師</title><!-- v2026-12-21-huandu -->
+<title>觀光路線規劃師</title><!-- v2026-12-21-huandu-special -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -69,6 +69,8 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
 #mapCtl .modes{display:flex;gap:8px}
 #mapCtl .modes button{flex:1}
 #mapCtl .modes button.on{background:#2e7a6e;color:#fff}
+#mapCtl .specrow{display:flex;gap:8px}#btn-special{flex:1}#btn-special.on{background:#b5452f;color:#fff}
+#btn-spec-use.on{background:#b5452f;color:#fff}
 #mapHint{font-size:13px;font-weight:700;color:#5a4a2f;text-align:center;min-height:18px}
 #btn-map-start{font-size:17px;padding:12px}
 @media(min-width:900px) and (orientation:landscape){#mapList{flex-direction:row}.mapcard{flex-direction:column}.mapcard img{width:100%;height:62%}}
@@ -88,7 +90,7 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
 .comboline{margin:10px 0;background:#fdf3d8;border:1.5px dashed #d9a441;border-radius:12px;padding:9px 12px;text-align:center;font-weight:800;color:#7a5a14}
 .rank{border:1.5px solid #e0d3ae;border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
 .rank h3{margin:0 0 4px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(40,34,22,.92);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;display:none;z-index:20;max-width:92vw;text-align:center}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(40,34,22,.92);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;display:none;z-index:20;max-width:92vw;text-align:center}
 /* 桌機/橫屏：地圖為主，控制在右下側欄，不遮地圖 */
 @media(min-width:900px) and (orientation:landscape){
  #scr-game{flex-direction:row}
@@ -123,6 +125,7 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
  <div id="mapList"></div>
  <div id="mapCtl">
   <div class="modes"><button id="btn-mode-vote">投票選圖</button><button id="btn-mode-host">房主選圖</button></div>
+  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button></div>
   <div id="mapHint"></div>
   <div class="row"><button id="btn-map-leave">離開</button><button class="primary grow" id="btn-map-start">開始</button></div>
  </div>
@@ -136,7 +139,7 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
    <div id="card">按「翻牌」開始</div>
    <span class="chip">綠牌 <span id="greens">○○○○○○○○</span></span>
    <button id="btn-flip">翻牌</button>
-   <button id="btn-skip" disabled>跳過這張</button>
+   <button id="btn-skip" disabled>跳過這張</button><button id="btn-spec-use" class="hidden">特殊效果</button>
    <span class="zoom"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="還原">⌂</button></span>
   </div>
   <div id="goalbar" aria-label="共同目標"></div>
@@ -152,6 +155,10 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
 <div class="goalcards" id="goalCards"></div>
 <div class="comboline" id="goalCombo">連達獎勵：完成 2 個 額外 +6　・　3 個全完成 額外 +15</div>
 <button class="primary" id="btn-goal-start">開始規劃</button></div></div>
+
+<div class="modal" id="specialOpen"><div class="box"><h2>特殊站模組</h2>
+<div id="specialBody"></div>
+<button class="primary" id="btn-special-ok">確認</button></div></div>
 
 <div class="modal" id="endModal"><div class="box"><h2 id="endTitle">結算</h2><div id="endBody"></div>
 <div class="row"><button class="primary" id="btn-again">再來一局</button><button id="btn-home">回首頁</button></div></div></div>
@@ -201,13 +208,28 @@ function makeDeck(mapId){const d=[];
  d.push({c:'wild',g:1},{c:'wild',g:1},{c:'switch',g:0});return shuffle(d)}
 /* ---------- 遊戲狀態（房主權威，全桌同目標、同牌組順序） ---------- */
 let G=null,view=null,mode="home",myId="host";
-function newPlayer(p){return{id:p.id,name:p.name,isAI:!!p.isAI,lines:[[MAP.starts[0]]],segs:[],used:[],ends:[MAP.starts[0]]}}
-function newGame(players,mapId){mapId=mapId||'wuhe';setMap(mapId);
+const SPEC_EFF=[{id:'branch',name:'分岔'},{id:'wild',name:'萬用雙軌'},{id:'extend',name:'延伸'},{id:'double',name:'雙倍站'}];
+function specPair(g){return g&&g.special?g.specPairs[Math.min(g.round,3)]:null}
+function specAvail(g){const pr=specPair(g);return !!(pr&&g.card&&g.card.c===pr.sym)}
+function newPlayer(p){return{id:p.id,name:p.name,isAI:!!p.isAI,lines:[[MAP.starts[0]]],segs:[],used:[],ends:[MAP.starts[0]],doubles:[]}}
+function newGame(players,mapId,special){mapId=mapId||'wuhe';setMap(mapId);
  return{seed:Math.floor(Math.random()*1e9)+1,map:mapId,players:players.map(newPlayer),round:0,
-  deck:makeDeck(mapId),idx:0,greens:0,played:0,flips:0,card:null,branch:false,phase:"goals",acted:{},
+  deck:makeDeck(mapId),idx:0,greens:0,played:0,flips:0,card:null,branch:false,phase:(mapId==='huandu'&&special)?"special":"goals",acted:{},
+  special:mapId==='huandu'&&!!special,
+  specPairs:mapId==='huandu'&&special?(()=>{const sy=shuffle([0,1,2,3]),ef=shuffle(SPEC_EFF.slice());
+   return sy.map((sym,i)=>({sym,eff:ef[i].id,effName:ef[i].name}))})():null,
   goals:mapId==='huandu'?shuffle(HUANDU_GOALS.slice()).slice(0,2).map(x=>x.id)
    :['easy','mid','hard'].map(t=>shuffle(GOAL_POOL.filter(g=>g.tier===t))[0].id),
-  log:mapId==='huandu'?"先看委託目標。":"先看共同目標。"};}
+  log:(mapId==='huandu'&&special)?"先看特殊站模組。":mapId==='huandu'?"先看委託目標。":"先看共同目標。"};}
+function specialHTML(g){
+ const pairs=g&&g.specPairs?'<p><b>本局配對</b>：'+g.specPairs.map((x,i)=>'第'+(i+1)+'輪 '+SYM[x.sym]+'・'+x.effName).join('　')+'</p>':'';
+ return '<p>特殊站 8 張：符號 4 張＋效果 4 張。每輪配對 1 個符號＋1 個效果，4 輪用完。地圖上本輪符號的站有<b>橘圈＋★</b>。</p>'
+ +'<p>本輪每次翻到配對符號牌，可選用效果（按下方「特殊」按鈕切換用／不用；萬用牌不觸發）：</p>'
+ +'<table><tr><td><b>分岔</b></td><td>這張可從本線任一站分岔延伸</td></tr>'
+ +'<tr><td><b>萬用雙軌</b></td><td>這張當萬用：連任一符號，或沿既有段（含綠環）平行雙軌</td></tr>'
+ +'<tr><td><b>延伸</b></td><td>落筆後同方向直線再連下一站（任符號，不可雙軌、不可交叉）</td></tr>'
+ +'<tr><td><b>雙倍站</b></td><td>剛連的站本輪計分算 2 站（主分＝區數×單區最多站，雙倍站讓該區多算 1 站）</td></tr></table>'
+ +'<p>其他計分不變：印章外圍 5／角落 10、交會 3線5／4線15／5線30、綠環漏接 −3/站、委託各 +10。</p>'+pairs}
 function goalObjs(g){const pool=g.map==='huandu'?HUANDU_GOALS:GOAL_POOL;
  return g.goals.map(id=>pool.find(x=>x.id===id))}
 function connInfo(g,p){const st={};
@@ -248,7 +270,8 @@ function goalState(g,p){
   prog:o.id==='W7'?`北${north}南${south}/${o.thr}`:`${Math.min(val[o.id],o.thr)}/${o.thr}`}));}
 function scoreOf(g,p){
  const lines=p.lines.filter(l=>l&&l.length);
- let main=0;const lm=lines.map(line=>{const zc={};line.forEach(i=>zc[MAP.zones[i]]=(zc[MAP.zones[i]]||0)+1);
+ let main=0;const lm=lines.map((line,ri)=>{const zc={};line.forEach(i=>zc[MAP.zones[i]]=(zc[MAP.zones[i]]||0)+1);
+  (p.doubles||[]).filter(x=>x.r===ri).forEach(x=>zc[MAP.zones[x.i]]=(zc[MAP.zones[x.i]]||0)+1);
   const v=Object.keys(zc).length*Math.max(...Object.values(zc));main+=v;return v});
  if(g.map==='huandu'){const h=huanduStats(g,p);
   const gs=goalState(g,p),goalPts=gs.reduce((t,x)=>t+(x.done?x.pts:0),0);
@@ -272,33 +295,47 @@ function segCross(a,b,c,d){const P=MAP.pts;
  const cr=(o,x,y)=>(P[x][0]-P[o][0])*(P[y][1]-P[o][1])-(P[x][1]-P[o][1])*(P[y][0]-P[o][0]);
  const d1=cr(c,d,a),d2=cr(c,d,b),d3=cr(a,b,c),d4=cr(a,b,d);
  return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0))&&d1&&d2&&d3&&d4}
-function legalMoves(g,p){if(!g.card||g.card.c==='switch'||g.phase!=="play")return[];
- const line=p.lines[g.round],visited=new Set(line),srcs=g.branch?line:p.ends,mv=[],seen=new Set();
+function legalMoves(g,p,useSpec){if(!g.card||g.card.c==='switch'||g.phase!=="play")return[];
+ const eff=useSpec&&specAvail(g)?specPair(g).eff:null;
+ const wild=g.card.c==='wild'||eff==='wild';
+ const line=p.lines[g.round],visited=new Set(line),srcs=(g.branch||eff==='branch')?line:p.ends,mv=[],seen=new Set();
  const cand=[];
  for(const s of srcs){for(const d of adj[s])cand.push([s,d]);
-  if(g.map==='huandu'&&g.card.c==='wild'){
+  if(g.map==='huandu'&&wild){
    for(const e of MAP.ringEdges){if(e[0]===s)cand.push([s,e[1]]);if(e[1]===s)cand.push([s,e[0]])}
    for(const[a,b,r]of p.segs){if(r===g.round)continue;
     if(a===s)cand.push([s,b]);if(b===s)cand.push([s,a])}}}
  for(const[s,d]of cand){if(visited.has(d))continue;
-  if(g.card.c!=='wild'&&MAP.sym[d]!==g.card.c)continue;
+  if(!wild&&MAP.sym[d]!==g.card.c)continue;
   const e=ekey(s,d);if(seen.has(e))continue;
   const usedCount=p.segs.filter(([a,b])=>ekey(a,b)===e).length;
-  if(g.map==='huandu'&&g.card.c==='wild'){
-   /* 雙軌：沿既有段（含綠環）平行再畫，不同色、兩站最多 2 段 */
+  if(g.map==='huandu'&&wild){
    if(usedCount>=2)continue;
    if(usedCount===1&&p.segs.some(([a,b,r])=>ekey(a,b)===e&&r===g.round))continue;
   }else if(usedCount>0)continue;
   if(g.map==='huandu'&&p.segs.some(([a,b])=>ekey(a,b)!==e&&segCross(s,d,a,b)))continue;
-  seen.add(e);mv.push([s,d]);}
+  seen.add(e);
+  if(eff==='extend'){
+   /* 延伸：同方向直線再連下一站（任符號，不可雙軌、不可交叉、不可回已到站） */
+   const vx=MAP.pts[d][0]-MAP.pts[s][0],vy=MAP.pts[d][1]-MAP.pts[s][1];
+   for(const d2 of adj[d]){if(d2===s||visited.has(d2))continue;
+    if(Math.abs(MAP.pts[d2][0]-MAP.pts[d][0]-vx)>1e-9||Math.abs(MAP.pts[d2][1]-MAP.pts[d][1]-vy)>1e-9)continue;
+    const e2=ekey(d,d2);
+    if(p.segs.some(([a,b])=>ekey(a,b)===e2))continue;
+    if(p.segs.some(([a,b])=>segCross(d,d2,a,b)))continue;
+    mv.push([s,d,d2])}
+   if(!mv.some(m=>m[0]===s&&m[1]===d))mv.push([s,d]);
+  }else mv.push([s,d]);}
  return mv}
-function applyMove(g,p,s,d){p.used.push(ekey(s,d));p.segs.push([s,d,g.round]);p.lines[g.round].push(d);
- p.ends=p.ends.filter(x=>x!==s);if(!p.ends.includes(d))p.ends.push(d)}
+function applyMove(g,p,s,d,d2){p.used.push(ekey(s,d));p.segs.push([s,d,g.round]);p.lines[g.round].push(d);
+ p.ends=p.ends.filter(x=>x!==s);if(!p.ends.includes(d))p.ends.push(d);
+ if(d2!==undefined){p.used.push(ekey(d,d2));p.segs.push([d,d2,g.round]);p.lines[g.round].push(d2);
+  p.ends=p.ends.filter(x=>x!==d);if(!p.ends.includes(d2))p.ends.push(d2)}}
 /* AI：主分/橋/亭/必接/交會/目標（含進度）增益評分，不純隨機 */
-function aiValue(g,p,s,d){
+function aiValue(g,p,s,d,d2){
  const before=scoreOf(g,p);
  const snap=JSON.stringify({l:p.lines[g.round],e:p.ends,u:p.used,s:p.segs});
- applyMove(g,p,s,d);
+ applyMove(g,p,s,d,d2);
  const after=scoreOf(g,p);
  let v=(after.total-before.total)*1.5;
  after.gs.forEach((x,i)=>{v+=(Math.min(x.val,x.thr)-Math.min(before.gs[i].val,x.thr))/x.thr*x.pts*0.35});
@@ -309,15 +346,21 @@ function aiValue(g,p,s,d){
  v+=Math.min(adj[d].length,6)*0.18; /* 留出路 */
  const o=JSON.parse(snap);p.lines[g.round]=o.l;p.ends=o.e;p.used=o.u;p.segs=o.s;
  return v+(Math.random()-0.5)*0.8}
-function aiAct(g,p){const mv=legalMoves(g,p);
- if(mv.length){mv.sort((a,b)=>aiValue(g,p,b[0],b[1])-aiValue(g,p,a[0],a[1]));applyMove(g,p,mv[0][0],mv[0][1])}
+function aiAct(g,p){const useSpec=specAvail(g);
+ const mv=legalMoves(g,p,useSpec);
+ if(mv.length){mv.sort((a,b)=>aiValue(g,p,b[0],b[1],b[2])-aiValue(g,p,a[0],a[1],a[2]));
+  applyMove(g,p,mv[0][0],mv[0][1],mv[0][2]);
+  if(useSpec&&specPair(g).eff==='double')(p.doubles=p.doubles||[]).push({r:g.round,i:mv[0][1]})}
  g.acted[p.id]=true}
 function humanAct(g,p,act){
  if(g.phase!=="play"||g.acted[p.id])return false;
  if(act&&act.pass){g.acted[p.id]=true;checkAll(g);return true}
- const m=legalMoves(g,p).find(x=>x[0]===act.from&&x[1]===act.to);
+ const useSpec=!!act.useSpec&&specAvail(g);
+ const m=legalMoves(g,p,useSpec).find(x=>x[0]===act.from&&x[1]===act.to&&(act.to2===undefined?x[2]===undefined:x[2]===act.to2));
  if(!m)return false;
- applyMove(g,p,m[0],m[1]);g.acted[p.id]=true;checkAll(g);return true}
+ applyMove(g,p,m[0],m[1],m[2]);
+ if(useSpec&&specPair(g).eff==='double')(p.doubles=p.doubles||[]).push({r:g.round,i:m[1]});
+ g.acted[p.id]=true;checkAll(g);return true}
 function checkAll(g){
  if(g.phase!=="play")return;
  if(g.players.some(p=>!g.acted[p.id]))return;
@@ -391,7 +434,12 @@ function drawStationsHuandu(){
   const t=el('text',{x:p[0],y:p[1], 'font-size':.24,'text-anchor':'middle',
    'dominant-baseline':'central','font-weight':700,fill:st>=0?'#fff':'#232030',
    transform:`translate(${p[0]} ${p[1]}) scale(1 ${SY}) translate(${-p[0]} ${-p[1]})`});
-  t.textContent=SYM[MAP.sym[i]];});
+  t.textContent=SYM[MAP.sym[i]];
+  const gg=view||G,pr=gg&&gg.map==='huandu'?specPair(gg):null;
+  if(pr&&MAP.sym[i]===pr.sym){
+   el('ellipse',{cx:p[0],cy:p[1],rx:.235,ry:.235*SY,fill:'none',stroke:'#d96a1e','stroke-width':.05});
+   const st2=el('text',{x:p[0]+.17,y:p[1]-.17,'font-size':.20,'text-anchor':'middle','font-weight':800,fill:'#d96a1e'});
+   st2.textContent='★';}});
 }
 function drawBase(){
  if(curMapId==='huandu'){drawBaseHuandu();return}
@@ -473,7 +521,7 @@ const up=e=>{pointers.delete(e.pointerId);if(pointers.size<2)board._pd=null;if(!
 board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
 board.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89,vb.x+vb.w/2,vb.y+vb.h/2)},{passive:false});
 /* ---------- UI ---------- */
-let peer=null,hostConn=null,conns={},lobby=null,roomCode="";
+let peer=null,hostConn=null,conns={},lobby=null,roomCode="",specUse=false;
 let myName=localStorage.getItem("leyou-name")||"";
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",1800)}
 function show(id){["scr-home","scr-lobby","scr-maps","scr-game"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -485,6 +533,11 @@ function render(){
  const g=view||G;if(!g)return;
  if(g.map&&g.map!==curMapId)setMap(g.map);
  const me=meOf(g),sc=scoreOf(g,me);
+ /* 特殊站彈窗（進地圖前，全桌跳） */
+ $('specialOpen').classList.toggle('on',g.phase==="special");
+ if(g.phase==="special"){$('specialBody').innerHTML=specialHTML(g);
+  const sb2=$('btn-special-ok');sb2.disabled=mode==="guest";
+  sb2.textContent=mode==="guest"?"等房主確認":"確認，進地圖"}
  /* 目標彈窗 */
  $('goalOpen').classList.toggle('on',g.phase==="goals");
  if(g.phase==="goals"){
@@ -495,6 +548,7 @@ function render(){
   $('goalCombo').style.display=hd?'none':'';
   $('goalCards').innerHTML=goalObjs(g).map(o=>
    `<div class="goalcard ${o.tier}"><span class="gtier">${o.tierName}</span><div class="gn">${o.name}</div><div class="gd">${o.desc}</div><div class="gp">+${o.pts}</div></div>`).join('');
+  if(hd&&g.special)$('goalIntro').textContent+=' 特殊站模組開：每輪配對一符號一效果，本輪 '+SYM[specPair(g).sym]+'・'+specPair(g).effName+'。';
   const b=$('btn-goal-start');
   b.disabled=mode==="guest";b.textContent=mode==="guest"?"等房主開始規劃":"開始規劃";}
  /* 下方控制列 */
@@ -510,15 +564,20 @@ function render(){
  $('btn-flip').textContent=mode==="guest"&&g.phase==="waitFlip"?"等房主翻牌":"翻牌";
  const myTurn=g.phase==="play"&&!g.acted[me.id]&&!me.isAI;
  $('btn-skip').disabled=!myTurn;
- const mv=myTurn?legalMoves(g,me):[];
+ const canSpec=myTurn&&specAvail(g);
+ if(!canSpec)specUse=false;
+ const sb=$('btn-spec-use');sb.classList.toggle('hidden',!canSpec);
+ if(canSpec){sb.textContent='特殊・'+specPair(g).effName+(specUse?'：用':'：不用');sb.classList.toggle('on',specUse)}
+ const mv=myTurn?legalMoves(g,me,specUse):[];
  $('hint').textContent=
   g.phase==="over"?"四條路線完成！":
-  g.phase==="goals"?(g.map==='huandu'?"先看委託目標。":"先看共同目標。"):
+  g.phase==="special"?"先看特殊站模組。":g.phase==="goals"?(g.map==='huandu'?"先看委託目標。":"先看共同目標。"):
   g.phase==="waitFlip"?(mode==="guest"?"等房主翻牌…":g.log):
   g.acted[me.id]?"等其他玩家行動完…":
-  mv.length?`點一條發光的${CNAMES[g.round]}段落筆（${mv.length} 種走法），或跳過。`:"無路可走，按「跳過這張」。";
+  mv.length?`點發光段落筆（${mv.length} 種走法），或跳過。`+(canSpec&&!specUse?' 本張可用特殊・'+specPair(g).effName+'。':''):"無路可走，按「跳過這張」。";
  $('goalbar').innerHTML=
   sc.gs.map(x=>`<span class="goalchip${x.done?' done':''}">${x.done?'✓ ':''}${x.tierName}・${x.name} <b>+${x.pts}</b> ${x.prog}</span>`).join('')
+  +(g.map==='huandu'&&g.special?`<span class="goalchip">特殊站 ${SYM[specPair(g).sym]}・${specPair(g).effName}</span>`:'')
   +(g.map==='huandu'?'<span class="goalchip">綠環未接 <b>-3/站</b></span>'
    :'<span class="goalchip">連達 2個<b>+6</b> 3個<b>+15</b></span>');
  $('playersRow').innerHTML=g.players.map(p=>{
@@ -541,17 +600,19 @@ function render(){
   segEl(a,b,{stroke:COLORS[r],'stroke-width':.085,'stroke-linecap':'round'},dyn);}
  if(g.phase!=="over")for(const e of(g.branch&&g.phase==="play"?me.lines[g.round]:me.ends)){const p=P[e];
   el('circle',{cx:p[0],cy:p[1],r:.20,fill:'none',stroke:COLORS[g.round],'stroke-width':.045,'stroke-dasharray':'.07 .05'},dyn);}
- for(const[s,d]of mv){const q=P[d];
+ for(const[s,d,d2]of mv){const q=P[d2!==undefined?d2:d];
   segEl(s,d,{stroke:'#fff','stroke-width':.34,'stroke-linecap':'round',opacity:.75,'pointer-events':'none'},dyn);
   const hit=segEl(s,d,{stroke:COLORS[g.round],'stroke-width':.30,'stroke-linecap':'round',opacity:.65,class:'legal'},dyn);
   segEl(s,d,{stroke:COLORS[g.round],'stroke-width':.11,'stroke-dasharray':'.12 .07','stroke-linecap':'round',class:'legal','pointer-events':'none'},dyn);
   el('circle',{cx:q[0],cy:q[1],r:.22,fill:'none',stroke:COLORS[g.round],'stroke-width':.06,class:'legal','pointer-events':'none'},dyn);
-  hit.addEventListener('pointerdown',ev=>{ev.stopPropagation();sendAct({from:s,to:d})});}
+  hit.addEventListener('pointerdown',ev=>{ev.stopPropagation();sendAct({from:s,to:d,to2:d2,useSpec:specUse})});
+  if(d2!==undefined){segEl(d,d2,{stroke:COLORS[g.round],'stroke-width':.30,'stroke-linecap':'round',opacity:.45,class:'legal'},dyn)
+   .addEventListener('pointerdown',ev=>{ev.stopPropagation();sendAct({from:s,to:d,to2:d2,useSpec:specUse})});}}
  if(g.phase==="over")showEnd(g);else $("endModal").classList.remove("on");
- window.__wuhe={g:g,me:me,moves:mv,scoreOf:()=>scoreOf(g,me)};
+ window.__wuhe={g:g,me:me,moves:mv,specUse:()=>specUse,scoreOf:()=>scoreOf(g,me)};
 }
 function showEnd(g){
- $('endTitle').textContent='結算・'+(g.map==='huandu'?'環都':'霧河');
+ $('endTitle').textContent='結算・'+(g.map==='huandu'?'環都'+(g.special?'（特殊站）':''):'霧河');
  const rows=g.players.map(p=>({p,f:scoreOf(g,p)})).sort((a,b)=>b.f.total-a.f.total||Math.max(...b.f.lm)-Math.max(...a.f.lm));
  $('endBody').innerHTML=rows.map((r,i)=>{const f=r.f;return `<div class="rank"><h3>第 ${i+1} 名・${esc(r.p.name)}${r.p.isAI?'(AI)':''}　${f.total} 分</h3><table>
   ${f.lm.map((v,j)=>`<tr><td style="color:${COLORS[j]}">${CNAMES[j]}（區數×單區最多）</td><td>${v}</td></tr>`).join('')}
@@ -597,7 +658,7 @@ function chosenMap(pick,players){
  return best}
 function enterMapPick(players){
  const prev=pickState();
- const pick={mode:prev?prev.mode:"vote",votes:{},hostPick:"wuhe"};
+ const pick={mode:prev?prev.mode:"vote",votes:{},hostPick:"wuhe",special:prev?!!prev.special:false};
  if(lobby)lobby.mapPick=pick;else{soloPick=pick;pendingPlayers=players}
  G=null;view=null;$("endModal").classList.remove("on");
  show("scr-maps");renderMaps();broadcast()}
@@ -620,8 +681,13 @@ function renderMaps(){
  $("btn-mode-host").classList.toggle("on",pick.mode==="host");
  $("btn-mode-vote").disabled=!iAmHost;$("btn-mode-host").disabled=!iAmHost;
  $("mapHint").textContent=pick.mode==="vote"?"點地圖投票・平票房主投的優先":(iAmHost?"點地圖選圖":"等房主選圖");
+ const sp=$("btn-special");
+ sp.textContent="特殊站模組（環都）："+(pick.special?"開":"關");
+ sp.classList.toggle("on",!!pick.special);
+ sp.disabled=!iAmHost||chosen.id!=="huandu";
+ sp.title=chosen.id!=="huandu"?"只有選環都時可切換":"";
  const b=$("btn-map-start");
- b.disabled=!iAmHost;b.textContent=iAmHost?("開始・"+chosen.name):"等房主開始"}
+ b.disabled=!iAmHost;b.textContent=iAmHost?("開始・"+chosen.name+(chosen.id==="huandu"&&pick.special?"・特殊站":"")):"等房主開始"}
 function clickMap(id){
  const pick=pickState();if(!pick)return;
  const m=MAP_LIST.find(x=>x.id===id);if(!m||!m.playable)return;
@@ -629,6 +695,10 @@ function clickMap(id){
  else{if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"vote",map:id});return}
   pick.votes[myId]=id}
  broadcast();renderMaps()}
+function toggleSpecial(){
+ const pick=pickState();if(!pick||mode==="guest")return;
+ if(chosenMap(pick,pickPlayers()).id!=="huandu")return;
+ pick.special=!pick.special;broadcast();renderMaps()}
 function setPickMode(md){
  const pick=pickState();if(!pick||mode==="guest")return;
  pick.mode=md;broadcast();renderMaps()}
@@ -636,7 +706,7 @@ function startChosen(){
  if(mode==="guest")return;
  const players=pickPlayers(),chosen=chosenMap(pickState(),players);
  if(!chosen||!chosen.playable)return;
- G=newGame(players,chosen.id);view=G;setMap(chosen.id);
+ const pick=pickState();G=newGame(players,chosen.id,chosen.id==='huandu'&&pick&&pick.special);view=G;setMap(chosen.id);specUse=false;
  if(lobby)lobby.mapPick=null;
  show("scr-game");broadcast();render()}
 /* ---------- 房間（PeerJS，房主權威；房號 le-nextstation-<房號>） ---------- */
@@ -714,6 +784,14 @@ $("btn-start").onclick=()=>{if(mode!=="host")return;enterMapPick(lobby.players)}
 $("btn-leave").onclick=()=>location.reload();
 $("btn-map-leave").onclick=()=>location.reload();
 $("btn-mode-vote").onclick=()=>setPickMode("vote");
+$("btn-special").onclick=toggleSpecial;
+$("btn-special-detail").onclick=()=>{$('specialBody').innerHTML=specialHTML(null);
+ const b=$('btn-special-ok');b.disabled=false;b.textContent="關閉";
+ $('specialOpen').classList.add('on')};
+$("btn-special-ok").onclick=()=>{
+ if(G&&G.phase==="special"){if(mode==="guest")return;G.phase="goals";broadcast();render()}
+ else $('specialOpen').classList.remove('on')};
+$("btn-spec-use").onclick=()=>{specUse=!specUse;render()};
 $("btn-mode-host").onclick=()=>setPickMode("host");
 $("btn-map-start").onclick=startChosen;
 $("btn-quit").onclick=()=>location.reload();
@@ -742,6 +820,7 @@ const RULES_DETAIL=
 '<p>流程：4 輪紫→藍→粉→棕，起點固定（彩色站），不可自選。每輪 11 張隨機洗牌，全桌翻同一張同時行動；翻到第 5 張綠牌，畫完該段本輪結束。從路線任一端沿虛線連同符號點，可跳過；不可交叉已畫線、不可回到本線已到站、同兩站不可重複連。綠環不可穿越，進出中央須經環線站。</p>'+
 '<p>萬用（★）同時是雙軌：可連任一符號，也可沿既有段（含綠環）平行再畫一段，須不同色、兩站間最多 2 段。轉換（⇄）：立刻再翻一張，可從本線任一站分岔；前兩回合翻到忽略。</p>'+
 '<p>計分：每線主分＝經過區數 × 單區最多站。觀光印章：外圍區內自己兩線相遇，該區印章一次（外圍 5 分、角落 10 分，綠環不算）。交會（含綠環）：3 線 5、4 線 15、5 線 30，2 線 0 分。綠環未接每站 −3。委託完成各 +10。總分最高者勝，同分比單線最高分。黃實線＝分區界，綠實線＝環線，虛線＝可建段。</p>';
+const RULES_SPECIAL='<h3>環都・特殊站模組（選地圖時開關）</h3><p>選地圖畫面地圖旁有「特殊站模組」按鈕，房主在選環都時可切換開／關，成員看得到狀態；霧河、花都不受影響。關閉時環都照原版玩法。</p><p>開啟後：特殊站 8 張（符號 4＋效果 4）每輪配對 1 符號＋1 效果，4 輪用完；地圖上該符號的站有橘圈＋★。本輪每次翻到該符號牌，可選用效果（萬用牌不觸發，用不用自己決定）。效果四種——<b>分岔</b>：這張可從本線任一站分岔；<b>萬用雙軌</b>：這張當萬用，可連任一符號，也可沿既有段（含綠環）平行雙軌；<b>延伸</b>：落筆後同方向直線再連下一站（任符號，不可雙軌、不可交叉）；<b>雙倍站</b>：剛連的站本輪計分算 2 站。</p>';
 const RULES_SIMPLE=
 '<p>先選地圖：投票（最高票，平票房主投的優先）或房主直接選，房主切換模式、按開始。製作中的地圖不能選。</p>'+
 '<p><b>環都</b>：委託抽 2 張公開各 +10。11 張牌、第 5 張綠結束本輪；起點固定；不可交叉、不可穿綠環。萬用可雙軌沿既有段平行畫；轉換立刻再翻一張分岔（前兩回合忽略）。每線主分＝區數×單區最多站；印章外圍 5／角落 10；交會含綠環 3線5／4線15／5線30；綠環漏接 −3/站。</p>'+
@@ -749,7 +828,7 @@ const RULES_SIMPLE=
 '<p>開局翻 3 個共同目標（易+8／中+12／難+16，全桌一樣）。4 輪各規劃一條路線：翻牌 → 從路線端點沿虛線連同符號觀景點（可跳過）→ 第 8 張綠牌結束本輪 → 換色。</p>'+
 '<p>萬用可連任一符號；換筆讓下一段可從本線任一點分岔（前兩張翻到忽略）。不可回到本線已到的點、同段不可重複。</p>'+
 '<p>每線主分＝區數×單區最多站；橋每段+2（每線最多+8）；觀景亭 2/6/11/17/23/30；交會 3/7/12；必接漏接每座−3。共同目標完成給分，連達 2 個+6、3 個+15。</p>';
-function openRules(detail){$("rulesBody").innerHTML=detail?RULES_DETAIL:RULES_SIMPLE;$("rulesModal").classList.add("on")}
+function openRules(detail){$("rulesBody").innerHTML=detail?RULES_DETAIL+RULES_SPECIAL:RULES_SIMPLE+'<p><b>環都特殊站模組</b>：選地圖時房主開關。每輪配對一符號一效果，翻到該符號可選用：分岔／萬用雙軌／延伸（同方向再連一站）／雙倍站（剛連的站算 2）。萬用牌不觸發。</p>';$("rulesModal").classList.add("on")}
 $("btn-rules").onclick=()=>openRules(true);$("btn-rules2").onclick=()=>openRules(true);
 $("rulesDetail").onclick=()=>openRules(true);$("rulesSimple").onclick=()=>openRules(false);
 $("rulesClose").onclick=()=>$("rulesModal").classList.remove("on");
@@ -761,7 +840,7 @@ $("inp-name").value=myName;
  if(host==="1")createRoom();else joinRoom(room)})();
 /* 自動試跑：?auto=1 全 AI 一局 */
 window.__wuheTest={newGame,doFlip,scoreOf,legalMoves,GOAL_POOL,COMBO_PTS,HUANDU_GOALS,setMap,
- autoGame(n,mapId){const g=newGame(Array.from({length:n||2},(_,i)=>({id:"ai"+i,name:"AI"+(i+1),isAI:true})),mapId||'wuhe');
+ autoGame(n,mapId,special){const g=newGame(Array.from({length:n||2},(_,i)=>({id:"ai"+i,name:"AI"+(i+1),isAI:true})),mapId||'wuhe',special);
   g.phase="waitFlip";let guard=0;
   while(g.phase!=="over"&&guard++<600)doFlip(g);
   return{g,scores:g.players.map(p=>scoreOf(g,p))}}};
