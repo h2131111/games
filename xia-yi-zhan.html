@@ -49,7 +49,7 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
 #scorebar::-webkit-scrollbar{display:none}
 #scorebar b{color:#2e5f5a}.sc{background:#fff;border:1px solid #e0d3ae;border-radius:8px;padding:3px 7px;white-space:nowrap}
 #total{margin-left:auto;font-size:15px;font-weight:800;white-space:nowrap}
-#playersRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#playersRow,#scorebar{margin-left:58px} #hint{padding-left:58px} #btn-quit{margin-right:42px} #playersRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #playersRow .chip{overflow:hidden;text-align:center;padding:4px 5px;font-size:11.5px;line-height:1.3;white-space:normal;border-radius:12px} #playersRow .chip .pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hint{font-size:13px;font-weight:700;color:#5a4a2f;line-height:1.35;min-height:18px}
 @keyframes pulse{0%,100%{opacity:.7}50%{opacity:1}}
@@ -596,7 +596,7 @@ function segCross(a,b,c,d){const P=MAP.pts;
 function legalMoves(g,p,useSpec){if(!g.card||g.card.c==='switch'||g.phase!=="play")return[];
  const eff=useSpec&&specAvail(g)?specPair(g).eff:null;
  const wild=g.card.c==='wild'||eff==='wild';
- const pen=penIdxOf(g,p),line=p.lines[pen],visited=new Set(line),srcs=(g.branch||eff==='branch')?line:p.ends,mv=[],seen=new Set();
+ const pen=penIdxOf(g,p),line=p.lines[pen],visited=new Set(line),srcs=(g.branch||eff==='branch')?line:endsOf(g,p),mv=[],seen=new Set();
  const cand=[];
  for(const s of srcs){for(const d of adj[s])cand.push([s,d]);
   if(g.map==='huandu'&&wild){
@@ -625,6 +625,7 @@ function legalMoves(g,p,useSpec){if(!g.card||g.card.c==='switch'||g.phase!=="pla
    if(!mv.some(m=>m[0]===s&&m[1]===d))mv.push([s,d]);
   }else mv.push([s,d]);}
  return mv}
+function endsOf(g,p){const pen=penIdxOf(g,p),deg={};p.segs.forEach(([a,b,r])=>{if(r===pen){deg[a]=(deg[a]||0)+1;deg[b]=(deg[b]||0)+1}});const e=Object.keys(deg).filter(k=>deg[k]===1).map(Number);return e.length?e:[MAP.starts[pen]]}
 function applyMove(g,p,s,d,d2){const pen=penIdxOf(g,p);p.used.push(ekey(s,d));p.segs.push([s,d,pen]);p.lines[pen].push(d);
  p.ends=p.ends.filter(x=>x!==s);if(!p.ends.includes(d))p.ends.push(d);
  if(d2!==undefined){p.used.push(ekey(d,d2));p.segs.push([d,d2,pen]);p.lines[pen].push(d2);
@@ -1338,7 +1339,7 @@ function drawExpansionStarts(){if(activePenCount<=4)return;MAP.starts.slice(4,6)
  el('circle',{cx:p[0],cy:p[1],r:.30,fill:'none',stroke:COLORS[r],'stroke-width':.055,'stroke-dasharray':'.09 .06','pointer-events':'none'});
  const t=el('text',{x:p[0],y:p[1]-.36,'font-size':.19,'text-anchor':'middle','font-weight':900,fill:COLORS[r],stroke:'#fffdf4','stroke-width':.055,'paint-order':'stroke','pointer-events':'none'});t.textContent='擴充起點'})}
 function drawAll(){svg.innerHTML='';drawBase();dyn=el('g',{});drawStations();drawExpansionStarts()}
-fitView();drawAll();
+fitView();drawAll();[120,400,900,1800].forEach(t=>setTimeout(()=>{if(!viewDirty&&!$('scr-game').classList.contains('hidden')){fitView();drawAll();render()}},t));
 window.addEventListener('resize',()=>{if(!viewDirty&&!$('scr-game').classList.contains('hidden')){fitView();drawAll();render()}});
 let refitting=false;
 new ResizeObserver(()=>{if(viewDirty||refitting||$('scr-game').classList.contains('hidden'))return;
@@ -1414,7 +1415,7 @@ function render(){
   g.phase==="special"?"先看特殊站模組。":g.phase==="goals"?(g.map==='huandu'?"先看委託目標。":"先看共同目標。"):
   g.phase==="waitFlip"?(mode==="guest"?"等房主翻牌…・你拿"+CNAMES[myPen]:g.log+"（你拿"+CNAMES[myPen]+"）"):
   g.acted[me.id]?"等其他玩家行動完…":
-  mv.length?`點發光段落筆（${mv.length} 種走法），或跳過。`+(canSpec&&!specUse?' 本張可用特殊・'+specPair(g).effName+'。':''):"無路可走，按「跳過這張」。";
+  mv.length?`點發光段落筆（${mv.length} 種走法），或跳過。`+(canSpec&&!specUse?' 本張可用特殊・'+specPair(g).effName+'。':''):`線的頭尾周圍都沒有${SYMN[g.card.c]||'合適'}站，這張只能跳過。`;
  $('goalbar').innerHTML=
   sc.gs.map(x=>`<span class="goalchip${x.done?' done':''}">${x.done?'✓ ':''}${x.tierName}・${x.name} <b>+${x.pts}</b> ${x.prog}</span>`).join('')
   +(g.map==='huandu'&&g.special?`<span class="goalchip">特殊站 ${SYM[specPair(g).sym]}・${specPair(g).effName}</span>`:'')
@@ -1422,7 +1423,7 @@ function render(){
    :'<span class="goalchip">連達 2個<b>+6</b> 3個<b>+15</b></span>');
  $('playersRow').innerHTML=g.players.map((p,i)=>{
   const pen=penIdxOf(g,p),st=g.phase==="play"?(g.acted[p.id]?'✓ 已放':'… 未放'):'';
-  return `<span class="chip" title="${esc(p.name)} 本回合${CNAMES[pen]} ${st}" style="border:2px solid ${COLORS[pen]}"><span class="pn">${penDot(pen)} ${esc(p.name)}${p.isAI?'(AI)':''}</span>${CNAMES[pen]} ${scoreOf(g,p).total}分 ${st}</span>`}).join('');
+  return `<span class="chip" title="${esc(p.name)} 本回合${CNAMES[pen]} ${st}" style="border:2px solid ${COLORS[pen]}"><span class="pn">${penDot(pen)} ${esc(p.name)}${p.isAI?'(AI)':''}</span>${CNAMES[pen]} ${scoreOf(g,p).total}分${g.map==='huandu'?'（含環未接扣分）':''} ${st}</span>`}).join('');
  $('scorebar').innerHTML=
   (sc.lmColors||[0,1,2,3]).map(i=>`<span class="sc" style="color:${COLORS[i]}"><b>${CNAMES[i]}</b> ${sc.lm[i]}</span>`).join('')+
   (g.map==='huandu'

@@ -45,7 +45,7 @@ css.textContent=
 '#frInvite{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:9992;width:min(92vw,420px);background:#221b36;border:1px solid rgba(168,127,63,.65);border-radius:16px;padding:16px;color:#eceaf4;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;box-sizing:border-box}';
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='frBtn';btn.title='好友';
-btn.innerHTML='👥<span id="frBadge"></span>';document.body.appendChild(btn);
+btn.innerHTML='<span style="font-size:20px;line-height:1">👥</span><span style="font-size:11px;font-weight:800;line-height:1">好友</span><span id="frBadge"></span>';btn.style.display='flex';btn.style.flexDirection='column';btn.style.alignItems='center';btn.style.justifyContent='center';btn.style.gap='2px';document.body.appendChild(btn);
 var modal=document.createElement('div');modal.className='frModal';modal.id='frModal';
 modal.innerHTML='<div class="frSheet" style="position:relative"><button id="frX" aria-label="關閉" style="position:absolute;top:6px;right:6px;z-index:5;width:40px;height:40px;border-radius:0;border:none;background:transparent;box-shadow:none;color:#eadfc6;font-size:18px;cursor:pointer;line-height:1">✕</button><h3>好友</h3><p class="frSub">你想體驗不同的人生嗎？揪朋友一起玩。</p><div id="frBody"></div>'+
 '<div class="frRow" style="margin-top:18px"><button class="frBtn2 ghost" id="frClose" style="flex:1">關閉</button></div></div>';
