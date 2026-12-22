@@ -48,6 +48,8 @@ button{font-family:inherit;cursor:pointer}
 .cells{display:flex;gap:2px;margin:20px 14px 2px;position:relative}
 .cell{flex:1;height:18px;border-radius:3px;background:#5a2436;border:1px solid #8a3a4a;position:relative;overflow:hidden}
 .cell i{position:absolute;inset:0;background:linear-gradient(180deg,#ff8a7a,#c23a4a);transform-origin:left}
+.cell.weak{background:#1d3350;border-color:#4a7ab5}.cell.weak i{background:linear-gradient(180deg,#7ab5e8,#3a6ab5)}
+.cell.strong{background:#5a2436;border-color:#c24a5a}.cell.strong i{background:linear-gradient(180deg,#ff8a7a,#c23a4a)}
 .cell span{position:absolute;inset:0;font-size:10px;text-align:center;color:#fff;line-height:18px}
 .cell.now{outline:3px solid #ffd98a;outline-offset:1px;box-shadow:0 0 10px #ffb347;z-index:1}
 .cell.now span{font-weight:700;font-size:11px}
@@ -269,10 +271,26 @@ function chooseRoute(s,id){
 }
 function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function cPips(state){const r=state.boss.hp/state.boss.maxhp;return r>0.72?3:r>0.38?2:1}
+// A/B 血格強弱交替：[弱格骰,強格骰] 依人數；落點格決定反擊，衝過頭落強格受罰
+const CELL_DICE={1:[2,4],2:[2,5],3:[2,8],4:[2,7],5:[3,8],6:[3,9]};
+function cellInfo(s,hp){
+ if(hp<=0)return{dice:0,strong:false,cellsLeft:0,label:'已打倒'};
+ const cellsLeft=Math.ceil(hp/6);
+ const crossed=((s.boss&&s.boss.cells)||cellsLeft)-cellsLeft;
+ const strong=crossed%2===1;
+ const dice=CELL_DICE[s.party||4][strong?1:0];
+ return{dice,strong,cellsLeft,label:strong?'強格':'弱格'};
+}
 function counterDice(state){
  if(state.mode==='C')return cPips(state)+Math.min(2,Math.floor(state.rage/3));
- const cellsLeft=Math.ceil(state.boss.hp/6);
- return Math.max(2,Math.min(6,(state.party||6)+2,1+Math.ceil(cellsLeft/3)));
+ return cellInfo(state,state.boss.hp).dice;
+}
+function plannedDamage(s,act){
+ if(!act)return 0;
+ if(act.type==='basic')return act.dmg!=null?act.dmg:2;
+ if(act.type==='charge'){const r=act.roll||4;return[ r,Math.max(1,r-2),Math.max(1,r-4)][act.chargePick||0]}
+ if(act.type==='skill')return 0; // 白翎連斬在 aiAction 另估
+ return 0;
 }
 function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts.bossLevel||4,challenge=!!opts.challenge;
  const order=[userIdx,...HUNTERS.map((h,i)=>i).filter(i=>i!==userIdx)].slice(0,party);
@@ -282,17 +300,17 @@ function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts
    hp:chp,maxhp:chp,shield:0,down:0,retired:false,acted:false,locked:null,isUser:seat===0,
    feathers:3,healStreak:0,noCharge:0,skillSealed:false,taunt:false,puppet:false,overflowShield:0,rerollUsed:false,
    mana:{red:1,blue:1},enhance:0,status:{},branch:seat===0?(opts.branch||'atk'):'atk',branchUsed:false}});
- const cells=(mode==='A'&&party===5)?24:(mode==='B'&&party===4)?16:CELLS[party]; // 平衡：A5太易王血+3格、B4太難-1格（1000場固定種子）
+ const cells=({A5:24,B4:18,A4:20,A6:24,B3:16,A3:17})[mode+party]||CELLS[party]; // 強弱格平衡（1000場固定種子，精算vs猛打）
  const bossHp=mode==='C'?(challenge?C_CHALLENGE_HP[bossLevel]:C_BOSS_HP[bossLevel]):(party===2?Math.round(cells*6*0.85):cells*6); // 2人局王血-15%
  const parts=mode==='C'?[]:PART_DEFS.map(p=>{const hp=Math.round(p.base*(0.7+0.45*party));
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
  return{party,mode,rng,round:1,hunters,boss:{hp:bossHp,maxhp:bossHp,cells},parts,bossLevel,challenge,heroLevel,
   lantern:6,lanternMax:10,rage:0,lanternZeroStreak:0,intent:null,nextIntensity:'中',log:[],over:null,
-  breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,counterDiceMod:0,puppetRound:false,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
+  breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,counterDiceMod:0,puppetRound:false,policy:opts.policy||'precise',plannedDmg:0,plannedCount:0,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
 }
 function aliveH(s){return s.hunters.filter(h=>!h.retired&&h.hp>0)}
 function log(s,t){s.log.push(t)}
-function pickIntent(s){
+function pickIntent(s){s.plannedDmg=0;s.plannedCount=0;
  if(s.mode==='C'){s.startSeat=(s.round-1)%s.hunters.length;
    s.intent={pid:null,move:'攻擊表',kind:'chart',targetsDesc:'擲骰總和決定招式',dice:counterDice(s),chart:cChart(s.bossLevel,s.challenge)};
    s.nextIntensity=['小','中','大'][Math.floor(s.rng()*3)];
@@ -309,7 +327,7 @@ function pickIntent(s){
  else{move=part.move;kind=pid;targetsDesc=pid==='claw'?'前排':pid==='tail'?'全體':pid==='drum'?'怒氣 +2':'王回復'}
  s.intent={pid,move,kind,targetsDesc,dice:counterDice(s)};
  s.nextIntensity=['小','中','大'][Math.floor(s.rng()*3)];
- log(s,`第 ${s.round} 回合預告：${move}（${targetsDesc}），反擊 ${s.intent.dice} 顆骰。下一招強度：${s.nextIntensity}。`);
+ log(s,`第 ${s.round} 回合預告：${move}（${targetsDesc}），現在${cellInfo(s,s.boss.hp).label}反擊 ${s.intent.dice} 骰，落點格決定實際反擊。下一招強度：${s.nextIntensity}。`);
 }
 function damageBoss(s,amt,partId,src){
  if(s.mode!=='C'&&amt>0&&partId&&partId!=='body'&&s.markBonus){amt+=s.markBonus;s.markBonus=0;log(s,'標記生效，傷害 +2')}
@@ -543,14 +561,29 @@ function aiAction(s,h){
  if(ip&&!ip.broken)target=ip.id;
  else{const wp=s.parts.filter(p=>!p.broken).sort((a,b)=>a.hp-b.hp)[0];if(wp&&s.rng()<0.7)target=wp.id}
  if(h.name==='白翎'&&s.lantern>=4&&h.feathers>0)return{type:'skill',target};
- // HP-cell tuning: if basic 2 would cross into lower dice tier, basic; if charge might overshoot tier badly, prefer basic when near boundary
- const cellsNow=Math.ceil(s.boss.hp/6),diceNow=counterDice(s);
- const afterBasic={boss:{hp:s.boss.hp-2}};
- const diceAfter=Math.max(2,Math.min(6,1+Math.ceil(Math.ceil(afterBasic.boss.hp/6)/3)));
- if(diceAfter<diceNow)return{type:'basic',target};
- if(s.boss.hp%6===1)return{type:'basic',target,dmg:1};
- if(s.lantern<=2)return{type:'basic',target};
- return{type:'charge',target,chargePick:0};
+ const roll=1+Math.floor(s.rng()*6);
+ const chargeOpts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
+ if(s.policy==='max'){ // 猛打：永遠最大傷，不看落點
+   if(s.lantern<=2||roll<2)return{type:'basic',target,dmg:2};
+   return{type:'charge',target,roll,chargePick:0}}
+ // 精算：預估全隊本回合傷害，選落點在弱格的打法；非傷害招回合就猛打
+ const damaging=['claw','tail','fire','single','back'].includes(s.intent.kind);
+ if(!damaging||s.boss.hp<=8){
+   if(s.lantern<=2||roll<2)return{type:'basic',target,dmg:2};
+   return{type:'charge',target,roll,chargePick:0}}
+ const aliveN=aliveH(s).length;
+ const remaining=s.mode==='B'?Math.max(0,aliveN-(s.plannedCount||0)-1)
+   :Math.max(0,s.hunters.filter(x=>x.hp>0&&!x.acted).length-1);
+ const baseHp=s.boss.hp-(s.plannedDmg||0)-remaining*3;
+ const options=[];
+ if(s.lantern>2)chargeOpts.forEach((d,i)=>{if(!options.some(o=>o.d===d))options.push({d,act:{type:'charge',target,roll,chargePick:i}})});
+ options.push({d:2,act:{type:'basic',target,dmg:2}},{d:1,act:{type:'basic',target,dmg:1}});
+ const maxD=Math.max(...options.map(o=>o.d));
+ const sane=options.filter(o=>o.d>=maxD-2); // 不為落點丟超過2點傷害
+ sane.sort((a,b)=>{
+   const da=cellInfo(s,baseHp-a.d).dice,db=cellInfo(s,baseHp-b.d).dice;
+   return da-db||b.d-a.d});
+ return sane[0].act;
 }
 function simGame(party,mode,seed,opts){
  const rng=mulberry(seed);const s=newGame(party,mode,rng,Math.floor(rng()*6),opts);
@@ -571,15 +604,16 @@ function simGame(party,mode,seed,opts){
        if(act.type==='rescue'){if(rescueLocked)act={type:'charge',target:'body',chargePick:0};else rescueLocked=true}
        if(act.type==='skill'){if(budget>=3)budget-=3;else act={type:'basic',target:act.target&&typeof act.target==='string'?act.target:'body'}}
        if(act.type==='basic')budget=Math.min(10,budget+1);
+       s.plannedDmg+=act.type==='skill'&&h.name==='白翎'?7:plannedDamage(s,act);s.plannedCount++;
        return{h,act}});
      locks.forEach(({h,act},i)=>{
        if(s.over)return;
-       if(i===locks.length-1&&act.type==='basic'){
-         // fine tune to cross dice tier if possible
-         const diceNow=counterDice(s);
-         for(const d of[2,1,0]){const hp2=s.boss.hp-d;
-           const dice2=Math.max(2,Math.min(6,1+Math.ceil(Math.ceil(hp2/6)/3)));
-           if(dice2<diceNow){act={...act,dmg:d};break}}
+       if(i===locks.length-1&&act.type==='basic'&&s.policy!=='max'){
+         // 最後一手精算落點：弱格優先，同骰取大傷
+         let best=2,bestDice=99;
+         for(const d of(s.party>=3?[2,1,0]:[2,1])){const dice2=cellInfo(s,s.boss.hp-d).dice;
+           if(dice2<bestDice){bestDice=dice2;best=d}}
+         act={...act,dmg:best};
        }
        doAction(s,h,act)});
    }
@@ -587,7 +621,7 @@ function simGame(party,mode,seed,opts){
  }
  return{win:s.over==='win',rounds:s.round,breaks:s.breaks,downs:s.downs};
 }
-if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH};
+if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH,cellInfo,CELL_DICE,plannedDamage};
 
 </script>
 <script>
@@ -614,7 +648,7 @@ function renderSetup(){
   ${HUNTERS.map((h,i)=>`<button class="hcard ${selHunter===i?'sel':''}" onclick="selHunter=${i};playVoice('${h.id}');renderSetup()">
    <img src="${HUNTER_ART[h.id]}" alt="${h.name}"><b><span class="dot" style="background:${h.color}"></span>${h.name}</b><small>${h.race}・${h.role}・血 ${selMode==='C'?C_HUNTER[h.id].hp+((selChallenge?4:selBossLv)-1):h.hp}</small>${selMode==='C'?`<small>蓄力表：${C_HUNTER[h.id].charge.map((c,i)=>(i+1)+':'+(c[0]||'未中')).join(' ')}</small><small>Lv2「${C_HUNTER[h.id].skill2}」${C_HUNTER[h.id].skill2Desc}・免疫${STATUS_NAME[C_HUNTER[h.id].immune]}</small>`:''}
    <small>技能「${h.skill}」${selMode==='C'?'（花'+(h.mana==='red'?'朱燈':'青燈')+' 3）':''}：${h.skillDesc}</small><small>詛咒：${h.curse}</small></button>`).join('')}</div></div>
- <div class="panel"><h2>第一次玩，只記三件事</h2><p class="small">1. 每回合三選一：普攻／蓄力／技能。<br>2. 王血格上寫反擊骰數，打多少自己算。<br>3. ${selMode==='C'?'C 沒有部位：打王本體，看血格紅藍拿燈，攻擊表看總和。':'拆部位前先看預告寫的代價。'}</p></div>
+ <div class="panel"><h2>第一次玩，只記三件事</h2><p class="small">1. 每回合三選一：普攻／蓄力／技能。<br>2. 王血格藍弱紅強交替，落點格決定反擊骰——打多少自己算，別衝進紅格。<br>3. ${selMode==='C'?'C 沒有部位：打王本體，看血格紅藍拿燈，攻擊表看總和。':'拆部位前先看預告寫的代價。'}</p></div>
  <div class="panel"><button class="btn primary" onclick="startGame()">開始獵殺噬燈大獏</button>
  <p class="small">原型說明：獵人美術已上，篝兒、阿鑼、白翎技能有語音（點卡片可試聽），王仍是示意剪影，正式版另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`;
 }
@@ -647,19 +681,19 @@ function render(){
     return`<div class="cell ${hp===S.boss.hp?'now':''}" style="flex:0 0 9%;height:26px;opacity:${hp<=S.boss.hp?1:.25};background:${hp%2?'#5a2436':'#24365a'}"><span style="font-size:11px;line-height:15px">${hp}<br>${'◆'.repeat(pips)}</span></div>`}).join('');
   $('cellsNow').textContent=S.boss.hp<=0?'王已被打倒。':`▼ 現在 ${S.boss.hp} 血（${S.boss.hp%2?'紅格→朱燈':'藍格→青燈'}・${cPips(S)} 點），反擊擲 ${counterDice(S)} 骰看攻擊表。${S.odActive?'O.D. 發動中。':''}`;
  }else{
-  document.querySelector('.cellsLegend').innerHTML='<b>王血格</b>：格＝6血・數字＝反擊骰';
+  document.querySelector('.cellsLegend').innerHTML='<b>王血格</b>：格＝6血・<span style="color:#7ab5e8">藍弱格</span>／<span style="color:#ff8a7a">紅強格</span>・數字＝反擊骰，落點決定';
   $('cells').style.flexWrap='nowrap';
   const cellsLeft=Math.ceil(S.boss.hp/6);
   $('cells').innerHTML=Array.from({length:S.boss.cells},(_,i)=>{
     const idx=S.boss.cells-i;
     const fill=Math.max(0,Math.min(1,(S.boss.hp-(idx-1)*6)/6));
-    const dice=Math.max(2,Math.min(6,S.party+2,1+Math.ceil(idx/3)));
-    return`<div class="cell ${idx===cellsLeft&&S.boss.hp>0?'now':''}"><i style="transform:scaleX(${fill})"></i><span>${dice}骰</span></div>`}).join('');
+    const ci=cellInfo(S,idx*6);
+    return`<div class="cell ${ci.strong?'strong':'weak'} ${idx===cellsLeft&&S.boss.hp>0?'now':''}"><i style="transform:scaleX(${fill})"></i><span>${ci.dice}骰</span></div>`}).join('');
   const inCell=S.boss.hp-(cellsLeft-1)*6;
-  const nextDice=cellsLeft>1?Math.max(2,Math.min(6,S.party+2,1+Math.ceil((cellsLeft-1)/3))):0;
+  const nowCi=cellInfo(S,S.boss.hp),nextCi=cellsLeft>1?cellInfo(S,(cellsLeft-1)*6):null;
   $('cellsNow').textContent=S.boss.hp<=0?'王已被打倒。':
-   `▼ 王剩 ${S.boss.hp} 血・反擊 ${counterDice(S)} 骰。`+
-   (cellsLeft>1?`再打 ${inCell} 點就掉到下一格，反擊變 ${nextDice} 骰。`:`再打 ${S.boss.hp} 點就打倒牠。`);
+   `▼ 王剩 ${S.boss.hp} 血・現在${nowCi.label}反擊 ${nowCi.dice} 骰。`+
+   (nextCi?`再打 ${inCell} 點掉進${nextCi.label}，反擊變 ${nextCi.dice} 骰。`:`再打 ${S.boss.hp} 點就打倒牠。`);
  }
  $('bossHp').textContent=`噬燈大獏 ${S.boss.hp}/${S.boss.maxhp} 血・反擊 ${counterDice(S)} 骰`;
  $('rage').textContent=`怒氣 ${S.rage}/10`;
@@ -668,7 +702,7 @@ function render(){
  $('intent').innerHTML=S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'路線：'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
   it.chart.map(m=>`${m.range}「${m.name}」${m.dmg?m.dmg+' 傷':''}${m.heal?'回復 '+m.heal:''}${m.status?'＋'+STATUS_NAME[m.status]:''}`).join('／')+
   `<br>王血${S.boss.hp%2?'奇數紅格→朱燈':'偶數藍格→青燈'}。${S.odActive?'O.D.：普攻打本體 -1。':''}`:
-  `<b>預告：${it.move}</b>（${it.targetsDesc}）反擊 ${counterDice(S)} 顆骰，每段 ${Math.max(1,(S.party===1||S.party===3?2:3))} 傷。`+
+  `<b>預告：${it.move}</b>（${it.targetsDesc}）現在${cellInfo(S,S.boss.hp).label}反擊 ${counterDice(S)} 顆骰（落點格決定），每段 ${Math.max(1,(S.party===1||S.party===3?2:3))} 傷。`+
   (ip&&!ip.broken?`<br>若本回合打斷${ip.name}，反應：${ip.reaction}；之後改招「${ip.brokenMove}」。`:'')+
   `<br>下一招強度：${S.nextIntensity}`;
  $('party').innerHTML=S.hunters.map(h=>`<div class="seat ${h.isUser?'user':''} ${h.acted?'acted':''} ${h.hp<=0?'down':''}">
@@ -988,7 +1022,7 @@ function chooseTarget(type,target,lockMode){
    if(S.mode==='C'){chooseAction({type:'basic',target},lockMode);return}
    const part=S.parts.find(p=>p.id===target);
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>普攻傷害選多少？</h2>
-   ${[2,1].map(d=>`<button class="btn" onclick="chooseAction({type:'basic',target:'${target}',dmg:${d}},${lockMode})">傷害 ${d}</button>`).join('')}
+   ${[2,1].map(d=>{const hpA=Math.max(0,S.boss.hp-d),ci=cellInfo(S,hpA);return`<button class="btn" onclick="chooseAction({type:'basic',target:'${target}',dmg:${d}},${lockMode})">傷害 ${d}<br><small>打後王剩 ${hpA} 血・落${ci.label}反擊 ${ci.dice} 骰</small></button>`}).join('')}
    <p class="small">王 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。${part&&!part.broken?`打斷${part.name}的反應：${part.reaction}。`:''}</p></div>`;return}
  if(type==='charge'&&S.mode==='C'){
    const roll=1+Math.floor(Math.random()*6);const cell=C_HUNTER[HUNTERS[userHunter().hi].id].charge[roll-1];
@@ -1002,10 +1036,10 @@ function chooseTarget(type,target,lockMode){
    const opts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll}，選傷害</h2>
    ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>{const hpAfter=Math.max(0,S.boss.hp-x.d);
-     const diceAfter=hpAfter<=0?0:Math.max(2,Math.min(6,S.party+2,1+Math.ceil(Math.ceil(hpAfter/6)/3)));
+     const ciAfter=cellInfo(S,hpAfter),diceAfter=ciAfter.dice;
      const part=S.parts.find(q=>q.id===target);
      const over=x.d>S.boss.hp?'・超過王剩血':(part&&!part.broken&&x.d>part.hp?'・超過部位剩血':'');
-     return `<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}<br><small>打後王剩 ${hpAfter} 血・下一反擊 ${diceAfter} 骰${over}</small></button>`}).join('')}
+     return `<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}<br><small>打後王剩 ${hpAfter} 血・落${ciAfter.label}反擊 ${diceAfter} 骰${over}</small></button>`}).join('')}
    <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。</p></div>`;
  }else chooseAction({type,target},lockMode);
 }
@@ -1046,6 +1080,7 @@ function planAiLocks(){
    if(act.type==='rescue'){if(rescueLocked)act={type:'charge',target:'body',chargePick:0};else rescueLocked=true}
    if(act.type==='skill'){if(budget>=3)budget-=3;else act={type:'basic',target:typeof act.target==='string'?act.target:'body'}}
    if(act.type==='basic')budget=Math.min(10,budget+1);
+   S.plannedDmg+=act.type==='skill'&&h.name==='白翎'?7:plannedDamage(S,act);S.plannedCount++;
    h.locked=act;if(act.target&&typeof act.target==='string')lockCounts[act.target]=(lockCounts[act.target]||0)+1;resolveQueue.push(h)});
 }
 function resolveStep(){
@@ -1059,7 +1094,7 @@ function resolveStep(){
    if(isLast&&h.locked&&h.locked.type==='basic'){
      $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>最後一手微調（本回合輪到你）</h2>
      <p class="small">王 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。普攻傷害可改：</p>
-     ${[2,1,0].map(d=>`<button class="btn" onclick="fineTune(${d})">傷害 ${d}</button>`).join('')}</div>`;return}
+     ${[2,1,0].map(d=>{const hpA=Math.max(0,S.boss.hp-d),ci=cellInfo(S,hpA);return`<button class="btn" onclick="fineTune(${d})">傷害 ${d}<br><small>落${ci.label}反擊 ${ci.dice} 骰</small></button>`}).join('')}</div>`;return}
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>公開結算</h2>
    <button class="btn primary" onclick="doResolve()">結算你的鎖定行動</button></div>`;
    if(!FX_AUTOTEST)setTimeout(()=>{if(resolveQueue[0]===h&&!fxPlaying)doResolve()},420*Math.max(fxSpeed,.35));
@@ -1071,9 +1106,10 @@ function resolveStep(){
 async function doResolve(){if(fxPlaying&&!FX_AUTOTEST)return;const h=resolveQueue.shift();const isLast=resolveQueue.length===0;
  const act=h?h.locked:null;
  if(h&&h.hp>0&&h.locked){if(isLast&&!h.isUser&&h.locked.type==='basic'){
-   const diceNow=counterDice(S);
-   for(const d of[2,1,0]){const dice2=Math.max(2,Math.min(6,S.party+2,1+Math.ceil(Math.ceil((S.boss.hp-d)/6)/3)));
-     if(dice2<diceNow){h.locked.dmg=d;log(S,`${h.name} 最後一手微調傷害 ${d}`);break}}}
+   let best=2,bestDice=99;
+   for(const d of(S.party>=3?[2,1,0]:[2,1])){const dice2=cellInfo(S,S.boss.hp-d).dice;
+     if(dice2<bestDice){bestDice=dice2;best=d}}
+   if(best!==(h.locked.dmg!=null?h.locked.dmg:2)){h.locked.dmg=best;log(S,`${h.name} 最後一手微調傷害 ${best}，落${cellInfo(S,S.boss.hp-best).label}`)}}
   }
  if(h&&act&&h.hp>0)await performActionFx(h,act,isLast?'（最後一手）':'');
  else render();
@@ -1193,7 +1229,7 @@ function endGame(){
 }
 const RULE_SHORT=`<p>幾人玩就幾名獵人（原型由 AI 補隊友）。每回合：看王預告 → 獵人行動 → 王照預告反擊。</p>
 <p>行動三選一：普攻選 1 或 2 傷、燈火+1／蓄力擲骰選傷害（可選小）／技能花燈火 3。</p>
-<p>王血分格，每格 6 血，格上寫反擊骰數。打過格界，反擊骰變少——打多少要算。</p>
+<p>王血分格，每格 6 血，藍弱格／紅強格交替，格上數字＝反擊骰。全隊打完落在弱格，反擊小；衝過頭落進強格，反擊大——打多少要算，普攻可選 1／2 傷、蓄力可選低傷害調落點。</p>
 <p>A／B 打部位同時扣王血；打斷部位會改招，並引爆預告寫明的反應。C 沒有部位，只打王本體。</p>
 <p>勝：王血歸零。敗：全隊倒下，或燈火池連續三回合為 0。</p>
 <p>A 依序精算：自己決定順序逐個結算。B 同時鎖意圖：先鎖後公開依序結算，最後一手輪替微調。</p>
