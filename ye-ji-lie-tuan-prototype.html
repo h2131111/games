@@ -66,11 +66,80 @@ button{font-family:inherit;cursor:pointer}
 #settlement{text-align:center}.big{font-size:34px;letter-spacing:6px;color:#ffd98a}
 .small{font-size:13px;color:#cbb8e8;line-height:1.6}
 @media (orientation:landscape) and (max-height:500px){#bossSvg{max-height:34dvh}h1{font-size:18px}header{padding:6px 16px 0}#log{max-height:90px}}
+
+/* ===== 演出層（game feel） ===== */
+#fxLayer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+#fxLayer.blocking{pointer-events:auto}
+#fxBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.9);z-index:9;
+ background:linear-gradient(90deg,transparent,#3a1420e8 18%,#3a1420e8 82%,transparent);
+ color:#fff3d6;font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;
+ padding:14px 42px;opacity:0;pointer-events:none;white-space:nowrap;max-width:100%}
+#fxBanner small{display:block;font-size:14px;letter-spacing:1px;color:#ffb3a7;font-weight:600;margin-top:4px}
+#fxBanner.show{animation:fxBannerIn .85s ease both}
+#fxBanner.boss{color:#ffb3a7;text-shadow:0 0 18px #c23a4a}
+#fxBanner.good{color:#b8e986;text-shadow:0 0 18px #3a7a4a}
+@keyframes fxBannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.82)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(1)}}
+#fxActor{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;background:#1e173ae8;
+ border:1px solid #ffd98a;color:#ffe9a8;border-radius:999px;padding:6px 16px;font-size:15px;font-weight:700;
+ letter-spacing:1px;opacity:0;pointer-events:none;white-space:nowrap;max-width:96%}
+#fxActor.show{animation:fxActorIn .8s ease both}
+@keyframes fxActorIn{0%{opacity:0;transform:translateX(-50%) translateY(-8px)}20%{opacity:1;transform:translateX(-50%)}80%{opacity:1}100%{opacity:0}}
+.fxFloat{position:absolute;transform:translate(-50%,-50%);font-weight:900;pointer-events:none;z-index:9;
+ text-shadow:0 2px 6px #000,0 0 12px currentColor;animation:fxFloatUp .95s ease-out both;white-space:nowrap}
+@keyframes fxFloatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.25)}35%{transform:translate(-50%,-80%) scale(1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+#fxDice{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:9;width:76px;height:76px;
+ background:linear-gradient(145deg,#fff3d6,#e8c88a);border-radius:16px;border:2px solid #8a6fc0;color:#3a1420;
+ font-size:42px;font-weight:900;display:none;align-items:center;justify-content:center;
+ box-shadow:0 10px 28px #000a}
+#fxDice.show{display:flex;animation:fxDiceRoll .62s ease both}
+#fxDiceStage{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:10;
+ display:none;flex-direction:column;align-items:center;gap:10px;pointer-events:none;width:100%}
+#fxDiceStage.show{display:flex}
+#fxDiceLabel{background:#1e173ae8;border:1px solid #ffd98a;color:#ffe9a8;border-radius:999px;
+ padding:6px 18px;font-size:16px;font-weight:800;letter-spacing:2px}
+#fxDiceRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:92%}
+.fxDie{width:64px;height:64px;background:linear-gradient(145deg,#fff3d6,#e8c88a);border-radius:14px;
+ border:2px solid #8a6fc0;color:#3a1420;font-size:38px;font-weight:900;display:flex;
+ align-items:center;justify-content:center;box-shadow:0 12px 30px #000c}
+.fxDie.tumbling{animation:fxDieTumble .55s ease both}
+.fxDie.settled{animation:fxDieSettle .32s ease both}
+.fxDie.hit{border-color:#ff8a7a;box-shadow:0 0 20px #c23a4a,0 12px 30px #000c}
+.fxDie.miss{opacity:.62}
+@keyframes fxDieTumble{0%{transform:translateY(-46px) rotate(0) scale(.7)}45%{transform:translateY(8px) rotate(210deg) scale(1.1)}75%{transform:translateY(-12px) rotate(320deg) scale(.95)}100%{transform:translateY(0) rotate(360deg) scale(1)}}
+@keyframes fxDieSettle{0%{transform:scale(1.28)}55%{transform:scale(.92)}100%{transform:scale(1)}}
+#fxDiceTotal{background:#3a1420e8;color:#fff3d6;border:1px solid #ffb3a7;border-radius:999px;
+ padding:5px 18px;font-size:19px;font-weight:900;letter-spacing:2px;opacity:0}
+#fxDiceTotal.show{opacity:1;transition:opacity .18s}
+@keyframes fxDiceRoll{0%{transform:translate(-50%,-50%) rotate(0) scale(.6)}35%{transform:translate(-50%,-62%) rotate(160deg) scale(1.08)}65%{transform:translate(-50%,-44%) rotate(300deg) scale(.96)}100%{transform:translate(-50%,-50%) rotate(360deg) scale(1)}}
+#fxSkip{position:absolute;right:12px;bottom:14px;z-index:10;display:none;background:#1e173ad9;color:#cbb8e8;
+ border:1px solid #8a6fc0;border-radius:999px;padding:7px 14px;font-size:13px}
+#fxLayer.blocking #fxSkip{display:block}
+.seat.fxAct{animation:fxLunge .62s ease;outline:2px solid #ffd98a!important;z-index:2}
+@keyframes fxLunge{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-16px) scale(1.1)}70%{transform:translateY(2px) scale(.98)}100%{transform:translateY(0) scale(1)}}
+.seat.fxHurt{animation:fxHurt .62s ease}
+@keyframes fxHurt{0%,100%{transform:translateX(0)}18%{transform:translateX(-6px);background:#5a2436}42%{transform:translateX(6px)}66%{transform:translateX(-4px);background:#5a2436}84%{transform:translateX(3px)}}
+.seat.fxHeal{animation:fxHeal .7s ease}
+@keyframes fxHeal{0%{box-shadow:0 0 0 transparent}35%{box-shadow:0 0 22px #7ad9c2;transform:translateY(-5px)}100%{box-shadow:0 0 0 transparent;transform:translateY(0)}}
+#bossWrap.fxHit{animation:fxBossHit .55s ease}
+@keyframes fxBossHit{0%,100%{transform:translateX(0)}16%{transform:translateX(-9px)}38%{transform:translateX(8px)}60%{transform:translateX(-5px)}82%{transform:translateX(3px)}}
+#bossWrap.fxHit #bossSvg{filter:brightness(1.9) saturate(.4)}
+#bossWrap.fxAttack{animation:fxBossAtk .72s ease}
+@keyframes fxBossAtk{0%{transform:scale(1)}32%{transform:scale(1.07) translateY(12px)}55%{transform:scale(1.1) translateY(18px)}100%{transform:scale(1)}}
+#bossWrap.fxAttack #bossSvg{filter:drop-shadow(0 0 22px #c23a4a)}
+#app.fxShake{animation:fxShake .5s ease}
+@keyframes fxShake{0%,100%{transform:translate(0,0)}18%{transform:translate(-6px,3px)}42%{transform:translate(6px,-3px)}66%{transform:translate(-4px,-2px)}84%{transform:translate(3px,2px)}}
+.part.fxBreak{animation:fxBreak .8s ease;background:#7a2436;color:#fff;border-color:#fff}
+@keyframes fxBreak{0%{transform:translate(-50%,-50%) scale(1)}30%{transform:translate(-50%,-50%) scale(1.55) rotate(-5deg)}60%{transform:translate(-50%,-50%) scale(1.2) rotate(4deg)}100%{transform:translate(-50%,-50%) scale(1)}}
+.cell i,.hpbar i{transition:transform .55s ease,width .55s ease}
+#log div.logNew{background:#4a357766;border-left:3px solid #ffd98a;padding-left:6px;border-radius:4px;color:#fff3d6}
+.fxBurst{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:9;animation:fxBurst .75s ease-out both}
+@keyframes fxBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3)}}
+@media (prefers-reduced-motion:reduce){#app.fxShake,#bossWrap.fxHit,#bossWrap.fxAttack,.seat.fxAct,.seat.fxHurt{animation-duration:.01s}}
 </style></head><body>
 <div id="app">
  <div class="lanterns" id="lanterns"></div>
  <header><div><h1>夜祭獵團</h1><div class="sub">可玩原型・A/B/C 對照</div></div>
- <button class="btn" style="width:auto;padding:8px 14px" onclick="openRules()">規則</button></header>
+ <span><button class="btn" id="fxBtn" style="width:auto;padding:8px 10px;margin-right:6px" onclick="cycleFx()">演出：正常</button><button class="btn" style="width:auto;padding:8px 14px" onclick="openRules()">規則</button></span></header>
  <div id="setup"></div>
  <div id="battle" style="display:none">
   <div id="phase"></div>
@@ -102,6 +171,7 @@ button{font-family:inherit;cursor:pointer}
   <div id="log"></div>
  </div>
 </div>
+<div id="fxLayer"><div id="fxBanner"></div><div id="fxActor"></div><div id="fxDice"></div><div id="fxDiceStage"><div id="fxDiceLabel"></div><div id="fxDiceRow"></div><div id="fxDiceTotal"></div></div><button id="fxSkip" onclick="fxSkipNow()">跳過演出</button></div>
 <div class="overlay" id="rules"><div class="sheet">
  <h2>規則</h2>
  <div class="row"><button class="btn sel" id="ruleShort" onclick="ruleTab(0)">簡潔版</button>
@@ -295,9 +365,9 @@ function doAction(s,h,act){
    else if(h.name==='阿鑼'){h.taunt=true;h.shield+=s.mode==='C'?3:6;log(s,'阿鑼鼓點嘲諷：本回合招式改打阿鑼，護盾 6')}
    else if(h.name==='白翎'){if(h.feathers<=0){log(s,'白翎羽掉光，技能封印，改普攻');if(s.mode==='C')h.mana.red=Math.min(4,h.mana.red+C_SKILL_COST);else s.lantern+=3;return doAction(s,h,{type:'basic',target:act.target})}
      h.feathers--;let dmg;
-     if(s.mode==='C'){dmg=1+Math.floor(s.rng()*3);log(s,`白翎連斬 ${dmg} 傷`)}
-     else{const r1=1+Math.floor(s.rng()*6),r2=1+Math.floor(s.rng()*6);dmg=r1+r2;
-     if(r1===r2){const r3=1+Math.floor(s.rng()*6);dmg+=r3;log(s,`白翎連斬對子 ${r1}+${r2}+${r3}`)}else log(s,`白翎連斬 ${r1}+${r2}`)}
+     if(s.mode==='C'){dmg=act.skillRolls?Math.max(1,Math.min(3,act.skillRolls[0])):1+Math.floor(s.rng()*3);log(s,`白翎連斬 ${dmg} 傷`)}
+     else{const sr=act.skillRolls||[];const r1=sr[0]||1+Math.floor(s.rng()*6),r2=sr[1]||1+Math.floor(s.rng()*6);dmg=r1+r2;
+     if(r1===r2){const r3=sr[2]||1+Math.floor(s.rng()*6);dmg+=r3;log(s,`白翎連斬對子 ${r1}+${r2}+${r3}`)}else log(s,`白翎連斬 ${r1}+${r2}`)}
      damageBoss(s,dmg,act.target,'白翎連斬')}
    else if(h.name==='蜜絡'){if(s.mode==='C'){s.counterDiceMod=-1;s.rage=Math.max(0,s.rage-2);log(s,'蜜絡糖絲纏住王，本回合反擊骰 -1，怒氣 -2')}
      else{s.stickyPart=act.target;s.rage=Math.max(0,s.rage-2);log(s,`蜜絡糖絲纏住${(s.parts.find(p=>p.id===act.target)||{}).name||'王'}，本回合段數 -1，怒氣 -2`)}}
@@ -312,7 +382,7 @@ function doSkill2(s,h,act){
  const id=HUNTERS[h.hi].id;log(s,`${h.name} Lv2 技能「${C_HUNTER[id].skill2}」`);
  if(id==='gouer'){aliveH(s).forEach(x=>{x.shield+=3;x.mana.red=Math.min(4,x.mana.red+1);x.mana.blue=Math.min(4,x.mana.blue+1)})}
  else if(id==='aluo'){aliveH(s).forEach(x=>x.shield+=2);h.shield+=3;h.taunt=true}
- else if(id==='bailing'){damageBoss(s,2+Math.floor(s.rng()*3),act.target||'body','白翎羽落連斬')}
+ else if(id==='bailing'){damageBoss(s,act.skillRolls?1+Math.max(1,Math.min(3,act.skillRolls[0])):2+Math.floor(s.rng()*3),act.target||'body','白翎羽落連斬')}
  else if(id==='miluo'){s.counterDiceMod=-1;s.rage=Math.max(0,s.rage-3)}
  else if(id==='qiansi'){h.puppet=true;aliveH(s).forEach(x=>x.shield+=3)}
  else if(id==='wangshu'){aliveH(s).forEach(x=>x.hp=Math.min(x.maxhp,x.hp+2));
@@ -321,7 +391,8 @@ function doSkill2(s,h,act){
 function bossPhaseC(s){
  s.pendingReaction=null;
  const dice=Math.max(1,counterDice(s)+(s.counterDiceMod||0));s.counterDiceMod=0;
- let total=0;const rolls=[];for(let i=0;i<dice;i++){const r=1+Math.floor(s.rng()*6);rolls.push(r);total+=r}
+ let total=0;const rolls=s.pendingBossRolls&&s.pendingBossRolls.length===dice?s.pendingBossRolls.slice():[];s.pendingBossRolls=null;
+ for(let i=rolls.length;i<dice;i++)rolls.push(1+Math.floor(s.rng()*6));total=rolls.reduce((a,b)=>a+b,0)
  const chart=cChart(s.bossLevel,s.challenge);
  const move=total>=19?chart[6]:chart[Math.floor((total-1)/3)]||chart[0];
  const alive=aliveH(s);const front=alive.slice(0,Math.ceil(alive.length/2));
@@ -365,7 +436,8 @@ function bossPhase(s){
    else if(p.id==='drum')s.rage=Math.min(10,s.rage+3);
    else if(p.id==='claw'){const t=aliveH(s).sort((a,b)=>b.hp-a.hp)[0];if(t)hurtHunter(s,t,4,false)}}
  const it=s.intent;const dice=counterDice(s);
- let hits=0;const hc=s.party===1?0.42:0.5;for(let i=0;i<dice;i++)if(s.rng()<hc)hits++;
+ let hits=0;const hc=s.party===1?0.42:0.5;
+ if(s.pendingBossHits!=null){hits=s.pendingBossHits;s.pendingBossHits=null}else for(let i=0;i<dice;i++)if(s.rng()<hc)hits++;
  if(s.stickyPart===it.pid&&hits>0){hits--;log(s,'糖絲生效，反擊段數 -1')}
  const per=Math.max(1,((s.mode==='C'?4:(s.party>=4?3:2))-((s.mode==='C'&&s.route==='drumroad')?1:0)));const alive=aliveH(s);
  const front=alive.slice(0,Math.ceil(alive.length/2)),back=alive.slice(Math.ceil(alive.length/2));
@@ -520,7 +592,7 @@ function renderSetup(){
  <p class="small">原型說明：王是版面示意剪影，正式版美術另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`;
 }
 function restoreGame(){let saved=null;try{saved=JSON.parse(localStorage.getItem('yeji-save')||'null')}catch(e){}
- if(!saved||!saved.S){renderSetup();return}
+ if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();return}
  S=saved.S;S.rng=Math.random;backhand=saved.backhand!==false;selMode=S.mode;selParty=S.party;
  aiPlanned=false;lockCounts={};pending=null;resolveQueue=[];
  S.hunters.forEach(h=>{h.locked=null}); // B 鎖定不跨重新整理保存，全部重新鎖
@@ -580,6 +652,180 @@ function render(){
  $('log').innerHTML=S.log.slice(-30).map(l=>`<div>${l}</div>`).join('');
  $('log').scrollTop=99999;
 }
+
+/* ===== 演出引擎：快照差異驅動，不改規則/平衡 ===== */
+const FX_AUTOTEST=new URLSearchParams(location.search).has('autotest');
+let fxSpeed=FX_AUTOTEST?0:parseFloat(localStorage.getItem('yeji-fx')||(matchMedia('(prefers-reduced-motion: reduce)').matches?'0.45':'1'));
+let fxPlaying=false,fxSkipFlag=false;
+function fxLabel(){return fxSpeed===0?'演出：關':fxSpeed<1?'演出：快速':'演出：正常'}
+function cycleFx(){fxSpeed=fxSpeed===1?0.45:fxSpeed===0.45?0:1;localStorage.setItem('yeji-fx',String(fxSpeed));$('fxBtn').textContent=fxLabel()}
+function fxSkipNow(){fxSkipFlag=true}
+function fxSleep(ms){if(fxSpeed===0)return Promise.resolve();
+ return new Promise(r=>{const t0=Date.now();const iv=setInterval(()=>{
+  if(fxSkipFlag||Date.now()-t0>=ms*fxSpeed){clearInterval(iv);r()}},30)})}
+function snapState(){if(!S)return null;return{bossHp:S.boss.hp,rage:S.rage,lantern:S.lantern,logLen:S.log.length,
+ parts:S.parts.map(p=>({id:p.id,name:p.name,hp:p.hp,broken:p.broken})),
+ hunters:S.hunters.map(h=>({hp:h.hp,shield:h.shield,status:Object.keys(h.status||{}),down:h.down,retired:h.retired,
+   manaRed:h.mana?h.mana.red:0,manaBlue:h.mana?h.mana.blue:0,enhance:h.enhance||0}))}}
+function fxPos(el){const a=$('app').getBoundingClientRect(),r=el.getBoundingClientRect();
+ return{x:r.left-a.left+r.width/2,y:r.top-a.top+r.height/2}}
+function fxFloat(x,y,text,color,size){if(fxSpeed===0)return;const d=document.createElement('div');
+ d.className='fxFloat';d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';
+ d.style.color=color;d.style.fontSize=(size||26)+'px';$('fxLayer').appendChild(d);
+ setTimeout(()=>d.remove(),1000*Math.max(fxSpeed,.3))}
+function fxBurstAt(x,y,color){if(fxSpeed===0)return;for(let i=0;i<14;i++){const d=document.createElement('div');
+ d.className='fxBurst';const ang=i/14*Math.PI*2,dist=46+Math.random()*44;
+ d.style.left=x+'px';d.style.top=y+'px';d.style.background=color;
+ d.style.setProperty('--dx',Math.cos(ang)*dist+'px');d.style.setProperty('--dy',Math.sin(ang)*dist+'px');
+ $('fxLayer').appendChild(d);setTimeout(()=>d.remove(),800)}}
+function fxBanner(main,sub,cls){if(fxSpeed===0)return;const b=$('fxBanner');
+ b.className='';void b.offsetWidth;b.innerHTML=main+(sub?`<small>${sub}</small>`:'');
+ b.classList.add('show');if(cls)b.classList.add(cls)}
+function fxActorTag(text){if(fxSpeed===0)return;const b=$('fxActor');
+ b.className='';void b.offsetWidth;b.textContent=text;b.classList.add('show')}
+async function fxDiceRoll(face){if(fxSpeed===0)return;const d=$('fxDice');
+ d.className='';void d.offsetWidth;d.classList.add('show');
+ const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+ let n=0;const iv=setInterval(()=>{d.textContent=faces[Math.floor(Math.random()*6)];if(++n>6)clearInterval(iv)},70*fxSpeed);
+ await fxSleep(520);clearInterval(iv);d.textContent=faces[face-1]||face;
+ await fxSleep(340);d.classList.remove('show')}
+function actionLabel(h,act){if(!act)return h.name;
+ if(act.type==='basic')return `${h.name}・普攻`;
+ if(act.type==='charge')return `${h.name}・蓄力`;
+ if(act.type==='rescue')return `${h.name}・救援`;
+ if(act.type==='skill')return `${h.name}・${act.skill2?C_HUNTER[HUNTERS[h.hi].id].skill2:HUNTERS[h.hi].skill}`;
+ return h.name}
+async function playFx(before,opts){opts=opts||{};
+ if(!before||!S)return;
+ const newLogs=S.log.slice(before.logLen);
+ // log 高亮剛發生的
+ const logDivs=$('log').children;
+ for(let i=0;i<Math.min(newLogs.length,logDivs.length);i++)
+   logDivs[logDivs.length-1-i].classList.add('logNew');
+ if(fxSpeed===0)return;
+ fxPlaying=true;fxSkipFlag=false;$('fxLayer').classList.add('blocking');
+ const seats=document.querySelectorAll('#party .seat');
+ const bossPos=fxPos($('bossWrap'));
+ try{
+  if(opts.banner){fxBanner(opts.banner,opts.bannerSub||'',opts.bannerCls||'boss');
+    $('bossWrap').classList.add('fxAttack');$('app').classList.add('fxShake');
+    await fxSleep(620);
+    $('bossWrap').classList.remove('fxAttack');$('app').classList.remove('fxShake');}
+  if(opts.actorSeat!=null&&seats[opts.actorSeat]){
+    fxActorTag(opts.actorLabel||'');
+    seats[opts.actorSeat].classList.add('fxAct');
+    await fxSleep(opts.dice?240:330);}
+  if(opts.dice)await fxDiceRoll(opts.dice);
+  // 王受傷 / 回復
+  const bossDiff=S.boss.hp-before.bossHp;
+  if(bossDiff<0){$('bossWrap').classList.add('fxHit');
+    let tx=bossPos.x,ty=bossPos.y-10;
+    if(opts.targetPart&&S.mode!=='C'){const pp=partPos(opts.targetPart);
+      const br=$('bossWrap').getBoundingClientRect(),ar=$('app').getBoundingClientRect();
+      tx=br.left-ar.left+br.width*pp[0]/100;ty=br.top-ar.top+br.height*pp[1]/100;}
+    fxFloat(tx,ty,'-'+(-bossDiff),'#ffb3a7',bossDiff<=-6?36:29);
+    fxBurstAt(tx,ty,'#ffb347');
+    await fxSleep(430);$('bossWrap').classList.remove('fxHit');}
+  else if(bossDiff>0){fxFloat(bossPos.x,bossPos.y-16,'王 +'+bossDiff,'#b8e986',26);await fxSleep(360)}
+  // 部位打斷
+  for(const bp of before.parts){const now=S.parts.find(x=>x.id===bp.id);
+    if(now&&!bp.broken&&now.broken){
+      const pp=partPos(bp.id),br=$('bossWrap').getBoundingClientRect(),ar=$('app').getBoundingClientRect();
+      const tx=br.left-ar.left+br.width*pp[0]/100,ty=br.top-ar.top+br.height*pp[1]/100;
+      fxBurstAt(tx,ty,'#ff8a7a');fxFloat(tx,ty-8,'打斷！','#fff3d6',30);
+      document.querySelectorAll('#parts .part').forEach(el=>{if(el.textContent.includes(bp.name))el.classList.add('fxBreak')});
+      fxBanner(bp.name+' 打斷！','改招「'+now.brokenMove+'」・反應：'+now.reaction,'good');
+      await fxSleep(760);}}
+  // 獵人變化
+  let anyHunter=false;
+  S.hunters.forEach((h,i)=>{const b=before.hunters[i];if(!b||!seats[i])return;
+    const pos=fxPos(seats[i]);
+    const hpDiff=h.hp-b.hp,shDiff=h.shield-b.shield;
+    if(hpDiff<0||(shDiff<0&&hpDiff===0)){seats[i].classList.add('fxHurt');
+      fxFloat(pos.x,pos.y-14,'-'+(-(hpDiff<0?hpDiff:shDiff)),hpDiff<0?'#ff8a7a':'#cbb8e8',25);anyHunter=true}
+    else if(hpDiff>0){seats[i].classList.add('fxHeal');
+      fxFloat(pos.x,pos.y-14,'+'+hpDiff,'#7ad9c2',25);anyHunter=true}
+    else if(shDiff>0){seats[i].classList.add('fxHeal');
+      fxFloat(pos.x,pos.y-14,'盾+'+shDiff,'#ffe9a8',21);anyHunter=true}
+    const newSt=Object.keys(h.status||{}).filter(k=>!b.status.includes(k));
+    newSt.forEach(k=>{fxFloat(pos.x,pos.y+16,STATUS_NAME[k]+'！','#ffd94d',20);anyHunter=true});
+    if(b.hp>0&&h.hp<=0){fxFloat(pos.x,pos.y-34,S.mode==='C'?'漸隱！':'倒下！','#ff8a7a',27);anyHunter=true}
+    if(b.hp<=0&&h.hp>0){fxFloat(pos.x,pos.y-34,'救起！','#b8e986',25);anyHunter=true}
+    const mDiff=(h.mana?h.mana.red+h.mana.blue:0)-(b.manaRed+b.manaBlue);
+    if(mDiff>0&&opts.actorSeat===i)fxFloat(pos.x,pos.y+30,'燈+'+mDiff,'#ffd98a',19);
+  });
+  if(anyHunter)await fxSleep(520);
+  if(S.lantern!==before.lantern&&S.mode!=='C')
+    fxFloat(bossPos.x,bossPos.y+86,'燈火池 '+(S.lantern>before.lantern?'+':'')+(S.lantern-before.lantern),'#ffd98a',20);
+  if(S.rage>before.rage)fxFloat(bossPos.x+90,bossPos.y+86,'怒氣+'+(S.rage-before.rage),'#ff8a7a',20);
+  if(S.over==='win')fxBanner('祭燈奪回！','','good');
+  if(S.over==='lose')fxBanner('獵團敗退','','boss');
+  await fxSleep(260);
+ }finally{
+  fxPlaying=false;$('fxLayer').classList.remove('blocking');
+  document.querySelectorAll('.fxAct,.fxHurt,.fxHeal').forEach(e=>e.classList.remove('fxAct','fxHurt','fxHeal'));
+ }
+}
+
+
+async function fxDiceMany(faces,label,totalText,hitFlags){
+ if(fxSpeed===0||!faces.length)return;
+ fxPlaying=true;$('fxLayer').classList.add('blocking');
+ const stage=$('fxDiceStage'),row=$('fxDiceRow'),tot=$('fxDiceTotal');
+ $('fxDiceLabel').textContent=label;tot.textContent=totalText||'';tot.classList.remove('show');
+ row.innerHTML=faces.map(()=>'<div class="fxDie tumbling">⚀</div>').join('');
+ stage.classList.add('show');
+ const glyphs=['⚀','⚁','⚂','⚃','⚄','⚅'];
+ const dice=[...row.children];
+ const ivs=dice.map((d,i)=>setInterval(()=>{d.textContent=glyphs[Math.floor(Math.random()*6)]},65));
+ await fxSleep(480);
+ for(let i=0;i<dice.length;i++){clearInterval(ivs[i]);
+   dice[i].textContent=glyphs[faces[i]-1];
+   dice[i].classList.remove('tumbling');dice[i].classList.add('settled');
+   if(hitFlags)dice[i].classList.add(hitFlags[i]?'hit':'miss');
+   await fxSleep(150);}
+ if(totalText)tot.classList.add('show');
+ await fxSleep(520);
+ stage.classList.remove('show');fxPlaying=false;$('fxLayer').classList.remove('blocking');
+}
+function skillWillFail(h,act){
+ if(act.type!=='skill')return false;
+ if(h.name==='白翎'&&h.feathers<=0)return true;
+ if(S.mode==='C'){const col=HUNTERS[h.hi].mana;
+   const cost=Math.max(1,(act.skill2?C_SKILL2_COST:C_SKILL_COST)-((S.heroLevel>=3&&h.branch==='guard')?1:0));
+   return h.status.fear||h.mana[col]<cost||h.skillSealed||(act.skill2&&S.heroLevel<2)}
+ return S.lantern<3||h.skillSealed;
+}
+/* 擲骰先演出、落定後才結算傷害（預定骰面傳入引擎，結果一致） */
+async function prepareActDice(h,act){
+ if(!act||act.diceShown)return;
+ if(S.mode==='C'&&h.status&&h.status.sleep)return;
+ const label=actionLabel(h,act);
+ if(act.type==='charge'||(act.type==='skill'&&h.name==='望舒'&&h.healStreak>=3&&S.mode!=='C')){
+   if(!act.roll)act.roll=1+Math.floor(S.rng()*6);
+   fxActorTag(label);
+   await fxDiceMany([act.roll],h.name+' 蓄力擲骰','擲出 '+act.roll);
+   act.diceShown=true;return}
+ if(act.type==='skill'&&h.name==='白翎'&&!skillWillFail(h,act)){
+   fxActorTag(label);
+   if(S.mode==='C'){const f=1+Math.floor(S.rng()*3);act.skillRolls=[f];
+     await fxDiceMany([f],h.name+(act.skill2?' 羽落連斬':' 連斬')+'擲骰',
+       '傷害 '+(act.skill2?1+f:f));}
+   else{const r1=1+Math.floor(S.rng()*6),r2=1+Math.floor(S.rng()*6);
+     act.skillRolls=[r1,r2];let total=r1+r2;
+     if(r1===r2){const r3=1+Math.floor(S.rng()*6);act.skillRolls.push(r3);total+=r3}
+     await fxDiceMany(act.skillRolls,h.name+' 連斬擲骰',
+       (r1===r2?'對子再擲！':'')+'總傷害 '+total);}
+   act.diceShown=true}
+}
+async function performActionFx(h,act,labelSuffix){
+ await prepareActDice(h,act);
+ const before=snapState();doAction(S,h,act);render();
+ await playFx(before,{actorSeat:h.seat,
+   actorLabel:actionLabel(h,act)+(labelSuffix||''),
+   targetPart:typeof act.target==='string'?act.target:null});
+}
+
 function targetBtns(fn){
  const alive=S.parts.filter(p=>!p.broken);
  return alive.map(p=>`<button class="btn" onclick="${fn}('${p.id}')">打${p.name}（剩 ${p.hp}）</button>`).join('')+
@@ -602,7 +848,7 @@ function actionPanel(h,lockMode){
  if(backhand&&S.mode!=='C')html+=`<button class="btn" onclick="useBackhand()">後手牌：燈火池 +2（整場一次，只有你知道）</button>`;
  html+='</div>';$('actions').innerHTML=html;
 }
-function useBackhand(){backhand=false;S.lantern=Math.min(S.lanternMax,S.lantern+2);log(S,'你用了後手牌，燈火池 +2');render();
+function useBackhand(){const before=snapState();backhand=false;S.lantern=Math.min(S.lanternMax,S.lantern+2);log(S,'你用了後手牌，燈火池 +2');render();playFx(before,{actorSeat:0,actorLabel:'後手牌・燈火池 +2'});
  if(S.mode==='B'&&!userHunter().locked)actionPanel(userHunter(),true);else nextStep()}
 function pickTarget(type,lockMode){
  if(S.mode==='C'){chooseTarget(type,'body',lockMode);return}
@@ -621,14 +867,16 @@ function chooseTarget(type,target,lockMode){
    <p class="small">王 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。${part&&!part.broken?`打斷${part.name}的反應：${part.reaction}。`:''}</p></div>`;return}
  if(type==='charge'&&S.mode==='C'){
    const roll=1+Math.floor(Math.random()*6);const cell=C_HUNTER[HUNTERS[userHunter().hi].id].charge[roll-1];
+   fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll} 面</h2>
    <p class="small">你的蓄力表：${cell[0]>0?cell[0]+' 傷':'未命中'}${cell[1]?'，附帶'+(cell[1]==='enhance'?'強化':cell[1]==='heal'?'回復 1':MANA_NAME[cell[1]]):''}。王 ${S.boss.hp} 血（${S.boss.hp%2?'紅格':'藍格'}）。</p>
-   <button class="btn primary" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll}},${lockMode})">結算蓄力</button></div>`;return}
+   <button class="btn primary" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},diceShown:true},${lockMode})">結算蓄力</button></div>`;return}
  if(type==='charge'){
    const roll=1+Math.floor(Math.random()*6);
+   fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
    const opts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll}，選傷害</h2>
-   ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>`<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i}},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}</button>`).join('')}
+   ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>`<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}</button>`).join('')}
    <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。打到血格邊界以下，反擊骰會變少。</p></div>`;
  }else chooseAction({type,target},lockMode);
 }
@@ -646,14 +894,19 @@ function pickSkill(lockMode,skill2){
    <button class="btn" onclick="actionPanel(userHunter(),${lockMode})">返回</button></div>`;return}
  chooseAction({type:'skill',skill2:!!skill2},lockMode);
 }
-function chooseAction(act,lockMode){
+async function chooseAction(act,lockMode){
  const h=userHunter();
  if(lockMode){h.locked=act;log(S,'你已鎖定行動（AI 鎖了什麼不公開，只顯示各部位人數）');
    const rot=(S.round-1)%Math.max(1,S.party);
    const all=[...S.hunters.filter(x=>x.hp>0||x.locked)];
    resolveQueue=all.slice(rot).concat(all.slice(0,rot));
-   render();resolveStep();return}
- doAction(S,h,act);render();afterAction();
+   render();
+   if(!FX_AUTOTEST){fxActorTag('你已鎖定：'+actionLabel(h,act).split('・')[1]);
+     const seat=document.querySelectorAll('#party .seat')[0];if(seat)seat.classList.add('fxAct');
+     await fxSleep(480);if(seat)seat.classList.remove('fxAct')}
+   resolveStep();return}
+ await performActionFx(h,act);
+ afterAction();
 }
 function planAiLocks(){
  if(aiPlanned)return;aiPlanned=true;
@@ -679,22 +932,37 @@ function resolveStep(){
      <p class="small">王 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。普攻傷害可改：</p>
      ${[2,1,0].map(d=>`<button class="btn" onclick="fineTune(${d})">傷害 ${d}</button>`).join('')}</div>`;return}
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>公開結算</h2>
-   <button class="btn primary" onclick="doResolve()">結算你的鎖定行動</button></div>`;return}
+   <button class="btn primary" onclick="doResolve()">結算你的鎖定行動</button></div>`;
+   if(!FX_AUTOTEST)setTimeout(()=>{if(resolveQueue[0]===h&&!fxPlaying)doResolve()},420*Math.max(fxSpeed,.35));
+   return}
  $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>公開結算${isLast?'（最後一手：'+h.name+'）':''}</h2>
  <button class="btn primary" onclick="doResolve()">結算 ${h.name} 的鎖定行動</button></div>`;
+ if(!FX_AUTOTEST)setTimeout(()=>{if(resolveQueue[0]===h&&!fxPlaying)doResolve()},420*Math.max(fxSpeed,.35));
 }
-function doResolve(){const h=resolveQueue.shift();const isLast=resolveQueue.length===0;
+async function doResolve(){if(fxPlaying&&!FX_AUTOTEST)return;const h=resolveQueue.shift();const isLast=resolveQueue.length===0;
+ const act=h?h.locked:null;
  if(h&&h.hp>0&&h.locked){if(isLast&&!h.isUser&&h.locked.type==='basic'){
    const diceNow=counterDice(S);
    for(const d of[2,1,0]){const dice2=Math.max(2,Math.min(6,S.party+2,1+Math.ceil(Math.ceil((S.boss.hp-d)/6)/3)));
      if(dice2<diceNow){h.locked.dmg=d;log(S,`${h.name} 最後一手微調傷害 ${d}`);break}}}
-  doAction(S,h,h.locked)}render();resolveStep()}
-function fineTune(d){const h=userHunter();resolveQueue=resolveQueue.filter(x=>x!==h);h.locked.dmg=d;doAction(S,h,h.locked);render();resolveStep()}
+  }
+ if(h&&act&&h.hp>0)await performActionFx(h,act,isLast?'（最後一手）':'');
+ else render();
+ resolveStep()}
+async function fineTune(d){const h=userHunter();resolveQueue=resolveQueue.filter(x=>x!==h);h.locked.dmg=d;
+ const before=snapState(),act=h.locked;doAction(S,h,h.locked);render();
+ await playFx(before,{actorSeat:0,actorLabel:'最後一手微調・傷害 '+d,targetPart:typeof act.target==='string'?act.target:null});
+ resolveStep()}
 function afterAction(){
  if(S.over)return endGame();
  if(S.hunters.filter(h=>h.hp>0||h.isUser).every(h=>h.acted||h.retired)){
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>獵人階段結束</h2>
-   <button class="btn primary" onclick="bossTurn()">王反擊</button></div>`;return}
+   <button class="btn primary" onclick="bossTurn()">王反擊</button></div>`;
+   if(!FX_AUTOTEST){const rd=S.round;
+     setTimeout(()=>{if(S&&!S.over&&S.round===rd&&!fxPlaying&&
+       S.hunters.filter(h=>h.hp>0||h.isUser).every(h=>h.acted||h.retired))bossTurn()},
+       700*Math.max(fxSpeed,.4))}
+   return}
  nextStep();
 }
 function cheer(){const h=userHunter();h.acted=true;S.lantern=Math.min(S.lanternMax,S.lantern+1);
@@ -707,11 +975,47 @@ function markPart(){const h=userHunter();h.acted=true;S.markBonus=2;
  if(S.mode==='B'){const rot=(S.round-1)%Math.max(1,S.party);
    const all=S.hunters.filter(x=>x.hp>0);resolveQueue=all.slice(rot).concat(all.slice(0,rot));resolveStep()}
  else afterAction()}
-function pickRoute(id){chooseRoute(S,id);render();nextStep()}
-function bossTurn(){aiPlanned=false;lockCounts={};bossPhase(S);render();if(S.over)return endGame();nextStep()}
+function pickRoute(id){const before=snapState();chooseRoute(S,id);render();
+ const r=ROUTES.find(x=>x.id===id);
+ playFx(before,{banner:r.name,bannerSub:r.desc,bannerCls:'good'}).then(()=>nextStep())}
+async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
+ aiPlanned=false;lockCounts={};
+ const before=snapState(),it=S.intent;
+ if(!FX_AUTOTEST&&fxSpeed>0){
+   if(S.pendingReaction)fxBanner('打斷反應',S.pendingReaction.reaction,'boss');
+   else fxBanner(S.mode==='C'?'噬燈大獏反擊':'「'+(it?it.move:'反擊')+'」',
+     S.mode==='C'?'擲骰總和決定招式':(it?it.targetsDesc:''),'boss');
+   $('bossWrap').classList.add('fxAttack');$('app').classList.add('fxShake');
+   await fxSleep(560);
+   $('bossWrap').classList.remove('fxAttack');$('app').classList.remove('fxShake');
+   if(S.mode==='C'){
+     const dice=Math.max(1,counterDice(S)+(S.counterDiceMod||0));
+     const faces=Array.from({length:dice},()=>1+Math.floor(S.rng()*6));
+     S.pendingBossRolls=faces;
+     await fxDiceMany(faces,'王反擊擲骰','總和 '+faces.reduce((a,b)=>a+b,0));
+   }else if(it&&!['stomach','drum'].includes(it.kind)&&it.move!=='悶鼓'){
+     const dice=counterDice(S),hc=S.party===1?0.42:0.5;
+     const flags=[],faces=[];let hits=0;
+     for(let i=0;i<dice;i++){const hit=S.rng()<hc;flags.push(hit);if(hit)hits++;
+       faces.push(hit?4+Math.floor(S.rng()*3):1+Math.floor(S.rng()*3))}
+     S.pendingBossHits=hits;
+     const sticky=S.stickyPart===it.pid&&hits>0;
+     await fxDiceMany(faces,'王反擊擲骰','命中 '+(sticky?hits-1:hits)+' 段'+(sticky?'（糖絲 -1）':''),flags);
+   }
+ }
+ bossPhase(S);render();
+ const chartLog=S.mode==='C'?S.log.slice(before.logLen).find(l=>l.includes('王攻擊表')):'';
+ const chartMove=chartLog?(chartLog.match(/→「([^」]+)」/)||[])[1]:'';
+ await playFx(before,{banner:chartMove?'「'+chartMove+'」':null,
+   bannerSub:chartLog||'',bannerCls:'boss'});
+ if(S.over)return endGame();nextStep()}
+
+let fxRoundSeen=0;
 function nextStep(){
  if(S.over)return endGame();
  render();
+ if(!FX_AUTOTEST&&S.round!==fxRoundSeen){fxRoundSeen=S.round;
+   fxBanner('第 '+S.round+' 回合',S.mode==='C'?'攻擊表預告中':'王預告「'+(S.intent?S.intent.move:'')+'」','')}
  const h=userHunter();
  if(S.mode==='C'&&!S.routeChosen){
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>戰場路線：這回合走哪條？</h2>
@@ -730,12 +1034,13 @@ function nextStep(){
    if(unactedAi.length){aiPlanned=false;planAiLocks();
      resolveQueue=S.hunters.filter(x=>x.hp>0&&!x.acted&&x.locked);resolveStep();return}
    afterAction();return}
- // A: choose order
+ // A/C: choose order
  const unacted=S.hunters.filter(x=>(x.hp>0||x.isUser)&&!x.retired&&!x.acted);
  if(!unacted.length){afterAction();return}
  $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>誰先行動？</h2>
  ${unacted.map(x=>`<button class="btn" onclick="actOrder(${x.seat})">${x.name}${x.isUser?'(你)':''}・${x.role}（${x.hp} 血）</button>`).join('')}</div>`;
 }
+
 function actOrder(seat){
  const h=S.hunters[seat];
  if(h.isUser&&h.hp<=0){
@@ -744,7 +1049,8 @@ function actOrder(seat){
   <button class="btn primary" onclick="cheer()">喊話助威：燈火池 +1</button>
   <button class="btn" onclick="markPart()">標記部位：下一個打中它的隊友 +2 傷</button></div>`;return}
  if(h.isUser){actionPanel(h,false);return}
- doAction(S,h,aiAction(S,h));render();afterAction();
+ const act=aiAction(S,h);
+ performActionFx(h,act).then(()=>afterAction());
 }
 function endGame(){
  render();
@@ -780,6 +1086,11 @@ function ruleTab(n){$('ruleBody').innerHTML=n?RULE_LONG:RULE_SHORT;
  $('ruleShort').classList.toggle('sel',!n);$('ruleLong').classList.toggle('sel',!!n)}
 function openRules(){ruleTab(0);$('rules').classList.add('open')}
 renderSetup();
+if(new URLSearchParams(location.search).has('fxdemo')){selMode='B';selParty=6;selHunter=2;startGame();
+ setTimeout(()=>{const st=$('fxDiceStage');$('fxDiceLabel').textContent='王反擊擲骰';
+  $('fxDiceRow').innerHTML=[6,4,5,2].map((f,i)=>'<div class="fxDie settled '+(i<3?'hit':'miss')+'">'+['⚀','⚁','⚂','⚃','⚄','⚅'][f-1]+'</div>').join('');
+  const t=$('fxDiceTotal');t.textContent='命中 3 段';t.classList.add('show');st.classList.add('show');
+  fxBanner('「尾燈火雨」','全體・反擊 4 骰','boss')},60)}
 const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){selMode=shotMode==='1'?'B':shotMode;selParty=selMode==='C'?4:6;selHunter=2;startGame()}
 // autotest: ?autotest=A4 / B6 etc — clicks through with AI policy for user
 (function(){
