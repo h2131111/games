@@ -868,6 +868,17 @@ window.__chenGuestAllowed=(seat,el)=>{
   return S.phase==="act"&&!!S.cur&&S.cur.id===myId;
  return false;};
 window.__chenParty=()=>({humans:PARTY.humans,ai:PARTY.ai,total:PARTY.humans+PARTY.ai,manualAll:PARTY.manualAll,foeLevel:S?S.foeLevel:null,foes:S?S.units.filter(u=>u.side==="foe").length:null});
+// 客人組牌：送「想要的狀態」不用 toggle 點擊，快照延遲下重複點/重送都不會把已選取消（冪等）
+window.__chenGuestExclude=(seat,i,want)=>{
+ const myId=PICKS.human[seat];if(!myId||!S||S.phase!=="build")return false;
+ const u=heroes()[S.buildIdx];if(!u||u.id!==myId||isAI(u))return false;
+ const pool=u.deck.length+u.hand.length,need=Math.max(0,pool-10);
+ if(!Number.isInteger(i)||i<0||i>=pool)return false;
+ const has=u.exclude.includes(i);
+ if(want&&!has){if(u.exclude.length>=need)return false;u.exclude.push(i);}
+ if(!want&&has)u.exclude.splice(u.exclude.indexOf(i),1);
+ if(u.exclude.length>=need)finishBuild(u);else render();
+ return true;};
 
 function startChapter(obj){
  S.obj=obj;S.phase="build";S.buildIdx=0;
@@ -2145,6 +2156,10 @@ if(new URLSearchParams(location.search).has("auto")){
    c.on("open",function(){c.send({t:"seat",seat:seat});c.send({t:"snap",html:snap()})});
     c.on("data",function(d){
     if(d&&d.t==="pick"&&window.__chenPickHero){window.__chenPickHero("human",seat,d.hero);return;}
+    if(d&&d.t==="exclude"){ // 客人組牌意圖（冪等套用），套完立刻推快照確認，不等 700ms 間隔
+      if(window.__chenGuestExclude&&window.__chenGuestExclude(seat,d.i,!!d.want))pushSnap();
+      else{if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});pushSnap();}
+      return;}
     if(d&&d.t==="click"){var el=null;
       if(d.sel){try{el=document.querySelector(d.sel)}catch(e){}}
       if(!el&&d.path){el=document.body;d.path.forEach(function(i){el=el&&el.children[i]});}
@@ -2152,16 +2167,23 @@ if(new URLSearchParams(location.search).has("auto")){
       else if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});}});
    c.on("close",function(){conns=conns.filter(function(x){return x!==c});
      if(window.__chenSetHumans)window.__chenSetHumans(conns.length+1)});});
-  var last="";setInterval(function(){var h=snap();if(h!==last){last=h;conns.forEach(function(c){if(c.open)c.send({t:"snap",html:h})})}},700);
+  var last="";function pushSnap(){var h=snap();last=h;conns.forEach(function(c){if(c.open)c.send({t:"snap",html:h})});}
+  setInterval(function(){if(snap()!==last)pushSnap();},700);
  }else{
+  var pendingEx={},lastSnap=""; // 客人組牌已送出、快照還沒確認的意圖，快照套用後重貼，避免被先到的舊快照蓋掉
   var peer2=new Peer();peer2.on("open",function(){var c=peer2.connect("leyou-chen-"+room,{reliable:true});
    c.on("open",function(){bar.textContent="房間 "+room+"・已同步房主畫面，點選會送到房主（語音在左下）"});
    c.on("data",function(d){
      if(d&&d.t==="seat"){mySeat=d.seat;
      if(window.__chenSetSeat)window.__chenSetSeat(d.seat);
      bar.textContent="房間 "+room+"・請在選角區點角色卡，選你的角色（語音在左下）";applyMine();}
-    if(d&&d.t==="deny"){bar.textContent="房間 "+room+"・"+(d.msg||"不能這樣操作");}
-    if(d&&d.t==="snap"){var w=document.querySelector(".wrap");if(w&&w.innerHTML!==d.html){w.innerHTML=d.html;applyMine();}}});
+    if(d&&d.t==="deny"){pendingEx={};bar.textContent="房間 "+room+"・"+(d.msg||"不能這樣操作");
+     var w0=document.querySelector(".wrap");if(w0&&lastSnap&&w0.innerHTML!==lastSnap){w0.innerHTML=lastSnap;applyMine();}}
+    if(d&&d.t==="snap"){lastSnap=d.html;var w=document.querySelector(".wrap");if(w&&w.innerHTML!==d.html){w.innerHTML=d.html;applyMine();
+     Object.keys(pendingEx).forEach(function(k){var p=pendingEx[k],el=w.querySelector('[data-exclude="'+k+'"]');
+      if(!el||Date.now()-p.ts>3000){delete pendingEx[k];return;}
+      if(el.classList.contains("used")===p.want)delete pendingEx[k];
+      else el.classList.toggle("used",p.want);});}}});
    document.addEventListener("click",function(e){
      var pickCard=e.target.closest("[data-pick-hero]");
     if(pickCard){e.preventDefault();e.stopPropagation();
@@ -2179,6 +2201,14 @@ if(new URLSearchParams(location.search).has("auto")){
      if(hostOnly){e.preventDefault();e.stopPropagation();
       bar.textContent="房間 "+room+"・這是房主的操作（選目標/確認/重開/工坊/事件）";return;}
      if(e.target.closest(".zoomBtns,[data-foe]")){e.preventDefault();e.stopPropagation();return;}
+     var exBtn=e.target.closest("[data-exclude]");
+     if(exBtn){e.preventDefault();e.stopPropagation();
+      // 組牌送「想要的狀態」＋先樂觀顯示，快照還沒回來時再點也不會把已選 toggle 取消
+      var want=!exBtn.classList.contains("used");
+      exBtn.classList.toggle("used",want);
+      pendingEx[exBtn.dataset.exclude]={want:want,ts:Date.now()};
+      if(c.open)c.send({t:"exclude",i:+exBtn.dataset.exclude,want:want});
+      return;}
      var el=e.target.closest("button,[data-cell],[data-half]");if(!el)return;
      e.preventDefault();e.stopPropagation();
      var sel=null,attrs=["data-half","data-cell","data-card","data-exclude","data-hero","data-use-equip","data-long-lost"];
