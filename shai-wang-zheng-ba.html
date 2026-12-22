@@ -2454,4 +2454,41 @@ function backRoom(){if(!roomCode)return;markQuit();if(isHost){broadcast({t:"back
 (function(){let q=new URLSearchParams(location.search),room=q.get("room"),name=q.get("name"),host=q.get("host");
  if(name)$("name").value=name.slice(0,8);
  if(room&&/^\d{4}$/.test(room)){roomCode=room;if(host==="1")createRoom(room);else joinRoom(room)}})();
-</script><script src="rulebook.js"></script></body></html>
+</script><script src="rulebook.js"></script><style>/*防誤觸:下拉重整/邊緣返回*/
+html,body{overscroll-behavior:none!important}
+*{overscroll-behavior:contain}
+</style>
+<script>/*防誤觸三件:1下拉重整(CSS overscroll) 2對局中離開警告 3邊緣滑動返回*/
+(function(){
+ var suppress=false;
+ window.__antiTouchSuppress=function(){suppress=true};
+ function inGame(){try{return !!(typeof state!=="undefined"&&state&&!state.over&&!document.getElementById("game").classList.contains("hidden"))}catch(e){return false}}
+ window.__antiTouchInGame=inGame;
+ window.addEventListener("beforeunload",function(e){
+   if(suppress||!inGame())return;
+   e.preventDefault();e.returnValue="";
+ });
+ 
+ /*刻意離開/回房間不跳警告:leaveGame/backRoom/房主帶回都先經markQuit*/
+ if(typeof markQuit==="function"){var _mq=markQuit;markQuit=function(){suppress=true;return _mq.apply(this,arguments)}}
+
+ /*邊緣滑動:起點在左右16px內且橫移為主才擋;可橫捲元素/輸入欄不擋,地圖拖動與一般捲動不受影響*/
+ var sx=0,sy=0,edge=false,skip=false;
+ function hScrollable(el){while(el&&el!==document.body){try{var cs=getComputedStyle(el);if((cs.overflowX==="auto"||cs.overflowX==="scroll")&&el.scrollWidth>el.clientWidth+4)return true}catch(e){}el=el.parentElement}return false}
+ document.addEventListener("touchstart",function(e){
+   if(e.touches.length!==1){edge=false;return}
+   var t=e.touches[0];sx=t.clientX;sy=t.clientY;
+   edge=(sx<=16||sx>=window.innerWidth-16);
+   skip=false;
+   var el=e.target;
+   if(el&&el.closest&&el.closest("input,textarea,select"))skip=true;
+   else if(hScrollable(el))skip=true;
+ },{passive:true});
+ document.addEventListener("touchmove",function(e){
+   if(!edge||skip||e.touches.length!==1)return;
+   var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+   if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.5)e.preventDefault();
+ },{passive:false});
+})();
+</script>
+</body></html>
