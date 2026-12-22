@@ -3071,13 +3071,59 @@ if(msg.type==="alloc"&&G){hostSetAlloc(c.peer,msg.alloc);broadcastState();return
 if(msg.type==="useItem"&&G){hostUseItem(c.peer,msg.idx);return;}
 if(msg.type==="equipItem"&&G){hostEquipItem(c.peer,msg.idx);return;}
 }
+/* 客人自報 progress 房主端夾值：等級/金幣/技能點/裝備數值全部壓回遊戲能產生的範圍，
+   物品只留字串、背包 use 與裝備 kind/fx/詛咒走白名單，不信客人送來的原始數字 */
+function sanitizeEquip(e,slot){
+if(!e||typeof e!=="object")return null;
+var kinds=["dmg","armor","mod","hp","gold","xp","healScene","extraDmg","crit","counter"];
+var out={name:String(e.name||"裝備").slice(0,40),slot:slot,kind:kinds.indexOf(e.kind)>=0?e.kind:"dmg",
+q:Math.max(0,Math.min(4,num(e.q,0)|0)),val:Math.max(0,Math.min(15,num(e.val,0)|0))};
+if(slot==="weapon"){out.diceN=Math.max(1,Math.min(3,num(e.diceN,1)|0));
+out.diceSides=[4,6,8,10,12,20].indexOf(num(e.diceSides,6)|0)>=0?(num(e.diceSides,6)|0):6;
+out.flat=Math.max(0,Math.min(10,num(e.flat,0)|0));
+out.wlabel=String(e.wlabel||"武器").slice(0,12);
+out.wattr=["str","dex","int","cha","wis","con"].indexOf(e.wattr)>=0?e.wattr:"str";}
+if(e.resAll!=null)out.resAll=Math.max(0,Math.min(15,num(e.resAll,0)|0));
+if(e.attrBonus&&typeof e.attrBonus==="object"){out.attrBonus={};
+["str","dex","int","cha","wis","con"].forEach(function(k){if(e.attrBonus[k]!=null)out.attrBonus[k]=Math.max(0,Math.min(3,num(e.attrBonus[k],0)|0));});}
+var fxOk=false;for(var sl in LEGEND_FX)LEGEND_FX[sl].forEach(function(f){if(f[0]===e.fx)fxOk=true;});
+if(fxOk)out.fx=e.fx;
+if(e.curse&&cursedById(e.curse))out.curse=e.curse;
+if(e.isEquip)out.isEquip=true;
+return out;}
+function sanitizeProgress(pr,heroId){
+var h=heroById(heroId),gd=gearDefault(heroId);
+if(!pr||typeof pr!=="object")return heroProgress(heroId);
+var level=Math.max(1,Math.min(50,num(pr.level,1)|0));
+var alloc=allocOf(pr),excess=pointsSpent(alloc)-pointsTotal(level);
+if(excess>0)["luk","foc","vit"].forEach(function(k){var cut=Math.min(alloc[k],excess);alloc[k]-=cut;excess-=cut;});
+var uses=["heal","bomb","sell","purify","int","phaseAccuse"];
+var bag=(Array.isArray(pr.bag)?pr.bag:[]).slice(0,60).map(function(it){
+if(!it||typeof it!=="object")return null;
+if(it.isEquip)return sanitizeEquip(it,["weapon","armor","trinket"].indexOf(it.slot)>=0?it.slot:"weapon");
+return{name:String(it.name||"道具").slice(0,40),use:uses.indexOf(it.use)>=0?it.use:"sell",q:Math.max(0,Math.min(4,num(it.q,0)|0))};
+}).filter(Boolean);
+var equip=gd.equip;
+if(pr.equip&&typeof pr.equip==="object")equip={weapon:sanitizeEquip(pr.equip.weapon,"weapon")||gd.equip.weapon,
+armor:sanitizeEquip(pr.equip.armor,"armor"),trinket:sanitizeEquip(pr.equip.trinket,"trinket")};
+return{level:level,xp:Math.max(0,Math.min(xpNeed(level)*2,num(pr.xp,0)|0)),
+gold:Math.max(0,Math.min(99999,num(pr.gold,h.gold)|0)),
+items:(Array.isArray(pr.items)?pr.items:[]).filter(function(x){return typeof x==="string";}).slice(0,100).map(function(x){return x.slice(0,60);}),
+bag:bag,equip:equip,alloc:alloc};}
 function hostSetHero(pid,heroId,progress,silent,outfit){
 var p=playerById(pid);if(!p||!heroId)return;var h=heroById(heroId);
+if(h.id!==heroId)return; /* 不存在的英雄 id 不收 */
+/* 開局後英雄鎖定：已有英雄的人不能中途換角，也不能用同英雄重送 progress 洗數值；
+   只准換造型。還沒英雄的遲到者仍可首次選角。 */
+if(G.phase!=="lobby"&&p.hero){
+if(heroId!==p.hero)return;
+if(outfit!=null)p.outfit=clampOutfit(outfit);
+return;}
 var dup=G.players.some(function(x){return x.id!==pid&&x.connected&&x.hero===heroId;});
 p.hero=heroId;p.outfit=(outfit==null?(p.outfit||0):clampOutfit(outfit));
-var pr=progress||heroProgress(heroId);
-p.level=pr.level||1;p.xp=pr.xp||0;p.gold=(pr.gold!=null?pr.gold:h.gold);p.items=(pr.items||[]).slice();
-p.bag=(pr.bag||[]).slice();p.equip=pr.equip||gearDefault(heroId).equip;p.alloc=allocOf(pr);normalizePlayerGear(p);
+var pr=sanitizeProgress(progress,heroId);
+p.level=pr.level;p.xp=pr.xp;p.gold=pr.gold;p.items=pr.items.slice();
+p.bag=pr.bag.slice();p.equip=pr.equip;p.alloc=pr.alloc;normalizePlayerGear(p);
 recalcMaxHp(p);if(G.phase==="lobby")p.hp=p.maxHp;
 if(hostResume&&G.phase==="lobby"){var rsv2=resumeSavedPlayer(p.name,p.acct);if(rsv2&&rsv2.hero===heroId)applyResumeToPlayer(p,rsv2);}
 if(dup&&!silent)log("⚠️ "+p.name+" 跟別人選了同一位英雄 "+h.name+"，地城表示：分身術？算了，照玩。");
@@ -5810,7 +5856,7 @@ var _clues=(G&&G.scene&&G.scene.points)?G.scene.points.filter(function(pt){retur
 var _hist=(G&&G.log)?G.log.slice(-6).join("\n"):"";
 var _done=function(dm){
  _dmBusy=false;var b=$("btnPropose");if(b){b.disabled=false;b.textContent="送出行動（可覆蓋，全員到齊自動結算）";}
- if(dm&&_box&&_say){_box.classList.remove("hidden");_say.textContent=dm.dm;}
+ if(_box&&_say){if(dm&&dm.dm){_box.classList.remove("hidden");_say.textContent=dm.dm;}else{_say.textContent="";_box.classList.add("hidden");}}
  if(isHost){hostAddProposal(myId,text,dm);}
  else if(sendToHost({type:"propose",text:text,dm:dm}))toast("行動送出了！全員到齊一起結算");
 };
@@ -9202,6 +9248,16 @@ img,video{max-width:100%}
 @media(min-width:900px){.wrap{max-width:980px}}
 @media(min-width:1280px){.wrap{max-width:1080px}}
 @media(orientation:landscape) and (max-height:540px){.keyart.clown{height:min(40dvh,300px)}}
+</style>
+<style id="patrol-fix11-landscape">/* 巡檢第11條橫屏遮擋：dock 分頁移右欄不壓場景、場景框壓高避開左下語音列、底部留白讓內容捲得出來 */
+@media (orientation:landscape) and (max-height:540px){
+ .scene-frame{height:min(38dvh,220px)}
+ .dock-tabs{left:auto;right:12px;transform:none;width:min(400px,46vw)}
+ .dock-sheet{left:auto;right:12px;transform:none;width:min(520px,52vw)}
+ .voicebar{max-width:46vw}
+ .wrap{padding-bottom:170px}
+ #btnLatest{right:12px}
+}
 </style></body>
 </html>
 

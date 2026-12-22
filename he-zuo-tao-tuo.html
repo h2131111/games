@@ -668,6 +668,19 @@ function skinOwned(id,val){
     if(!Array.isArray(a))return false;
     return a.indexOf(id+":"+val)>=0||(val===1&&a.indexOf(id)>=0);}catch(e){return false;}
 }
+function unlockedSkins(){try{var a=JSON.parse(localStorage.getItem(SKIN_OWN_KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+/* 房主端造型擁有權驗證（比照《刃與契》第4條）：客人附帳號同步的擁有清單，
+   只認免費款／清單內／管理者，其餘還原原造型。清單仍是客人端資料，改版客戶端理論上可偽造。 */
+function guestSkinAllowed(roleId,skin,acct,name,owned){
+  var r=roleById(roleId);if(!r)return 0;
+  var v=Math.min(validSkin(skin),roleSkins(r).length-1);
+  if(v===0)return 0;
+  var a=String(acct||"").toLowerCase(),nm=String(name||"").trim().toLowerCase();
+  if(a.indexOf("24174eae")===0||nm==="h2131111")return v;
+  var un=Array.isArray(owned)?owned.slice(0,300):[];
+  if(un.indexOf(roleId+":"+v)>=0||(v===1&&un.indexOf(roleId)>=0))return v;
+  return 0;
+}
 function skinSel(id){try{var m=JSON.parse(localStorage.getItem(SKIN_SEL_KEY)||"{}");
   var v=m?clampSkinFor(roleById(id),m[id]):0;
   return v&&skinOwned(id,v)?v:0;}catch(e){return 0;}}
@@ -1922,10 +1935,10 @@ secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     split:(function(){var sp=splitState();return{cluePts:sp.cluePts,found:Object.keys(sp.found),dials:sp.dials.slice(),turns:sp.turns.slice(),mechOpen:sp.mechOpen,tries:sp.tries,fb:sp.fbBy[pid]||""};})()
   };
 }
-var slotSaveAt=0;
+var slotSaveAt=0,slotSaveTimer=null;
 function escapeSlotSave(){
   if(!window.LeSlots||!me.isHost||!G||G.phase!=="playing")return;
-  var now=Date.now();if(now-slotSaveAt<800)return;slotSaveAt=now;
+  var now=Date.now();if(now-slotSaveAt<800){if(!slotSaveTimer)slotSaveTimer=setTimeout(function(){slotSaveTimer=null;slotSaveAt=0;escapeSlotSave()},820);return}slotSaveAt=now;
   var n=LeSlots.active('escape'),story=G.story?Object.keys(G.story).length:0;
   LeSlots.update('escape',n,{lastPlayed:now,
     summary:'進行中 · 真相 '+story+'/9 · '+G.players.map(function(p){return p.name}).join('、'),
@@ -1987,10 +2000,10 @@ function applyAction(pid,act){
 
   if(a==="setRole"&&G.phase==="lobby"){
     if(G.players.some(function(q){return q.id!==pid&&q.role===act.role;})){deny(pid,"這個角色已被隊友選走");return;}
-    p.role=act.role;p.skin=validSkin(act.skin);p.abilityLeft=roleById(act.role).uses;broadcast();return;
+    p.role=act.role;p.skin=guestSkinAllowed(act.role,act.skin,p.acct,p.name,act.skins);p.abilityLeft=roleById(act.role).uses;broadcast();return;
   }
   if(a==="setSkin"&&G.phase==="lobby"){
-    p.skin=validSkin(act.skin);broadcast();return;
+    p.skin=guestSkinAllowed(p.role,act.skin,p.acct,p.name,act.skins);broadcast();return;
   }
   if(a==="chat"){
     var text=String(act.text||"").slice(0,200).trim(); if(!text)return;
@@ -2556,7 +2569,7 @@ if(changed)broadcast();
 }
 function startGame(){
   if(!G||G.phase!=="lobby")return;
-  G.phase="playing";G.startedAt=Date.now();
+  G.phase="playing";G.startedAt=Date.now();try{window.scrollTo(0,0)}catch(e){}
   G.players.forEach(function(p){p.abilityLeft=roleById(p.role).uses;});
   /* 少人補時：子謎題沒人分工、同步機關要自己跑，1人+15分/2人+10分/3人+5分，4人以上照原限時 */
 var _bonusMin=G.players.length===1?15:G.players.length===2?10:G.players.length===3?5:0;
@@ -2587,6 +2600,7 @@ function dispatch(act){
     var _sk=validSkin(act.skin);
     if(_sk>0&&!skinOwned(_rid,_sk)){toast("這套造型還沒擁有，先購買再穿戴");act=Object.assign({},act,{skin:0});}
   }
+  if(act&&(act.a==="setRole"||act.a==="setSkin"))act=Object.assign({},act,{skins:unlockedSkins()});
   if(me.isHost){applyAction(me.id,act);}
   else if(hostConn&&hostConn.open){hostConn.send({type:"action",act:act});}
   else toast("連線中斷了，重新整理頁面再加入一次");
@@ -2693,12 +2707,13 @@ function createRoom(retry){
         guestConns[conn.peer]=conn;
         var r;
         if(_back){_back.id=conn.peer;_back.name=String(msg.name||_back.name).slice(0,12);_back.connected=true;
+          _back.skin=guestSkinAllowed(_back.role,_back.skin,_acct,_back.name,msg.skins);
           r={player:_back};logMsg("<b>"+esc(_back.name)+"</b> 回來了，接回上次的角色。");}
         else{
           var _role=msg.role;
           if(window.LeSlots){var _cr=LeSlots.charFor('escape',LeSlots.active('escape'),_acct,String(msg.name||""));
             if(_cr)_role=_cr;}
-          r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),_role,msg.skin,_acct);
+          r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),_role,guestSkinAllowed(_role,msg.skin,_acct,msg.name,msg.skins),_acct);
           logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
         }
         conn.send({type:"welcome",roomCode:me.roomCode});
@@ -2734,7 +2749,7 @@ function joinRoom(code){
       if(ui.joining){ui.joining=false;ui.err="連線逾時，確認房號與網路後再試。";render();}
     },12000);
     hostConn.on("open",function(){
-      hostConn.send({type:"hello",acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role)});
+      hostConn.send({type:"hello",acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role),skins:unlockedSkins()});
     });
     hostConn.on("data",function(msg){
       if(window.__backToRoom)window.__backToRoom(msg);
