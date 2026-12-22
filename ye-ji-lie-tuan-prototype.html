@@ -180,9 +180,9 @@ const HUNTERS=[
  {id:'gouer',name:'篝兒',race:'提燈小妖',role:'支援',hp:22,color:'#ffb347',mana:'blue',skill:'分燈',skillDesc:'燈火池 +3，全隊護盾 2',curse:'被王招式波及：下回合不能用技能'},
  {id:'aluo',name:'阿鑼',race:'獅舞獸人',role:'防禦',hp:30,color:'#ff7a59',mana:'red',skill:'鼓點嘲諷',skillDesc:'本回合王的單體/前排招改打阿鑼，自身護盾 6',curse:'連續兩回合沒蓄力：護盾歸零'},
  {id:'bailing',name:'白翎',race:'白鶴族',role:'傷害',hp:24,color:'#e8f4ff',mana:'red',skill:'連斬',skillDesc:'擲 2 骰傷害，對子再擲 1 骰',curse:'每次連斬掉 1 羽（共 3），掉光封技能，蓄力補 1 羽'},
- {id:'miluo',name:'蜜絡',race:'蜂人糖畫師',role:'控場',hp:23,color:'#ffd94d',mana:'blue',skill:'糖絲纏縛',skillDesc:'王本回合反擊段數 -1，怒氣 -2',curse:'被火招命中：下回合不能用技能'},
- {id:'qiansi',name:'牽絲',race:'木偶傀儡師',role:'分攤',hp:25,color:'#ff8fb3',mana:'blue',skill:'傀儡替身',skillDesc:'放傀儡替全隊各擋一段（每人護盾 4）',curse:'傀儡被打碎時自己受 3 傷'},
- {id:'wangshu',name:'望舒',race:'蛟人漁女',role:'治療',hp:24,color:'#7ad9c2',mana:'blue',skill:'撈月',skillDesc:'治療一名隊友 8，溢出轉護盾',curse:'連續治療三回合：下回合須蓄力休息'},
+ {id:'miluo',name:'蜜絡',race:'蜂人糖畫師',role:'控場',hp:23,color:'#ffd94d',mana:'blue',skill:'糖絲纏縛',skillDesc:'王本回合反擊段數 -1（每回合減骰最多 -2、最低剩 1 骰），怒氣 -2',curse:'被火招命中：下回合不能用技能'},
+ {id:'qiansi',name:'牽絲',race:'木偶傀儡師',role:'分攤',hp:25,color:'#ff8fb3',mana:'blue',skill:'傀儡替身',skillDesc:'放傀儡替全隊分攤（每人護盾 4，分攤最多擋一半傷害）',curse:'傀儡被打碎時自己受 3 傷'},
+ {id:'wangshu',name:'望舒',race:'蛟人漁女',role:'治療',hp:24,color:'#7ad9c2',mana:'blue',skill:'撈月',skillDesc:'治療一名隊友 8，溢出轉護盾（每人最多 3，回合末清空）',curse:'連續治療三回合：下回合須蓄力休息'},
 ];
 // C 原作模式（照片尺度）：英雄血 10-12、蓄力表逐面、狀態免疫、Lv2 技能、Lv3 分歧
 const C_HUNTER={
@@ -252,15 +252,15 @@ function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts
  const hunters=order.map((hi,seat)=>{const h=HUNTERS[hi];const chp=mode==='C'?C_HUNTER[h.id].hp+(heroLevel-1):h.hp;
    return{seat,hi,id:h.id,name:h.name,race:h.race,role:h.role,color:h.color,
    hp:chp,maxhp:chp,shield:0,down:0,retired:false,acted:false,locked:null,isUser:seat===0,
-   feathers:3,healStreak:0,noCharge:0,skillSealed:false,taunt:false,puppet:false,
+   feathers:3,healStreak:0,noCharge:0,skillSealed:false,taunt:false,puppet:false,overflowShield:0,rerollUsed:false,
    mana:{red:1,blue:1},enhance:0,status:{},branch:seat===0?(opts.branch||'atk'):'atk',branchUsed:false}});
  const cells=CELLS[party];
- const bossHp=mode==='C'?(challenge?C_CHALLENGE_HP[bossLevel]:C_BOSS_HP[bossLevel]):cells*6;
+ const bossHp=mode==='C'?(challenge?C_CHALLENGE_HP[bossLevel]:C_BOSS_HP[bossLevel]):(party===2?Math.round(cells*6*0.85):cells*6); // 2人局王血-15%
  const parts=mode==='C'?[]:PART_DEFS.map(p=>{const hp=Math.round(p.base*(0.7+0.45*party));
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
  return{party,mode,rng,round:1,hunters,boss:{hp:bossHp,maxhp:bossHp,cells},parts,bossLevel,challenge,heroLevel,
   lantern:6,lanternMax:10,rage:0,lanternZeroStreak:0,intent:null,nextIntensity:'中',log:[],over:null,
-  breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
+  breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,counterDiceMod:0,puppetRound:false,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
 }
 function aliveH(s){return s.hunters.filter(h=>!h.retired&&h.hp>0)}
 function log(s,t){s.log.push(t)}
@@ -300,7 +300,10 @@ function damageBoss(s,amt,partId,src){
 function hurtHunter(s,h,amt,fire){
  if(h.retired||h.hp<=0)return;
  let left=amt;
- if(h.shield>0){const ab=Math.min(h.shield,left);h.shield-=ab;left-=ab;
+ if(h.shield>0){let ab=Math.min(h.shield,left);
+   if(s.puppetRound)ab=Math.min(ab,Math.floor(amt/2)); // 傀儡分攤最多50%，不可二次轉移
+   h.shield-=ab;left-=ab;
+   if(h.overflowShield>0)h.overflowShield=Math.max(0,h.overflowShield-ab);
    if(h.puppet&&ab>0){h.puppet=false;h.hp-=3;log(s,`牽絲的傀儡碎了，反噬 3 傷`)}}
  h.hp-=left;
  if(fire&&(h.name==='蜜絡'||h.name==='篝兒')){h.skillSealed=true;h.sealedRounds=1}
@@ -360,14 +363,14 @@ function doAction(s,h,act){
      h.feathers--;let dmg;
      if(s.mode==='C'){dmg=act.skillRolls?Math.max(1,Math.min(3,act.skillRolls[0])):1+Math.floor(s.rng()*3);log(s,`白翎連斬 ${dmg} 傷`)}
      else{const sr=act.skillRolls||[];const r1=sr[0]||1+Math.floor(s.rng()*6),r2=sr[1]||1+Math.floor(s.rng()*6);dmg=r1+r2;
-     if(r1===r2){const r3=sr[2]||1+Math.floor(s.rng()*6);dmg+=r3;log(s,`白翎連斬對子 ${r1}+${r2}+${r3}`)}else log(s,`白翎連斬 ${r1}+${r2}`)}
+     if(r1===r2&&!h.rerollUsed){h.rerollUsed=true;const r3=sr[2]||1+Math.floor(s.rng()*6);dmg+=r3;log(s,`白翎連斬對子 ${r1}+${r2}+${r3}（本輪重擲已用）`)}else log(s,`白翎連斬 ${r1}+${r2}${r1===r2?'（本輪重擲已用，不再加骰）':''}`)}
      damageBoss(s,dmg,act.target,'白翎連斬')}
-   else if(h.name==='蜜絡'){if(s.mode==='C'){s.counterDiceMod=-1;s.rage=Math.max(0,s.rage-2);log(s,'蜜絡糖絲纏住王，本回合反擊骰 -1，怒氣 -2')}
+   else if(h.name==='蜜絡'){if(s.mode==='C'){s.counterDiceMod=Math.max(-2,(s.counterDiceMod||0)-1);s.rage=Math.max(0,s.rage-2);log(s,'蜜絡糖絲纏住王，本回合反擊骰 -1，怒氣 -2')}
      else{s.stickyPart=act.target;s.rage=Math.max(0,s.rage-2);log(s,`蜜絡糖絲纏住${(s.parts.find(p=>p.id===act.target)||{}).name||'王'}，本回合段數 -1，怒氣 -2`)}}
-   else if(h.name==='牽絲'){h.puppet=true;const sh=s.mode==='C'?2:4;aliveH(s).forEach(x=>x.shield+=sh);log(s,`牽絲放傀儡：全隊護盾 ${sh}`)}
+   else if(h.name==='牽絲'){h.puppet=true;s.puppetRound=true;const sh=s.mode==='C'?2:4;aliveH(s).forEach(x=>x.shield+=sh);log(s,`牽絲放傀儡：全隊護盾 ${sh}`)}
    else if(h.name==='望舒'){h.healStreak++;const t=s.hunters[act.target!=null&&s.hunters[act.target]?act.target:h.seat];
      if(s.mode==='C'&&t.hp<=0&&!t.retired){t.hp=4;t.down=0;log(s,`望舒撈月拉回漸隱中的 ${t.name}（4 血）`)}
-     else{const healAmt=s.mode==='C'?4:8;const before=t.hp;t.hp=Math.min(t.maxhp,t.hp+healAmt);const over=before+healAmt-t.hp;if(over>0)t.shield+=over;
+     else{const healAmt=s.mode==='C'?4:8;const before=t.hp;t.hp=Math.min(t.maxhp,t.hp+healAmt);const overRaw=before+healAmt-t.hp;const over=Math.max(0,Math.min(overRaw,3-(t.overflowShield||0)));if(over>0){t.shield+=over;t.overflowShield=(t.overflowShield||0)+over}
      log(s,`望舒撈月治療 ${t.name}（${t.hp} 血${over>0?'，溢出護盾 '+over:''}）`)}}
    return}
 }
@@ -376,8 +379,8 @@ function doSkill2(s,h,act){
  if(id==='gouer'){aliveH(s).forEach(x=>{x.shield+=3;x.mana.red=Math.min(4,x.mana.red+1);x.mana.blue=Math.min(4,x.mana.blue+1)})}
  else if(id==='aluo'){aliveH(s).forEach(x=>x.shield+=2);h.shield+=3;h.taunt=true}
  else if(id==='bailing'){damageBoss(s,act.skillRolls?1+Math.max(1,Math.min(3,act.skillRolls[0])):2+Math.floor(s.rng()*3),act.target||'body','白翎羽落連斬')}
- else if(id==='miluo'){s.counterDiceMod=-1;s.rage=Math.max(0,s.rage-3)}
- else if(id==='qiansi'){h.puppet=true;aliveH(s).forEach(x=>x.shield+=3)}
+ else if(id==='miluo'){s.counterDiceMod=Math.max(-2,(s.counterDiceMod||0)-1);s.rage=Math.max(0,s.rage-3)}
+ else if(id==='qiansi'){h.puppet=true;s.puppetRound=true;aliveH(s).forEach(x=>x.shield+=3)}
  else if(id==='wangshu'){aliveH(s).forEach(x=>x.hp=Math.min(x.maxhp,x.hp+2));
    const t=s.hunters[act.target!=null&&s.hunters[act.target]?act.target:h.seat];t.status={};log(s,`清除 ${t.name} 的狀態`)}
 }
@@ -413,11 +416,12 @@ function bossPhase(s){
    s.hunters.forEach(h=>{if(h.hp<=0&&!h.retired){h.down++;if(h.down>3){h.retired=true;log(s,`${h.name} 漸隱消散，退場`)}}});
    if(aliveH(s).length===0)s.over='lose';
    if(s.round>=24)s.over=s.over||'lose';
-   s.hunters.forEach(h=>{h.acted=false;h.locked=null;h.taunt=false;h.branchUsed=false;
+   s.hunters.forEach(h=>{h.acted=false;h.locked=null;h.taunt=false;h.branchUsed=false;h.rerollUsed=false;
+     if(h.overflowShield>0){h.shield=Math.max(0,h.shield-h.overflowShield);h.overflowShield=0}
      if(h.sealedRounds>0){h.sealedRounds--;if(h.sealedRounds<=0)h.skillSealed=false}
      Object.keys(h.status).forEach(k=>{h.status[k]--;if(h.status[k]<=0)delete h.status[k]});
      if(s.heroLevel>=3&&h.branch==='guard'&&h.hp>0)h.shield+=1});
-   s.stickyPart=null;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
+   s.stickyPart=null;s.puppetRound=false;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
    if(!s.over){s.round++;pickIntent(s)}
    return}
  if(s.over)return;
@@ -432,7 +436,7 @@ function bossPhase(s){
  let hits=0;const hc=s.party===1?0.42:0.5;
  if(s.pendingBossHits!=null){hits=s.pendingBossHits;s.pendingBossHits=null}else for(let i=0;i<dice;i++)if(s.rng()<hc)hits++;
  if(s.stickyPart===it.pid&&hits>0){hits--;log(s,'糖絲生效，反擊段數 -1')}
- const per=Math.max(1,((s.mode==='C'?4:(s.party>=4?3:2))-((s.mode==='C'&&s.route==='drumroad')?1:0)));const alive=aliveH(s);
+ const per=Math.max(1,((s.mode==='C'?4:(s.party===1||s.party===3?2:3))-((s.mode==='C'&&s.route==='drumroad')?1:0)));const alive=aliveH(s);
  const front=alive.slice(0,Math.ceil(alive.length/2)),back=alive.slice(Math.ceil(alive.length/2));
  let targets=[];
  if(it.kind==='claw'||it.kind==='back'){targets=it.kind==='claw'?front:(back.length?back:front)}
@@ -454,9 +458,11 @@ function bossPhase(s){
  if(aliveH(s).length===0)s.over='lose';
  if(s.mode!=='C'&&s.lanternZeroStreak>=3)s.over='lose';
  if(s.round>=20)s.over=s.over||'lose';
- s.hunters.forEach(h=>{h.acted=false;h.locked=null;h.taunt=false;
+ s.hunters.forEach(h=>{h.acted=false;h.locked=null;h.taunt=false;h.rerollUsed=false;
+   if(h.overflowShield>0){h.shield=Math.max(0,h.shield-h.overflowShield);h.overflowShield=0}
    if(h.sealedRounds>0){h.sealedRounds--;if(h.sealedRounds<=0)h.skillSealed=false}
    if(h.name==='阿鑼'&&h.noCharge>=2)h.shield=0});
+ s.puppetRound=false;
  s.stickyPart=null;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
  if(!s.over){s.round++;pickIntent(s)}
 }
@@ -634,7 +640,7 @@ function render(){
  $('intent').innerHTML=S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'路線：'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
   it.chart.map(m=>`${m.range}「${m.name}」${m.dmg?m.dmg+' 傷':''}${m.heal?'回復 '+m.heal:''}${m.status?'＋'+STATUS_NAME[m.status]:''}`).join('／')+
   `<br>王血${S.boss.hp%2?'奇數紅格→朱燈':'偶數藍格→青燈'}。${S.odActive?'O.D.：普攻打本體 -1。':''}`:
-  `<b>預告：${it.move}</b>（${it.targetsDesc}）反擊 ${counterDice(S)} 顆骰，每段 ${Math.max(1,(S.party>=4?3:2))} 傷。`+
+  `<b>預告：${it.move}</b>（${it.targetsDesc}）反擊 ${counterDice(S)} 顆骰，每段 ${Math.max(1,(S.party===1||S.party===3?2:3))} 傷。`+
   (ip&&!ip.broken?`<br>若本回合打斷${ip.name}，反應：${ip.reaction}；之後改招「${ip.brokenMove}」。`:'')+
   `<br>下一招強度：${S.nextIntensity}`;
  $('party').innerHTML=S.hunters.map(h=>`<div class="seat ${h.isUser?'user':''} ${h.acted?'acted':''} ${h.hp<=0?'down':''}">
@@ -949,15 +955,19 @@ function chooseTarget(type,target,lockMode){
    const roll=1+Math.floor(Math.random()*6);const cell=C_HUNTER[HUNTERS[userHunter().hi].id].charge[roll-1];
    fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll} 面</h2>
-   <p class="small">你的蓄力表：${cell[0]>0?cell[0]+' 傷':'未命中'}${cell[1]?'，附帶'+(cell[1]==='enhance'?'強化':cell[1]==='heal'?'回復 1':MANA_NAME[cell[1]]):''}。王 ${S.boss.hp} 血（${S.boss.hp%2?'紅格':'藍格'}）。</p>
+   <p class="small">你的蓄力表：${cell[0]>0?cell[0]+' 傷':'未命中'}${cell[1]?'，附帶'+(cell[1]==='enhance'?'強化':cell[1]==='heal'?'回復 1':MANA_NAME[cell[1]]):''}。王 ${S.boss.hp} 血（${S.boss.hp%2?'紅格':'藍格'}），打後剩 ${Math.max(0,S.boss.hp-cell[0])} 血，下一反擊 ${Math.max(0,S.boss.hp-cell[0])<=0?0:cPips({boss:{hp:Math.max(0,S.boss.hp-cell[0]),maxhp:S.boss.maxhp}})+Math.min(2,Math.floor(S.rage/3))} 骰${cell[0]>S.boss.hp?'，超過王剩血':''}。</p>
    <button class="btn primary" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},diceShown:true},${lockMode})">結算蓄力</button></div>`;return}
  if(type==='charge'){
    const roll=1+Math.floor(Math.random()*6);
    fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
    const opts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll}，選傷害</h2>
-   ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>`<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}</button>`).join('')}
-   <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。打到血格邊界以下，反擊骰會變少。</p></div>`;
+   ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>{const hpAfter=Math.max(0,S.boss.hp-x.d);
+     const diceAfter=hpAfter<=0?0:Math.max(2,Math.min(6,S.party+2,1+Math.ceil(Math.ceil(hpAfter/6)/3)));
+     const part=S.parts.find(q=>q.id===target);
+     const over=x.d>S.boss.hp?'・超過王剩血':(part&&!part.broken&&x.d>part.hp?'・超過部位剩血':'');
+     return `<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},${lockMode})">傷害 ${x.d}${x.i>0?'（調血格）':''}<br><small>打後王剩 ${hpAfter} 血・下一反擊 ${diceAfter} 骰${over}</small></button>`}).join('')}
+   <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。</p></div>`;
  }else chooseAction({type,target},lockMode);
 }
 function pickSkill(lockMode,skill2){
