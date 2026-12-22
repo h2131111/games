@@ -862,9 +862,9 @@ function showStickerOnSlot(id,idx){
   showExprOnSlot(id,'<img alt="'+escapeHtml(st.label)+'" src="'+st.src+'">','sticker');
 }
 var chatUnreadN=0,chatTab='all';
-function chatPreviewUpdate(txt){
+function chatPreviewUpdate(txt,mine){
   var pv=$('chatPreview');if(pv)pv.textContent=txt;
-  if(!$('chatPanel').classList.contains('open')){
+  if(!mine&&!$('chatPanel').classList.contains('open')){
     chatUnreadN++;var u=$('chatUnread');u.textContent=chatUnreadN;u.style.display='flex';
   }
 }
@@ -886,7 +886,7 @@ function chatAdd(who,text,sys){
   }
   if(chatTab!=='all'&&div.dataset.kind!==chatTab)div.style.display='none';
   box.appendChild(div);box.scrollTop=box.scrollHeight;
-  chatPreviewUpdate(sys?text:(who+'：'+text));
+  chatPreviewUpdate(sys?text:(who+'：'+text),sys||who===myName);
 }
 function chatSys(text){chatAdd('',text,true)}
 function chatAddSticker(who,idx){
@@ -897,7 +897,7 @@ function chatAddSticker(who,idx){
   div.innerHTML=chatAvaHtml(who)+'<span class="cbody"><div class="cname">'+escapeHtml(who)+'</div><img class="stickerImg" alt="'+escapeHtml(st.label)+'" src="'+st.src+'"></span>';
   if(chatTab==='sys')div.style.display='none';
   box.appendChild(div);box.scrollTop=box.scrollHeight;
-  chatPreviewUpdate(who+'：［'+st.label+'］');
+  chatPreviewUpdate(who+'：［'+st.label+'］',who===myName);
 }
 /* 訊息泡泡出現在頭像旁（參考截圖「早安」） */
 var msgBubbles={};
@@ -921,7 +921,7 @@ function sendState(msg){ /* guest 經房主轉發；房主直接廣播 */
   else if(hostConn&&hostConn.open)hostConn.send(msg);
 }
 function applyState(msg,fromId){
-  if(msg.type==='roster'){roster=msg.roster;
+  if(msg.type==='roster'){roster=msg.roster;if(!isHost&&typeof msg.publicRoom==='boolean'){roomPublic=msg.publicRoom;roomPw=msg.locked?'1':'';renderInfo()}
     Object.keys(votes).forEach(function(id){if(!roster.some(function(r){return r.id===id}))delete votes[id]});
     if(pickMode==='vote'){var ld=leadingGame();if(ld)pickedGame=ld;renderModes();updateStartBtn()}
     renderMembers();meshVoice();updateVoiceStat()}
@@ -945,6 +945,7 @@ function applyState(msg,fromId){
   else if(msg.type==='ready'){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
+  else if(msg.type==='pong'){window.__lastPong=Date.now();if(!isHost&&typeof msg.publicRoom==='boolean'&&(roomPublic!==msg.publicRoom||!!roomPw!==!!msg.locked)){roomPublic=msg.publicRoom;roomPw=msg.locked?'1':'';renderInfo()}}
   else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
   else if(msg.type==='chat'){setTyping(fromId,false);showMsgBubble(fromId,msg.text);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
@@ -966,7 +967,7 @@ function applyState(msg,fromId){
     leaveRoom();err('你已被房主剔除房間。');
   }
 }
-function hostSyncRoster(){broadcast({type:'roster',roster:roster});renderMembers();meshVoice();updateVoiceStat()}
+function hostSyncRoster(){broadcast({type:'roster',roster:roster,publicRoom:roomPublic,locked:!!roomPw});renderMembers();meshVoice();updateVoiceStat()}
 
 
 /* 邀請 QR：內嵌編碼器（byte mode / EC M / 版本1-6），不靠外部服務 */
@@ -1083,6 +1084,14 @@ function enterRoomUI(){notifyParent('leyou-room-state');
   $('tbCode').textContent='房號 '+roomCode;
   $('tbLobby').style.display=isHost?'':'none';
   renderMembers();updateVoiceStat();renderInfo();
+  if(!window.__hbTimer){window.__lastPong=Date.now();
+   window.__hbTimer=setInterval(function(){
+    if(isHost||!hostConn||intentionalLeave||kicked)return;
+    if(hostConn.open){try{hostConn.send({type:'ping'})}catch(e){}}
+    /* 房主重整/消失：15 秒沒 pong 就關連線，走既有自動重連 */
+    if(Date.now()-(window.__lastPong||0)>15000&&hostConn.open&&!window.__rejoining){
+     log('與房主心跳中斷，重連中…');try{hostConn.close()}catch(e){}}
+   },5000);}
 }
 $('btnCreate').onclick=function(){
   if(createBusy)return;
@@ -1114,7 +1123,8 @@ $('btnCreate').onclick=function(){
         conn.send({type:'pickMode',mode:pickMode,game:pickedGame});
         Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
-      }else if(msg.type==='mic'||msg.type==='voice'||msg.type==='typing'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
+      }else if(msg.type==='ping'){try{conn.send({type:'pong',publicRoom:roomPublic,locked:!!roomPw})}catch(e){}}
+      else if(msg.type==='mic'||msg.type==='voice'||msg.type==='typing'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -1372,7 +1382,7 @@ $('btnRoomPw').onclick=function(){
   if(v===null)return;
   roomPw=v.trim().slice(0,12);
   $('roomPwCreate').value=roomPw;
-  saveRoomRestore();renderInfo();
+  saveRoomRestore();renderInfo();hostSyncRoster();
   chatSys(roomPw?'房主已把房間鎖碼，之後加入要輸入密碼':'房主已取消房間鎖碼');
   log(roomPw?'房間已鎖碼':'房間取消鎖碼');
 };
@@ -1626,7 +1636,7 @@ html body #chatClose#chatClose#chatClose{border-radius:50%!important;background:
     if(document.getElementById('scrRoom')&&!document.getElementById('scrRoom').classList.contains('hidden')){clearInterval(iv);return}
     if(typeof Peer!=='undefined'){clearInterval(iv);bc.disabled=false;bc.click();bc.disabled=true;bc.textContent='建立房間中…'}
     else if(tries>40){clearInterval(iv);bc.disabled=false;bc.textContent='建立房間（當房主）'}},400);
-  }else document.getElementById('nameIn').focus();
+  }else{document.getElementById('nameIn').focus();var _e=document.getElementById('homeErr');if(_e)_e.textContent='先輸入你的名字，再按「建立房間」。'}
  }else if(/^\d{4}$/.test(q.get('join')||'')){
   document.body.classList.add('embed-join');
   /* 名字欄移到加入卡，客人看得到也能改；建立卡收起 */
@@ -1635,7 +1645,7 @@ html body #chatClose#chatClose#chatClose{border-radius:50%!important;background:
   /* auto=1 且有名字時既有邏輯自動加入；沒名字先填名字再按加入 */
   if(document.getElementById('nameIn').value.trim()&&q.get('auto')==='1')
    setTimeout(function(){document.getElementById('btnJoin').click()},450);
-  else if(!document.getElementById('nameIn').value.trim())document.getElementById('nameIn').focus();
+  else if(!document.getElementById('nameIn').value.trim()){document.getElementById('nameIn').focus();var _e2=document.getElementById('homeErr');if(_e2)_e2.textContent='先輸入你的名字，再按「加入房間」。'}
  }
 })();
 </script>
@@ -1649,5 +1659,19 @@ img,video{max-width:100%}
  #scrHome{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
  #scrHome>h1,#scrHome>.sub,#scrHome>.err{grid-column:1/-1}
  #scrHome>.card{margin:0}}
+<style id="patrol-fix8-2026-12-22">
+/* 1 頭像框縮回格內、名字/狀態壓在框上層，不被框遮住 */
+.slot .avaFrame{left:-4%!important;top:-4%!important;width:108%!important;height:108%!important}
+.slot:not(.empty) .sname{z-index:5!important}
+.slot:not(.empty) .sstat{z-index:5!important}
+.slot .svoice,.slot .crown{z-index:6!important}
+/* 2 直屏房間上方列：縮小間距字級，喇叭麥克風不溢出畫面 */
+@media(max-width:520px){
+ .roomHead{gap:4px!important}
+ .roomHead .rcode{font-size:23px!important;letter-spacing:2px!important}
+ .roomHead .rsub{font-size:10px!important;white-space:nowrap}
+ .roomHead .hbtn{padding:7px 6px!important;font-size:12px!important}
+ .roomHead .vbtn{width:34px!important;height:34px!important;padding:7px!important;flex:none}
+}
 </style></body>
 </html>

@@ -7,9 +7,9 @@ var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var GAMES={hub:{name:'樂遊戲平台',file:'index.html'},
   dnd:{name:'異界冒險團',file:'di-cheng-zui-pao-tuan.html'},
   escape:{name:'《鐘樓公館》',file:'he-zuo-tao-tuo.html'},
-  card:{name:'《刃與契》',file:'qia-pai-dui-zhan.html'},room:{name:'樂遊戲平台房間',file:'index.html'},nextstation:{name:'《觀光路線規劃師》',file:'xia-yi-zhan.html'},dice:{name:'《鍛骰之路》',file:'duan-shai-zhi-lu.html'},bell:{name:'《沉鐘戰線》',file:'chen-zhong-zhan-xian.html'},yuanan:{name:'《遠岸旅人》',file:'yuan-an-lv-ren.html'}};
+  card:{name:'《刃與契》',file:'qia-pai-dui-zhan.html'},room:{name:'樂遊戲平台房間',file:'index.html'},nextstation:{name:'《觀光路線規劃師》',file:'xia-yi-zhan.html'},dice:{name:'《鍛骰之路》',file:'duan-shai-zhi-lu.html'},bell:{name:'《沉鐘戰線》',file:'chen-zhong-zhan-xian.html'},yuanan:{name:'《遠岸旅人》',file:'kai-fang-tan-suo.html'}};
 var path=location.pathname;
-var GAME=/room-test/.test(path)?'room':/di-cheng/.test(path)?'dnd':/he-zuo/.test(path)?'escape':/qia-pai/.test(path)?'card':/xia-yi-zhan/.test(path)?'nextstation':/duan-shai/.test(path)?'dice':/chen-zhong/.test(path)?'bell':'hub';
+var GAME=/room-test/.test(path)?'room':/di-cheng/.test(path)?'dnd':/he-zuo/.test(path)?'escape':/qia-pai/.test(path)?'card':/xia-yi-zhan/.test(path)?'nextstation':/duan-shai/.test(path)?'dice':/chen-zhong/.test(path)?'bell':/kai-fang/.test(path)?'yuanan':/shai-wang/.test(path)?'room':'hub';
 var sb=null,me=null,myProfile=null,setupNeeded=false,pollTimer=null,beatTimer=null,lastInviteId=0;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}

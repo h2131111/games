@@ -194,9 +194,22 @@ async function init(){
  if(TEST){seedTest();paintBadges();return}
  var c=await loadSb();if(!c)return;
  try{var s=await sb.auth.getSession();
-  if(s.data.session){me=s.data.session.user;await refreshUnread();subscribe();
-   setInterval(refreshUnread,8000);}
+  if(s.data.session)await onSession(s.data.session.user);
+  /* 剛登入（不重整）也要生效：監聽登入/登出變化 */
+  if(sb.auth&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange(function(ev,session){
+   onSession(session?session.user:null)});
  }catch(e){}
+}
+var unreadTimer=null;
+async function onSession(user){
+ if(user&&me&&user.id===me.id)return;
+ me=user||null;
+ if(chan){try{sb.removeChannel(chan)}catch(e){}chan=null}
+ if(unreadTimer){clearInterval(unreadTimer);unreadTimer=null}
+ unread={};seenUnread={};unreadSeeded=false;cur=null;msgs=[];friends=[];
+ if(me){await refreshUnread();subscribe();unreadTimer=setInterval(refreshUnread,8000);
+  if(panel.classList.contains('open'))refresh()}
+ paintBadges();
 }
 function subscribe(){
  try{
@@ -221,7 +234,7 @@ async function refreshUnread(){
   var r=await sb.from('private_messages').select('id,from_id,body').eq('to_id',me.id).is('read_at',null).limit(500);
   if(r.error){if(isMissing(r.error))setupNeeded=true;return}
   var fresh=[];
-  unread={};(r.data||[]).forEach(function(m){unread[m.from_id]=(unread[m.from_id]||0)+1;
+  unread={};(r.data||[]).forEach(function(m){if(m.from_id===me.id)return;unread[m.from_id]=(unread[m.from_id]||0)+1;
    if(unreadSeeded&&m.id&&!seenUnread[m.id])fresh.push(m);
    if(m.id)seenUnread[m.id]=1;});
   unreadSeeded=true;
