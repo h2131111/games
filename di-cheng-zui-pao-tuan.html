@@ -2416,8 +2416,9 @@ storeCampaignSlot(snap.slot,snap);setSlotMeta(snap.slot,{lastPlayed:snap.savedAt
 }
 /* 場景進行中存「本場景開頭」，場景結束（結果畫面）存「下一個場景」 */
 function autosaveCampaign(){
-if(!G||!G.scenes||!G.scenes.length)return;
+if(!G)return;
 if(G.phase==="end"){if(G.endData&&G.endData.completed){clearCampaignSave();markClearedOnce();}return;}
+if(!G.scenes||!G.scenes.length)return; /* 客人封包已過濾 scenes，戰役存檔由房主寫 */
 if(G.phase==="lobby")return;
 var done=(G.phase==="combatResult"||G.phase==="accuseResult"||G.phase==="loot"||(G.phase==="roll"&&G.result));
 saveCampaignSnapshot(done?G.sceneIdx+1:G.sceneIdx);
@@ -3446,7 +3447,29 @@ function submitBeliefText(){var inp=document.getElementById('beliefAnswer');if(!
  var hits=(b.offers||[]).filter(function(id){var d=beliefDef(id);return norm(d.name)===q||norm(d.text)===q||norm(d.name).indexOf(q)>=0||q.indexOf(norm(d.name))>=0||(q.length>=3&&norm(d.text).indexOf(q)>=0);});
  if(hits.length!==1){toast(hits.length?'打得太籠統，寫完整信念名':'對不上卡面，照卡上的信念名打');inp.focus();inp.select();return;}
  pickBelief(hits[0]);}
-function stateForPlayer(pid){return G;}
+/* 客人封包過濾：只送該玩家該看的。未來場景/答案/結局文/他人提案信念手牌商店戰利品不進封包；
+   揭曉走 result/accuseResult/endData 公開欄位。投票票數介面本來就公開顯示，保留。 */
+function stateForPlayer(pid){
+ if(!G)return G;
+ var s=JSON.parse(JSON.stringify(G));
+ delete s.scenes;delete s.branchPool;delete s.storySeed;delete s._outcomeSnap;delete s.goldSrc;
+ if(s.scene){delete s.scene.answer;delete s.scene.win;delete s.scene.lose;delete s.scene.opts;
+  if(s.scene.points)s.scene.points=s.scene.points.map(function(pt){return{id:pt.id,type:pt.type,icon:pt.icon,label:pt.label,desc:pt.desc,x:pt.x,y:pt.y,done:!!pt.done,locked:!!pt.locked,unlockAt:pt.unlockAt};});}
+ if(s.proposals)s.proposals=s.proposals.map(function(pr){return pr.playerId===pid?pr:{id:pr.id,playerId:pr.playerId,name:pr.name,hero:pr.hero,text:"",dm:null};});
+ if(s.shopOffers){var _so={};if(s.shopOffers[pid])_so[pid]=s.shopOffers[pid];s.shopOffers=_so;}
+ if(s.lootOffers){var _lo={};if(s.lootOffers[pid])_lo[pid]=s.lootOffers[pid];s.lootOffers=_lo;}
+ if(s.combatPicks)Object.keys(s.combatPicks).forEach(function(k){if(k!==pid)s.combatPicks[k]="picked";});
+ if(s.lootPicks)Object.keys(s.lootPicks).forEach(function(k){if(k!==pid)s.lootPicks[k]=-1;});
+ if(s.players)s.players.forEach(function(p){if(p.id!==pid)p.hand=[];});
+ var _me=(G.players||[]).filter(function(p){return p.id===pid;})[0];
+ var _myKey=_me?actorKey(_me):null;
+ if(s.story&&s.story.v2){
+  if(s.story.v2.belief)Object.keys(s.story.v2.belief).forEach(function(k){
+   if(k!==_myKey){var b=s.story.v2.belief[k];s.story.v2.belief[k]={id:b&&b.id?"picked":null,offers:[],follow:0,breaks:0,rewrites:0};}});
+  if(s.story.v2.flash)Object.keys(s.story.v2.flash).forEach(function(k){if(k!==_myKey)delete s.story.v2.flash[k];});
+ }
+ return s;
+}
 function phaseBannerHtml(){
  if(!G)return "";
  var able=ablePlayers(),names=function(list){return list.map(function(p){return p.name;}).join("、");};
