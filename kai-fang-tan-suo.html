@@ -4910,7 +4910,7 @@ $("skinBuy").onclick=()=>{
  const sel=skinSel();sel[c.id]=i;
  localStorage.setItem("leyou-yuanan-skin-sel",JSON.stringify(sel));
  sfx("buy");renderSkin();renderLobby();saveGame(false);
- if(role==="guest")sendToHost({kind:"select",name:myName(),charId:selChar,skin:mySkin(selChar)});
+ if(role==="guest")sendToHost({kind:"select",name:myName(),charId:selChar,skin:mySkin(selChar),ready:myReady});
  if(role==="host")syncHostLobby();
 };
 /* ===== 音樂 / 音效（WebAudio 合成） ===== */
@@ -6376,7 +6376,7 @@ function snapshot(){const u=myUnlock();
   materials:u.materials,cities:u.cities}}}
 function broadcast(){
  const msg={kind:"snapshot",snap:snapshot()};
- conns.forEach(c=>{try{c.send(msg)}catch(e){}});
+ conns.forEach(c=>{try{if(c.open)c.send(msg)}catch(e){}});
 }
 function sendToHost(msg){if(hostConn&&hostConn.open)hostConn.send(msg)}
 function syncHostLobby(){
@@ -6451,6 +6451,9 @@ $("createBtn").onclick=()=>{
    $("charSection").scrollIntoView({behavior:"smooth",block:"start"});
  });
  peer.on("connection",conn=>{
+   /* 清掉逾時未 open 的舊連線佔位（客人重試時舊席位名字預設、永遠未準備） */
+   for(let i=conns.length-1;i>=0;i--){const oc=conns[i];if(!oc.open&&Date.now()-(oc._born||0)>10000){try{oc.close()}catch(e){}conns.splice(i,1);if(screen==="lobby"&&oc._slot!=null&&lobbyPlayers[oc._slot]){lobbyPlayers.splice(oc._slot,1);conns.forEach(c=>{if(c._slot>oc._slot){c._slot--;try{if(c.open)c.send({kind:"welcome",slot:c._slot})}catch(e){}}})}}}
+   conn._born=Date.now();
    if(humansInRoom()>=6){conn.on("open",()=>conn.send({kind:"full"}));return}
    while(lobbyPlayers.length>=6){const aiIdx=lobbyPlayers.map((p,i)=>p.ai?i:-1).filter(i=>i>=0).pop();if(aiIdx==null)break;lobbyPlayers.splice(aiIdx,1);pendingAiN=Math.max(0,pendingAiN-1)}
    conns.push(conn);
@@ -6465,8 +6468,8 @@ $("createBtn").onclick=()=>{
        const taken=want?takenBy(want,curSlot):null;
        /* 房主權威防同時搶：先到先得，後到保留原角色並取消準備，snapshot 同步回去 */
        const charId=(!want||taken)?lobbyPlayers[curSlot].charId:want;
-       lobbyPlayers[curSlot]={name:String(msg.name||"旅人").slice(0,8),charId,
-         skin:Math.max(0,Math.min(3,msg.skin|0)),ai:false,ready:taken?false:!!msg.ready};
+       lobbyPlayers[curSlot]={name:String(msg.name||lobbyPlayers[curSlot].name||"旅人").slice(0,8),charId,
+         skin:Math.max(0,Math.min(3,msg.skin|0)),ai:false,ready:taken?false:(msg.ready===undefined?!!lobbyPlayers[curSlot].ready:!!msg.ready)};
        ensureUniqueLobby();renderLobby();broadcast();
      }else if(msg.kind==="action"&&game){
        const act=msg.action;
@@ -6488,7 +6491,7 @@ $("joinBtn").onclick=()=>{
  if(typeof Peer==="undefined"){toast("連線元件未載入，請檢查網路後重整");return}
  const code=($("codeInput").value||"").replace(/\D/g,"");
  if(code.length!==4){toast("請輸入 4 位房號");return}
- if(role==="guest"&&roomCode===code&&peer&&!peer.destroyed&&Date.now()-(peer._joinAt||0)<10000)return; /* 連線中不重複加入，避免自動重試打斷自己 */
+ if(role==="guest"&&roomCode===code&&peer&&!peer.destroyed&&!peer._joinFailed&&Date.now()-(peer._joinAt||0)<12000)return; /* 連線進行中不重複加入；已失敗（房主未建房）允許自動重試 */
  role="guest";roomCode=code;myReady=false;mySlot=-1;lobbyPlayers=[];renderLobby();
  if(peer)peer.destroy();
  peer=new Peer();peer._joinAt=Date.now();
@@ -6500,14 +6503,17 @@ $("joinBtn").onclick=()=>{
    });
    hostConn.on("data",msg=>{
      if(window.__backToRoom)window.__backToRoom(msg);
-     if(msg.kind==="welcome"){mySlot=msg.slot}
+     if(msg.kind==="welcome"){mySlot=msg.slot;sendSelect()}
      else if(msg.kind==="full"){toast("房間已滿（6 人）")}
      else if(msg.kind==="snapshot"){
        const _snap=msg.snap;
        const _applySnap=()=>{
        screen=_snap.screen;lobbyPlayers=_snap.lobbyPlayers;game=_snap.game;
        if(game&&game.cityId){selectedCity=game.cityId;setCityPack(selectedCity);recordCompletionIfDone(game,"guest")}
-       const mine=lobbyPlayers[mySlot];if(mine&&screen==="lobby"){if(selChar!==mine.charId)toast("🔒 選角以房主同步為準，你的角色是 "+((CHARACTERS.find(c=>c.id===mine.charId)||{}).name||mine.charId));selChar=mine.charId;myReady=!!mine.ready}
+       const mine=lobbyPlayers[mySlot];if(mine&&screen==="lobby"){
+         if(selChar!==mine.charId){toast("🔒 選角以房主同步為準，你的角色是 "+((CHARACTERS.find(c=>c.id===mine.charId)||{}).name||mine.charId));selChar=mine.charId;myReady=!!mine.ready;if(mine.name!==myName())sendSelect()}
+         else if(mine.name!==myName()||!!mine.ready!==!!myReady||(mine.skin|0)!==mySkin(selChar)){sendSelect()} /* 自己名字/準備/造型以本地為準重送，不被舊 snapshot 蓋掉 */
+       }
        if(_snap.unlock)hostUnlock=_snap.unlock;
        if(screen==="lobby"){setLobbyStage("select");renderLobby()}else render();
        };
@@ -6520,7 +6526,7 @@ $("joinBtn").onclick=()=>{
    });
    hostConn.on("close",()=>toast("與房主的連線已中斷"));
  });
- peer.on("error",e=>toast("連線錯誤："+e.type));
+ peer.on("error",e=>{if(peer)peer._joinFailed=true;toast(e.type==="peer-unavailable"?"等房主開好遊戲房，自動重試中…":"連線錯誤："+e.type)});
 };
 $("readyBtn").onclick=()=>{if(takenBy(selChar,mySlot)){sendSelect();return}myReady=!myReady;sfx("click");sendSelect();renderLobbyPlayers()};
 $("startBtn").onclick=()=>{
@@ -6581,7 +6587,7 @@ const _hc=$("heroCover");if(_hc)_hc.src=imgSrc("img/cover.jpg");renderCoins();re
     var tries=0,stopped=false;
     var iv=deps.setInterval(function(){
       if(stopped||deps.isGuestConnected()){deps.clearInterval(iv);return;}
-      if(++tries>40){deps.clearInterval(iv);deps.toast("連不上房主，請確認房主已進遊戲，或離開房間手動輸入房號");return;}
+      if(++tries>80){deps.clearInterval(iv);deps.toast("連不上房主，請確認房主已進遊戲，或離開房間手動輸入房號");return;}
       deps.joinRoom(params.room);
     },1500);
     return {mode:"guest",room:params.room,stop:function(){stopped=true;deps.clearInterval(iv);}};
@@ -6597,8 +6603,8 @@ const _hc=$("heroCover");if(_hc)_hc.src=imgSrc("img/cover.jpg");renderCoins();re
         joinRoom:function(code){$("codeInput").value=code;$("joinBtn").click();},
         showSelect:function(){setLobbyStage("select");renderLobby();},
         toast:toast,
-        isGuestConnected:function(){return !!((typeof hostConn!=="undefined"&&hostConn&&hostConn.open)||(typeof mySlot!=="undefined"&&mySlot>=0));},
-        setInterval:setInterval,clearInterval:clearInterval
+        isGuestConnected:function(){return typeof mySlot!=="undefined"&&mySlot>=0&&!!lobbyPlayers[mySlot];},
+        setInterval:function(f,ms){return window.setInterval(f,ms)},clearInterval:function(iv){window.clearInterval(iv)}
       });
       window.__autoRoomStop=handle?handle.stop:null;
     }
