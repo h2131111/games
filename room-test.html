@@ -222,7 +222,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 .slot:not(.empty) .smic{width:16px;height:16px;font-size:9px;background:rgba(10,8,18,.55)}
 .slot:not(.empty) .crown{top:6px}
 .slot{overflow:visible}
-.slot:not(.empty) .sava{border-radius:16px;overflow:hidden}
+.slot:not(.empty) .sava{border-radius:16px;overflow:visible}.slot .sava img.avaImg{border-radius:16px}.slot .avaFrame{position:absolute;left:-7%;top:-7%;width:114%;height:114%;object-fit:contain;pointer-events:none;z-index:3}.slot .avaFrameRing{position:absolute;inset:2px;border:3px solid;border-radius:15px;pointer-events:none;z-index:3}.slot .sname,.slot .sstat{z-index:4}.slot .svoice{z-index:5}
 .slot:not(.empty) .sstat{border-radius:0 0 15px 15px}
 .typingBubble{position:absolute;z-index:8;top:-12px;right:-8px;background:#fff;color:#4c1d95;font-weight:900;font-size:13px;line-height:1;padding:7px 10px 8px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:typingPop .25s ease}
 .typingBubble::after{content:"";position:absolute;left:12px;bottom:-5px;width:10px;height:10px;background:#fff;transform:rotate(45deg);border-radius:2px}
@@ -406,6 +406,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
   <button class="ghost" id="btnInviteClose">關閉</button>
 </div>
 
+<script src="frames15.js"></script>
 <script src="room-art.js"></script>
 <script src="stickers.js"></script>
 <script src="save-slots.js"></script>
@@ -458,8 +459,9 @@ function avaTxt(v,name){ /* emoji 或名字首字 fallback */
   if(v&&v.indexOf('hero:')!==0&&v.indexOf('data:')!==0&&v.length<=8)return v;
   return (name||'?').slice(0,1);
 }
+function frameHtml(v){var f=String(v||'').split('|')[1]||'none';var fp=f.split('~');var key=fp[0];if(!key||key==='none')return '';var off=fp[1]==='off';var hue=parseFloat(fp[1])||0;if(window.FRAME15&&FRAME15[key])return '<img class="avaFrame" alt="" aria-hidden="true" src="'+FRAME15[key]+'" style="filter:hue-rotate('+(off?0:hue)+'deg)'+(off?'':' drop-shadow(0 0 7px hsl('+hue+',85%,65%))')+'">';var COL={purple:'#7c5cd6',cyan:'#67e8f9',pink:'#f9a8d4',green:'#4ade80',rainbow:'#f472b6',flame:'#fb923c',frost:'#bae6fd',thunder:'#facc15',ocean:'#38bdf8',forest:'#22c55e',sakura:'#fda4af',star:'#e0e7ff',moon:'#cbd5e1',dragon:'#ef4444',phoenix:'#fb923c',crown:'#f5c542',angel:'#fef3c7',demon:'#dc2626',crystal:'#a5f3fc',aurora:'#34d399',galaxy:'#818cf8',void:'#7c6cf0',holy:'#fde68a',blood:'#ef4444',diamond:'#cffafe',neon:'#e879f9'};var c=COL[key]||'#c4b5fd';return '<span class="avaFrameRing" aria-hidden="true" style="border-color:'+c+';'+(off?'':'box-shadow:inset 0 0 0 2px '+c+',0 0 14px '+c)+'"></span>'}
 var myAva='';try{var _pf=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(_pf&&_pf.ava)myAva=String(_pf.ava)}catch(e){}
-myAva=avaImg(myAva)||(myAva.split('|')[0].trim().length<=8&&myAva.indexOf('hero:')!==0&&myAva.indexOf('data:')!==0?myAva.split('|')[0].trim():''); /* 正規化後再傳給朋友，朋友端不用懂 hero:/|框 */
+/* 保留 |頭像框 一起傳給朋友，房間席位才顯示框 */
 if(window.ROOM_ART&&ROOM_ART.bg)$('bgArt').style.backgroundImage='url('+ROOM_ART.bg+')';
 var codePoll=null;
 
@@ -686,7 +688,7 @@ function gameMaxPlayers(){try{var gid=pickMode==='vote'?(leadingGame()||pickedGa
       :(m.ready?'<div class="sstat ready">✓ 完成準備</div>':'<div class="sstat">未準備</div>');
     var rcheck=(!m.host&&m.ready)?'<div class="readyCheck">✓</div>':'';
     var _ai=avaImg(m.ava);
-    var ava=escapeHtml(avaTxt(m.ava,m.name))+(_ai?'<img class="avaImg" alt="" src="'+_ai+'" onerror="this.remove()">':'');
+    var ava=escapeHtml(avaTxt(m.ava,m.name))+(_ai?'<img class="avaImg" alt="" src="'+_ai+'" onerror="this.remove()">':'')+frameHtml(m.ava);
     var hue=slotHue(m.name||'');
     var kick=(isHost&&!m.host)?'<button class="kickBtn" data-kick="'+escapeHtml(m.id)+'" title="剔除">✕</button>':'';
     html+='<div class="slot'+(m.host?' host':'')+(_dim?' dimSeat':'')+'" data-id="'+escapeHtml(m.id)+'">'+
