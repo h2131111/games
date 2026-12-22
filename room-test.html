@@ -296,7 +296,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 #qrCanvas{background:#fff;border-radius:14px;padding:0;width:196px;height:196px;image-rendering:pixelated}
 #qrBox .qrSub{font-size:12.5px;color:#a8a3c0;font-weight:700}
 #invitePanel{overflow-y:auto}
-</style><style>/*全體/團隊語音面板取代舊單組麥/喇叭鍵*/#btnMic,#btnHear,#tbMic,#tbHear{display:none!important}</style></head>
+</style><style>/*麥/喇叭鍵固定右上角可見（2026-12-22 緊急修：隱藏會讓人找不到開關/無法重試授權）；左緣面板選全體/團隊*/#btnMic,#btnHear,#tbMic,#tbHear{display:inline-flex!important}</style></head>
 <body>
 <div id="bgArt"></div><div class="orb a"></div><div class="orb b"></div>
 
@@ -428,7 +428,7 @@ var peer=null,myId='',myName='',isHost=false,roomCode='';
 var hostConn=null;               // guest -> host data
 var guestConns={};               // host: peerId -> data conn
 var roster=[];                   // [{id,name,host,mic}]
-var localStream=null,micDenied=false;
+var localStream=null,micDenied=false,micPromise=null,remotePlayBlocked=false;
 /* 全體/團隊語音頻道（voice-panel.js 共用狀態，房間/遊戲中同一組鍵；大廳不顯示面板） */
 var voiceCh=(window.LeVoicePanel?LeVoicePanel.state():{hearAll:true,micAll:true,hearTeam:true,micTeam:true});
 var micOn=!!(voiceCh.micAll||voiceCh.micTeam),hearOn=!!(voiceCh.hearAll||voiceCh.hearTeam);
@@ -482,12 +482,14 @@ function streamForPeer(id){ /* 每位朋友一條複製軌，才能只讓隊友�
   if(!localStream)return undefined;
   var src=localStream.getAudioTracks()[0];if(!src)return undefined;
   if(sendTracks[id]){try{sendTracks[id].stop()}catch(e){}}
-  var tr=src.clone();tr.enabled=canSendToPeer(id);sendTracks[id]=tr;
+  var tr=src.clone();tr.enabled=!!(micOn&&canSendToPeer(id));sendTracks[id]=tr;log('送麥給 '+nameOf(id)+'：'+(tr.enabled?'開':'關（全體/團隊過濾）'));
   return new MediaStream([tr]);
 }
 function applyVoiceRouting(){
-  Object.keys(remoteAudios).forEach(function(id){remoteAudios[id].muted=!canHearPeer(id)});
-  Object.keys(sendTracks).forEach(function(id){sendTracks[id].enabled=canSendToPeer(id)});
+  Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];
+    a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0});
+  Object.keys(sendTracks).forEach(function(id){sendTracks[id].enabled=!!(micOn&&canSendToPeer(id))});
+  resumeRemoteAudios();
 }
 function swapCallTrack(track){ /* 把新麥克風軌接回既有通話；接不上的通話關掉重撥 */
   var dead=[];
@@ -515,7 +517,7 @@ function onPageForeground(){
   if(!bgSuspended)return;bgSuspended=false;
   if(watchSpeaking.ctx&&watchSpeaking.ctx.state==='suspended')watchSpeaking.ctx.resume().catch(function(){});
   Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];a.muted=!canHearPeer(id);if(a.srcObject)a.play().catch(function(){})});
-  if(hadMicBeforeBg&&micOn&&myId){
+  if(micOn&&myId){
     getMic().then(function(st){
       if(st)swapCallTrack(st.getAudioTracks()[0]||null);
       meshVoice();syncMyVoice();
@@ -528,18 +530,40 @@ window.addEventListener('pagehide',onPageBackground);
 window.addEventListener('pageshow',function(){if(!document.hidden)onPageForeground()});
 function getMic(){
   if(!micOn||document.hidden)return Promise.resolve(null); /* 麥克風關著/在背景就不要求授權、不佔麥 */
-  if(localStream)return Promise.resolve(localStream);
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micDenied=true;return Promise.resolve(null)}
-  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+  if(localStream&&localStream.getAudioTracks().some(function(t){return t.readyState==='live'}))return Promise.resolve(localStream);
+  if(micPromise)return micPromise;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){micDenied=true;updateVoiceStat();return Promise.resolve(null)}
+  micPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
    .then(function(s){
+     micPromise=null;
      if(document.hidden||!micOn){s.getTracks().forEach(function(t){try{t.stop()}catch(e){}});return null}
-     localStream=s;s.getAudioTracks().forEach(function(t){t.enabled=micOn});log('麥克風取得');if(myId)watchSpeaking(myId,s);meshVoice();updateVoiceStat();return s})
-   .catch(function(e){micDenied=true;log('麥克風被拒：'+e.name+'（喇叭開著仍可聽朋友說話）');updateVoiceStat();renderMembers();return null});
+     localStream=s;micDenied=false;s.getAudioTracks().forEach(function(t){t.enabled=micOn;
+       t.onended=function(){if(localStream===s)localStream=null;log('麥克風軌道結束');updateVoiceStat()}});
+     log('麥克風取得');if(myId)watchSpeaking(myId,s);
+     /* 關鍵：通話可能在麥克風拿到前就接通（answer 沒帶 stream），拿到後必須把軌接回既有通話，否則對方永遠聽不到我 */
+     if(Object.keys(calls).length)swapCallTrack(s.getAudioTracks()[0]||null);
+     meshVoice();applyVoiceRouting();updateVoiceStat();syncMyVoice();return s})
+   .catch(function(e){micPromise=null;micDenied=true;log('麥克風被拒：'+e.name+'（點麥克風鍵可重試授權）');updateVoiceStat();renderMembers();return null});
+  return micPromise;
+}
+function ensureMicSending(){ /* 麥開著但沒軌道（被拒/背景釋放/競態）時補拿並接回通話 */
+  if(!micOn||document.hidden||!myId)return;
+  if(!localStream){getMic();return}
+  localStream.getAudioTracks().forEach(function(t){t.enabled=true});
+  applyVoiceRouting();
+}
+function resumeRemoteAudios(){
+  Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];
+    a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0;
+    if(a.srcObject&&a.paused&&canHearPeer(id)){var pr=a.play();if(pr&&pr.catch)pr.catch(function(){remotePlayBlocked=true;updateVoiceStat()})}});
+  if(watchSpeaking.ctx&&watchSpeaking.ctx.state==='suspended')watchSpeaking.ctx.resume().catch(function(){});
 }
 function playRemote(id,stream){
   var a=remoteAudios[id];
   if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.appendChild(a);remoteAudios[id]=a}
-  a.srcObject=stream;a.muted=!canHearPeer(id);a.play().catch(function(){});
+  stream.getAudioTracks().forEach(function(t){t.enabled=true;t.onunmute=function(){resumeRemoteAudios()}});
+  a.srcObject=stream;a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0;
+  var _pr=a.play();if(_pr&&_pr.catch)_pr.catch(function(){remotePlayBlocked=true;log('遠端語音被瀏覽器擋自動播放，點一下畫面開啟');updateVoiceStat()});
   watchSpeaking(id,stream);
   log('聽到 '+nameOf(id)+' 的語音串流');
   updateVoiceStat();
@@ -598,13 +622,18 @@ function updateMicCount(){
 }
 function updateVoiceStat(){
   var n=voiceCount(),others=Math.max(0,roster.length-1);
-  var txt=others===0?'語音：只有你一人（AI 不用語音）':'語音通話 '+n+'/'+others+' 人'+(micDenied?'・麥克風未授權':'');
+  var micNote=micDenied?'・麥克風未授權（點麥克風鍵重試）':(!micOn?'・麥克風關閉':(myId&&!localStream?'・麥克風準備中（點麥克風鍵開啟）':(!voiceCh.micAll&&voiceCh.micTeam?'・麥克風只送團隊':'')));
+  var txt=(others===0?'語音：只有你一人（AI 不用語音）':'語音通話 '+n+'/'+others+' 人')+micNote+(remotePlayBlocked?'・點一下畫面開啟聲音':'');
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
   ['btnMic','tbMic'].forEach(function(id){var b=$(id);b.classList.toggle('off',!micOn||micDenied);b.title='麥克風'+(micDenied?'未授權':(micOn?'開':'關'))});
   ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='喇叭'+(hearOn?'開':'關')});
   updateMicCount();
 }
-function toggleMic(){if(window.LeVoicePanel)LeVoicePanel.setMode('mic',(voiceCh.micAll||voiceCh.micTeam)?'off':'all')}
+function toggleMic(){
+  var on=!!(voiceCh.micAll||voiceCh.micTeam);
+  if(on&&(!localStream||micDenied)){ /* 開著但沒送出：這一下是重試授權/接軌，不是關閉 */
+    micDenied=false;if(window.LeVoicePanel)LeVoicePanel.setMode('mic','all');ensureMicSending();resumeRemoteAudios();return}
+  if(window.LeVoicePanel)LeVoicePanel.setMode('mic',on?'off':'all')}
 function toggleHear(){if(window.LeVoicePanel)LeVoicePanel.setMode('hear',(voiceCh.hearAll||voiceCh.hearTeam)?'off':'all')}
 window.onVoiceChannels=function(s){
   var wasMic=micOn;voiceCh=s;
@@ -612,7 +641,7 @@ window.onVoiceChannels=function(s){
   if(micOn)micDenied=false;
   log('語音：耳機'+(s.hearAll?'全體':(s.hearTeam?'團隊':'關閉'))+'・麥克風'+(s.micAll?'全體':(s.micTeam?'團隊':'關閉')));
   applyVoiceRouting();
-  if(micOn&&!wasMic){getMic().then(function(st){if(st)swapCallTrack(st.getAudioTracks()[0]||null);meshVoice();applyVoiceRouting();syncMyVoice()})}
+  if(micOn&&(!wasMic||!localStream||micDenied)){micDenied=false;getMic().then(function(st){if(st)swapCallTrack(st.getAudioTracks()[0]||null);meshVoice();applyVoiceRouting();syncMyVoice()})}
   else if(!micOn&&wasMic){releaseMic();swapCallTrack(null);syncMyVoice()}
   else syncMyVoice();
   updateVoiceStat();
@@ -1158,6 +1187,7 @@ $('btnLeaveRoom').onclick=function(){leaveRoom();notifyParent('leyou-room-leave'
 /* 大廳點加入直接進房：帶 auto=1 且已有名字就自動加入，沒名字先填名字 */
 (function(){if(/[?&]auto=1/.test(location.search)&&/^\d{4}$/.test($('codeIn').value)&&$('nameIn').value.trim())setTimeout(function(){$('btnJoin').click()},600);})();
 $('tbLeave').onclick=function(){leaveRoom();notifyParent('leyou-room-leave')};
+document.addEventListener('pointerdown',function(){resumeRemoteAudios();if(remotePlayBlocked){remotePlayBlocked=false;setTimeout(updateVoiceStat,300)}ensureMicSending()},true);
 $('btnMic').onclick=toggleMic;
 $('tbMic').onclick=toggleMic;
 $('btnHear').onclick=toggleHear;
