@@ -510,6 +510,7 @@ function imgSrc(path){if(BLUR_FIX_IMG.has(path))return "https://raw.githubuserco
         <button id="readyBtn">✅ 我準備好了</button>
         <span id="roomAiRow" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="roomAiLabel">🤖 AI 隊友</span><button data-room-ai="0">0</button><button data-room-ai="1">1</button><button data-room-ai="2">2</button><button data-room-ai="3">3</button><button data-room-ai="4">4</button><button data-room-ai="5">5</button></span>
         <button class="btn-gold" id="startBtn" style="display:none">▶ 開始遊戲（房主）</button>
+        <button id="revisitBtn" style="display:none;background:rgba(18,16,28,.92);color:#9d94b8;border-color:#3a3450">🌙 回訪走過的地方</button>
       </div>
     </div>
     <div id="worldBar" style="display:none"></div>
@@ -664,6 +665,11 @@ function imgSrc(path){if(BLUR_FIX_IMG.has(path))return "https://raw.githubuserco
 <div class="overlay" id="fullOverlay" role="dialog" aria-modal="true"><div class="modal" style="max-width:560px;max-height:92dvh;overflow-y:auto">
 <h3 id="fullTitle">📖 全貌</h3><div id="fullBody" style="line-height:1.8"></div>
 <div class="rowBtns" style="justify-content:center;margin-top:12px"><button class="btn-main" id="fullCloseBtn">回到存檔</button></div></div></div>
+<div class="overlay" id="revisitOverlay" role="dialog" aria-modal="true"><div class="modal" style="max-width:520px;max-height:92dvh;overflow-y:auto">
+<h3>🌙 回訪走過的地方</h3>
+<p style="color:var(--mut);line-height:1.7">這是<b>回訪體驗</b>，不是換存檔：選一座你已經走完的地方，從第 1 層再走一次。<br>不會覆蓋任何存檔的綁定與進度，這趟體驗也不存檔；走完的紀錄與全貌不變。</p>
+<div id="revisitBody"></div>
+<div class="rowBtns" style="justify-content:center;margin-top:12px"><button id="revisitCancelBtn" style="display:none">取消回訪，回到原本存檔</button><button id="revisitCloseBtn">先不要</button></div></div></div>
 <style>.slotCard{border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px;margin:10px 0;text-align:left}
 .slotBadge{background:#2e2113;border:1px solid #c9a45c;color:#ffe9b0;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800}
 .btn-danger{background:rgba(58,26,22,.95);color:#ffb4a2;border-color:#a85a4a}</style>
@@ -4419,6 +4425,7 @@ function saveUnlock(u){
  u.cities=u.cities||{};
  const prev=(()=>{try{return JSON.parse(localStorage.getItem("leyou-yuanan-unlock")||"null")}catch(e){return null}})();
  u.cleared=Object.assign({},(prev&&prev.cleared)||{},u.cleared||{});
+ if(u.includeClearedInDraw==null&&prev)u.includeClearedInDraw=!!prev.includeClearedInDraw;
  if(game&&game.cityId){const cid=game.cityId;u.cities[cid]=Object.assign({},u.cities[cid]||{},
    {level:Math.max((u.cities[cid]||{}).level||1,game.unlockLevel||1),revealed:true,
     progress:u.progress,materials:u.materials,petHouseLv:u.petHouseLv||0,techs:u.techs,pocketLv:u.pocketLv||0});
@@ -4498,6 +4505,7 @@ const SAVE_SLOTS_N=5;
 const slotKey=i=>"leyou-yuanan-save-v2-"+i;
 const SAVE_META_KEY="leyou-yuanan-save-meta-v2";
 let activeSaveSlot=null,pendingSaveSlot=null,pendingStartLevel=null,slotPanelMode="start";
+let revisitMode=false,revisitPrev=null; /* 回訪體驗：不綁存檔格、不存檔、不洗紀錄；房主/單人決定，客人不能按 */
 function boundCityOf(save){return save?(save.boundCity||(save.game&&save.game.cityId)||save.cityId||null):null}
 function loadSlot(i){try{const r=localStorage.getItem(slotKey(i));return r?JSON.parse(r):null}catch(e){return null}}
 function loadAllSlots(){const a=[];for(let i=0;i<SAVE_SLOTS_N;i++)a.push(loadSlot(i));return a}
@@ -4524,10 +4532,22 @@ function ensureSaveMigration(){
  }catch(e){}
  try{localStorage.setItem(SAVE_META_KEY,JSON.stringify({migrated:true,at:Date.now()}))}catch(e){}
 }
-function drawCityForNewSlot(slot){
+function includeClearedInDraw(){return !!myUnlock().includeClearedInDraw}
+function setIncludeClearedInDraw(on){const u=myUnlock();u.includeClearedInDraw=!!on;saveUnlock(u);return u.includeClearedInDraw}
+function drawPoolForNewSlot(slot){
+ /* 已綁定一律排除（含已破完被其他格綁定），不兩格同城互相覆蓋。
+    開關關（預設）：優先未破完未綁定，該池空才抽已破完重玩。
+    開關開：已破完進池與未破完一起隨機抽。
+    全部都被其他格綁定才回空池（5 格綁不滿全部，正常不會發生）；介面不提示池況、不劇透。 */
  const bound=new Set(loadAllSlots().map((sv,i)=>i!==slot&&sv?boundCityOf(sv):null).filter(Boolean));
  const done=new Set(Object.keys(clearedMap()));
- const pool=CITIES.map(c=>c.id).filter(id=>!bound.has(id)&&!done.has(id));
+ const ids=CITIES.map(c=>c.id).filter(id=>!bound.has(id));
+ if(includeClearedInDraw())return ids;
+ const fresh=ids.filter(id=>!done.has(id));
+ return fresh.length?fresh:ids.filter(id=>done.has(id));
+}
+function drawCityForNewSlot(slot){
+ const pool=drawPoolForNewSlot(slot);
  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
 }
 const yaPackLoading={};
@@ -4541,7 +4561,7 @@ function ensureCityPack(cityId){
   document.head.appendChild(sc);});
  return yaPackLoading[cityId];
 }
-function freshUnlock(){return{level:1,progress:{explored:0,wins:0,games:0,relics:0,events:0},techs:[],pocketLv:0,materials:{},petHouseLv:0,cities:{},cleared:clearedMap()}}
+function freshUnlock(){return{level:1,progress:{explored:0,wins:0,games:0,relics:0,events:0},techs:[],pocketLv:0,materials:{},petHouseLv:0,cities:{},cleared:clearedMap(),includeClearedInDraw:!!myUnlock().includeClearedInDraw}}
 function loadSaveData(slot){
  ensureSaveMigration();
  if(slot!=null)return loadSlot(slot);
@@ -4579,7 +4599,7 @@ function saveGame(manual){
   return true;
  }catch(e){if(manual)toast("存檔失敗："+e.message);return false}}
 async function continueGame(slot){
- saveSuppressed=false;ensureSaveMigration();
+ clearRevisit();saveSuppressed=false;ensureSaveMigration();
  if(slot==null){openSlotPanel("continue");return false}
  const save=loadSlot(slot);
  if(!save){toast("這個存檔是空的");return false}
@@ -4633,6 +4653,12 @@ function renderSlotPanel(){
  const slots=loadAllSlots(),cleared=clearedMap();
  const allDone=Object.keys(cleared).length>=CITIES.length;
  let html='<p style="color:var(--mut);line-height:1.7"><b>一個存檔，就是一個大島、一種生活。</b><br>繼續存檔會回到同一個地方，不會換。想體驗另一種生活，就開一個新的存檔。會去哪裡，到了才知道。</p>';
+ if(Object.keys(cleared).length>0){const _on=includeClearedInDraw();
+  html+='<div class="slotCard"><b>🔀 開新存檔的隨機抽</b>'+
+   '<div style="color:var(--mut);margin:6px 0">把你走完的地方也放進隨機抽裡，跟還沒走完的一起抽。'+
+   '關著的時候，優先抽還沒走完的；都走完或抽完了，才會抽到走完的重玩。<br>'+
+   '這跟房間裡的「🌙 回訪」不同：回訪是自己選定一座走完的去體驗、不存檔；這個開關是開新存檔隨機抽到哪算哪、會綁定新存檔。</div>'+
+   '<button data-draw-toggle="1" aria-pressed="'+_on+'">'+(_on?'✅ 已打開：走完的也一起抽（點我關閉）':'⬜ 已關閉：優先抽還沒走完的（點我打開）')+'</button></div>'}
  slots.forEach((sv,i)=>{
   if(!sv){html+='<div class="slotCard"><b>✦ 空的存檔</b><div style="color:var(--mut);margin:6px 0">開始新的生活。會去哪裡，到了才知道。</div>'+
     '<button class="btn-main" data-slot-new="'+i+'">開始新的生活</button></div>';return}
@@ -4655,6 +4681,7 @@ function renderSlotPanel(){
  $("slotBody").querySelectorAll("[data-slot-full]").forEach(b=>b.onclick=()=>openFullView(boundCityOf(loadSlot(+b.dataset.slotFull))));
  $("slotBody").querySelectorAll("[data-slot-delete]").forEach(b=>b.onclick=()=>deleteSave(+b.dataset.slotDelete));
  const ab=$("slotAllFullBtn");if(ab)ab.onclick=openAllFullView;
+ const tb=$("slotBody").querySelector("[data-draw-toggle]");if(tb)tb.onclick=()=>{const on=setIncludeClearedInDraw(!includeClearedInDraw());sfx("click");toast(on?"🔀 已打開：開新存檔隨機抽包含走完的地方":"🔀 已關閉：開新存檔優先抽還沒走完的");renderSlotPanel()};
 }
 function startNewSlot(i){
  if(loadSlot(i))return;
@@ -4670,7 +4697,7 @@ async function wakeNewSlot(){
  try{await ensureCityPack(cid)}catch(e){$("wakeBtn").disabled=false;$("wakeBtn").textContent="睜開眼";toast("載入失敗，請檢查網路後再試");return}
  $("wakeBtn").disabled=false;$("wakeBtn").textContent="睜開眼";
  $("whisperOverlay").classList.remove("on");
- activeSaveSlot=i;selectedCity=cid;setCityPack(cid);pendingStartLevel=1;
+ clearRevisit();activeSaveSlot=i;selectedCity=cid;setCityPack(cid);pendingStartLevel=1;
  saveUnlock(freshUnlock());
  writeSlot(i,{version:2,slot:i,boundCity:cid,displayName:YA_PACK_NAMES[cid]||"",savedAt:Date.now(),
   cityId:cid,screen:"lobby",mySlot:0,selChar,role:"solo",game:null,unlock:freshUnlock(),coins:coins(),skins:ownedSkins(),skinSel:skinSel()});
@@ -4683,7 +4710,7 @@ async function roomWithSlot(i){
  const sv=loadSlot(i);if(!sv)return;
  const cid=boundCityOf(sv)||"yunJiao";
  try{await ensureCityPack(cid)}catch(e){toast("載入失敗，請檢查網路後再試");return}
- activeSaveSlot=i;pendingSaveSlot=i;selectedCity=cid;setCityPack(cid);
+ clearRevisit();activeSaveSlot=i;pendingSaveSlot=i;selectedCity=cid;setCityPack(cid);
  pendingStartLevel=sv.game?Math.max(1,sv.game.unlockLevel||1):1;
  if(sv.unlock){const u=sv.unlock;u.cleared=Object.assign({},u.cleared||{},clearedMap());saveUnlock(u)}
  closeSlotPanel();setLobbyStage("entry");renderLobby();
@@ -4724,6 +4751,52 @@ async function openAllFullView(){
  $("fullOverlay").classList.add("on");
 }
 
+/* 回訪體驗：一座沒走完暗鈕隱藏（不劇透名稱數量）；只列已走完，未走完不出現。
+   權限照房間邏輯：開始遊戲由房主/單人決定，回訪也一樣，客人看不到也按不了。 */
+function clearedCityIds(){const m=clearedMap();return CITIES.map(c=>c.id).filter(id=>m[id])}
+function updateRevisitBtn(){
+ const b=$("revisitBtn");if(!b)return;
+ const show=role!=="guest"&&clearedCityIds().length>0;
+ b.style.display=show?"inline-block":"none";
+ b.textContent=revisitMode?"🌙 回訪中（點我換一座／取消）":"🌙 回訪走過的地方";
+}
+async function openRevisitPanel(){
+ if(role==="guest"){toast("回訪由房主決定，客人等房主開始");return}
+ const ids=clearedCityIds();
+ if(!ids.length)return; /* 沒走完不提示、不劇透 */
+ $("revisitOverlay").classList.add("on");
+ $("revisitCancelBtn").style.display=revisitMode?"":"none";
+ $("revisitBody").innerHTML='<p style="color:var(--mut)">載入中…</p>';
+ try{await Promise.all(ids.map(id=>ensureCityPack(id)))}catch(e){toast("載入失敗，請檢查網路後再試");return}
+ const cleared=clearedMap();
+ $("revisitBody").innerHTML=ids.map(id=>{
+  const name=(YA_PACKS[id]&&YA_PACKS[id].name)||(cleared[id]&&cleared[id].name)||"走完的地方";
+  return '<div class="slotCard"><b>📖 '+esc(name)+'</b> <span class="slotBadge">已走完</span>'+
+   '<div style="color:var(--mut);margin:6px 0">回訪體驗：從第 1 層再走一次，不覆蓋存檔、不存檔。</div>'+
+   '<button class="btn-main" data-revisit-city="'+id+'">回訪這裡</button></div>'}).join("");
+ $("revisitBody").querySelectorAll("[data-revisit-city]").forEach(b=>b.onclick=()=>chooseRevisitCity(b.dataset.revisitCity));
+}
+async function chooseRevisitCity(cid){
+ if(role==="guest"){toast("回訪由房主決定，客人等房主開始");return}
+ if(!clearedMap()[cid])return; /* 只准已走完 */
+ try{await ensureCityPack(cid)}catch(e){toast("載入失敗，請檢查網路後再試");return}
+ if(!revisitMode)revisitPrev={activeSaveSlot,pendingSaveSlot,selectedCity,pendingStartLevel};
+ revisitMode=true;activeSaveSlot=null;pendingSaveSlot=null;
+ selectedCity=cid;setCityPack(cid);pendingStartLevel=1;
+ $("revisitOverlay").classList.remove("on");
+ renderLobby();
+ toast("🌙 回訪體驗："+cityDisplayName(cid)+"，從第 1 層開始。不是換存檔，不覆蓋綁定存檔，這趟不存檔。選好旅人按開始。");
+}
+function cancelRevisit(){
+ if(!revisitMode)return;
+ revisitMode=false;
+ if(revisitPrev){activeSaveSlot=revisitPrev.activeSaveSlot;pendingSaveSlot=revisitPrev.pendingSaveSlot;
+  selectedCity=revisitPrev.selectedCity;pendingStartLevel=revisitPrev.pendingStartLevel;
+  if(YA_PACKS[selectedCity])setCityPack(selectedCity);revisitPrev=null}
+ $("revisitOverlay").classList.remove("on");renderLobby();
+ toast("已取消回訪，回到原本存檔");
+}
+function clearRevisit(){revisitMode=false;revisitPrev=null}
 function renderCityBar(){/* 城市進度不顯示給玩家 */}
 function portraitHTML(c,skin,big){
  const src=imgSrc("img/"+c.id+"-s"+skin+".jpg");
@@ -4771,7 +4844,7 @@ function renderLobbyPlayers(){
    $("lobbyPlayers").innerHTML="🔵 "+esc(myName())+"（"+esc((CHARACTERS.find(c=>c.id===selChar)||{}).name||selChar)+"）";
    $("readyBtn").style.display="none";
    const sb2=$("startBtn");sb2.style.display="inline-block";sb2.disabled=false;sb2.textContent="▶ 開始遊戲";
-   updateRoomAiRow();return}
+   updateRoomAiRow();updateRevisitBtn();return}
  if(!roomCode){if(panel)panel.classList.remove("on");return}
  $("readyBtn").style.display="";
  if(panel)panel.classList.add("on");
@@ -4790,7 +4863,7 @@ function renderLobbyPlayers(){
    sb.disabled=!allReady;
    sb.textContent=dupChars?"▶ 選角重複，請重選":allReady?"▶ 開始遊戲（房主）":"▶ 等大家準備…";
  }else sb.style.display="none";
- updateRoomAiRow();
+ updateRoomAiRow();updateRevisitBtn();
 }
 function sendSelect(){
  const taken=takenBy(selChar,mySlot);
@@ -6159,7 +6232,8 @@ function showEnd(){
  }
  /* 解鎖進度：單人/房主才寫入（連線以房主為準），客人只看房主層級 */
  let progressHtml="",newUnlocks=[];
- if(role!=="guest"){
+ if(revisitMode&&role!=="guest"){progressHtml="🌙 回訪體驗結束：這趟不存檔，存檔綁定、走完紀錄與全貌都不變。<br>"}
+ else if(role!=="guest"){
    const before=myUnlock();
    before.progress.explored+=s.stats.explored;
    before.progress.events+=s.stats.events;
@@ -6219,15 +6293,16 @@ $("exitCancelBtn").onclick=()=>{sfx("click");$("exitOverlay").classList.remove("
 $("exitSaveBtn").onclick=()=>{
  sfx("click");
  if(role==="guest"){toast("連線以房主存檔為準，你離開後房主保存即可接續")}
+ else if(revisitMode){/* 回訪體驗不存檔 */}
  else if(saveGame(true)){/* 已保存 */}
  saveSuppressed=true;exitToHome();
- toast("💾 已保存冒險，回主頁按「繼續遊戲」接著玩")};
+ toast(revisitMode?"🌙 回訪體驗結束，這趟不存檔，綁定存檔不變":"💾 已保存冒險，回主頁按「繼續遊戲」接著玩");clearRevisit()};
 $("exitNoSaveBtn").onclick=()=>{
  sfx("click");
  try{const _i=activeSaveSlot!=null?activeSaveSlot:pendingSaveSlot;
    if(_i!=null){const _sv=loadSlot(_i);if(_sv){_sv.game=null;_sv.savedAt=Date.now();writeSlot(_i,_sv)}}}catch(e){}
  lastSavedAt=0;saveSuppressed=true;exitToHome();
- toast("已不保存離開，這趟冒險進度已捨棄")};
+ toast(revisitMode?"🌙 回訪體驗結束，這趟不存檔，綁定存檔不變":"已不保存離開，這趟冒險進度已捨棄");clearRevisit()};
 /* 行動派發：房主權威 */
 function dispatch(action){
  if(role==="guest"){sendToHost({kind:"action",action});
@@ -6311,7 +6386,7 @@ function syncHostLobby(){
  renderLobby();broadcast();
 }
 function startGameWith(players){
- if(role!=="guest"&&(activeSaveSlot==null&&pendingSaveSlot==null)){toast("先選一個存檔：一個存檔，就是一個大島、一種生活");openSlotPanel("start");return}
+ if(role!=="guest"&&!revisitMode&&(activeSaveSlot==null&&pendingSaveSlot==null)){toast("先選一個存檔：一個存檔，就是一個大島、一種生活");openSlotPanel("start");return}
  if(role!=="guest"&&!YA_PACKS[selectedCity]){toast("資料還沒載好，請稍等再開始");ensureCityPack(selectedCity);return}
  saveSuppressed=false;
  const usedChars=new Set();players=players.slice(0,6).map(p=>{let charId=p.charId;if(!CHARACTERS.some(c=>c.id===charId)||usedChars.has(charId)){const free=CHARACTERS.find(c=>!usedChars.has(c.id));charId=free?free.id:charId}usedChars.add(charId);return {...p,charId}});
@@ -6458,7 +6533,7 @@ $("startBtn").onclick=()=>{
  startGameWith(lobbyPlayers.map(p=>({name:p.name,charId:p.charId,skin:p.skin,ai:!!p.ai})));
 };
 /* 大廳封面大按鈕＋側欄分頁 */
-$("leaveRoomBtn").onclick=()=>{window.__presetRoomCode="";if(window.__autoRoomStop)window.__autoRoomStop();sfx("click");if(peer)peer.destroy();peer=null;conns=[];hostConn=null;role="solo";roomCode="";lobbyPlayers=[];myReady=false;aiAskShown=false;closeAiAsk();setLobbyStage("entry");renderLobby();$("roomEntry").scrollIntoView({behavior:"smooth",block:"start"})};
+$("leaveRoomBtn").onclick=()=>{clearRevisit();window.__presetRoomCode="";if(window.__autoRoomStop)window.__autoRoomStop();sfx("click");if(peer)peer.destroy();peer=null;conns=[];hostConn=null;role="solo";roomCode="";lobbyPlayers=[];myReady=false;aiAskShown=false;closeAiAsk();setLobbyStage("entry");renderLobby();$("roomEntry").scrollIntoView({behavior:"smooth",block:"start"})};
 $("heroStartBtn").onclick=()=>{sfx("click");openSlotPanel("start")};
 $("heroContinueBtn").onclick=()=>{sfx("click");openSlotPanel("continue")};
 $("heroStoryBtn").onclick=openStory;
@@ -6466,6 +6541,9 @@ $("slotCloseBtn").onclick=closeSlotPanel;
 $("whisperCancelBtn").onclick=()=>{$("whisperOverlay").classList.remove("on");pendingSaveSlot=null};
 $("wakeBtn").onclick=()=>{sfx("click");wakeNewSlot()};
 $("fullCloseBtn").onclick=()=>{$("fullOverlay").classList.remove("on")};
+$("revisitBtn").onclick=()=>{sfx("click");openRevisitPanel()};
+$("revisitCloseBtn").onclick=()=>{$("revisitOverlay").classList.remove("on")};
+$("revisitCancelBtn").onclick=()=>{sfx("click");cancelRevisit()};
 ensureSaveMigration();renderSaveBar();
 $("gameTechBtn").onclick=openTech;
 document.querySelectorAll("#sideTabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#sideTabs button").forEach(x=>x.classList.toggle("on",x===b));const t=b.dataset.tab;$("players").style.display=t==="team"?"":"none";$("actions").style.display=t==="play"?"":"none";$("bag").style.display=t==="bag"?"":"none";$("farEar").style.display=t==="far"?"":"none";$("log").style.display=t==="log"?"":"none";if(game)render();});
@@ -6528,7 +6606,7 @@ const _hc=$("heroCover");if(_hc)_hc.src=imgSrc("img/cover.jpg");renderCoins();re
 window.__yuanan={
  get game(){return game},get screen(){return screen},get mySlot(){return mySlot},
  dispatch,chooseAiAction,previewMove,compassState,sceneFor,isIndoorLoc,winLevelOf,winAiStance,pocketPreview,equipPreview,bagCap,bagUsed,pocketCap,pocketUsed,ITEMS,CHARACTERS,EVENTS,EVENT_CATS,RARITY_WEIGHTS,
- saveGame,loadSaveData,continueGame,saveSummary,loadAllSlots,loadSlot,drawCityForNewSlot,ensureCityPack,recordCompletionIfDone,clearedMap,openSlotPanel,startNewSlot,wakeNewSlot,openFullView,openAllFullView,deleteSave,get activeSaveSlot(){return activeSaveSlot},get pendingSaveSlot(){return pendingSaveSlot},renderFarEar,openVote,openLair,openPetList,render,makeEnemy,battleOpts,layerImgSrc,terrainImgSrc,wakeImgSrc,goddessCloneImgSrc,fairyImgSrc,introVideoSrc,CITIES,cityDef,HOMES,homeDef,isHome,LAIRS,lairPreview,petCap,petsOf,votePreview,
+ saveGame,loadSaveData,continueGame,saveSummary,loadAllSlots,loadSlot,drawCityForNewSlot,ensureCityPack,recordCompletionIfDone,clearedMap,openSlotPanel,startNewSlot,wakeNewSlot,openFullView,openAllFullView,deleteSave,clearedCityIds,includeClearedInDraw,setIncludeClearedInDraw,drawPoolForNewSlot,openRevisitPanel,chooseRevisitCity,cancelRevisit,updateRevisitBtn,get revisitMode(){return revisitMode},get activeSaveSlot(){return activeSaveSlot},get pendingSaveSlot(){return pendingSaveSlot},renderFarEar,openVote,openLair,openPetList,render,makeEnemy,battleOpts,layerImgSrc,terrainImgSrc,wakeImgSrc,goddessCloneImgSrc,fairyImgSrc,introVideoSrc,CITIES,cityDef,HOMES,homeDef,isHome,LAIRS,lairPreview,petCap,petsOf,votePreview,
  WORLD_LEVELS,TECHS,DAILY_ACTIVITIES,DAILY_VARIANTS,dailyName,dailyPreview,layerResident,OBJECTIVES,objectiveText,unlockedEventCount,loadUnlock,saveUnlock,levelForProgress,unlockPreview,pendingUnlocks,diceText,diceInfo,diceSlots,suggestAssignments,CHALLENGE_FACES,FACE_INFO,LAYER_COSTS,EVENTS_COUNT:EVENTS.length,SIDE_QUESTS,sideQuestText,sideQuestPreview,craftPreview,CRAFT_RECIPES,shopRefreshPreview,equipGainPreview,equipTierText,TIER_NAMES,ensureShop,FESTIVALS,festivalDef,isFestivalDay,festivalPreview,residentFavorDef,favorPreview,shopDiscount,buyPrice
 };
 </script>
