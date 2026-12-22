@@ -11,8 +11,8 @@ body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:#120e24
 .lanterns i{position:absolute;width:10px;height:14px;border-radius:50%;
  background:radial-gradient(circle,#ffe9a8,#ff9d45 70%,transparent);filter:blur(.4px)}
 header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:center;position:relative}
-h1{font-size:24px;margin:0;letter-spacing:4px;color:#ffd98a;text-shadow:0 2px 12px #ff8c3a66}
-.sub{font-size:12px;color:#cbb8e8}
+h1{font-size:21px;white-space:nowrap;margin:0;letter-spacing:4px;color:#ffd98a;text-shadow:0 2px 12px #ff8c3a66}
+.sub{font-size:11px;white-space:nowrap;color:#cbb8e8}
 button{font-family:inherit;cursor:pointer}
 .btn{background:linear-gradient(180deg,#4a3577,#34255a);color:#f5ead6;border:1px solid #8a6fc0;
  border-radius:12px;padding:12px 14px;font-size:16px;width:100%}
@@ -139,7 +139,7 @@ button{font-family:inherit;cursor:pointer}
 <div id="app">
  <div class="lanterns" id="lanterns"></div>
  <header><div><h1>夜祭獵團</h1><div class="sub">可玩原型・A/B/C 對照</div></div>
- <span><button class="btn" id="fxBtn" style="width:auto;padding:8px 10px;margin-right:6px" onclick="cycleFx()">演出：正常</button><button class="btn" style="width:auto;padding:8px 14px" onclick="openRules()">規則</button></span></header>
+ <span><button class="btn" id="fxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="cycleFx()">演出：正常</button><button class="btn" id="sfxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="toggleSfx()">音效：開</button><button class="btn" style="width:auto;padding:8px 10px;font-size:14px" onclick="openRules()">規則</button></span></header>
  <div id="setup"></div>
  <div id="battle" style="display:none">
   <div id="phase"></div>
@@ -592,7 +592,7 @@ function renderSetup(){
  <p class="small">原型說明：王是版面示意剪影，正式版美術另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`;
 }
 function restoreGame(){let saved=null;try{saved=JSON.parse(localStorage.getItem('yeji-save')||'null')}catch(e){}
- if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();return}
+ if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();$('sfxBtn').textContent=sfxLabel();return}
  S=saved.S;S.rng=Math.random;backhand=saved.backhand!==false;selMode=S.mode;selParty=S.party;
  aiPlanned=false;lockCounts={};pending=null;resolveQueue=[];
  S.hunters.forEach(h=>{h.locked=null}); // B 鎖定不跨重新整理保存，全部重新鎖
@@ -718,7 +718,7 @@ async function playFx(before,opts){opts=opts||{};
   if(opts.dice)await fxDiceRoll(opts.dice);
   // 王受傷 / 回復
   const bossDiff=S.boss.hp-before.bossHp;
-  if(bossDiff<0){$('bossWrap').classList.add('fxHit');
+  if(bossDiff<0){sfx(bossDiff<=-6?'hit':'slash');$('bossWrap').classList.add('fxHit');
     let tx=bossPos.x,ty=bossPos.y-10;
     if(opts.targetPart&&S.mode!=='C'){const pp=partPos(opts.targetPart);
       const br=$('bossWrap').getBoundingClientRect(),ar=$('app').getBoundingClientRect();
@@ -734,23 +734,23 @@ async function playFx(before,opts){opts=opts||{};
       const tx=br.left-ar.left+br.width*pp[0]/100,ty=br.top-ar.top+br.height*pp[1]/100;
       fxBurstAt(tx,ty,'#ff8a7a');fxFloat(tx,ty-8,'打斷！','#fff3d6',30);
       document.querySelectorAll('#parts .part').forEach(el=>{if(el.textContent.includes(bp.name))el.classList.add('fxBreak')});
-      fxBanner(bp.name+' 打斷！','改招「'+now.brokenMove+'」・反應：'+now.reaction,'good');
+      sfx('crack');fxBanner(bp.name+' 打斷！','改招「'+now.brokenMove+'」・反應：'+now.reaction,'good');
       await fxSleep(760);}}
   // 獵人變化
   let anyHunter=false;
   S.hunters.forEach((h,i)=>{const b=before.hunters[i];if(!b||!seats[i])return;
     const pos=fxPos(seats[i]);
     const hpDiff=h.hp-b.hp,shDiff=h.shield-b.shield;
-    if(hpDiff<0||(shDiff<0&&hpDiff===0)){seats[i].classList.add('fxHurt');
+    if(hpDiff<0||(shDiff<0&&hpDiff===0)){sfx('hurt');seats[i].classList.add('fxHurt');
       fxFloat(pos.x,pos.y-14,'-'+(-(hpDiff<0?hpDiff:shDiff)),hpDiff<0?'#ff8a7a':'#cbb8e8',25);anyHunter=true}
-    else if(hpDiff>0){seats[i].classList.add('fxHeal');
+    else if(hpDiff>0){sfx('heal');seats[i].classList.add('fxHeal');
       fxFloat(pos.x,pos.y-14,'+'+hpDiff,'#7ad9c2',25);anyHunter=true}
-    else if(shDiff>0){seats[i].classList.add('fxHeal');
+    else if(shDiff>0){sfx('shield');seats[i].classList.add('fxHeal');
       fxFloat(pos.x,pos.y-14,'盾+'+shDiff,'#ffe9a8',21);anyHunter=true}
     const newSt=Object.keys(h.status||{}).filter(k=>!b.status.includes(k));
-    newSt.forEach(k=>{fxFloat(pos.x,pos.y+16,STATUS_NAME[k]+'！','#ffd94d',20);anyHunter=true});
-    if(b.hp>0&&h.hp<=0){fxFloat(pos.x,pos.y-34,S.mode==='C'?'漸隱！':'倒下！','#ff8a7a',27);anyHunter=true}
-    if(b.hp<=0&&h.hp>0){fxFloat(pos.x,pos.y-34,'救起！','#b8e986',25);anyHunter=true}
+    newSt.forEach(k=>{sfx('status');fxFloat(pos.x,pos.y+16,STATUS_NAME[k]+'！','#ffd94d',20);anyHunter=true});
+    if(b.hp>0&&h.hp<=0){sfx('downed');fxFloat(pos.x,pos.y-34,S.mode==='C'?'漸隱！':'倒下！','#ff8a7a',27);anyHunter=true}
+    if(b.hp<=0&&h.hp>0){sfx('heal');fxFloat(pos.x,pos.y-34,'救起！','#b8e986',25);anyHunter=true}
     const mDiff=(h.mana?h.mana.red+h.mana.blue:0)-(b.manaRed+b.manaBlue);
     if(mDiff>0&&opts.actorSeat===i)fxFloat(pos.x,pos.y+30,'燈+'+mDiff,'#ffd98a',19);
   });
@@ -758,8 +758,8 @@ async function playFx(before,opts){opts=opts||{};
   if(S.lantern!==before.lantern&&S.mode!=='C')
     fxFloat(bossPos.x,bossPos.y+86,'燈火池 '+(S.lantern>before.lantern?'+':'')+(S.lantern-before.lantern),'#ffd98a',20);
   if(S.rage>before.rage)fxFloat(bossPos.x+90,bossPos.y+86,'怒氣+'+(S.rage-before.rage),'#ff8a7a',20);
-  if(S.over==='win')fxBanner('祭燈奪回！','','good');
-  if(S.over==='lose')fxBanner('獵團敗退','','boss');
+  if(S.over==='win'){sfx('win');fxBanner('祭燈奪回！','','good')}
+  if(S.over==='lose'){sfx('lose');fxBanner('獵團敗退','','boss')}
   await fxSleep(260);
  }finally{
   fxPlaying=false;$('fxLayer').classList.remove('blocking');
@@ -777,12 +777,13 @@ async function fxDiceMany(faces,label,totalText,hitFlags){
  stage.classList.add('show');
  const glyphs=['⚀','⚁','⚂','⚃','⚄','⚅'];
  const dice=[...row.children];
- const ivs=dice.map((d,i)=>setInterval(()=>{d.textContent=glyphs[Math.floor(Math.random()*6)]},65));
+ const ivs=dice.map((d,i)=>setInterval(()=>{d.textContent=glyphs[Math.floor(Math.random()*6)];if(Math.random()<0.55)sfx('dice')},65));
  await fxSleep(480);
  for(let i=0;i<dice.length;i++){clearInterval(ivs[i]);
    dice[i].textContent=glyphs[faces[i]-1];
    dice[i].classList.remove('tumbling');dice[i].classList.add('settled');
    if(hitFlags)dice[i].classList.add(hitFlags[i]?'hit':'miss');
+   sfx('settle');
    await fxSleep(150);}
  if(totalText)tot.classList.add('show');
  await fxSleep(520);
@@ -825,6 +826,53 @@ async function performActionFx(h,act,labelSuffix){
    actorLabel:actionLabel(h,act)+(labelSuffix||''),
    targetPart:typeof act.target==='string'?act.target:null});
 }
+
+
+/* ===== 音效：WebAudio 程序化短音效（非音樂），預設開、低音量、首次手勢後啟動 ===== */
+let sfxOn=localStorage.getItem('yeji-sfx')!=='0',audioCtx=null,masterGain=null;
+function sfxLabel(){return sfxOn?'音效：開':'音效：關'}
+function toggleSfx(){sfxOn=!sfxOn;localStorage.setItem('yeji-sfx',sfxOn?'1':'0');
+ $('sfxBtn').textContent=sfxLabel();if(sfxOn){initAudio();sfx('click')}}
+function initAudio(){if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
+ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  masterGain=audioCtx.createGain();masterGain.gain.value=0.16;masterGain.connect(audioCtx.destination)}catch(e){}}
+document.addEventListener('pointerdown',initAudio,{passive:true});
+function tone(freq,dur,type,vol,slideTo,delay){if(!sfxOn||!audioCtx)return;
+ const t=audioCtx.currentTime+(delay||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+ g.gain.setValueAtTime(vol||0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur+0.02)}
+function noiseBurst(dur,filterType,freq,vol,delay,sweepTo){if(!sfxOn||!audioCtx)return;
+ const t=audioCtx.currentTime+(delay||0),len=Math.max(1,audioCtx.sampleRate*dur);
+ const buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const src=audioCtx.createBufferSource();src.buffer=buf;
+ const f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.setValueAtTime(freq,t);
+ if(sweepTo)f.frequency.exponentialRampToValueAtTime(sweepTo,t+dur);
+ const g=audioCtx.createGain();g.gain.setValueAtTime(vol,t);
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(masterGain);src.start(t)}
+function sfx(name){if(!sfxOn||!audioCtx||FX_AUTOTEST)return;
+ switch(name){
+  case 'click':noiseBurst(0.045,'highpass',2200,0.35);tone(880,0.05,'triangle',0.18);break;
+  case 'dice':noiseBurst(0.05,'bandpass',1600+Math.random()*900,0.4);break;
+  case 'settle':tone(210,0.11,'sine',0.55,95);noiseBurst(0.06,'lowpass',900,0.4);break;
+  case 'hit':noiseBurst(0.16,'lowpass',700,0.85);tone(120,0.2,'sine',0.8,48);break;
+  case 'slash':noiseBurst(0.18,'bandpass',3200,0.55,0,700);break;
+  case 'hurt':tone(300,0.16,'square',0.22,150);noiseBurst(0.1,'lowpass',800,0.4);break;
+  case 'roar':tone(82,0.85,'sawtooth',0.65,46);tone(123,0.85,'sawtooth',0.4,62);
+    noiseBurst(0.8,'lowpass',420,0.7);break;
+  case 'crack':noiseBurst(0.09,'highpass',1500,0.7);noiseBurst(0.12,'bandpass',900,0.6,0.07,300);
+    noiseBurst(0.2,'lowpass',500,0.6,0.15);break;
+  case 'heal':tone(784,0.28,'sine',0.32);tone(1175,0.4,'sine',0.28,null,0.11);break;
+  case 'shield':tone(1568,0.22,'triangle',0.3,1319);noiseBurst(0.08,'highpass',3500,0.22);break;
+  case 'downed':tone(392,0.24,'triangle',0.45,262);tone(262,0.42,'triangle',0.45,175,0.2);break;
+  case 'status':tone(1047,0.14,'square',0.14,784);break;
+  case 'lock':tone(659,0.09,'triangle',0.35);tone(988,0.13,'triangle',0.3,null,0.07);break;
+  case 'win':[523,659,784,1047].forEach((f,i)=>tone(f,0.42,'triangle',0.4,null,i*0.13));break;
+  case 'lose':[392,330,262,196].forEach((f,i)=>tone(f,0.5,'triangle',0.4,null,i*0.16));break;
+ }}
 
 function targetBtns(fn){
  const alive=S.parts.filter(p=>!p.broken);
@@ -901,7 +949,7 @@ async function chooseAction(act,lockMode){
    const all=[...S.hunters.filter(x=>x.hp>0||x.locked)];
    resolveQueue=all.slice(rot).concat(all.slice(0,rot));
    render();
-   if(!FX_AUTOTEST){fxActorTag('你已鎖定：'+actionLabel(h,act).split('・')[1]);
+   if(!FX_AUTOTEST){sfx('lock');fxActorTag('你已鎖定：'+actionLabel(h,act).split('・')[1]);
      const seat=document.querySelectorAll('#party .seat')[0];if(seat)seat.classList.add('fxAct');
      await fxSleep(480);if(seat)seat.classList.remove('fxAct')}
    resolveStep();return}
@@ -977,11 +1025,12 @@ function markPart(){const h=userHunter();h.acted=true;S.markBonus=2;
  else afterAction()}
 function pickRoute(id){const before=snapState();chooseRoute(S,id);render();
  const r=ROUTES.find(x=>x.id===id);
- playFx(before,{banner:r.name,bannerSub:r.desc,bannerCls:'good'}).then(()=>nextStep())}
+ sfx('lock');playFx(before,{banner:r.name,bannerSub:r.desc,bannerCls:'good'}).then(()=>nextStep())}
 async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
  aiPlanned=false;lockCounts={};
  const before=snapState(),it=S.intent;
  if(!FX_AUTOTEST&&fxSpeed>0){
+   sfx('roar');
    if(S.pendingReaction)fxBanner('打斷反應',S.pendingReaction.reaction,'boss');
    else fxBanner(S.mode==='C'?'噬燈大獏反擊':'「'+(it?it.move:'反擊')+'」',
      S.mode==='C'?'擲骰總和決定招式':(it?it.targetsDesc:''),'boss');
