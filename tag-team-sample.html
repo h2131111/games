@@ -57,7 +57,30 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
  font-size:16px;font-weight:700;cursor:pointer;line-height:1.5}
 .headtail button small{display:block;font-size:12px;color:#cbb8e6;font-weight:400}
 .note{font-size:13px;color:#cbb8e6;line-height:1.7}
+.swappanel{border:1px solid #8a6d3b;border-radius:14px;padding:10px 12px;margin:12px 0;background:rgba(138,109,59,.10)}
+.swappanel .note{text-align:center;margin-bottom:6px}
+.swaprow{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #4a3a63;border-radius:10px;background:rgba(0,0,0,.30);font-size:14px}
+.swaprow .no{color:#cbb8e6;font-size:12px;width:34px;flex:none}
+.swaprow .cn{font-weight:700;flex:none;width:74px}.swaprow .who{font-size:11.5px;color:#cbb8e6}
+.swapbtn{display:block;width:100%;padding:9px;margin:4px 0;border-radius:10px;border:1px dashed #8a6d3b;
+ background:rgba(232,200,122,.08);color:#e8c87a;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.15em}
+.swapbtn:active{background:rgba(232,200,122,.25)}
 .result{text-align:center;padding:26px 10px}.result .big{font-size:34px;font-weight:900;letter-spacing:.25em;color:#e8c87a}
+.speedrow{display:flex;gap:8px;margin:10px 0}
+.speedrow button{flex:1;padding:11px 4px;border-radius:12px;border:1px solid #4a3a63;background:rgba(255,255,255,.05);
+ color:#d8cdb4;font-size:14px;font-weight:700;cursor:pointer}
+.speedrow button.on{border-color:#e8c87a;color:#e8c87a;background:rgba(232,200,122,.12)}
+.fxbox{border:1px solid #8a6d3b;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(138,109,59,.14);
+ font-size:15px;line-height:1.7;min-height:52px}
+.fxbox b{color:#e8c87a}
+.chip{cursor:pointer}
+.infobtn{margin-top:8px;padding:6px 14px;border-radius:999px;border:1px solid #8a6d3b;background:transparent;color:#e8c87a;font-size:12.5px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(10,6,18,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modalbox{max-width:420px;width:100%;border:2px solid #8a6d3b;border-radius:18px;padding:20px;background:linear-gradient(180deg,#2c213f,#1a1228)}
+.modalbox .cn{font-size:22px;font-weight:900;color:#e8c87a;margin:4px 0}
+.modalbox .who{font-size:13px;color:#cbb8e6}
+.modalbox .fx{font-size:16px;line-height:1.75;margin:10px 0}
+.modalbox .ex{font-size:14px;line-height:1.7;color:#d8cdb4;border-top:1px solid #4a3a63;padding-top:10px}
 .hidden{display:none!important}
 @media (orientation:landscape) and (max-height:500px){.wrap{max-width:820px}.stage{min-height:110px}.log{max-height:120px}}
 </style></head><body><div class="wrap">
@@ -81,7 +104,7 @@ const FIGHTERS = [
     {n:'起手式・燕返',k:'block',b:'direct2',start:1},{n:'緋羽斬',k:'atk'},{n:'鏡水格擋',k:'block',b:'power2'},
     {n:'挑劍',k:'direct',v:2},{n:'流羽步',k:'power',v:2},{n:'千羽散華',k:'heavy',v:2},{n:'回風劍',k:'block',b:'heal2'},
     {n:'刺心',k:'direct',v:3},{n:'緋月斬',k:'heavy',v:2},{n:'靜心調息',k:'heal',v:5}]},
- { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:23, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。',
+ { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:22, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。',
    cards:[
     {n:'系統啟動',k:'power',v:1,start:1},{n:'液壓重擊',k:'atk'},{n:'過載充能',k:'power',v:2},{n:'裝甲展開',k:'block',b:'power1'},
     {n:'電磁脈衝',k:'drain',v:1},{n:'鐵拳',k:'heavy',v:1},{n:'自我修復',k:'heal',v:4},{n:'超頻',k:'power',v:1},
@@ -150,7 +173,8 @@ function resolveStep(state, idx){
     } else if(card.k==='heal'){ f.hp=Math.min(f.maxhp,f.hp+card.v); ev.push(`${f.name} 回復 ${card.v} 生命（${f.hp}）`);
     } else if(card.k==='drain'&&foeF){ foeF.power=Math.max(0,foeF.power-card.v); ev.push(`${foeF.name} 力量 -${card.v}（${foeF.power}）`);
     }
-    if(dealt>0){ if(combo){team.bond=Math.min(3,team.bond+1);ev.push(`搭檔連段！羈絆 +1（${team.bond}/3）`);} team.lastHitOwner=f.id; }
+    // 羈絆只從格擋成功累積（雪球修正：連段命中是領先方在做，會讓羈絆變領先者武器；格擋偏落後方，換位才是翻盤）
+    if(dealt>0){ team.lastHitOwner=f.id; }
     else if(isAtk(card)||card.k==='direct'){ team.lastHitOwner=null; }
     return dealt;
   }
@@ -175,33 +199,32 @@ function drawBuild(team,rng){ // 抽3：每張有 18% 機率換成中立支援�
   return out;
 }
 function returnBuild(team,drawn,chosenIdx){ drawn.forEach((c,i)=>{ if(i!==chosenIdx&&!c.support) team.pool.push(c); }); }
-function bondSwap(team){ // 羈絆換人：兩位鬥士的牌整組互換位置（各自相對順序不變），支援牌不動
+function bondSwap(team, idx){ // 羈絆換位（使用者設計）：選任意一組相鄰兩張牌互換位置，精準修正中段
   if(team.bond<3) return false;
-  const [f1,f2]=team.fighters.map(f=>f.id);
-  const q1=team.deck.filter(c=>c.owner===f1), q2=team.deck.filter(c=>c.owner===f2);
-  team.deck=team.deck.map(c=>{ if(c.owner===f1)return q2.length?q2.shift():q1.shift();
-    if(c.owner===f2)return q1.length?q1.shift():q2.shift(); return c; });
+  if(idx===undefined||idx===null||idx<0||idx>=team.deck.length-1) return false;
+  const tmp=team.deck[idx]; team.deck[idx]=team.deck[idx+1]; team.deck[idx+1]=tmp;
   team.bond=0; return true;
 }
 function cloneState(state){ return JSON.parse(JSON.stringify(state)); }
-// AI 構築：枚舉 抽到的牌 × 插入位置，模擬下一輪（對手牌序公開、假設對手不新增），選預期血量差最佳；羈絆滿時也評估換人
+// AI 構築：枚舉 抽到的牌 × 頭/尾，模擬下一輪（對手牌序公開、假設對手不新增），選預期血量差最佳；
+// 羈絆滿時再枚舉所有相鄰換位位置（可不換），換位要扣羈絆價值，沒明確好處不換
 function aiBuild(state, side, drawn, rng){
   const foe=1-side; let best=null;
   function score(st){ const r=runBattle(st); let s=0;
     st.teams[side].fighters.forEach(f=>s+=Math.max(0,f.hp)); st.teams[foe].fighters.forEach(f=>s-=Math.max(0,f.hp));
     if(r.winner===(side===0?'A':'B'))s+=100; if(r.winner===(side===0?'B':'A'))s-=100; return s; }
   const base=score(cloneState(state));
-  drawn.forEach((card,ci)=>{ for(const pos of [0,state.teams[side].deck.length]){
-    const st=cloneState(state); st.teams[side].deck.splice(pos,0,card);
-    const s=score(st)+(rng?rng()*0.6:0);
-    if(!best||s>best.s) best={s,ci,pos,swap:false};
-  }});
-  if(state.teams[side].bond>=3){ const st=cloneState(state); bondSwap(st.teams[side]);
-    drawn.forEach((card,ci)=>{ for(const pos of [0,st.teams[side].deck.length]){
-      const st2=cloneState(st); st2.teams[side].deck.splice(pos,0,card);
-      const s=score(st2)+(rng?rng()*0.6:0);
-      if(!best||s>best.s) best={s,ci,pos,swap:true};
-    }}); }
+  const swapOptions=[null];
+  if(state.teams[side].bond>=3) for(let i=0;i<state.teams[side].deck.length-1;i++) swapOptions.push(i);
+  for(const swapIdx of swapOptions){
+    drawn.forEach((card,ci)=>{ for(const pos of [0,state.teams[side].deck.length]){
+      const st=cloneState(state);
+      if(swapIdx!==null) bondSwap(st.teams[side],swapIdx);
+      st.teams[side].deck.splice(pos,0,card);
+      const s=score(st)+(rng?rng()*0.6:0)-(swapIdx!==null?0.7:0);
+      if(!best||s>best.s) best={s,ci,pos,swapIdx};
+    }});
+  }
   return {...best,base};
 }
 function newMatch(idsA,idsB,arenaIdx,rng){
@@ -211,19 +234,24 @@ function newMatch(idsA,idsB,arenaIdx,rng){
 // AI 對 AI 整場（模擬用）
 function simMatch(idsA,idsB,arenaIdx,rng){
   const state=newMatch(idsA,idsB,arenaIdx,rng);
+  const swapStat={count:0,leading:0,trailing:0,tied:0}; // 羈絆換位觸發統計（觸發時以雙方總生命判領先/落後）
+  const hpSum=t=>t.fighters.reduce((s,f)=>s+Math.max(0,f.hp),0);
   for(let round=0;round<40;round++){ state.round=round+1;
-    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1};
+    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1,swapStat};
     // 雙方構築（同時決定，互看舊牌序）
     const draws=[drawBuild(state.teams[0],rng),drawBuild(state.teams[1],rng)];
     const picks=[aiBuild(state,0,draws[0],rng),aiBuild(state,1,draws[1],rng)];
-    picks.forEach((p,side)=>{ if(p.swap)bondSwap(state.teams[side]);
+    picks.forEach((p,side)=>{ if(p.swapIdx!==null&&p.swapIdx!==undefined){
+        const mine=hpSum(state.teams[side]), foe=hpSum(state.teams[1-side]);
+        if(bondSwap(state.teams[side],p.swapIdx)){ swapStat.count++;
+          if(mine>foe)swapStat.leading++; else if(mine<foe)swapStat.trailing++; else swapStat.tied++; } }
       state.teams[side].deck.splice(p.pos,0,draws[side][p.ci]); returnBuild(state.teams[side],draws[side],p.ci); });
     if(!state.teams[0].pool.length&&!state.teams[1].pool.length&&round>20){
-      const ha=state.teams[0].fighters.reduce((s,f)=>s+Math.max(0,f.hp),0), hb=state.teams[1].fighters.reduce((s,f)=>s+Math.max(0,f.hp),0);
-      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1};
+      const ha=hpSum(state.teams[0]), hb=hpSum(state.teams[1]);
+      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1,swapStat};
     }
   }
-  return{winner:'draw',rounds:40};
+  return{winner:'draw',rounds:40,swapStat};
 }
 return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState};
 });
@@ -232,10 +260,43 @@ return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,k
 const C=window.TagCore, $=s=>document.querySelector(s);
 const qs=new URLSearchParams(location.search);
 let rng=C.mulberry(qs.get('seed')?parseInt(qs.get('seed')):Date.now()%100000000);
-let sel=[], state=null, phase='select', drawn=null, chosen=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false;
-const KIND_TXT={atk:'攻擊：造成等於力量的傷害',heavy:'重擊：力量+{v} 傷害',direct:'穿透 {v} 傷害（不可擋）',
- block:'防禦：擋下攻擊並觸發獎勵',power:'力量 +{v}',heal:'回復 {v} 生命',drain:'對手力量 -{v}',cancel:'取消對手這張牌'};
-const fxTxt=c=>KIND_TXT[c.k].replace('{v}',c.v||'');
+let sel=[], state=null, phase='select', drawn=null, chosen=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
+const SPEED_MS={slow:1800,normal:1300,fast:700};
+let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
+try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
+const _detailReg={}; let _detailSeq=0;
+function regCard(c){ const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
+const BONUS_TXT={direct2:'反擊對手 2 傷害',power1:'自己力量 +1',power2:'自己力量 +2',heal2:'自己回復 2 生命',drain1:'對手力量 -1'};
+function fxTxt(c){
+ switch(c.k){
+  case 'atk': return '攻擊：造成等於目前力量的傷害（打對面上場的人）';
+  case 'heavy': return `重擊：造成目前力量 +${c.v} 的傷害`;
+  case 'direct': return `穿透：直接造成 ${c.v} 傷害，格擋擋不住`;
+  case 'block': return `格擋：擋下這一步的攻擊，羈絆 +1；擋成功後${BONUS_TXT[c.b]||''}`;
+  case 'power': return `蓄力：力量 +${c.v}，之後每次攻擊都更痛`;
+  case 'heal': return `回復自己 ${c.v} 生命`;
+  case 'drain': return `對手力量 -${c.v}，之後攻擊變弱`;
+  case 'cancel': return '取消對手這一步的牌，效果不發動';
+  default: return '';
+ }
+}
+const KIND_EXAMPLE={atk:'例：你力量 3，這張就打 3 傷害；先蓄力再打更痛。',
+ heavy:'例：你力量 3、重擊 +2，這張打 5 傷害。',
+ direct:'例：對手這一步格擋也沒用，照樣扣血。',
+ block:'例：對手這一步攻擊，你擋下不受傷，羈絆 +1 還觸發獎勵；對手沒攻擊就落空。',
+ power:'例：力量從 2 變 4，之後每張攻擊牌都多打 2。',
+ heal:'例：生命快見底時放尾巴，撐過這一輪再回血。',
+ drain:'例：對手力量被削到 0，攻擊牌就打不出傷害。',
+ cancel:'例：對手這一步的重擊或蓄力直接作廢。'};
+window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
+ const old=document.querySelector('.modal'); if(old)old.remove();
+ const m=document.createElement('div'); m.className='modal'; m.id='cardModal';
+ m.innerHTML=`<div class="modalbox"><div class="who">${fname(c.owner)}的牌</div>
+ <div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+ <div class="ex">${KIND_EXAMPLE[c.k]||''}</div>
+ <button class="btn" onclick="document.querySelector('.modal').remove()">知道了</button></div>`;
+ m.onclick=e=>{ if(e.target===m)m.remove(); };
+ document.body.appendChild(m); };
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
 function portrait(id){const f=C.FIGHTERS.find(x=>x.id===id);const c=f.color,c2=f.color2;
@@ -271,18 +332,18 @@ function teamBox(side,label){
  const fs=t.fighters.map(f=>`<div class="fighter" id="f-${side}-${f.id}">${portrait(f.id)}
    <div style="flex:1"><div class="nm">${f.name}</div><div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div>
    <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${f.power}</div></div></div>`).join('');
- const chips=t.deck.map((c,i)=>`<span class="chip" data-side="${side}" data-i="${i}" style="border-color:${fcolor(c.owner)}">${i+1}. ${c.n}</span>`).join('');
+ const chips=t.deck.map((c,i)=>`<span class="chip" data-side="${side}" data-i="${i}" style="border-color:${fcolor(c.owner)}" onclick="showDetail('${regCard(c)}')">${i+1}. ${c.n}</span>`).join('');
  return `<div class="teambox"><div class="teamhead"><span>${label}</span><span class="bond">羈絆 ${t.bond}/3${pips}</span></div>
  <div class="fighters">${fs}</div><div class="deckrow">${chips}</div></div>`;
 }
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
 function renderSelect(){
  phase='select';
- $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換人來修正。</div>
+ $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。</div>
  <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
   <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
   <div class="fname">${f.name}</div><div class="fmeta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
-  <div class="fdesc">${f.desc}</div></div>`).join('')}</div>
+  <div class="fdesc">${f.desc}</div><div class="fmeta">打法：${{goro:'放頭搶快攻，力量越打越高',rin:'把格擋對準對手攻擊步，擋了就反擊',zero:'先蓄力放頭、重擊放尾，一拳定勝負',yuu:'取消和削力量弄亂對手，穿透慢慢磨'}[f.id]}</div></div>`).join('')}</div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="startMatch()">組隊完成，進擂台</button>`;
 }
 window.toggleSel=id=>{ if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
@@ -309,19 +370,41 @@ window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:
  <div class="who">第 ${i+1} 張・${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
 window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
+function stepDelay(ev){ let ms=SPEED_MS[speedMode];
+ const txt=(ev||[]).join('');
+ if(/羈絆|格擋成功|取消|觀眾起鬨|濕滑|熱浪/.test(txt)) ms+=speedMode==='fast'?250:550;
+ return ms; }
+function scheduleNext(ms){ clearTimeout(battleTimer); if(!paused) battleTimer=setTimeout(nextStep,ms); }
+window.setSpeed=m=>{ if(!SPEED_MS[m])return 0; speedMode=m;
+ try{localStorage.setItem('tagSpeed',m);}catch(e){}
+ if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return SPEED_MS[m]; };
+window.togglePause=()=>{ paused=!paused;
+ if(paused)clearTimeout(battleTimer); else scheduleNext(600);
+ if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
+window.advanceNow=()=>{ if(phase!=='battle')return; clearTimeout(battleTimer); nextStep(); };
 function startBattle(){
- phase='battle'; stepIdx=0; state.teams.forEach(t=>t.lastHitOwner=null);
+ phase='battle'; stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
+ state.teams.forEach(t=>t.lastHitOwner=null);
  renderBattle(null,null);
- battleTimer=setInterval(nextStep,1150);
+ scheduleNext(700);
 }
 function renderBattle(ca,cb){
- const cardHtml=(c,side)=>c?`<div class="playcard" style="border-color:${fcolor(c.owner)}">
-   <div class="who">${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
+ lastCards=[ca,cb];
+ const cardHtml=(c,side)=>c?`<div class="playcard" style="border-color:${fcolor(c.owner)}" onclick="showDetail('${regCard(c)}')">
+   <div class="who">${fname(c.owner)}（點牌看說明）</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
   :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
  ${teamBox(1,'對手隊伍')}
  <div class="stage">${cardHtml(cb,1)}<div class="vs">VS</div>${cardHtml(ca,0)}</div>
+ ${lastEvents.length?`<div class="fxbox"><b>這一步發生了什麼</b><br>${lastEvents.slice(1).join('<br>')||'雙方都沒有動作'}</div>`:''}
  ${teamBox(0,'我的隊伍')}
+ <div class="speedrow">
+  <button class="${speedMode==='slow'?'on':''}" onclick="setSpeed('slow')">慢</button>
+  <button class="${speedMode==='normal'?'on':''}" onclick="setSpeed('normal')">正常</button>
+  <button class="${speedMode==='fast'?'on':''}" onclick="setSpeed('fast')">快</button>
+  <button onclick="togglePause()">${paused?'▶ 繼續':'⏸ 暫停'}</button>
+  <button onclick="advanceNow()">下一步</button>
+ </div>
  <div class="log" id="log">${logLines.slice(-14).join('\n')}</div>
  <button class="btn ghost" onclick="skipBattle()">快轉到本輪結束</button>`;
  document.querySelectorAll('.chip').forEach(ch=>{const i=+ch.dataset.i;
@@ -333,20 +416,22 @@ function nextStep(){
  if(stepIdx>=len){endBattle();return;}
  const ca=state.teams[0].deck[stepIdx], cb=state.teams[1].deck[stepIdx];
  const ev=C.resolveStep(state,stepIdx); stepIdx++;
+ lastEvents=ev;
  logLines.push(...ev);
  renderBattle(ca,cb);
  const w=C.koCheck(state);
- if(w){clearInterval(battleTimer);setTimeout(()=>renderResult(w),900);}
- else if(stepIdx>=len){clearInterval(battleTimer);setTimeout(endBattle,900);}
+ if(w){clearTimeout(battleTimer);battleTimer=setTimeout(()=>renderResult(w),stepDelay(ev)+400);}
+ else if(stepIdx>=len){clearTimeout(battleTimer);battleTimer=setTimeout(endBattle,stepDelay(ev));}
+ else scheduleNext(stepDelay(ev));
 }
-window.skipBattle=()=>{ clearInterval(battleTimer);
+window.skipBattle=()=>{ clearTimeout(battleTimer); paused=false;
  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
  while(stepIdx<len){ logLines.push(...C.resolveStep(state,stepIdx)); stepIdx++;
    const w=C.koCheck(state); if(w){renderBattle(null,null);setTimeout(()=>renderResult(w),400);return;} }
  endBattle(); };
 function endBattle(){
  if(C.koCheck(state)){renderResult(C.koCheck(state));return;}
- phase='build'; chosen=null; swappedThisBuild=false;
+ phase='build'; chosen=null; swappedThisBuild=false; swapMode=false;
  drawn=C.drawBuild(state.teams[0],rng);
  aiDrawn=C.drawBuild(state.teams[1],rng);
  aiPick=C.aiBuild(state,1,aiDrawn,rng); // AI 依我方公開牌序預測，只選頭/尾
@@ -357,8 +442,13 @@ function renderBuild(){
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
  ${teamBox(1,'對手隊伍（看他的頭尾牌預測）')}
  <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
-   <div class="who">${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join('')}</div>
- ${t.bond>=3?`<button class="btn" onclick="doBondSwap()">羈絆滿了：換人（兩位鬥士的牌整組互換位置）</button>`:''}
+   <div class="who">${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+   <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
+ ${t.bond>=3&&!swapMode?`<button class="btn" onclick="swapMode=true;renderBuild()">羈絆滿了：相鄰兩張換位</button>`:''}
+ ${t.bond>=3&&swapMode?`<div class="swappanel"><div class="note">選一組<b>相鄰兩張</b>互換位置（用掉羈絆 3）</div>
+  ${t.deck.map((c,i)=>`<div class="swaprow"><span class="no">第${i+1}張</span><span class="cn" style="color:${fcolor(c.owner)}">${c.n}</span><span class="who">${fname(c.owner)}・${fxTxt(c)}</span></div>
+  ${i<t.deck.length-1?`<button class="swapbtn" onclick="doBondSwap(${i})">⇅ 換位</button>`:''}`).join('')}
+  <button class="btn ghost" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
  <div class="headtail">
   <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(0)">放最前面（頭）<small>下一輪第一步就執行</small></button>
   <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(1)">放最後面（尾）<small>下一輪最後一步執行</small></button>
@@ -366,7 +456,9 @@ function renderBuild(){
  ${teamBox(0,'我的隊伍')}
  <div class="log">${logLines.slice(-10).join('\n')}</div>`;
 }
-window.doBondSwap=()=>{ if(C.bondSwap(state.teams[0])){swappedThisBuild=true;logLines.push('我方羈絆換人：兩位鬥士的牌整組互換位置');renderBuild();} };
+window.doBondSwap=idx=>{ const d=state.teams[0].deck;
+ if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
+  logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
 window.insertCard=headTail=>{
  const card=drawn[chosen];
  const pos=headTail===0?0:state.teams[0].deck.length;
@@ -374,7 +466,8 @@ window.insertCard=headTail=>{
  C.returnBuild(state.teams[0],drawn,chosen);
  logLines.push(`我方構築：「${card.n}」放${headTail===0?'頭':'尾'}`);
  // AI 同步構築
- if(aiPick.swap){C.bondSwap(state.teams[1]);logLines.push('對方羈絆換人：兩位鬥士的牌整組互換位置');}
+ if(aiPick.swapIdx!==null&&aiPick.swapIdx!==undefined){const d=state.teams[1].deck;
+  if(C.bondSwap(state.teams[1],aiPick.swapIdx))logLines.push(`對方羈絆換位：第${aiPick.swapIdx+1}張「${d[aiPick.swapIdx].n}」⇄ 第${aiPick.swapIdx+2}張「${d[aiPick.swapIdx+1].n}」`);}
  const aiCard=aiDrawn[aiPick.ci];
  state.teams[1].deck.splice(aiPick.pos,0,aiCard);
  C.returnBuild(state.teams[1],aiDrawn,aiPick.ci);
@@ -382,7 +475,7 @@ window.insertCard=headTail=>{
  state.round++; startBattle();
 };
 function renderResult(w){
- phase='result'; clearInterval(battleTimer);
+ phase='result'; clearTimeout(battleTimer);
  const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
  $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
  <div class="note">共打了 ${state.round} 輪・擂台「${state.arena.name}」</div></div>
@@ -401,10 +494,12 @@ function autotest(){
  let st=C.newMatch(['zero','goro'],['rin','yuu'],0,C.mulberry(1));
  st.teams[0].deck=[{n:'系統啟動',k:'power',v:1,owner:'zero'}]; st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
  const ev=C.resolveStep(st,0); ok('擂台熱浪觸發',ev.join('').includes('熱浪')&&st.teams[0].fighters[0].power===4);
- // 羈絆換人
- st.teams[0].deck=[{n:'a',k:'atk',owner:'zero'},{n:'b',k:'atk',owner:'goro'},{n:'c',k:'atk',owner:'zero'}];
- st.teams[0].bond=3; const before=st.teams[0].deck.map(c=>c.n).join(',');
- ok('羈絆換人改變牌序',C.bondSwap(st.teams[0])&&st.teams[0].deck.map(c=>c.n).join(',')!==before&&st.teams[0].bond===0);
+ // 羈絆換位：相鄰兩張互換（選中段）
+ st.teams[0].deck=[{n:'a',k:'atk',owner:'zero'},{n:'b',k:'atk',owner:'goro'},{n:'c',k:'atk',owner:'zero'},{n:'d',k:'atk',owner:'goro'}];
+ st.teams[0].bond=3;
+ ok('羈絆相鄰換位（中段）',C.bondSwap(st.teams[0],1)&&st.teams[0].deck.map(c=>c.n).join(',')==='a,c,b,d'&&st.teams[0].bond===0);
+ st.teams[0].bond=3;
+ ok('羈絆換位拒絕越界',!C.bondSwap(st.teams[0],3)&&st.teams[0].bond===3);
  // 頭尾插入 + AI 只選頭尾
  st=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(7));
  const dr=C.drawBuild(st.teams[1],C.mulberry(3)); const pick=C.aiBuild(st,1,dr,C.mulberry(3));
@@ -420,23 +515,37 @@ if(qs.get('playtest')){
  const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
  sel=['goro','rin']; renderSelect(); ok('選角畫面',document.body.innerHTML.includes('獠牙・格羅'));
  startMatch(); ok('起始順序畫面+擂台明示',document.body.innerHTML.includes('決定兩張起始牌')&&document.body.innerHTML.includes(state.arena.name));
- orderFirst=1; drawOrder(); confirmOrder(); clearInterval(battleTimer);
+ orderFirst=1; drawOrder(); confirmOrder(); clearTimeout(battleTimer);
  ok('進入自動戰鬥',phase==='battle');
+ ok('預設慢速',speedMode==='slow'&&SPEED_MS.slow>=1600);
+ ok('速度可切換',setSpeed('fast')===700&&speedMode==='fast'&&setSpeed('slow')===1800);
+ ok('暫停可切換',togglePause()===true&&togglePause()===false); clearTimeout(battleTimer);
+ const _k=regCard(state.teams[0].deck[0]); showDetail(_k);
+ ok('點牌看說明',!!document.querySelector('#cardModal')&&document.querySelector('#cardModal').innerHTML.includes('例：'));
+ document.querySelector('#cardModal').remove();
+ ok('效果白話文字',fxTxt({k:'block',b:'direct2'}).includes('羈絆 +1'));
  let guard=0, didHead=false, didTail=false, didSwap=false;
  while(phase!=='result'&&guard++<60){
    if(phase==='battle'){ skipBattle(); }
    else if(phase==='build'){
-     if(!didSwap){ state.teams[0].bond=3; renderBuild(); const before=state.teams[0].deck.map(c=>c.n).join(',');
-       doBondSwap(); didSwap=state.teams[0].deck.map(c=>c.n).join(',')!==before; }
      chosen=0;
      if(!didHead){ insertCard(0); didHead=true; }
      else if(!didTail){ insertCard(1); didTail=true; }
+     else if(!didSwap){ // 牌庫已有 4 張，選中段相鄰兩張（第2、3張）換位
+       state.teams[0].bond=3; swapMode=true; renderBuild();
+       ok('換位面板顯示',document.body.innerHTML.includes('相鄰兩張'));
+       const before=state.teams[0].deck.map(c=>c.n);
+       doBondSwap(1);
+       const after=state.teams[0].deck.map(c=>c.n);
+       didSwap=after[1]===before[2]&&after[2]===before[1]&&after[0]===before[0]&&after[3]===before[3]&&state.teams[0].bond===0;
+       insertCard(1);
+     }
      else insertCard(guard%2);
-     clearInterval(battleTimer);
+     clearTimeout(battleTimer);
    }
  }
  ok('打到結局 phase='+phase+' rounds='+state.round,phase==='result');
- ok('頭插入實際操作',didHead); ok('尾插入實際操作',didTail); ok('羈絆換人實際觸發',didSwap);
+ ok('頭插入實際操作',didHead); ok('尾插入實際操作',didTail); ok('羈絆相鄰換位實際觸發（中段）',didSwap);
  ok('擂台效果有紀錄',logLines.join('').includes('擂台'));
  rematch(); ok('再來一場回到起始順序',phase==='order');
  $('#autotest-result').textContent='PLAYTEST\n'+out.join('\n')+'\nLOG尾段:\n'+logLines.slice(-6).join('\n');
@@ -449,7 +558,7 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
  state.teams[0].bond=3; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
  if(shot==='battle'){stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
- else if(shot==='build'){drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;renderBuild();}
+ else if(shot==='build'){drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
  else {state.teams[1].fighters[0].hp=0;renderResult('A');}
 } else renderSelect();
 </script></body></html>
