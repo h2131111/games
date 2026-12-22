@@ -1511,6 +1511,7 @@ function newGame(difficulty){
 }
 function playerById(id){for(var i=0;i<G.players.length;i++)if(G.players[i].id===id)return G.players[i];return null;}
 function addPlayer(id,name,role,skin){
+  if(!ROLES.some(function(r){return r.id===role;}))role=ROLES[0].id; /* 無效角色 id 不收 */
   var taken=G.players.map(function(p){return p.role;});
   var note="";
   if(taken.indexOf(role)>=0){
@@ -1999,6 +2000,7 @@ function applyAction(pid,act){
   var f=G.flags,a=act.a;
 
   if(a==="setRole"&&G.phase==="lobby"){
+    if(!ROLES.some(function(r){return r.id===act.role;}))return; /* 無效角色 id 不收 */
     if(G.players.some(function(q){return q.id!==pid&&q.role===act.role;})){deny(pid,"這個角色已被隊友選走");return;}
     p.role=act.role;p.skin=guestSkinAllowed(act.role,act.skin,p.acct,p.name,act.skins);p.abilityLeft=roleById(act.role).uses;broadcast();return;
   }

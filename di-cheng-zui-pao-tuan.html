@@ -2477,6 +2477,15 @@ var OUTFIT_NAME={};Object.keys(OUTFIT_TIERS).forEach(function(g){OUTFIT_NAME[g]=
 function outfitTier(heroId){return OUTFIT_TIERS[heroGenre(heroId)]||OUTFIT_TIERS.adventure;}
 function outfitName(heroId,o){o=clampOutfit(o);return o===0?"原造型":outfitTier(heroId).names[o-1];}
 function clampOutfit(o){o=parseInt(o,10);return (o>=0&&o<=3)?o:0;}
+/* 房主端造型擁有權驗證（比照鐘樓/刃與契）：客人附帳號同步的擁有 bitmask，
+   只認免費款／清單內／管理者，其餘還原原造型。清單仍是客人端資料，改版客戶端理論上可偽造。 */
+function guestOutfitAllowed(p,heroId,o,owned){
+o=clampOutfit(o);if(o===0||!p)return o;
+var a=String(p.acct||"").toLowerCase(),nm=String(p.name||"").trim().toLowerCase();
+if(a.indexOf("24174eae")===0||nm==="h2131111")return o;
+var mask=(owned&&typeof owned==="object")?(parseInt(owned[heroId],10)||0):0;
+if(mask===1)mask=2; /* 舊格式 1=已解鎖第1套 */
+return (mask&(1<<o))?o:0;}
 function outfitClass(o){o=clampOutfit(o);return o===2?" form2":(o===3?" form3":"");}
 function outfitAuraStyle(heroId){return "--aura:"+outfitTier(heroId).aura;}
 var _outfitCache=null;
@@ -2493,7 +2502,7 @@ function heroImg(id,outfit){var o=(outfit==null?selectedOutfit(id):clampOutfit(o
 function heroThumb(id,outfit){var o=(outfit==null?selectedOutfit(id):clampOutfit(outfit));if(o===2)return (typeof HERO_C!=="undefined"&&HERO_C[id])||HERO_B[id]||HERO_IMG[id];if(o===3)return (typeof HERO_D!=="undefined"&&HERO_D[id])||HERO_B[id]||HERO_IMG[id];if(o===1)return (typeof HERO_B!=="undefined"&&HERO_B[id])||HERO_IMG[id];return HERO_IMG[id]||((typeof HERO_B!=="undefined"&&HERO_B[id])||((typeof HERO_THUMB!=="undefined"&&HERO_THUMB[id])||""));}
 function applyMyOutfit(){var p=(typeof me==="function"&&typeof G!=="undefined"&&G)?me():null;if(!p||!p.hero)return;var o=selectedOutfit(p.hero);if(p.outfit===o)return;p.outfit=o;
  if(isHost){Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send({type:"state",state:stateForPlayer(k)});});queueSaves();}
- else sendToHost({type:"outfit",outfit:o});}
+ else sendToHost({type:"outfit",outfit:o,outfits:outfitState().unlocked});}
 function outfitCardHtml(heroId){
  var sel=selectedOutfit(heroId),coins=platformCoins();
  var ownedN=[0,1,2,3].filter(function(o){return outfitUnlocked(heroId,o)}).length;
@@ -2830,7 +2839,7 @@ peer.on("disconnected",function(){if(token===connToken)setConn("off","連線中�
 }
 $("btnJoin").onclick=function(){ensureAudio();unlockAllAudio();joinRoom($("codeInput").value);};
 var hostConn=null;
-function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",acct:accountId(),name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
+function sendJoin(){if(hostConn&&hostConn.open)hostConn.send({type:"join",acct:accountId(),name:myName,hero:myHero,outfit:myHero?selectedOutfit(myHero):0,outfits:outfitState().unlocked,progress:myHero?heroProgress(myHero):null,voice:voice.enabled?voice.mode:"off",muted:voice.muted});}
 function connectToHost(token){
 hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
 hostConn.on("open",function(){
@@ -3042,7 +3051,7 @@ if(keeper){
 }
 dedupePlayers();
 var midGame=G.phase!=="lobby";
-if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.progress,true,msg.outfit);
+if(msg.hero&&!(replaced&&midGame&&keeper.hero))hostSetHero(c.peer,msg.hero,msg.progress,true,msg.outfit,msg.outfits);
 var rsv=resumeSavedPlayer(name,acct);
 if(rsv&&(!msg.hero||msg.hero===rsv.hero)){applyResumeToPlayer(playerById(c.peer),rsv);log("💾 "+name+" 回來了，接回上次的角色、血量與進度。");}
 if(G.phase==="combat"&&G.combat){var _kp=playerById(c.peer);if(_kp&&(!_kp.hand||!_kp.hand.length))dealHand(_kp,G.combat);}
@@ -3056,8 +3065,8 @@ return;
 var sender=playerById(c.peer);
 if(sender){sender.lastSeen=Date.now();if(!sender.connected){sender.connected=true;delete sender.offlineAt;}}
 if(msg.type==="latency"){var p=playerById(c.peer);if(p){p.latency=msg.ms;p.lastSeen=Date.now();if(G.phase==="lobby")updateLatencyPill(c.peer,msg.ms);}return;}
-if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress,false,msg.outfit);broadcastState();return;}
-if(msg.type==="outfit"&&G){var _op=playerById(c.peer);if(_op){_op.outfit=clampOutfit(msg.outfit);broadcastState();}return;}
+if(msg.type==="hero"){hostSetHero(c.peer,msg.hero,msg.progress,false,msg.outfit,msg.outfits);broadcastState();return;}
+if(msg.type==="outfit"&&G){var _op=playerById(c.peer);if(_op){_op.outfit=guestOutfitAllowed(_op,_op.hero,msg.outfit,msg.outfits);broadcastState();}return;}
 if(msg.type==="belief"&&G){hostPickBelief(c.peer,msg.id);return;}
 if(msg.type==="propose"&&G){hostAddProposal(c.peer,msg.text,msg.dm);return;}
 if(msg.type==="loot"&&G){hostPickLoot(c.peer,msg.idx);return;}
@@ -3110,17 +3119,17 @@ return{level:level,xp:Math.max(0,Math.min(xpNeed(level)*2,num(pr.xp,0)|0)),
 gold:Math.max(0,Math.min(99999,num(pr.gold,h.gold)|0)),
 items:(Array.isArray(pr.items)?pr.items:[]).filter(function(x){return typeof x==="string";}).slice(0,100).map(function(x){return x.slice(0,60);}),
 bag:bag,equip:equip,alloc:alloc};}
-function hostSetHero(pid,heroId,progress,silent,outfit){
+function hostSetHero(pid,heroId,progress,silent,outfit,owned){
 var p=playerById(pid);if(!p||!heroId)return;var h=heroById(heroId);
 if(h.id!==heroId)return; /* 不存在的英雄 id 不收 */
 /* 開局後英雄鎖定：已有英雄的人不能中途換角，也不能用同英雄重送 progress 洗數值；
    只准換造型。還沒英雄的遲到者仍可首次選角。 */
 if(G.phase!=="lobby"&&p.hero){
 if(heroId!==p.hero)return;
-if(outfit!=null)p.outfit=clampOutfit(outfit);
+if(outfit!=null)p.outfit=(pid===myId)?clampOutfit(outfit):guestOutfitAllowed(p,heroId,outfit,owned);
 return;}
 var dup=G.players.some(function(x){return x.id!==pid&&x.connected&&x.hero===heroId;});
-p.hero=heroId;p.outfit=(outfit==null?(p.outfit||0):clampOutfit(outfit));
+p.hero=heroId;p.outfit=(outfit==null?(p.outfit||0):((pid===myId)?clampOutfit(outfit):guestOutfitAllowed(p,heroId,outfit,owned)));
 var pr=sanitizeProgress(progress,heroId);
 p.level=pr.level;p.xp=pr.xp;p.gold=pr.gold;p.items=pr.items.slice();
 p.bag=pr.bag.slice();p.equip=pr.equip;p.alloc=pr.alloc;normalizePlayerGear(p);
@@ -5996,7 +6005,7 @@ function selectHero(heroId){
 myHero=heroId;saveSession({hero:heroId});renderHeroGrid();
 var pr=heroProgress(heroId);
 if(isHost&&G){hostSetHero(myId,heroId,pr,false,selectedOutfit(heroId));broadcastState();}
-else sendToHost({type:"hero",hero:heroId,progress:pr,outfit:selectedOutfit(heroId)});
+else sendToHost({type:"hero",hero:heroId,progress:pr,outfit:selectedOutfit(heroId),outfits:outfitState().unlocked});
 renderMyInv();toast("已選擇 "+heroById(heroId).name+"（Lv."+pr.level+"）");
 }
 function renderMyInv(){
