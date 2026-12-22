@@ -2230,7 +2230,7 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
      mergeChoices(q);
      state.pending=null;state.phase="main2"}
    else state.phase="defense"}
- else if(type==="defense"){if(state.phase!=="defense"||!state.pending||state.defChoice)return;
+ else if(type==="defense"){if(state.phase!=="defense"||!state.pending||state.defChoice||actor!==state.pending.to)return;
    let pend=state.pending,t=state.players[pend.to];
    let noRoll=dmgType(pend.ab,pend)!=="normal";
    if(noRoll){log(t.name+" 不擲防禦骰（"+(pend.ab.pure?"真傷":"不可防")+"）");
@@ -2353,7 +2353,7 @@ function render(){if(!state)return;if(state.over&&!state.fatigueDraw)award(state
  $("cpInfo").textContent="戰鬥點 "+p.cp+"・升級："+(allUpgradeCards(p.heroId).map(({card:c,slot})=>c.n+" "+["未升級","Ⅰ級","Ⅱ級"][upLv(p,slot)]).join("、"));
  $("targetRow").innerHTML="<span>目標：</span>"+state.players.map((q,i)=>q.alive&&q.team!==p.team?`<button ${myIdx===state.turn?'':'disabled'} class="${state.target===i?'':'ghost'}" onclick="act('target',${i})">${q.name}</button>`:"").join("");
  $("dice").innerHTML=state.dice.map((d,i)=>`<button ${myIdx===state.turn?'':'disabled'} class="die ${d.keep?'keep':''}" onclick="act('keep',${i})">${d.sym}<small>${d.num}${d.keep?'・保留':''}</small></button>`).join("")||"<span class='small'>尚未擲骰</span>";
- let mine=isHost?true:myIdx===state.turn;
+ let mine=myIdx===state.turn;
  $("rollBtn").disabled=!(mine&&!p.isAI&&!(state.pendingChoices&&state.pendingChoices.length)&&(state.phase==="main"||state.phase==="roll")&&state.rolls<p.maxRolls);
  $("passiveBtn").textContent=HEROES[p.heroId].name==="諾亞"?"星軌：空改星":"被動";
  $("passiveBtn").disabled=!(mine&&!p.isAI&&HEROES[p.heroId].name==="諾亞"&&p.starUsed<(upLv(p,1)>=1?2:1)&&state.dice.some(d=>d.sym==="空"));
@@ -2433,9 +2433,9 @@ function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").c
 function peerId(code){return "diceking-"+code}
 function createRoom(code){isHost=true;myIdx=0;roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
  peer=new Peer(peerId(roomCode));peer.on("open",()=>{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden");showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 離線退出，樂幣不領");sync();render()}});c.on("data",d=>{if(d.t==="join"){if(lobby.length>=6){c.send({t:"full"});return}lobby.push({name:d.name,heroId:d.heroId,isAI:false});c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
+ peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 離線退出，樂幣不領");sync();render()}});c.on("data",d=>{if(d.t==="join"){if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});return}if(state&&!state.over){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false});c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
   else if(d.t==="quit"){if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 中途退出，樂幣不領");sync();render()}}
-  else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,actor)}})});
+  else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,actor)}})});
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
 function joinRoom(code){isHost=false;roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){$("roomInfo").textContent="房號要4位數字";return}
  peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero}));conn.on("close",()=>markQuit());
