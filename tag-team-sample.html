@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>雙星擂台（範例）</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
+ background:radial-gradient(120% 90% at 50% 0%,#3a2c4a 0%,#241a33 45%,#140f1e 100%);min-height:100dvh}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color:#e8c87a;text-shadow:0 2px 14px rgba(232,200,122,.35)}
+.sub{text-align:center;color:#b9a8cf;font-size:13px;margin-bottom:14px}
+.arena-banner{text-align:center;border:1px solid #8a6d3b;background:linear-gradient(180deg,rgba(138,109,59,.25),rgba(138,109,59,.08));
+ border-radius:12px;padding:8px 10px;margin:10px 0;font-size:14px}
+.arena-banner b{color:#e8c87a;letter-spacing:.2em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fcard{border:2px solid #4a3a63;border-radius:16px;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.25));
+ cursor:pointer;transition:.15s;text-align:center}
+.fcard.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.35),0 8px 24px rgba(0,0,0,.45);transform:translateY(-2px)}
+.fcard svg{width:92px;height:92px}
+.fname{font-size:17px;font-weight:700;margin-top:4px}
+.fmeta{font-size:12px;color:#cbb8e6;margin:2px 0}
+.fdesc{font-size:12.5px;color:#d8cdb4;line-height:1.5;min-height:38px}
+.btn{display:block;width:100%;margin:14px 0 0;padding:14px;border:0;border-radius:14px;font-size:17px;font-weight:700;letter-spacing:.2em;
+ background:linear-gradient(180deg,#e8c87a,#c49a45);color:#2a1e08;cursor:pointer}
+.btn:disabled{opacity:.35}
+.btn.ghost{background:transparent;border:1px solid #8a6d3b;color:#e8c87a}
+.teambox{border:1px solid #4a3a63;border-radius:16px;padding:10px 12px;margin:10px 0;background:rgba(0,0,0,.28)}
+.teamhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#cbb8e6;margin-bottom:8px}
+.bond{letter-spacing:.15em}.bond .pip{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #e8c87a;margin-left:4px;vertical-align:-1px}
+.bond .pip.on{background:#e8c87a;box-shadow:0 0 8px rgba(232,200,122,.8)}
+.fighters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fighter{display:flex;gap:8px;align-items:center;border-radius:12px;padding:6px 8px;background:rgba(255,255,255,.05);border:1px solid transparent}
+.fighter.active{border-color:#e8c87a;background:rgba(232,200,122,.12)}
+.fighter svg{width:46px;height:46px;flex:none}
+.fighter .nm{font-size:14px;font-weight:700}
+.hpbar{height:8px;border-radius:4px;background:#3a2c4a;overflow:hidden;margin:3px 0}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#b8432f,#e07a4a);transition:width .5s}
+.stat{font-size:12px;color:#d8cdb4}
+.deckrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid;color:#fff;background:rgba(0,0,0,.35)}
+.chip.done{opacity:.32}.chip.now{outline:2px solid #e8c87a}
+.stage{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0;min-height:150px}
+.playcard{border-radius:14px;padding:14px 10px;text-align:center;border:2px solid;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.35));
+ min-height:132px;display:flex;flex-direction:column;justify-content:center;animation:flip .45s ease}
+@keyframes flip{from{transform:rotateY(90deg) scale(.92);opacity:.2}to{transform:none;opacity:1}}
+.playcard .who{font-size:12px;color:#cbb8e6}.playcard .cn{font-size:19px;font-weight:800;margin:6px 0}
+.playcard .fx{font-size:13px;color:#e8dcc0;line-height:1.5}
+.vs{font-size:20px;font-weight:800;color:#e8c87a;letter-spacing:.1em}
+.log{border:1px solid #4a3a63;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.35);font-size:13.5px;line-height:1.65;
+ max-height:190px;overflow-y:auto;white-space:pre-wrap}
+.drawgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.dcard{border:2px solid #4a3a63;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;background:rgba(255,255,255,.05)}
+.dcard.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.35)}
+.dcard .cn{font-weight:800;font-size:15px;margin:4px 0}.dcard .who{font-size:11.5px;color:#cbb8e6}.dcard .fx{font-size:12px;color:#e8dcc0;line-height:1.5}
+.headtail{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.headtail button{padding:16px 8px;border-radius:14px;border:1px solid #8a6d3b;background:rgba(138,109,59,.15);color:#f2e9d8;
+ font-size:16px;font-weight:700;cursor:pointer;line-height:1.5}
+.headtail button small{display:block;font-size:12px;color:#cbb8e6;font-weight:400}
+.note{font-size:13px;color:#cbb8e6;line-height:1.7}
+.result{text-align:center;padding:26px 10px}.result .big{font-size:34px;font-weight:900;letter-spacing:.25em;color:#e8c87a}
+.hidden{display:none!important}
+@media (orientation:landscape) and (max-height:500px){.wrap{max-width:820px}.stage{min-height:110px}.log{max-height:120px}}
+</style></head><body><div class="wrap">
+<h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
+<div id="app"></div>
+<div id="autotest-result" class="note"></div>
+</div>
+<script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+// UMD: browser window.TagCore / node module.exports
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+// kind: atk(傷害=力量) heavy(傷害=力量+val) direct(固定傷害不可擋) block(擋atk/heavy,bonus) power(力量+val) heal drain(對手力量-val) cancel(取消對手本張)
+const FIGHTERS = [
+ { id:'goro', name:'獠牙・格羅', race:'獸人拳手', route:'快攻', hp:23, power:3, color:'#c2543a', color2:'#7a2e1d', desc:'拳拳到肉，力量天生高，但幾乎不防守。',
+   cards:[
+    {n:'開場重拳',k:'atk',start:1},{n:'連環直拳',k:'atk'},{n:'野性咆哮',k:'power',v:1},{n:'勾拳破防',k:'direct',v:2},
+    {n:'猛撲',k:'heavy',v:1},{n:'獸血沸騰',k:'power',v:2},{n:'雙拳連打',k:'atk'},{n:'咬碎',k:'direct',v:3},
+    {n:'狂暴終結',k:'heavy',v:2},{n:'喘口氣',k:'heal',v:3}]},
+ { id:'rin', name:'緋羽・凜', race:'精靈劍士', route:'防反', hp:24, power:2, color:'#3a7ca5', color2:'#1d4257', desc:'格擋後反擊，擋得越準，劍越快。',
+   cards:[
+    {n:'起手式・燕返',k:'block',b:'direct2',start:1},{n:'緋羽斬',k:'atk'},{n:'鏡水格擋',k:'block',b:'power2'},
+    {n:'挑劍',k:'direct',v:2},{n:'流羽步',k:'power',v:2},{n:'千羽散華',k:'heavy',v:2},{n:'回風劍',k:'block',b:'heal2'},
+    {n:'刺心',k:'direct',v:3},{n:'緋月斬',k:'heavy',v:2},{n:'靜心調息',k:'heal',v:5}]},
+ { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:23, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。',
+   cards:[
+    {n:'系統啟動',k:'power',v:1,start:1},{n:'液壓重擊',k:'atk'},{n:'過載充能',k:'power',v:2},{n:'裝甲展開',k:'block',b:'power1'},
+    {n:'電磁脈衝',k:'drain',v:1},{n:'鐵拳',k:'heavy',v:1},{n:'自我修復',k:'heal',v:4},{n:'超頻',k:'power',v:1},
+    {n:'殲滅炮',k:'heavy',v:2},{n:'冷卻液',k:'heal',v:3}]},
+ { id:'yuu', name:'霧隱・幽', race:'幽靈', route:'干擾', hp:23, power:2, color:'#6b5b95', color2:'#372e52', desc:'取消、削力量、穿透傷害，專門弄亂對手節奏。',
+   cards:[
+    {n:'霧中現身',k:'direct',v:2,start:1},{n:'幻影爪',k:'atk'},{n:'奪魂低語',k:'drain',v:2},{n:'虛化',k:'block',b:'drain1'},
+    {n:'詛咒之觸',k:'direct',v:2},{n:'霧散',k:'cancel'},{n:'吸魂',k:'heal',v:3},{n:'夢魘',k:'drain',v:1},
+    {n:'幽冥一擊',k:'heavy',v:2},{n:'附身',k:'power',v:2}]},
+];
+const SUPPORT = [
+ {n:'支援・遞水',k:'heal',v:3,support:1},{n:'支援・喊聲',k:'power',v:2,support:1},{n:'支援・絆倒',k:'direct',v:2,support:1},
+];
+const ARENAS = [
+ {id:'heat',name:'熱浪擂台',desc:'力量增益效果 +1（雙方）'},
+ {id:'wet',name:'濕滑地板',desc:'防禦成功時，防禦者額外回復 2 生命'},
+ {id:'crowd',name:'觀眾起鬨',desc:'連段命中（連續兩步造成傷害）時，傷害 +1'},
+];
+function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeTeam(fighterIds, orderFirst, rng){
+  const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power};});
+  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id};});
+  if(orderFirst===1) startCards.reverse();
+  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id}));});
+  return {fighters, deck:startCards, pool:shuffle(pool,rng), bond:0, lastHitOwner:null};
+}
+function activeOf(team, card, idx){
+  if(card.owner) return team.fighters.find(f=>f.id===card.owner);
+  // 支援牌：由前一張牌的鬥士執行；若在第一張，由第一位鬥士執行
+  for(let i=idx-1;i>=0;i--){ if(team.deck[i].owner) return team.fighters.find(f=>f.id===team.deck[i].owner); }
+  return team.fighters[0];
+}
+const isAtk = c => c.k==='atk'||c.k==='heavy';
+// 結算一步（雙方同時翻牌）。回傳事件陣列（字串），直接改 state。
+function resolveStep(state, idx){
+  const [A,B]=state.teams, arena=state.arena.id, ev=[];
+  const ca=A.deck[idx], cb=B.deck[idx];
+  if(!ca&&!cb) return ev;
+  const fa=ca?activeOf(A,ca,idx):null, fb=cb?activeOf(B,cb,idx):null;
+  ev.push(`第${idx+1}步：${ca?fa.name+'「'+ca.n+'」':'（無牌）'} 對 ${cb?fb.name+'「'+cb.n+'」':'（無牌）'}`);
+  let cancelA=false,cancelB=false;
+  if(ca&&ca.k==='cancel'&&cb){cancelB=true;ev.push(`${fa.name} 取消了對手的「${cb.n}」`);}
+  if(cb&&cb.k==='cancel'&&ca){cancelA=true;ev.push(`${fb.name} 取消了對手的「${ca.n}」`);}
+  const blockA = ca&&ca.k==='block'&&!cancelA, blockB = cb&&cb.k==='block'&&!cancelB;
+  function apply(team,foe,card,f,foeF,foeCard,foeBlocked,cancelled){
+    if(!card||cancelled) return 0;
+    let dealt=0;
+    const combo = team.lastHitOwner && team.lastHitOwner!==f.id; // 搭檔連段
+    if(isAtk(card)){
+      if(foeBlocked){ ev.push(`${foeF.name} 擋下了「${card.n}」`); }
+      else if(foeF){ let dmg=f.power+(card.k==='heavy'?card.v:0); if(combo&&arena==='crowd'){dmg+=1;ev.push('觀眾起鬨！連段傷害 +1');}
+        foeF.hp-=dmg; dealt=dmg; ev.push(`${f.name} 造成 ${dmg} 傷害（${foeF.name} 剩 ${Math.max(0,foeF.hp)}）`); }
+    } else if(card.k==='direct'&&foeF){ let dmg=card.v; if(combo&&arena==='crowd'){dmg+=1;ev.push('觀眾起鬨！連段傷害 +1');}
+      foeF.hp-=dmg; dealt=dmg; ev.push(`${f.name} 穿透造成 ${dmg} 傷害（${foeF.name} 剩 ${Math.max(0,foeF.hp)}）`);
+    } else if(card.k==='block'){
+      const foeAtk = foeCard&&isAtk(foeCard);
+      if(foeAtk){ team.bond=Math.min(3,team.bond+1); ev.push(`格擋成功，羈絆 +1（${team.bond}/3）`);
+        if(arena==='wet'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`濕滑地板：${f.name} 回復 2 生命`);}
+        if(card.b==='direct2'&&foeF){foeF.hp-=2;dealt=2;ev.push(`${f.name} 反擊 2 傷害`);}
+        if(card.b==='power1'||card.b==='power2'){const pv=card.b==='power2'?2:1;f.power+=pv;ev.push(`${f.name} 力量 +${pv}（${f.power}）`);}
+        if(card.b==='heal2'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`${f.name} 回復 2 生命`);}
+        if(card.b==='drain1'&&foeF){foeF.power=Math.max(0,foeF.power-1);ev.push(`${foeF.name} 力量 -1（${foeF.power}）`);}
+      } else ev.push(`${f.name} 防禦落空`);
+    } else if(card.k==='power'){ const v=card.v+(arena==='heat'?1:0); f.power+=v; ev.push(`${f.name} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪 +1）':''}`);
+    } else if(card.k==='heal'){ f.hp=Math.min(f.maxhp,f.hp+card.v); ev.push(`${f.name} 回復 ${card.v} 生命（${f.hp}）`);
+    } else if(card.k==='drain'&&foeF){ foeF.power=Math.max(0,foeF.power-card.v); ev.push(`${foeF.name} 力量 -${card.v}（${foeF.power}）`);
+    }
+    if(dealt>0){ if(combo){team.bond=Math.min(3,team.bond+1);ev.push(`搭檔連段！羈絆 +1（${team.bond}/3）`);} team.lastHitOwner=f.id; }
+    else if(isAtk(card)||card.k==='direct'){ team.lastHitOwner=null; }
+    return dealt;
+  }
+  apply(A,B,ca,fa,fb,cb,blockB,cancelA);
+  apply(B,A,cb,fb,fa,ca,blockA,cancelB);
+  return ev;
+}
+function koCheck(state){ // 回傳 'A'|'B'|'draw'|null
+  const a=state.teams[0].fighters.some(f=>f.hp<=0), b=state.teams[1].fighters.some(f=>f.hp<=0);
+  if(a&&b)return'draw'; if(a)return'B'; if(b)return'A'; return null;
+}
+function runBattle(state){ // 整輪自動戰鬥，回傳 {events, winner}
+  const events=[]; state.teams.forEach(t=>t.lastHitOwner=null);
+  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
+  for(let i=0;i<len;i++){ events.push(...resolveStep(state,i)); const w=koCheck(state); if(w)return{events,winner:w}; }
+  return{events,winner:null};
+}
+function drawBuild(team,rng){ // 抽3：每張有 18% 機率換成中立支援牌
+  const out=[];
+  for(let i=0;i<3;i++){ if(rng()<0.18||!team.pool.length){ out.push({...SUPPORT[Math.floor(rng()*SUPPORT.length)]}); }
+    else { out.push(team.pool.shift()); } }
+  return out;
+}
+function returnBuild(team,drawn,chosenIdx){ drawn.forEach((c,i)=>{ if(i!==chosenIdx&&!c.support) team.pool.push(c); }); }
+function bondSwap(team){ // 羈絆換人：兩位鬥士的牌整組互換位置（各自相對順序不變），支援牌不動
+  if(team.bond<3) return false;
+  const [f1,f2]=team.fighters.map(f=>f.id);
+  const q1=team.deck.filter(c=>c.owner===f1), q2=team.deck.filter(c=>c.owner===f2);
+  team.deck=team.deck.map(c=>{ if(c.owner===f1)return q2.length?q2.shift():q1.shift();
+    if(c.owner===f2)return q1.length?q1.shift():q2.shift(); return c; });
+  team.bond=0; return true;
+}
+function cloneState(state){ return JSON.parse(JSON.stringify(state)); }
+// AI 構築：枚舉 抽到的牌 × 插入位置，模擬下一輪（對手牌序公開、假設對手不新增），選預期血量差最佳；羈絆滿時也評估換人
+function aiBuild(state, side, drawn, rng){
+  const foe=1-side; let best=null;
+  function score(st){ const r=runBattle(st); let s=0;
+    st.teams[side].fighters.forEach(f=>s+=Math.max(0,f.hp)); st.teams[foe].fighters.forEach(f=>s-=Math.max(0,f.hp));
+    if(r.winner===(side===0?'A':'B'))s+=100; if(r.winner===(side===0?'B':'A'))s-=100; return s; }
+  const base=score(cloneState(state));
+  drawn.forEach((card,ci)=>{ for(const pos of [0,state.teams[side].deck.length]){
+    const st=cloneState(state); st.teams[side].deck.splice(pos,0,card);
+    const s=score(st)+(rng?rng()*0.6:0);
+    if(!best||s>best.s) best={s,ci,pos,swap:false};
+  }});
+  if(state.teams[side].bond>=3){ const st=cloneState(state); bondSwap(st.teams[side]);
+    drawn.forEach((card,ci)=>{ for(const pos of [0,st.teams[side].deck.length]){
+      const st2=cloneState(st); st2.teams[side].deck.splice(pos,0,card);
+      const s=score(st2)+(rng?rng()*0.6:0);
+      if(!best||s>best.s) best={s,ci,pos,swap:true};
+    }}); }
+  return {...best,base};
+}
+function newMatch(idsA,idsB,arenaIdx,rng){
+  return {teams:[makeTeam(idsA,rng()<0.5?0:1,rng),makeTeam(idsB,rng()<0.5?0:1,rng)],
+          arena:ARENAS[arenaIdx%ARENAS.length], round:1};
+}
+// AI 對 AI 整場（模擬用）
+function simMatch(idsA,idsB,arenaIdx,rng){
+  const state=newMatch(idsA,idsB,arenaIdx,rng);
+  for(let round=0;round<40;round++){ state.round=round+1;
+    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1};
+    // 雙方構築（同時決定，互看舊牌序）
+    const draws=[drawBuild(state.teams[0],rng),drawBuild(state.teams[1],rng)];
+    const picks=[aiBuild(state,0,draws[0],rng),aiBuild(state,1,draws[1],rng)];
+    picks.forEach((p,side)=>{ if(p.swap)bondSwap(state.teams[side]);
+      state.teams[side].deck.splice(p.pos,0,draws[side][p.ci]); returnBuild(state.teams[side],draws[side],p.ci); });
+    if(!state.teams[0].pool.length&&!state.teams[1].pool.length&&round>20){
+      const ha=state.teams[0].fighters.reduce((s,f)=>s+Math.max(0,f.hp),0), hb=state.teams[1].fighters.reduce((s,f)=>s+Math.max(0,f.hp),0);
+      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1};
+    }
+  }
+  return{winner:'draw',rounds:40};
+}
+return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState};
+});
+</script>
+<script>
+const C=window.TagCore, $=s=>document.querySelector(s);
+const qs=new URLSearchParams(location.search);
+let rng=C.mulberry(qs.get('seed')?parseInt(qs.get('seed')):Date.now()%100000000);
+let sel=[], state=null, phase='select', drawn=null, chosen=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false;
+const KIND_TXT={atk:'攻擊：造成等於力量的傷害',heavy:'重擊：力量+{v} 傷害',direct:'穿透 {v} 傷害（不可擋）',
+ block:'防禦：擋下攻擊並觸發獎勵',power:'力量 +{v}',heal:'回復 {v} 生命',drain:'對手力量 -{v}',cancel:'取消對手這張牌'};
+const fxTxt=c=>KIND_TXT[c.k].replace('{v}',c.v||'');
+const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
+const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
+function portrait(id){const f=C.FIGHTERS.find(x=>x.id===id);const c=f.color,c2=f.color2;
+ const art={
+ goro:`<path d="M22 40 L12 10 L38 28 Z" fill="${c2}"/><path d="M78 40 L88 10 L62 28 Z" fill="${c2}"/>
+  <path d="M28 88 Q24 52 34 38 Q50 24 66 38 Q76 52 72 88 L62 80 L56 90 L50 80 L44 90 L38 80 Z" fill="${c}"/>
+  <ellipse cx="50" cy="48" rx="15" ry="16" fill="#e8c9a0"/><path d="M35 40 Q50 28 65 40 L63 32 Q50 24 37 32 Z" fill="${c2}"/>
+  <path d="M38 44 L46 47 M62 44 L54 47" stroke="#241a33" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="43" cy="49" r="2.4" fill="#241a33"/><circle cx="57" cy="49" r="2.4" fill="#241a33"/>
+  <path d="M42 60 L46 60 L44 66 Z M58 60 L54 60 L56 66 Z" fill="#fff"/><path d="M42 60 Q50 64 58 60" stroke="#241a33" fill="none" stroke-width="2"/>`,
+ rin:`<path d="M64 14 Q90 4 92 28 Q78 34 64 24 Z" fill="#e8c87a"/><path d="M64 18 Q80 12 88 24" stroke="${c2}" fill="none" stroke-width="2"/>
+  <path d="M32 90 Q30 56 40 40 Q50 28 60 40 Q70 56 68 90 L58 82 L50 90 L42 82 Z" fill="${c}"/>
+  <ellipse cx="50" cy="47" rx="14" ry="16" fill="#f4e2cc"/><path d="M36 44 Q38 28 50 27 Q62 28 64 44 Q58 34 50 35 Q42 34 36 44Z" fill="${c2}"/>
+  <path d="M24 84 L76 26 L80 30 L32 88 Z" fill="#d7e2ee"/><path d="M24 84 L18 92 L28 90 Z" fill="#8a6d3b"/>
+  <circle cx="44" cy="47" r="2.3" fill="#241a33"/><circle cx="56" cy="47" r="2.3" fill="#241a33"/>
+  <path d="M45 57 Q50 59 55 57" stroke="#241a33" fill="none" stroke-width="2" stroke-linecap="round"/>`,
+ zero:`<rect x="47" y="4" width="5" height="15" fill="${c2}"/><circle cx="49.5" cy="5" r="5" fill="#e8c87a"/>
+  <rect x="28" y="20" width="44" height="40" rx="9" fill="${c}"/><rect x="28" y="20" width="44" height="40" rx="9" fill="none" stroke="${c2}" stroke-width="3"/>
+  <rect x="35" y="34" width="30" height="9" rx="4.5" fill="#1b2430"/><circle cx="44" cy="38.5" r="3" fill="#ffd97a"/><circle cx="56" cy="38.5" r="3" fill="#ffd97a"/>
+  <path d="M40 52 h20 M44 52 v5 M50 52 v5 M56 52 v5" stroke="${c2}" stroke-width="2.4"/>
+  <path d="M24 92 L30 66 Q50 58 70 66 L76 92 Z" fill="${c2}"/><circle cx="50" cy="76" r="7" fill="#e8c87a"/>`,
+ yuu:`<path d="M24 90 Q16 48 32 30 Q50 12 68 30 Q84 48 76 90 L66 78 L58 92 L50 79 L42 92 L34 78 Z" fill="${c}" opacity=".8"/>
+  <ellipse cx="50" cy="45" rx="15" ry="17" fill="#e9e4f5" opacity=".92"/>
+  <path d="M35 42 Q38 26 50 25 Q62 26 65 42 Q58 33 50 34 Q42 33 35 42Z" fill="${c2}"/>
+  <ellipse cx="43" cy="46" rx="3" ry="4.4" fill="#241a33"/><ellipse cx="57" cy="46" rx="3" ry="4.4" fill="#241a33"/>
+  <ellipse cx="50" cy="57" rx="3.4" ry="4.6" fill="#241a33" opacity=".75"/>
+  <circle cx="30" cy="66" r="3" fill="#cfc3ec" opacity=".7"/><circle cx="72" cy="60" r="2.4" fill="#cfc3ec" opacity=".7"/>`}[id];
+ return `<svg viewBox="0 0 100 100"><defs><radialGradient id="g${id}" cx="50%" cy="32%"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="${c2}"/></radialGradient></defs>
+ <circle cx="50" cy="50" r="47" fill="url(#g${id})" opacity=".30"/><circle cx="50" cy="50" r="47" fill="none" stroke="${c}" stroke-width="2"/>${art}</svg>`;}
+function teamBox(side,label){
+ const t=state.teams[side];
+ const pips=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
+ const fs=t.fighters.map(f=>`<div class="fighter" id="f-${side}-${f.id}">${portrait(f.id)}
+   <div style="flex:1"><div class="nm">${f.name}</div><div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div>
+   <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${f.power}</div></div></div>`).join('');
+ const chips=t.deck.map((c,i)=>`<span class="chip" data-side="${side}" data-i="${i}" style="border-color:${fcolor(c.owner)}">${i+1}. ${c.n}</span>`).join('');
+ return `<div class="teambox"><div class="teamhead"><span>${label}</span><span class="bond">羈絆 ${t.bond}/3${pips}</span></div>
+ <div class="fighters">${fs}</div><div class="deckrow">${chips}</div></div>`;
+}
+function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
+function renderSelect(){
+ phase='select';
+ $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換人來修正。</div>
+ <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
+  <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
+  <div class="fname">${f.name}</div><div class="fmeta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
+  <div class="fdesc">${f.desc}</div></div>`).join('')}</div>
+ <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="startMatch()">組隊完成，進擂台</button>`;
+}
+window.toggleSel=id=>{ if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.startMatch=()=>{
+ const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id),rng).slice(0,2);
+ state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
+ logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
+ renderOrder();
+};
+let orderFirst=0;
+function renderOrder(){
+ phase='order'; orderFirst=0;
+ const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);return{...f.cards.find(c=>c.start),owner:id};});
+ // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
+ $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：</div>
+ <div class="drawgrid" style="grid-template-columns:1fr 1fr" id="orderGrid"></div>
+ <button class="btn ghost" onclick="orderFirst=1-orderFirst;drawOrder()">交換順序</button>
+ <button class="btn" onclick="confirmOrder()">就這樣，開打</button>
+ ${teamBox(1,'對手隊伍（牌序公開）')}`;
+ window._starts=starts; drawOrder();
+}
+window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
+ $('#orderGrid').innerHTML=s.map((c,i)=>`<div class="dcard" style="border-color:${fcolor(c.owner)}">
+ <div class="who">第 ${i+1} 張・${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
+window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
+ state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
+function startBattle(){
+ phase='battle'; stepIdx=0; state.teams.forEach(t=>t.lastHitOwner=null);
+ renderBattle(null,null);
+ battleTimer=setInterval(nextStep,1150);
+}
+function renderBattle(ca,cb){
+ const cardHtml=(c,side)=>c?`<div class="playcard" style="border-color:${fcolor(c.owner)}">
+   <div class="who">${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
+  :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
+ $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
+ ${teamBox(1,'對手隊伍')}
+ <div class="stage">${cardHtml(cb,1)}<div class="vs">VS</div>${cardHtml(ca,0)}</div>
+ ${teamBox(0,'我的隊伍')}
+ <div class="log" id="log">${logLines.slice(-14).join('\n')}</div>
+ <button class="btn ghost" onclick="skipBattle()">快轉到本輪結束</button>`;
+ document.querySelectorAll('.chip').forEach(ch=>{const i=+ch.dataset.i;
+   if(i<stepIdx)ch.classList.add('done'); if(i===stepIdx-1)ch.classList.add('now');});
+ const lg=$('#log'); if(lg)lg.scrollTop=lg.scrollHeight;
+}
+function nextStep(){
+ const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
+ if(stepIdx>=len){endBattle();return;}
+ const ca=state.teams[0].deck[stepIdx], cb=state.teams[1].deck[stepIdx];
+ const ev=C.resolveStep(state,stepIdx); stepIdx++;
+ logLines.push(...ev);
+ renderBattle(ca,cb);
+ const w=C.koCheck(state);
+ if(w){clearInterval(battleTimer);setTimeout(()=>renderResult(w),900);}
+ else if(stepIdx>=len){clearInterval(battleTimer);setTimeout(endBattle,900);}
+}
+window.skipBattle=()=>{ clearInterval(battleTimer);
+ const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
+ while(stepIdx<len){ logLines.push(...C.resolveStep(state,stepIdx)); stepIdx++;
+   const w=C.koCheck(state); if(w){renderBattle(null,null);setTimeout(()=>renderResult(w),400);return;} }
+ endBattle(); };
+function endBattle(){
+ if(C.koCheck(state)){renderResult(C.koCheck(state));return;}
+ phase='build'; chosen=null; swappedThisBuild=false;
+ drawn=C.drawBuild(state.teams[0],rng);
+ aiDrawn=C.drawBuild(state.teams[1],rng);
+ aiPick=C.aiBuild(state,1,aiDrawn,rng); // AI 依我方公開牌序預測，只選頭/尾
+ renderBuild();
+}
+function renderBuild(){
+ const t=state.teams[0];
+ $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
+ ${teamBox(1,'對手隊伍（看他的頭尾牌預測）')}
+ <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
+   <div class="who">${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join('')}</div>
+ ${t.bond>=3?`<button class="btn" onclick="doBondSwap()">羈絆滿了：換人（兩位鬥士的牌整組互換位置）</button>`:''}
+ <div class="headtail">
+  <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(0)">放最前面（頭）<small>下一輪第一步就執行</small></button>
+  <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(1)">放最後面（尾）<small>下一輪最後一步執行</small></button>
+ </div>
+ ${teamBox(0,'我的隊伍')}
+ <div class="log">${logLines.slice(-10).join('\n')}</div>`;
+}
+window.doBondSwap=()=>{ if(C.bondSwap(state.teams[0])){swappedThisBuild=true;logLines.push('我方羈絆換人：兩位鬥士的牌整組互換位置');renderBuild();} };
+window.insertCard=headTail=>{
+ const card=drawn[chosen];
+ const pos=headTail===0?0:state.teams[0].deck.length;
+ state.teams[0].deck.splice(pos,0,card);
+ C.returnBuild(state.teams[0],drawn,chosen);
+ logLines.push(`我方構築：「${card.n}」放${headTail===0?'頭':'尾'}`);
+ // AI 同步構築
+ if(aiPick.swap){C.bondSwap(state.teams[1]);logLines.push('對方羈絆換人：兩位鬥士的牌整組互換位置');}
+ const aiCard=aiDrawn[aiPick.ci];
+ state.teams[1].deck.splice(aiPick.pos,0,aiCard);
+ C.returnBuild(state.teams[1],aiDrawn,aiPick.ci);
+ logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
+ state.round++; startBattle();
+};
+function renderResult(w){
+ phase='result'; clearInterval(battleTimer);
+ const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
+ $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
+ <div class="note">共打了 ${state.round} 輪・擂台「${state.arena.name}」</div></div>
+ ${teamBox(1,'對手隊伍')}${teamBox(0,'我的隊伍')}
+ <div class="log">${logLines.slice(-16).join('\n')}</div>
+ <button class="btn" onclick="rematch()">再來一場（同隊伍）</button>
+ <button class="btn ghost" onclick="sel=[];renderSelect()">重新選角</button>`;
+}
+window.rematch=()=>{ const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
+ state=C.newMatch(idsA,idsB,Math.floor(rng()*3),rng);
+ logLines=[`擂台：${state.arena.name}——${state.arena.desc}`]; sel=idsA; renderOrder(); };
+// ---- 試跑/截圖模式 ----
+function autotest(){
+ const out=[]; const ok=(name,cond)=>out.push((cond?'PASS ':'FAIL ')+name);
+ // 擂台效果：熱浪力量+1
+ let st=C.newMatch(['zero','goro'],['rin','yuu'],0,C.mulberry(1));
+ st.teams[0].deck=[{n:'系統啟動',k:'power',v:1,owner:'zero'}]; st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
+ const ev=C.resolveStep(st,0); ok('擂台熱浪觸發',ev.join('').includes('熱浪')&&st.teams[0].fighters[0].power===4);
+ // 羈絆換人
+ st.teams[0].deck=[{n:'a',k:'atk',owner:'zero'},{n:'b',k:'atk',owner:'goro'},{n:'c',k:'atk',owner:'zero'}];
+ st.teams[0].bond=3; const before=st.teams[0].deck.map(c=>c.n).join(',');
+ ok('羈絆換人改變牌序',C.bondSwap(st.teams[0])&&st.teams[0].deck.map(c=>c.n).join(',')!==before&&st.teams[0].bond===0);
+ // 頭尾插入 + AI 只選頭尾
+ st=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(7));
+ const dr=C.drawBuild(st.teams[1],C.mulberry(3)); const pick=C.aiBuild(st,1,dr,C.mulberry(3));
+ ok('AI 只選頭/尾',pick.pos===0||pick.pos===st.teams[1].deck.length);
+ // 完整一場 AI 對 AI 到 KO
+ const r=C.simMatch(['goro','rin'],['zero','yuu'],1,C.mulberry(42));
+ ok('完整一場到結局 winner='+r.winner+' rounds='+r.rounds,!!r.winner);
+ $('#autotest-result').textContent='AUTOTEST\n'+out.join('\n');
+ document.title='AUTOTEST '+(out.every(x=>x.startsWith('PASS'))?'ALL PASS':'FAIL');
+}
+const shot=qs.get('shot');
+if(qs.get('playtest')){
+ const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
+ sel=['goro','rin']; renderSelect(); ok('選角畫面',document.body.innerHTML.includes('獠牙・格羅'));
+ startMatch(); ok('起始順序畫面+擂台明示',document.body.innerHTML.includes('決定兩張起始牌')&&document.body.innerHTML.includes(state.arena.name));
+ orderFirst=1; drawOrder(); confirmOrder(); clearInterval(battleTimer);
+ ok('進入自動戰鬥',phase==='battle');
+ let guard=0, didHead=false, didTail=false, didSwap=false;
+ while(phase!=='result'&&guard++<60){
+   if(phase==='battle'){ skipBattle(); }
+   else if(phase==='build'){
+     if(!didSwap){ state.teams[0].bond=3; renderBuild(); const before=state.teams[0].deck.map(c=>c.n).join(',');
+       doBondSwap(); didSwap=state.teams[0].deck.map(c=>c.n).join(',')!==before; }
+     chosen=0;
+     if(!didHead){ insertCard(0); didHead=true; }
+     else if(!didTail){ insertCard(1); didTail=true; }
+     else insertCard(guard%2);
+     clearInterval(battleTimer);
+   }
+ }
+ ok('打到結局 phase='+phase+' rounds='+state.round,phase==='result');
+ ok('頭插入實際操作',didHead); ok('尾插入實際操作',didTail); ok('羈絆換人實際觸發',didSwap);
+ ok('擂台效果有紀錄',logLines.join('').includes('擂台'));
+ rematch(); ok('再來一場回到起始順序',phase==='order');
+ $('#autotest-result').textContent='PLAYTEST\n'+out.join('\n')+'\nLOG尾段:\n'+logLines.slice(-6).join('\n');
+ document.title='PLAYTEST '+(out.every(x=>x.startsWith('PASS'))?'ALL PASS':'FAIL');
+}
+else if(qs.get('autotest')){ sel=['goro','rin']; startMatch(); autotest(); }
+else if(shot==='battle'||shot==='build'||shot==='result'){
+ sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(5));
+ state.teams[0].deck.push({n:'連環直拳',k:'atk',owner:'goro'},{n:'支援・喊聲',k:'power',v:2,support:1});
+ state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
+ state.teams[0].bond=3; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
+ if(shot==='battle'){stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
+ else if(shot==='build'){drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;renderBuild();}
+ else {state.teams[1].fighters[0].hp=0;renderResult('A');}
+} else renderSelect();
+</script></body></html>
