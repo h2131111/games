@@ -1458,7 +1458,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <p class="small">不用投票——每個人各做一件事，全員到齊一起擲骰結算。成功的人越多，局面越好；失敗要付出代價。別人的行動先保密，結算才揭曉。</p>
 <div id="dcInfo"></div>
 <div id="shopBox"></div>
-<div class="chips" id="quickChips"></div><p class="type-hint">看場景圖、讀故事，自己想、自己打字。想查哪裡就打哪裡；閃回打「閃回佈局：物資／情報／人情」，推演打「用線索推演」。</p>
+<div class="chips" id="quickChips"></div><p class="type-hint">看場景圖、讀故事，自己想、自己打字。想查哪裡就打哪裡；閃回打「閃回佈局：物資／情報／人情」，推演打「用線索推演」（需已有 2 條線索）。</p>
 <input type="text" id="propInput" maxlength="40" placeholder="自己打字：你發現什麼、要怎麼做">
 <button class="btn" id="btnPropose" style="margin-top:10px">送出行動（可覆蓋，全員到齊自動結算）</button><div id="geminiDm" class="dm hidden" style="margin-top:10px"><div class="who">🎙 DM</div><div class="say" id="geminiDmSay"></div></div>
 <div id="propStatus" style="margin-top:10px"></div>
@@ -4188,6 +4188,7 @@ ensureStoryActors();var _bp=playerById(pid);if(_bp&&!(storyState().v2.belief[act
 var _dp=playerById(pid);if(isDowned(_dp)){log("💤 "+_dp.name+" 倒下了，無法行動，等隊友治療復活。");broadcastState();return;}
 text=(text||"").trim().slice(0,40);if(!text)return;
 if(text.indexOf("閃回")>=0){ensureStoryActors();var _fk=actorKey(_dp);if((storyState().v2.flash[_fk]||0)<=0){log("🎬 "+_dp.name+" 的閃回佈局已用完。");broadcastState();return;}}
+if(/線索推演|推演局面/.test(text)&&(storyState().clues||[]).length<2){log("🔍 "+_dp.name+" 想線索推演，但線索只有 "+(storyState().clues||[]).length+" 條（需 2 條）——先去搜查／套話拿線索，這次不算行動，改打其他行動吧。");broadcastState();return;}
 var p=playerById(pid);if(!p)return;
 G.proposals=G.proposals.filter(function(x){return x.playerId!==pid;});
 var _dm=(dm&&["hit","near","miss"].indexOf(dm.verdict)>=0&&dm.dm)?{verdict:dm.verdict,dm:String(dm.dm).slice(0,300)}:null;
@@ -4320,6 +4321,9 @@ var out,txt;
    if(success){out.hp=4;out.gold=8;txt=actor.name+" 閃回欠下的人情：舊識悄悄塞來補給與盤纏，危機也跟著靠近一步。";}
    else txt=actor.name+" 閃回舊識的約定，對方只回了一句「下次吧」。人情沒兌現，動靜倒是傳開了。";
   }
+ }else if(isClueAction&&(storyState().clues||[]).length<2){
+out={gold:0,xp:6,hp:0};
+txt=actor.name+" 想線索推演，但線索還不到 2 條，串不起來——先去拿線索再推演。";
  }else if(isClueAction){
 out=success?{gold:0,xp:18,hp:0}:{gold:0,xp:6,hp:-1};
 txt=success?actor.name+" 把線索一條條串起來，全隊突然看懂局面——後面行動的人，難度降低了（DC-1）！":actor.name+" 推演到一半線索打結，越想越亂，頭都大了。";
@@ -6490,7 +6494,7 @@ var bagTabHtml=(isDowned(p)?'<div class="downed-note">'+DOWNED_TXT+'</div>':'')+
 var clues=(G&&G.story&&G.story.clues)||[];
 var cluesHtml=clues.length
 ?clues.map(function(c,i){return '<div class="dock-clue"><b>'+(i+1)+'</b><span>'+esc(c)+'</span></div>';}).join("")
- +'<p class="small">集滿 2 條線索，行動選項會出現「用線索推演」降難度；深挖點也要先有線索才解鎖。</p>'
+ +'<p class="small">已有 2 條線索，行動打字「用線索推演」可降難度；深挖點也要先有線索才解鎖。</p>'
 :'<p class="small">還沒有線索。探索場景裡的搜查、套話點可以拿到線索；集滿 2 條能推演局面降難度，深挖點也要先有線索才解鎖。</p>';
 var bagLabel="🎒 背包"+((p.bag&&p.bag.length)?"（"+p.bag.length+"）":"");
 var clueLabel="🔍 線索"+(clues.length?"（"+clues.length+"）":"");
@@ -9179,6 +9183,17 @@ html{scroll-padding-bottom:120px}
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b)return;
 if(['soloBtn','createBtn','joinBtn','startBtn','btnStart','btnCreate','btnJoin','againBtn'].indexOf(b.id)>=0)closeLm();},true);})();
 </script>
+<style id="night-fix-20261222-voicebar">/* 語音列被平台底欄（#leNav，body.leNavOn）遮住：底欄顯示時語音列上移到其上方，資訊分頁再上移一排 */
+body.leNavOn .voicebar{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+html.has-tabs body.leNavOn .dock-tabs{bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+body.leNavOn .dock-sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
+body.leNavOn.has-voicebar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+@media (orientation:landscape) and (max-height:540px){
+ body.leNavOn .voicebar{bottom:calc(env(safe-area-inset-bottom,0px) + 42px)}
+ html.has-tabs body.leNavOn .dock-tabs{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+ body.leNavOn .dock-sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)}
+}
+</style>
 <style id="le-responsive-20261219">/* 手機/平板/電腦適配巡檢 2026-12-19：只加寬大螢幕、壓橫屏封面，手機版面不動 */
 html,body{overflow-x:clip}
 img,video{max-width:100%}
