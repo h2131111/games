@@ -435,7 +435,10 @@ var micOn=!!(voiceCh.micAll||voiceCh.micTeam),hearOn=!!(voiceCh.hearAll||voiceCh
 var myTeam=null; /* 2v2 藍0/紅1；null=沒分隊，同房都是隊友 */
 var sendTracks={}; /* peerId -> 專屬複製軌，逐人開關（全體/團隊路由） */
 var calls={};                    // peerId -> MediaConnection
-var remoteAudios={};
+var remoteAudios={},remoteGainNodes={},voiceGainCtx=null,voiceCompressor=null;
+function voiceEff(){return window.LeSound?LeSound.eff('voice'):0.9}
+function ensureVoiceGain(id,stream){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC||!stream)return false;if(!voiceGainCtx){voiceGainCtx=new AC();voiceCompressor=voiceGainCtx.createDynamicsCompressor();voiceCompressor.threshold.value=-18;voiceCompressor.knee.value=18;voiceCompressor.ratio.value=8;voiceCompressor.attack.value=0.003;voiceCompressor.release.value=0.25;voiceCompressor.connect(voiceGainCtx.destination)}if(voiceGainCtx.state==='suspended')voiceGainCtx.resume().catch(function(){});var old=remoteGainNodes[id];if(old&&old.stream===stream){old.gain.gain.value=canHearPeer(id)?voiceEff()*3.2:0;return true}if(old){try{old.src.disconnect()}catch(e){}try{old.gain.disconnect()}catch(e){}}var src=voiceGainCtx.createMediaStreamSource(stream);var g=voiceGainCtx.createGain();g.gain.value=canHearPeer(id)?voiceEff()*3.2:0;src.connect(g);g.connect(voiceCompressor);remoteGainNodes[id]={src:src,gain:g,stream:stream};return true}catch(e){return false}}
+function applyRemoteVolume(id){var a=remoteAudios[id];if(!a)return;var eff=voiceEff();var node=remoteGainNodes[id];if(node){node.gain.gain.value=canHearPeer(id)?eff*2.2:0;a.volume=1;a.muted=true}else{a.volume=Math.min(1,eff);a.muted=!canHearPeer(id)||eff===0}}
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
 var pickMode='direct',votes={},myVote=''; /* direct=房主直接選 vote=投票 */
 var lastGame='',lastPickMode='direct'; /* 再來一局沿用設定 */
@@ -487,7 +490,7 @@ function streamForPeer(id){ /* 每位朋友一條複製軌，才能只讓隊友�
 }
 function applyVoiceRouting(){
   Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];
-    a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0});
+    applyRemoteVolume(id)});
   Object.keys(sendTracks).forEach(function(id){sendTracks[id].enabled=!!(micOn&&canSendToPeer(id))});
   resumeRemoteAudios();
 }
@@ -516,7 +519,7 @@ function onPageBackground(){
 function onPageForeground(){
   if(!bgSuspended)return;bgSuspended=false;
   if(watchSpeaking.ctx&&watchSpeaking.ctx.state==='suspended')watchSpeaking.ctx.resume().catch(function(){});
-  Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];a.muted=!canHearPeer(id);if(a.srcObject)a.play().catch(function(){})});
+  Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];applyRemoteVolume(id);if(a.srcObject)a.play().catch(function(){})});
   if(micOn&&myId){
     getMic().then(function(st){
       if(st)swapCallTrack(st.getAudioTracks()[0]||null);
@@ -554,15 +557,16 @@ function ensureMicSending(){ /* 麥開著但沒軌道（被拒/背景釋放/競�
 }
 function resumeRemoteAudios(){
   Object.keys(remoteAudios).forEach(function(id){var a=remoteAudios[id];
-    a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0;
+    applyRemoteVolume(id);
     if(a.srcObject&&a.paused&&canHearPeer(id)){var pr=a.play();if(pr&&pr.catch)pr.catch(function(){remotePlayBlocked=true;updateVoiceStat()})}});
   if(watchSpeaking.ctx&&watchSpeaking.ctx.state==='suspended')watchSpeaking.ctx.resume().catch(function(){});
 }
+document.addEventListener('le-sound-change',function(){Object.keys(remoteAudios).forEach(applyRemoteVolume);resumeRemoteAudios()});
 function playRemote(id,stream){
   var a=remoteAudios[id];
   if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.appendChild(a);remoteAudios[id]=a}
   stream.getAudioTracks().forEach(function(t){t.enabled=true;t.onunmute=function(){resumeRemoteAudios()}});
-  a.srcObject=stream;a.volume=(window.LeSound?LeSound.eff('voice'):0.9);a.muted=!canHearPeer(id)||a.volume===0;
+  a.srcObject=stream;applyRemoteVolume(id);
   var _pr=a.play();if(_pr&&_pr.catch)_pr.catch(function(){remotePlayBlocked=true;log('遠端語音被瀏覽器擋自動播放，點一下畫面開啟');updateVoiceStat()});
   watchSpeaking(id,stream);
   log('聽到 '+nameOf(id)+' 的語音串流');
@@ -827,7 +831,8 @@ function playExprSfx(kind){
   var src=window.ROOM_EXPR_SFX&&ROOM_EXPR_SFX[kind];if(!src)return;
   var vol=window.LeSound?LeSound.eff('sfx'):0.8;
   if(vol<=0)return;
-  try{var a=new Audio(src);a.volume=Math.min(1,vol*0.9);exprSfxPlays++;
+  try{var a=new Audio(src);a.volume=1;exprSfxPlays++;
+    try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!playExprSfx.ctx)playExprSfx.ctx=new AC();var ctx=playExprSfx.ctx;if(ctx.state==='suspended')ctx.resume().catch(function(){});var ms=ctx.createMediaElementSource(a);var g=ctx.createGain();g.gain.value=vol*1.4;ms.connect(g);g.connect(ctx.destination)}}catch(e){a.volume=Math.min(1,vol)}
     var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
   }catch(e){}
 }
@@ -1499,7 +1504,7 @@ window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,ro
   voiceCalls:voiceCount(),micDenied:micDenied,micOn:micOn,hearOn:hearOn,voiceCh:Object.assign({},voiceCh),myTeam:myTeam,canHear:roster.map(function(r){return{name:r.name,team:(r.team===undefined?null:r.team),hear:canHearPeer(r.id),send:canSendToPeer(r.id)}}),rosterVoice:roster.map(function(r){return{name:r.name,mic:r.mic,hear:r.hear}}),curGame:curGame,gameCode:gameCodeSent,
   frameSrc:$('gameFrame').src,kicked:kicked,locked:!!roomPw,publicRoom:roomPublic,pickMode:pickMode,pickedGame:pickedGame,allReady:allReady(),lastGame:lastGame,inviteUrl:roomCode?inviteUrl():'',infoText:($('infoStrip')?$('infoStrip').textContent.replace(/\s+/g,' '):''),rematchShown:($('btnRematch')&&$('btnRematch').style.display!=='none'),slotPickedFor:slotPickedFor,slotPickerOpen:!!document.getElementById('lsMask'),myVote:myVote,votes:Object.assign({},votes),voteCounts:voteCounts(),exprSfxPlays:exprSfxPlays,exprBubbles:document.querySelectorAll('.slot .exprPop').length,typingBubbles:document.querySelectorAll('.slot .typingBubble').length,msgBubbles:document.querySelectorAll('.slot .msgBubble').length,chatPanelOpen:$('chatPanel').classList.contains('open'),chatPreview:$('chatPreview').textContent,log:$('logBox').textContent}};
 </script>
-<script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic&&new URLSearchParams(location.search).get('embed')!=='1')LeMusic.play('jazz2');/* embed 進房：大廳母頁爵士不斷續播，殼不重播避免疊音/解鎖失敗；獨立開房間頁才自己播 */</script>
+<script src="sound.js?v=2"></script><script src="music.js?v=6"></script><script>if(window.LeMusic&&new URLSearchParams(location.search).get('embed')!=='1')LeMusic.play('jazz2');/* embed 進房：大廳母頁爵士不斷續播，殼不重播避免疊音/解鎖失敗；獨立開房間頁才自己播 */</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>
 <script src="fullscreen.js"></script>
 <script src="friends.js" defer></script><script src="private-chat.js" defer></script><script src="bottomnav.js?v=3" defer></script>

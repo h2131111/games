@@ -21,10 +21,14 @@ var SFX={win:{file:'sfx-win.js',fallbackMs:6000,vol:1},
 var BASE_VOL=0.31;
 var cur=null,curEl=null,els={},loading={},unlocked=false,wantPlay=false,fadeTimer=null;
 var settleSt=null,sfxEl=null,sfxTimer=null,sfxLoading={};
+var audioCtx=null; /* iOS Safari 忽略 audio.volume，必須用 WebAudio gain 才能真的調大小 */
+function ensureGain(el){try{if(el._gain)return el._gain;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume().catch(function(){});var src=audioCtx.createMediaElementSource(el);var g=audioCtx.createGain();g.gain.value=el.volume||0;src.connect(g);g.connect(audioCtx.destination);el._gain=g;el.volume=1;return g}catch(e){return null}}
+function getVol(el){return el._gain?el._gain.gain.value:el.volume}
+function setVol(el,v){v=Math.max(0,Math.min(1.5,v));var g=ensureGain(el);if(g){g.gain.value=v;el.volume=1}else el.volume=Math.min(1,v)}
 function eff(){return window.LeSound?LeSound.eff('music'):0.8;}
 function sfxEff(){var base=window.LeSound?LeSound.eff('sfx'):0.8;
  var f=(settleSt&&SFX[settleSt.win?'win':'lose'].vol)||1;return base*f;}
-function targetVol(){var f=(cur&&TRACKS[cur]&&TRACKS[cur].vol)||BASE_VOL;return Math.min(1,f*eff());}
+function targetVol(){var f=(cur&&TRACKS[cur]&&TRACKS[cur].vol)||BASE_VOL;return f*eff()*2;}
 function makeEl(key){
  var el=document.createElement('audio');
  el.loop=true;el.preload='auto';el.volume=0;
@@ -46,21 +50,21 @@ function load(key,cb){
  document.head.appendChild(s);
 }
 function fadeTo(el,to,ms,done){
- var from=el.volume,t0=Date.now();
+ var from=getVol(el),t0=Date.now();
  if(el._fade)clearInterval(el._fade);
  el._fade=setInterval(function(){
   var k=Math.min(1,(Date.now()-t0)/ms);
-  el.volume=Math.max(0,Math.min(1,from+(to-from)*k));
+  setVol(el,from+(to-from)*k);
   if(k>=1){clearInterval(el._fade);el._fade=null;if(done)done();}
  },40);
 }
 function applyVol(){
  if(settleSt&&settleSt.phase==='sfx'){
-  if(sfxEl&&!sfxEl.paused)sfxEl.volume=Math.min(1,sfxEff());
+  if(sfxEl&&!sfxEl.paused)setVol(sfxEl,sfxEff());
   if(sfxEff()<=0)finishSettle(settleSt.token); /* 音效被關掉：直接進結算曲 */
   return;
  }
- if(curEl&&!curEl.paused)fadeTo(curEl,targetVol(),250);
+ if(curEl&&!curEl.paused)fadeTo(curEl,targetVol(),80);
  if(targetVol()<=0&&curEl)curEl.pause();
  else if(targetVol()>0&&cur&&wantPlay&&unlocked&&!document.hidden)start(cur);
 }
@@ -69,6 +73,7 @@ function start(key){
   if(!ok||cur!==key||!wantPlay)return;
   var el=els[key]||makeEl(key);
   if(!el.src)el.src=window.__leMusicData[key];
+  ensureGain(el);
   var old=curEl;
   curEl=el;
   if(document.hidden||targetVol()<=0||!unlocked)return;
@@ -141,8 +146,8 @@ function startSettleSfx(){
   }
   sfxEl.onended=function(){finishSettle(token);};
   sfxEl.onerror=function(){finishSettle(token);};
-  sfxEl.src=window.__leSfxData[kind];
-  sfxEl.volume=Math.min(1,sfxEff());
+  sfxEl.src=window.__leSfxData[kind];ensureGain(sfxEl);
+  setVol(sfxEl,sfxEff());
   if(document.hidden||!unlocked)return; /* 回前景/解鎖後由事件續播 */
   var p=sfxEl.play();
   if(p&&p.catch)p.catch(function(){finishSettle(token);});
@@ -180,10 +185,10 @@ document.addEventListener('le-sound-visible',function(){
  else if(cur&&wantPlay&&unlocked)start(cur);});
 window.LeMusic={play:play,stop:stop,unlock:unlock,settle:settle,
  state:function(){return{track:cur,wantPlay:wantPlay,unlocked:unlocked,
-  playing:!!(curEl&&!curEl.paused),volume:curEl?curEl.volume:0,
+  playing:!!(curEl&&!curEl.paused),volume:curEl?getVol(curEl):0,
   currentTime:curEl?curEl.currentTime:0,duration:curEl?curEl.duration:0,
   title:cur?TRACKS[cur].title:null,
   settle:settleSt?{win:settleSt.win,phase:settleSt.phase,
-   sfxPlaying:!!(sfxEl&&!sfxEl.paused),sfxVolume:sfxEl?sfxEl.volume:0,
+   sfxPlaying:!!(sfxEl&&!sfxEl.paused),sfxVolume:sfxEl?getVol(sfxEl):0,
    sfxTime:sfxEl?sfxEl.currentTime:0,sfxDuration:sfxEl?sfxEl.duration:0}:null};}};
 })();
