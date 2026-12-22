@@ -254,7 +254,7 @@ function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts
    hp:chp,maxhp:chp,shield:0,down:0,retired:false,acted:false,locked:null,isUser:seat===0,
    feathers:3,healStreak:0,noCharge:0,skillSealed:false,taunt:false,puppet:false,overflowShield:0,rerollUsed:false,
    mana:{red:1,blue:1},enhance:0,status:{},branch:seat===0?(opts.branch||'atk'):'atk',branchUsed:false}});
- const cells=CELLS[party];
+ const cells=(mode==='A'&&party===5)?24:(mode==='B'&&party===4)?16:CELLS[party]; // 平衡：A5太易王血+3格、B4太難-1格（1000場固定種子）
  const bossHp=mode==='C'?(challenge?C_CHALLENGE_HP[bossLevel]:C_BOSS_HP[bossLevel]):(party===2?Math.round(cells*6*0.85):cells*6); // 2人局王血-15%
  const parts=mode==='C'?[]:PART_DEFS.map(p=>{const hp=Math.round(p.base*(0.7+0.45*party));
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
