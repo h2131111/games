@@ -27,7 +27,7 @@ main{flex:1;min-height:0;display:flex}
 .card h3{margin:6px 0 2px;font-size:17px}.card .race{color:var(--blue);font-size:13px}
 .card p{margin:4px 0;color:var(--mut);font-size:13px;line-height:1.45}
 .portrait{position:relative;width:100%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#3a4f66}
-.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;filter:brightness(1.05) saturate(1.06)}
 .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .ph .sym{font-size:54px;text-shadow:0 2px 8px #0008}
 .ph .phname{font-size:13px;color:#ffffffcc;background:#00000055;padding:2px 10px;border-radius:99px}
@@ -71,8 +71,8 @@ main{flex:1;min-height:0;display:flex}
 @keyframes diceRoll{0%{transform:rotate(0) scale(.6)}40%{transform:rotate(200deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}.bagRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .bagRow button{padding:5px 9px;font-size:13px}
 .sceneBox{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:21/9;max-height:150px;background:linear-gradient(135deg,#33506b,#4d7d55);flex:none}
-.sceneBox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left 35%;display:block}
-.sceneBox.night>img{filter:brightness(.68) saturate(.82) hue-rotate(12deg)}
+.sceneBox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left 35%;display:block;filter:brightness(1.06) saturate(1.08)}
+.sceneBox.night>img{filter:brightness(.8) saturate(.92) hue-rotate(12deg)}
 .sceneBox .scenePh{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#ffffffbb}
 .sceneBox .sceneLabel{position:absolute;left:8px;bottom:6px;background:#0b141fb8;color:#fff;font-size:12px;padding:2px 9px;border-radius:99px;z-index:3}
 .sceneParty{position:absolute;right:8px;bottom:6px;display:flex;gap:6px;align-items:flex-end;z-index:2;pointer-events:none}
@@ -355,8 +355,8 @@ details.fold summary{cursor:pointer;color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){#skyFx .lantern,#skyFx .lantern .lamp{animation:none}}
 #locCard.night-indoor .sceneFig{filter:drop-shadow(0 3px 4px #000a) drop-shadow(-3px 0 7px rgba(255,176,84,.55))}
 #locCard.night{border-color:#5f7fd6;box-shadow:0 0 0 2px #5f7fd655}
-#locCard.night .sceneBox.night>img{filter:brightness(.82) saturate(.9) hue-rotate(8deg)}
-#locCard.night-indoor .sceneBox.night>img{filter:brightness(.86) saturate(.94) sepia(.14) hue-rotate(-4deg)}
+#locCard.night .sceneBox.night>img{filter:brightness(.88) saturate(.96) hue-rotate(8deg)}
+#locCard.night-indoor .sceneBox.night>img{filter:brightness(.92) saturate(1) sepia(.14) hue-rotate(-4deg)}
 #locCard.night #locActions{background:rgba(6,8,30,.72)}
 #locCard.night #locDesc{background:linear-gradient(180deg,transparent,rgba(4,6,26,.92) 38%)}
 
@@ -576,7 +576,6 @@ function imgSrc(path){if(BLUR_FIX_IMG.has(path))return "https://raw.githubuserco
   <div id="diceAssign"></div>
   <div class="preview" id="dicePreview" style="text-align:left"></div>
   <div class="rowBtns" style="justify-content:center">
-    <button id="diceAuto" style="display:none">✨ 自動建議放法</button>
     <button class="btn-main" id="diceConfirm" style="display:none">確認指派並結算</button>
     <button class="btn-main" id="diceOk">知道了</button>
   </div>
@@ -6167,14 +6166,15 @@ $("skinBuy").onclick=()=>{
  if(role==="host")syncHostLobby();
 };
 /* ===== 音樂 / 音效（WebAudio 合成） ===== */
-let audioCtx=null,muted=false,musicTimer=null,noteIdx=0;
+let audioCtx=null,muted=localStorage.getItem("leyou-yuanan-muted")==="1",musicTimer=null,noteIdx=0,bgmFailed=false;
 let bgmStarted=false;
 function updateBgm(){
  const a=$("lobbyBgm");if(!a)return;
  const inGame=game&&game.status==="playing"&&screen==="game";
- a.volume=inGame?0.12:0.55;
+ a.volume=inGame?0.16:0.55;
+ const mb=$("muteBtn");if(mb)mb.textContent=muted?"🔇":"🔊";
  if(muted){a.pause();return}
- if(bgmStarted&&a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}
+ if(bgmStarted&&a.paused&&!bgmFailed){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}
 }
 function ensureAudio(){
  bgmStarted=true;updateBgm();
@@ -6195,7 +6195,7 @@ function startMusic(){
    musicTimer=setTimeout(tick,620);
    if(!audioCtx||muted)return;
    const inGame=game&&game.status==="playing";
-   if(!inGame)return; /* 大廳用成品音樂 audio/lobby.mp3，不用電子音 */
+   if(!bgmFailed)return; /* 成品音樂 audio/lobby.mp3 為主，合成音只在檔案載入失敗時備援 */
    const night=game.phase==="night";
    const lv=game.unlockLevel;
    const layerNotes={1:[523,587,659,784,880,784,659,587],2:[440,523,587,659,587,523,440,392],
@@ -6220,10 +6220,13 @@ function sfx(kind){
  else if(kind==="lose")[392,330,262,196].forEach((f,i)=>tone(f,.6,"triangle",.09,i*.2));
 }
 $("muteBtn").onclick=()=>{
- muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";
+ muted=!muted;try{localStorage.setItem("leyou-yuanan-muted",muted?"1":"0")}catch(e){}
+ $("muteBtn").textContent=muted?"🔇":"🔊";
  if(!muted)ensureAudio();updateBgm();
 };
-document.addEventListener("pointerdown",ensureAudio,{once:true});
+document.addEventListener("pointerdown",ensureAudio);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateBgm()});
+(function(){const a=$("lobbyBgm");if(a)a.addEventListener("error",()=>{bgmFailed=true;if(!muted)ensureAudio()})})();
 </script>
 <script>
 /* ===== 遊戲畫面 ===== */
@@ -7115,7 +7118,7 @@ function maybeShowDice(s){
     (pd.prof?"，背景專長-1":"")+(pd.support?"，隊友支援-1":"")+
     (pd.useTokens?"，技能標記×"+pd.useTokens+"減骰（"+esc(tokenByText(pd.tokenBy))+"出）":"")+
     " → 擲出 <b>"+diceFaceNames(pd.faces)+"</b><br>"+esc(dicePoolText(s))+
-    (mine?"<br>選每顆骰放哪個骰槽抵銷（已自動建議，可改），剩下才結算。"+
+    (mine?"<br>選每顆骰放哪個骰槽抵銷（已自己選放哪個骰槽），剩下才結算。"+
        (s.players.length>1?"<br>⚡ 隊友衝擊槽可幫你吃骰，不扣你的狀態；同地點隊友同意後任意空槽都可放。":""):
           "<br>"+esc(p.name)+" 正在指派骰槽…"+
        ((pd.suggested&&Object.values(pd.suggested).some(id=>id.split(":")[1]==String(mySlot)))?
@@ -7125,7 +7128,7 @@ function maybeShowDice(s){
     $("diceAssign").innerHTML='<div class="diceRow">'+pd.faces.map((f,i)=>{
       const opts=slots.filter(sl=>slotCan(sl,f,ev,opt,tileAt(s,p.x,p.y).type));
       const grp=(title,list)=>list.length?'<optgroup label="'+title+'">'+list.map(sl=>
-        '<option value="'+esc(sl.id)+'"'+(((pd.uiAssign||pd.suggested||{})[i])===sl.id?" selected":"")+">"+
+        '<option value="'+esc(sl.id)+'"'+(((pd.uiAssign||{})[i])===sl.id?" selected":"")+">"+
         esc(sl.label)+"</option>").join("")+"</optgroup>":"";
       return '<div class="dieBox"><div class="die">'+FACE_INFO[f].icon+'</div>'+
        "<b>"+FACE_INFO[f].name+"</b><br>"+esc(FACE_INFO[f].desc)+
@@ -7147,7 +7150,6 @@ function maybeShowDice(s){
     const cb=$("diceConsentBtn");
     if(cb)cb.onclick=()=>{dispatch({type:"diceConsent",player:mySlot});diceAssignKey="";render()};
    }
-   $("diceAuto").style.display=mine?"inline-block":"none";
    $("diceConfirm").style.display=mine?"inline-block":"none";
    $("diceOk").style.display="none";
    if(mine)updateDicePreview(s);
@@ -7175,17 +7177,10 @@ function maybeShowDice(s){
   (d.penalty&&d.penalty.setback?"<br>↩️ 挫折×"+d.penalty.setback+"回骰池":"")+
   "<br>"+esc(dicePoolText(s));
  $("diceAssign").innerHTML="";$("dicePreview").textContent="";
- $("diceAuto").style.display="none";$("diceConfirm").style.display="none";
+ $("diceConfirm").style.display="none";
  $("diceOk").style.display="inline-block";
  $("diceOverlay").classList.add("on");sfx("click");
 }
-$("diceAuto").onclick=()=>{
- if(!game||!game.pendingDice)return;
- const pd=game.pendingDice;
- document.querySelectorAll("[data-die-slot]").forEach(sel=>{
-  sel.value=(pd.suggested||{})[sel.dataset.dieSlot]||""});
- updateDicePreview(game);sfx("click");
-};
 $("diceConfirm").onclick=()=>{
  if(!game||!game.pendingDice)return;
  const assigns=updateDicePreview(game);
@@ -7567,22 +7562,47 @@ function afterChange(){
  saveGame(false); /* 時時存檔：每行動/移動/事件結算/換裝/寵物變化後立即自動存檔 */
  runAi();
 }
-let aiBusy=false;
+let aiBusy=false,aiLoopSig="",aiLoopN=0;
+function aiPendingPid(){
+ if(!game||game.status!=="playing")return null;
+ const pend=[game.pendingDice,game.pendingEvent,game.pendingEquip];
+ for(const q of pend)if(q&&game.players[q.player]&&game.players[q.player].ai)return q.player;
+ if(game.pendingVote){const v=game.players.find(q=>q.ai&&game.pendingVote.votes[q.id]==null);if(v)return v.id}
+ if(game.pendingWinChoice&&game.players.every(q=>q.ai))return game.current;
+ const cur=game.players[game.current];
+ return cur&&cur.ai?game.current:null;
+}
 function runAi(){
  if(role==="guest"||!game||game.status!=="playing"||aiBusy||openingIsOpen())return;
- const cur=game.players[game.current];
- const aiEvent=game.pendingEvent&&game.players[game.pendingEvent.player].ai;
- const aiVote=game.pendingVote&&game.players.some(q=>q.ai&&game.pendingVote.votes[q.id]==null);
- if(!cur.ai&&!aiEvent&&!aiVote)return;
+ if(aiPendingPid()==null)return;
  aiBusy=true;
  setTimeout(()=>{
    aiBusy=false;
    if(!game||game.status!=="playing")return;
-   const pid=game.pendingEvent?game.pendingEvent.player:
-     (game.pendingVote?(game.players.find(q=>q.ai&&game.pendingVote.votes[q.id]==null)||cur).id:game.current);
-   const act=chooseAiAction(game,pid);
-   const r=applyAction(game,act);
-   if(!r.ok)applyAction(game,{type:"endTurn",player:pid});
+   const pid=aiPendingPid(); if(pid==null)return;
+   const sig=[game.gameId,pid,game.current,game.day,game.phase,
+     game.pendingDice?"dice":game.pendingEvent?"event":game.pendingEquip?"equip":
+     game.pendingVote?"vote":game.pendingWinChoice?"win":"turn",
+     game.players[pid].ap,game.players[pid].x,game.players[pid].y].join("|");
+   aiLoopN=(sig===aiLoopSig)?aiLoopN+1:0; aiLoopSig=sig;
+   try{
+     let act=null;
+     if(aiLoopN>=24){
+       aiLoopN=0;
+       if(game.pendingDice&&game.pendingDice.player===pid)act={type:"diceSettle",player:pid,assignments:{}};
+       else if(game.pendingEquip&&game.pendingEquip.player===pid)act={type:"equipGainChoice",player:pid,placement:"leave"};
+       else if(game.pendingVote&&game.pendingVote.votes[pid]==null)act={type:"voteCast",player:pid,yes:true};
+       else if(game.pendingWinChoice)act={type:"winChoice",player:pid,choice:"end"};
+       else act={type:"endTurn",player:pid};
+     }else act=chooseAiAction(game,pid);
+     const r=applyAction(game,act);
+     if(!r.ok){
+       const fb=(game.pendingDice&&game.pendingDice.player===pid)?{type:"diceSettle",player:pid,assignments:{}}:
+         (game.pendingEquip&&game.pendingEquip.player===pid)?{type:"equipGainChoice",player:pid,placement:"leave"}:
+         {type:"endTurn",player:pid};
+       applyAction(game,fb);
+     }
+   }catch(e){ try{applyAction(game,{type:"endTurn",player:pid})}catch(_){} }
    afterChange();
  },650);
 }
@@ -7839,5 +7859,6 @@ addBtn();
 if(window.MutationObserver)new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script src="rulebook.js"></script>
 </body>
 </html>
