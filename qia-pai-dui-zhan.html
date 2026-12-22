@@ -1210,7 +1210,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
       <li><b>鐵衛九號</b>（機器人・46 血・程序死守）：全場最硬，嘲諷牆加反彈陷阱拖長局；輸出最慢，怕穿透與獻祭斬殺。</li>
       <li><b>星紋瑟蘭</b>（精靈・39 血・星紋一擊）：靠護盾與抽牌周旋，靠抽牌、弱化鋪墊精準穿透一擊；最怕集火與快攻。</li>
       <li><b>燼鱗赫拉</b>（龍族・38 血・龍焰壓場）：全體火焰壓場加吸血續航，清隨從最兇；本體偏軟，怕集火。</li>
-      <li><b>獸契烏魯克</b>（獸人・26 血・靈狼獻祭）：血最少：鋪狼群再獻祭換穿透大傷；大軍怕全體清場。</li>
+      <li><b>獸契烏魯克</b>（獸人・26 血・靈狼獻祭）：血最少：鋪狼群再獻祭換大傷（獻祭牌傷害由護盾擋，覺醒獻祭才是穿透）；大軍怕全體清場。</li>
       <li><b>波波黏黏</b>（史萊姆・31 血・黏陷拖局）：陷阱、弱化與回復黏住對手拖進後期；爆發低，怕穿透斬殺。</li>
       <li><b>四象洛緹</b>（星靈族・43 血・四象融合）：元素精靈出場帶全體傷害，融合體穿透清場但會自傷；本體偏軟，怕集火。</li>
       <li><b>霧原阿拓</b>（半獸人・27 血・獸群衝鋒）：猛獸高攻以攻代守，萬獸奔騰穿透衝鋒但獸群失控自傷；被動獸群守望：場上每隻召喚獸使你對敵方英雄造成的傷害 +2（上限 +4，打隨從不加），你的召喚物死亡時抽 1 張（手牌已滿或牌庫已空時不抽）；怕全體清場。</li>
@@ -1377,7 +1377,7 @@ var CHAR_META = {
   robot:{role:"程序死守・嘲諷牆",play:"程序死守",diff:"★☆☆",skin:"紳士守衛",skin2:"霓虹巡邏",skin3:"星艦艦長",skin4:"救生員九號",skin5:"緋紅蕾絲三點式九號",desc:"全場最硬，嘲諷牆加反彈陷阱拖長局；輸出最慢，怕穿透。"},
   elf:{role:"星紋預判・抽牌爆發",play:"星紋一擊",diff:"★★★",skin:"春星",skin2:"冬夜占星",skin3:"月神祭司",skin4:"星潮精靈泳裝",skin5:"星潮精靈蕾絲三點式",desc:"血最少，靠抽牌與弱化鋪墊精準穿透一擊；最怕集火。"},
   dragon:{role:"龍焰壓場・全體傷害",play:"龍焰壓場",diff:"★★★",skin:"白金寶庫",skin2:"櫻焰舞者",skin3:"深淵龍后",skin4:"人形龍后緋焰泳裝",skin5:"人形龍后緋焰蕾絲三點式",desc:"全體火焰壓場加吸血續航，清隨從最兇；本體偏軟怕集火。"},
-  orc:{role:"靈狼獻祭・鋪場換傷",play:"靈狼獻祭",diff:"★★☆",skin:"烤肉大廚",skin2:"海盜船長",skin3:"圖騰酋長",skin4:"狼群海灘泳褲",skin5:"狼群蕾絲花襯衫泳褲",desc:"鋪狼群再獻祭換穿透大傷；大軍怕全體清場。"},
+  orc:{role:"靈狼獻祭・鋪場換傷",play:"靈狼獻祭",diff:"★★☆",skin:"烤肉大廚",skin2:"海盜船長",skin3:"圖騰酋長",skin4:"狼群海灘泳褲",skin5:"狼群蕾絲花襯衫泳褲",desc:"鋪狼群再獻祭換大傷（獻祭牌傷害由護盾擋，覺醒獻祭才是穿透）；大軍怕全體清場。"},
   slime:{role:"黏陷拖局・陷阱纏人",play:"黏陷拖局",diff:"★★☆",skin:"溶骨波波",skin2:"墓沼波波",skin3:"深淵胃囊",skin4:"酸液比基尼波波",skin5:"酸液蕾絲三點式波波",desc:"陷阱、弱化與回復黏住對手，拖進酸液裡慢慢溶；爆發低怕斬殺。"},
   element:{role:"四象輪轉・精靈融合",play:"四象融合",diff:"★★☆",skin:"夏祭四象",skin2:"極光四象",skin3:"宇宙創世",skin4:"四象星潮泳裝",skin5:"四象星潮蕾絲三點式",desc:"元素精靈出場帶全體傷害，融合穿透清場但自傷；怕集火。"},
   beast:{role:"獸群衝鋒・以攻代守",play:"獸群衝鋒",diff:"★☆☆",skin:"雪原獵手",skin2:"沙漠旅人",skin3:"月夜獸王",skin4:"霧尾海灘泳褲",skin5:"霧尾蕾絲花襯衫泳褲",desc:"猛獸高攻壓境，奔騰穿透衝鋒但失控自傷；怕清場。"},
@@ -1878,6 +1878,8 @@ function distinctElements(p){var seen={};(p.summons||[]).forEach(function(sm){
   ["火焰","冰霜","雷霆","風精靈","疾風","寒冰","烈焰"].forEach(function(k){if(sm.n.indexOf(k)>=0)seen[k==="疾風"?"風":k==="寒冰"?"冰":k==="烈焰"?"火":k]=1})});
   return Object.keys(seen).length}
 function formationComplete(p){return p.summons.some(function(sm){return sm.taunt})&&p.summons.some(function(sm){return !sm.taunt})}
+/* 中毒不疊層（規則書定版）：毒傷取較高，已中毒時持續回合不刷新延長；新中毒才給完整持續（一般2/小啞3） */
+function applyPoison(t,amt,turns){if(!(t.poison>0&&t.poisonTurns>0))t.poisonTurns=turns;t.poison=Math.max(t.poison||0,amt)}
 function identityDmgBonus(p,card,tgt,tgtSummon){
   var b=0,notes=[];
   if(card.formation&&p.summons.length){var f=Math.min(3,p.summons.length)*card.formation+(p.char==="commander"&&p.route==="B"?p.summons.length:0);b+=f;notes.push("軍陣齊射 +"+f)}
@@ -1908,8 +1910,8 @@ function identityDmgBonus(p,card,tgt,tgtSummon){
   set("dw5",{n:"酒桶守衛"},"召喚 3/4 的酒桶守衛。");
   /* --- 九號核心炮 --- */
   set("rb1",{n:"核心炮擊",c:1,dmg:5,shield:null,coreSpend:3},"消耗護盾超過 4 的部分（最多 3 點），造成 5 點傷害，消耗的護盾每點使傷害 +1。");
-  set("rb4",{n:"零件回收",heal:null,shield:2,repairSummons:2},"你的召喚物各回復 2 生命，獲得 3 點護盾。");
-  set("rb6",{n:"核心運算"},"抽 1 張牌，獲得 3 點護盾。");
+  set("rb4",{n:"零件回收",heal:null,shield:3,repairSummons:2},"你的召喚物各回復 2 生命，獲得 3 點護盾。");
+  set("rb6",{n:"核心運算",shield:3},"抽 1 張牌，獲得 3 點護盾。");
   /* --- 洛緹選象/共鳴 --- */
   set("et2",{n:"四象輪轉",dmg:null,draw:1,shield:3,elementCycle:1},"獲得 3 護盾，抽 1 張牌。依目前場地選象：霧場 +5 護盾、熔岩場全體 3 傷害、月光場回復 4 生命、雷嵐場抽 2 張牌。場上有 2 種以上元素精靈時再抽 1 張牌。");
   set("et4",{n:"雷火交擊",dmg:4,poison:null,elementResonance:1},"造成 4 點傷害，場上每有 1 種元素精靈，傷害 +1。");
@@ -2048,7 +2050,7 @@ function applySummonFx(owner,sm,kind){
   if(e.draw)for(var i=0;i<e.draw;i++)drawCard(owner,false);
   if(e.heal){var b=owner.hp;owner.hp=Math.min(owner.maxHp,owner.hp+e.heal);if(owner.hp>b)fx("heal",owner.id,owner.hp-b)}
   if(e.shield){owner.shield=Math.min(shieldCapOf(owner),owner.shield+e.shield);fx("shield",owner.id,e.shield)}
-  if(e.poison){if(owner.char==="ghost")gateAdd(owner,1);opps.forEach(function(o){o.poison=Math.max(o.poison,e.poison);o.poisonTurns=Math.max(o.poisonTurns,2);log("<b>"+esc(o.name)+"</b> 中毒 "+e.poison+"。")});}
+  if(e.poison){if(owner.char==="ghost")gateAdd(owner,1);opps.forEach(function(o){applyPoison(o,e.poison,2);log("<b>"+esc(o.name)+"</b> 中毒 "+e.poison+"。")});}
   if(e.buffAtk)owner.summons.forEach(function(x){if(x.uid!==sm.uid)x.atk+=e.buffAtk});
   if(e.healSummons)owner.summons.forEach(function(x){x.hp=Math.min(x.maxHp,x.hp+e.healSummons)});
   if(e.dmgHero)opps.forEach(function(o){dealDamage(owner,o,e.dmgHero,{})});
@@ -2142,7 +2144,7 @@ var ROUTES={
    swap:{add:["ct3","ct5"],remove:["ct6","ctu8"]},
    passive:"被動：對手中毒時，你回合開始抽 1 張牌並獲得 2 點護盾。燃血：第 2 張起每張扣 1 血。",
    awake:"覺醒：引爆所有中毒（立即結算全部毒傷），並從牌庫蓋一張陷阱。"}},
- orc:{A:{name:"靈狼獻祭",desc:"鋪狼再獻祭換穿透大傷。血最少，怕清場後無牌。",
+ orc:{A:{name:"靈狼獻祭",desc:"鋪狼再獻祭換大傷（護盾擋得住，覺醒獻祭穿透）。血最少，怕清場後無牌。",
    swap:{add:["oc3","oc1"],remove:["ocu4","ocu6"]},
    passive:"被動：獻祭召喚物時，抽 1 張牌並獲得 2 點護盾。",
    awake:"覺醒：獻祭全部召喚物，每隻對生命最低的敵方英雄造成 5 點穿透傷害並抽 1 張牌。"},
@@ -2230,7 +2232,7 @@ var ROUTE_UI={
   A:{tags:["低費","連鎖","爆發"],passive:"本回合第 4 張牌起，攻擊牌傷害 +1。"},
   B:{tags:["毒","陷阱","消耗"],passive:"對手中毒時，你回合開始抽 1 張牌並獲得 2 點護盾。"}},
  orc:{common:null,
-  A:{tags:["鋪狼","獻祭","穿透"],passive:"獻祭召喚物時，抽 1 張牌並獲得 2 點護盾。"},
+  A:{tags:["鋪狼","獻祭","大傷"],passive:"獻祭召喚物時，抽 1 張牌並獲得 2 點護盾。"},
   B:{tags:["鋪場","數量","壓場"],passive:"場上有 3 隻召喚物時，全體攻擊 +1。"}},
  slime:{common:"回合開始時，所有敵方召喚物受 1 點酸液傷害。",
   A:{tags:["酸液","中毒","溶召喚"],passive:"敵方召喚物再中毒 1（持續 2 回合）。"},
@@ -2459,7 +2461,7 @@ function engineSkill(playerId,targetId){
   if(p.char==="cat")hitWeakestSummonOrHero(p,1,1);
   else if(p.char==="ghost"){
     if(opps.length){var t=opps.slice().sort(function(a,b){return a.hp-b.hp})[0];
-      gateAdd(p,1);t.poison=Math.max(t.poison,1);t.poisonTurns=Math.max(t.poisonTurns,3);
+      gateAdd(p,1);applyPoison(t,1,3);
       log("<b>"+esc(t.name)+"</b> 中毒 1（持續 3 回合）。");fx("spell",t.id,0)}
   }
   else if(p.char==="dwarf")gainShield(p,2,"酒意：");
@@ -2540,7 +2542,7 @@ function engineAwake(playerId){
     enemySummonsDmg(2);
   }
   else if(p.char==="ghost"){
-    opps.forEach(function(o){o.poison=Math.max(o.poison,3);o.poisonTurns=Math.max(o.poisonTurns,3);
+    opps.forEach(function(o){applyPoison(o,3,3);
       log("<b>"+esc(o.name)+"</b> 中毒 3（持續 3 回合）。");fx("spell",o.id,0)});
     enemySummonsDmg(2);
   }
@@ -2592,9 +2594,9 @@ function engineAwake(playerId){
     healPlayer(p,2,"");
   }
   else if(p.char==="slime"&&p.route==="A"){enemySummonsDmg(2);
-    opps.forEach(function(o){o.summons.forEach(function(sm){sm.poison=Math.max(sm.poison||0,2);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);
+    opps.forEach(function(o){o.summons.forEach(function(sm){applyPoison(sm,2,2);
       log(esc(sm.n)+" 中毒 2（持續 2 回合）。")});
-      o.poison=Math.max(o.poison,2);o.poisonTurns=Math.max(o.poisonTurns,2);
+      applyPoison(o,2,2);
       log("<b>"+esc(o.name)+"</b> 中毒 2。")});
     healPlayer(p,3,"");
   }
@@ -2605,7 +2607,7 @@ function engineAwake(playerId){
     else{healPlayer(p,2,"");gainShield(p,2,"深淵吞噬：")}
   }
   else if(p.char==="slime"){enemySummonsDmg(3);
-    opps.forEach(function(o){o.poison=Math.max(o.poison,2);o.poisonTurns=Math.max(o.poisonTurns,2);
+    opps.forEach(function(o){applyPoison(o,2,2);
       log("<b>"+esc(o.name)+"</b> 中毒 2。")});
     healPlayer(p,3,"");
   }
@@ -3173,7 +3175,7 @@ if(p.char==="robot"&&p.route==="A"&&p.alive&&p.shield>=7){p.shield=Math.min(SHIE
 if(p.char==="element"&&p.route==="A"&&p.alive){var _efk=fieldKind();if(_efk==="fog")gainShield(p,2,"四象輪轉・霧：");else if(_efk==="moon")healPlayer(p,1,"四象輪轉・月：");else if(_efk==="storm"){p.energy+=1;log("<b>"+esc(p.name)+"</b> 四象輪轉・雷：能量 +1。")}}
 if(p.char==="commander"&&p.route==="A"&&p.alive&&formationComplete(p)){p.summons.forEach(function(sm){sm.hp=Math.min(sm.maxHp,sm.hp+2)});gainShield(p,2,"鐵旗方陣：");log("<b>"+esc(p.name)+"</b> 鐵旗方陣：陣型完整，士兵各回復 2 生命。")}
 if(p.char==="robot"&&p.alive&&p.shield<SHIELD_CAP){p.shield+=1;log("<b>"+esc(p.name)+"</b> 程序死守：回合開始獲得 1 點護盾（共 "+p.shield+"/"+SHIELD_CAP+"）。");fx("shield",p.id,1)}
-if(p.char==="beast"&&p.route==="B"&&p.alive&&p.summons.length===1&&(p._soloGrow||0)<5){p._soloGrow=(p._soloGrow||0)+1;var _solo=p.summons[0];_solo.atk+=1;_solo.hp+=1;_solo.maxHp+=1;log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_solo.n)+" 成長 +1/+1（第 "+p._soloGrow+" 次）。")} if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;gateAdd(p,1);log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){sm.poison=Math.max(sm.poison||0,1);sm.poisonTurns=Math.max(sm.poisonTurns||0,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
+if(p.char==="beast"&&p.route==="B"&&p.alive&&p.summons.length===1&&(p._soloGrow||0)<5){p._soloGrow=(p._soloGrow||0)+1;var _solo=p.summons[0];_solo.atk+=1;_solo.hp+=1;_solo.maxHp+=1;log("<b>"+esc(p.name)+"</b> 獸王獨奏："+esc(_solo.n)+" 成長 +1/+1（第 "+p._soloGrow+" 次）。")} if(p.char==="slime"&&p.alive){aliveOpponents(p).forEach(function(o){o.summons.slice().forEach(function(sm){sm.hp-=1;gateAdd(p,1);log(esc(sm.n)+" 被溶骨酸液腐蝕（剩 "+Math.max(0,sm.hp)+" 血）。");fx("hit",o.id,1);if(sm.hp<=0)killSummon(o,sm,"被酸液溶解！");else if(p.route==="A"){applyPoison(sm,1,2);log(esc(sm.n)+" 中毒 1（持續 2 回合）。")}})})}
 p.maxEnergy=Math.min(8,p.maxEnergy+1);
 p.energy=p.maxEnergy;
 if(p.firstTurnEnergy){var _fte=p.firstTurnEnergy;p.energy+=_fte;p.firstTurnEnergy=0;log("<b>"+esc(p.name)+"</b> 後手補償：第一回合能量 +"+_fte+"（共 "+p.energy+"）。")}
@@ -3258,7 +3260,7 @@ log("<b>"+esc(src.name)+"</b> 流血 "+trap.val+"！");
 dealDamage(target,src,2+trapBonus,{noTrap:true});
 }
 if(trap.kind==="poison"){
-src.poison=Math.max(src.poison,trap.val); src.poisonTurns=2;
+applyPoison(src,trap.val,2);
 log("<b>"+esc(src.name)+"</b> 中毒 "+trap.val+"！");
 dealDamage(target,src,2+trapBonus,{noTrap:true});
 }
@@ -3431,7 +3433,7 @@ dealDamage(p,tgt,dmg,{pierce:card.pierce});
 }
 }
 if(tgt.alive&&hitHero){
-if(card.poison){if(p.char==="ghost")gateAdd(p,1);tgt.poison=Math.max(tgt.poison,card.poison);tgt.poisonTurns=(p.char==="ghost"?3:2);log("<b>"+esc(tgt.name)+"</b> 中毒 "+card.poison+"。")}
+if(card.poison){if(p.char==="ghost")gateAdd(p,1);applyPoison(tgt,card.poison,p.char==="ghost"?3:2);log("<b>"+esc(tgt.name)+"</b> 中毒 "+card.poison+"。")}
 if(card.weak){tgt.weak=Math.max(tgt.weak||0,card.weak);log("<b>"+esc(tgt.name)+"</b> 被弱化（下一次攻擊 −"+tgt.weak+"）。")}
 if(card.bleed){tgt.bleed=Math.max(tgt.bleed||0,card.bleed);tgt._bleedSrc=p.id;log("<b>"+esc(tgt.name)+"</b> 流血 "+card.bleed+"。");if(p.char==="dragon"&&p.route==="B")healPlayer(p,1,"逆鱗撕裂：")}
 if(card.mark){tgt._mark=1;log("<b>"+esc(tgt.name)+"</b> 被燈芯標記。")}
@@ -3784,7 +3786,7 @@ function publicState(forId){
     turnId:cur().id,pool:G.pool?G.pool.slice():null,coinTeam:(G.coinTeam===0||G.coinTeam===1)?G.coinTeam:null,coinSeq:G.coinSeq||0,orderPick:G.orderPick?{0:G.orderPick[0]||null,1:G.orderPick[1]||null}:null,log:G.log.slice(-14),fx:G.fx.slice(),
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
-        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,drink:p._drink||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,gate:gateProg(p),gateNeed:gateDef(p).need,gateLabel:gateDef(p).label,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
+        energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,_mark:p._mark?1:0,drink:p._drink||0,_drink:p._drink||0,atkPlayed:p._atkPlayed||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,gate:gateProg(p),gateNeed:gateDef(p).need,gateLabel:gateDef(p).label,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
         handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
         summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof,char:s.char,skin:clampSkin(s.skin),art:s.art,fxId:s.fxId||null,poison:s.poison||0,poisonTurns:s.poisonTurns||0}}),
@@ -4061,7 +4063,7 @@ return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20
 team:(p.team===0||p.team===1)?p.team:null,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",
 hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
 energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
-poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,bleed:Number(p.bleed)||0,_mark:p.mark?1:0,_drink:Number(p.drink)||0,weak:Math.max(0,Math.min(99,parseInt(p.weak,10)||0)) /* 與引擎一致：弱化可 >1，客人顯示不可夾成 1（2026-12-22） */,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),gate:Math.max(0,parseInt(p.gate,10)||0),gateNeed:Math.max(0,parseInt(p.gateNeed,10)||0),gateLabel:String(p.gateLabel||"").slice(0,30),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
+poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,bleed:Number(p.bleed)||0,_mark:p.mark?1:0,_drink:Number(p.drink)||0,weak:Math.max(0,Math.min(99,parseInt(p.weak,10)||0)) /* 與引擎一致：弱化可 >1，客人顯示不可夾成 1（2026-12-22） */,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),gate:Math.max(0,parseInt(p.gate,10)||0),gateNeed:Math.max(0,parseInt(p.gateNeed,10)||0),gateLabel:String(p.gateLabel||"").slice(0,30),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,atkPlayed:Math.max(0,parseInt(p.atkPlayed,10)||0),peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
 handCount:Number(p.handCount)||0,
 hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
 deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
@@ -4439,32 +4441,64 @@ if(view.chain>=2)return "共鳴生效中：這是本回合第 "+(view.chain+1)+"
 if(view.chain===1)return "共鳴進度 1/3：這是第 2 張，尚未共鳴；下一張（第 3 張）起 +2";
 return "共鳴進度 0/3：第 3 張起傷害／護盾／治療 +2";
 }
+/* 預覽=實際結算（2026-12-22 巡檢修復）：計算順序與 enginePlay/dealDamage 完全鏡像，
+   含契約加成（連刃/破盾/決鬥）、妮亞連鎖、目標減免（忍耐/守護/程序死守）、擊碎護盾。
+   陷阱內容隱藏無法預覽，介面另有「可能觸發」提示。純資訊，不加建議標籤。 */
+function previewHeroLoss(tgt,perHit,hits,pierce,hammerBreak){
+var shield=tgt.shield||0,blocked=0,hpLoss=0,notes=[];
+if(hammerBreak&&shield>0)shield-=Math.min(hammerBreak,shield);
+for(var h=0;h<hits;h++){var dmg=perHit;
+if(hasContract(tgt,"rennai")&&dmg>=6){dmg-=2;if(h===0)notes.push("忍耐契減免 −2")}
+if(hasContract(tgt,"shouhu")&&tgt.summons&&tgt.summons.length&&dmg>1){dmg-=1;if(h===0)notes.push("守護契減免 −1")}
+if(tgt.char==="robot"&&shield>0&&dmg>1){dmg-=1;if(h===0)notes.push("程序死守 −1")}
+var b=pierce?0:Math.min(shield,dmg);shield-=b;blocked+=b;hpLoss+=dmg-b;}
+return {blocked:blocked,hpLoss:hpLoss,notes:notes};
+}
 function previewCardDamage(me,card,tgt,tgtSummon,cardId){
-var baseDmgP=card.shieldDmg?Math.max(1,me.shield):card.dmg;var parts=[card.shieldDmg?("護盾值 "+baseDmgP):("基礎 "+card.dmg)],dmg=baseDmgP;
+var me2=Object.assign({},me,{_drink:me._drink||me.drink||0});
+/* 結算時隨從數：召喚先進場、獻祭先移除，獸群/軍陣/元素共鳴以結算當下為準 */
+var _effSummons=(me.summons||[]).slice();
+if(card.summon){var _push=Math.min(card.summon.count||1,Math.max(0,summonCap(me)-_effSummons.length));
+for(var _i=0;_i<_push;_i++)_effSummons.push({uid:-1-_i,n:card.summon.n,atk:card.summon.atk,hp:card.summon.hp,maxHp:card.summon.hp,art:cardId,fxId:cardId});}
+if(card.sacrifice&&_effSummons.length){var _wk=_effSummons.slice().sort(function(a,b){return a.hp-b.hp||a.atk-b.atk||a.maxHp-b.maxHp})[0];
+_effSummons=_effSummons.filter(function(x){return x!==_wk});}
+me2.summons=_effSummons;
+var tgt2=Object.assign({},tgt,{_mark:tgt._mark||tgt.mark||0});
+var baseDmgP=card.shieldDmg?Math.max(1,me.shield):card.dmg;
+var parts=[card.shieldDmg?("護盾值 "+baseDmgP):("基礎 "+card.dmg)];
 var resonance=(view.chain>=2&&view.round>=2)?2:0;
-if(resonance){dmg+=resonance;parts.push("共鳴 +2")}
 var sameB=cardId&&me.hand?Math.max(0,me.hand.filter(function(x){return x===cardId}).length-1):0;
-if(sameB){dmg+=sameB;parts.push("同名共鳴 +"+sameB)}
-var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0)
- +((me.char==="beast"&&!tgtSummon)?beastBonusOf(me):0);
-if(passB){dmg+=passB;parts.push((me.char==="beast"&&!tgtSummon?(me.route==="B"?"獸王獨奏":"獸群守望"):"被動")+" +"+passB)}
-if(me.weak){dmg-=me.weak;parts.push("弱化 −"+me.weak)}
+var passB=(me.char==="dwarf"?Math.min(2,Math.floor(me.shield/4)):0)+(me.char==="dragon"?(me.hp<=me.maxHp/4?2:me.hp<=me.maxHp/2?1:0):0);
+var contractB=0;
+if(hasContract(me,"lianren")&&card.t==="atk"&&((me.atkPlayed||0)+1)===3)contractB+=2;
+if(hasContract(me,"poshield")&&!tgtSummon&&tgt.shield>0)contractB+=2;
+if(hasContract(me,"juedou"))contractB+=tgtSummon?-1:1;
+if(me.char==="cat"&&me.route==="A"&&card.t==="atk"&&(view.chain+1)>=4)contractB+=1;
+var dmg=Math.max(1,baseDmgP+resonance-(me.weak||0)+sameB+passB+contractB);
+if(resonance)parts.push("共鳴 +2");
+if(sameB)parts.push("同名共鳴 +"+sameB);
+if(passB)parts.push("被動 +"+passB);
+if(contractB)parts.push("契約 "+(contractB>0?"+":"")+contractB);
+if(me.weak)parts.push("弱化 −"+me.weak);
+if(viewFieldKind()==="storm"){dmg+=1;parts.push("雷嵐場 +1")}
+if(!tgtSummon&&!card.pierce&&viewFieldKind()==="fog"){dmg-=2;parts.push("霧場濃霧 −2")}
 if(card.chainBonus&&view.chain>=1&&!resonance){dmg+=card.chainBonus;parts.push("連鎖加成 +"+card.chainBonus)}
 else if(card.chainBonus&&view.chain>=1&&resonance)parts.push("連鎖加成與共鳴不疊加");
 if(card.chainDmg&&view.chain>0){dmg+=card.chainDmg*view.chain;parts.push("連鎖終結 +"+(card.chainDmg*view.chain)+"（已出 "+view.chain+" 張）")}
-if(card.shieldBonus){var sb=Math.floor(me.shield/3);if(sb){dmg+=sb;parts.push("護盾加成 +"+sb)}}
+if(card.shieldBonus){var sb=Math.floor(me.shield/3);dmg+=sb;if(sb)parts.push("護盾加成 +"+sb)}
 if(card.sacrifice&&!me.summons.length){dmg=Math.ceil(dmg/2);parts.push("無隨從獻祭，傷害減半")}
-if(viewFieldKind()==="storm"){dmg+=1;parts.push("雷嵐場 +1")}
-if(!tgtSummon&&!card.pierce&&viewFieldKind()==="fog"){dmg-=2;parts.push("霧場濃霧 −2")}
 if(card.condNoShield&&!tgtSummon&&tgt.shield===0){dmg+=card.condNoShield;parts.push("目標無護盾 +"+card.condNoShield)}
-var _pvb=identityDmgBonus(me,card,tgt,tgtSummon);if(_pvb.bonus){dmg+=_pvb.bonus;_pvb.notes.forEach(function(n){parts.push(n)})}
+else if(card.condNoShield&&!tgtSummon)parts.push("目標有護盾，無盾加成不觸發");
+var _pvb=identityDmgBonus(me2,card,tgt2,tgtSummon);if(_pvb.bonus){dmg+=_pvb.bonus;_pvb.notes.forEach(function(n){parts.push(n)})}
 if(card.coreSpend){var _ps=Math.min(card.coreSpend,Math.max(0,me.shield-4));dmg+=_ps+(me.char==="robot"&&me.route==="B"?3:0);parts.push("核心炮擊 +"+(_ps+(me.char==="robot"&&me.route==="B"?3:0)))}
 if(card.hammerBreak&&!tgtSummon&&tgt.shield>0)parts.push("擊碎護盾 "+Math.min(card.hammerBreak,tgt.shield));
-else if(card.condNoShield&&!tgtSummon)parts.push("目標有護盾，無盾加成不觸發");
 dmg=Math.max(1,dmg);
-var hits=card.hits||1,total=dmg*hits;
-var blocked=(!tgtSummon&&!card.pierce)?Math.min(tgt.shield,total):0;
-return {perHit:dmg,hits:hits,total:total,parts:parts,blocked:blocked,hpLoss:total-blocked};
+var beastB=tgtSummon?0:beastBonusOf(me2);
+if(beastB)parts.push((me.route==="B"?"獸王獨奏":"獸群守望")+" +"+beastB);
+var perHit=dmg+beastB,hits=card.hits||1,total=perHit*hits;
+var loss=tgtSummon?{blocked:0,hpLoss:total,notes:[]}:previewHeroLoss(tgt,perHit,hits,card.pierce,card.hammerBreak);
+loss.notes.forEach(function(n){parts.push(n)});
+return {perHit:perHit,hits:hits,total:total,parts:parts,blocked:loss.blocked,hpLoss:loss.hpLoss};
 }
 function cardExtraNote(me,card){
 var notes=[],resonance=(view.chain>=2&&view.round>=2)?2:0;
@@ -4517,12 +4551,14 @@ prev="預覽 <b>"+pv.total+" 傷害</b>"+(pv.hits>1?"（"+pv.perHit+"×"+pv.hits
 +"<br><small>"+pv.parts.join("、")+"</small>";
 }else if(!isCard&&mySummon){
 var beastB=beastBonusOf(me);
-var dmg=Math.max(1,viewEffAtk(mySummon)-(me.weak||0)-(viewFieldKind()==="fog"?2:0))+beastB;
-var blocked=Math.min(o.shield,dmg);
+var dmg=Math.max(1,viewEffAtk(mySummon)-(me.weak||0));
+if(viewFieldKind()==="fog"&&dmg>1)dmg=Math.max(1,dmg-2);
+dmg+=beastB;
+var _sl=previewHeroLoss(o,dmg,1,false,0);var blocked=_sl.blocked;
 prev="預覽 <b>"+dmg+" 傷害</b>"+(viewFieldKind()==="lava"?"（攻擊 "+mySummon.atk+"＋熔岩場 1）":"")+(me.weak?"（弱化 −"+me.weak+"）":"")+(viewFieldKind()==="fog"?"（霧場濃霧 −2）":"")+(beastB?"（"+(me.route==="B"?"獸王獨奏":"獸群守望")+" +"+beastB+"）":"")
-+(blocked?"・護盾擋 "+blocked:"")
-+"・<b>實際扣血 "+(dmg-blocked)+"</b>・目標剩 "+Math.max(0,o.hp-(dmg-blocked))+" 血"
-+((dmg-blocked)>=o.hp?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命");
++(blocked?"・護盾擋 "+blocked:"")+(_sl.notes.length?"（"+_sl.notes.join("、")+"）":"")
++"・<b>實際扣血 "+_sl.hpLoss+"</b>・目標剩 "+Math.max(0,o.hp-_sl.hpLoss)+" 血"
++(_sl.hpLoss>=o.hp?'・<b style="color:#ff8fab">致命一擊！</b>':"・不會致命");
 }else if(isCard){
 prev="施加效果（無直接傷害）";
 }
