@@ -7,16 +7,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="樂遊戲平台">
 <meta property="og:title" content="鐘樓公館｜樂遊戲平台">
-<meta property="og:description" content="2–8 人合作逃脫，解謎找出真相。">
+<meta property="og:description" content="1–8 人合作逃脫（2 人以上最佳），解謎找出真相。">
 <meta property="og:url" content="https://h2131111.github.io/games/he-zuo-tao-tuo.html">
 <meta property="og:image" content="https://h2131111.github.io/games/og-image-v3.svg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="鐘樓公館｜樂遊戲平台">
-<meta name="twitter:description" content="2–8 人合作逃脫，解謎找出真相。">
+<meta name="twitter:description" content="1–8 人合作逃脫（2 人以上最佳），解謎找出真相。">
 <meta name="twitter:image" content="https://h2131111.github.io/games/og-image-v3.svg">
-<meta name="description" content="2–8 人合作逃脫，解謎找出真相。">
+<meta name="description" content="1–8 人合作逃脫（2 人以上最佳），解謎找出真相。">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2003,11 +2003,32 @@ function applyAction(pid,act){
     var sp=splitState();
     if(onlineCount()>1&&teamOf(p)!=="A"){deny(pid,"你在 B 隊鐘塔，看不到書房。");return;}
     var t=String(act.text||"").slice(0,160);
-    var groups=[["tea",/茶|熱|冒煙/],["foot",/腳印|濕|泥/],["key",/鑰匙|空鉤|少一支|少了/],["cat",/貓/],["clock",/鐘|十一|時間|停/]];
-    var fresh=0,hit=0;
-    groups.forEach(function(g){if(g[1].test(t)){hit++;if(!sp.found[g[0]]){sp.found[g[0]]=p.name;sp.cluePts++;fresh++;}}});
-    if(fresh>0)sp.fbBy[pid]="抓到 "+fresh+" 處對不起來的地方，線索分 +"+fresh+"（目前 "+sp.cluePts+" 分）。"+(sp.cluePts>=3?"鐘塔那邊傳來齒輪鬆動的聲音。":"");
+    /* 分隊打字防灌水：每處須同時說出「看到的東西＋它的狀態／跟管家說法對不起來的地方」
+       兩個語意元素，且是完整一句（去掉標點空白至少 6 字）；只打單字／堆關鍵字不給分。
+       一次送出最多 +1 分，其他發現分開一句一句說。 */
+    var groups=[
+      ["tea",/茶/,/熱|冒煙|冒著|沒涼|未涼|還溫|燙|新泡|剛泡/,/不熱|沒冒煙|已經涼|涼了/],
+      ["foot",/腳印|鞋印|足跡/,/濕|泥|水|新|剛|地上|門口|進來/,/沒有腳印|沒腳印|乾的/],
+      ["key",/鑰匙|空鉤|鉤/,/少|空|缺|不見|沒了|只剩/,/沒少|一支沒少|都在/],
+      ["cat",/貓/,/毛|爪|腳印|來過|進過|進來|痕|影|叫聲/,/沒有貓|貓沒來|貓從不/],
+      ["clock",/鐘|時間/,/停|十一|11|不走|沒走|指/,/沒停|還在走|走著/]];
+    var plain=t.replace(/[\s，。！？；：、,.!?;:「」『』（）()]/g,"");
+    var fresh=0,hit=0,partial=0,extra=0,hitGroups=[];
+    groups.forEach(function(g){
+      var obj=g[1].test(t),state=g[2].test(t),neg=g[3].test(t);
+      if(obj&&state&&!neg&&plain.length>=6)hitGroups.push(g[0]);
+      else if(obj||state)partial++;
+    });
+    /* 關鍵字堆疊：一次命中多處卻沒有標點、也沒有關係詞（的／還／有／在…），
+       不是在描述關係，整句不給分；正常一句塞多處也只記第一處。 */
+    if(hitGroups.length>=2&&!/[，。；、]/.test(t)&&!/(的|了|還|是|有|在|沒|不|像|跟|和|與|卻|明明|只剩|少了)/.test(t)){partial+=hitGroups.length;hitGroups=[];}
+    hit=hitGroups.length;
+    hitGroups.forEach(function(k){
+      if(!sp.found[k]){if(fresh<1){sp.found[k]=p.name;sp.cluePts++;fresh++;}else extra++;}
+    });
+    if(fresh>0)sp.fbBy[pid]="抓到 1 處對不起來的地方，線索分 +1（目前 "+sp.cluePts+" 分）。"+(extra>0?"一次先記一處，其他發現分開一句一句說。":"")+(sp.cluePts>=3?"鐘塔那邊傳來齒輪鬆動的聲音。":"");
     else if(hit>0)sp.fbBy[pid]="這處已經記下了。";
+    else if(partial>0)sp.fbBy[pid]="只說一個詞不算。把你看到的東西、它的樣子，和管家說法對不起來的地方，完整說成一句（一次一處）。";
     else sp.fbBy[pid]="管家沒有說話。";
     if(fresh>0){logMsg("<b>"+esc(p.name)+"</b> 在書房發現對不起來的地方，線索分 "+sp.cluePts+"。","good");emitSfx("pick");}
     broadcast();return;
@@ -2922,7 +2943,7 @@ function renderHome(){
   app.innerHTML='<div class="wrap">'+
   '<div class="hero cover"><img src="__IMG36__" alt="《鐘樓公館》主視覺：偵探背影面朝月夜下陰森的鐘樓公館，濃霧、枯樹與半開鐵門" width="2048" height="1152">'+
   '<div class="cap"><a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">合作逃脫・《鐘樓公館》</h1></a>'+
-  '<p>2–8 人連線，45–70 分鐘逃出公館。謎題要動腦、答案不白給；解開一道，揭露一段真相。單人也能玩。</p></div></div>'+
+  '<p>1–8 人連線（2 人以上最佳），45–70 分鐘逃出公館。謎題要動腦、答案不白給；解開一道，揭露一段真相。單人也能玩。</p></div></div>'+
 
   '<div class="card"><h2>選你的角色<span class="sub">八種族・八能力・🪙 樂幣 '+getCoins()+'・造型純外觀</span></h2>'+
   '<div class="row" style="margin-bottom:12px"><div class="field"><label class="lab">名字</label>'+
@@ -2978,7 +2999,7 @@ function renderLobby(){
   '<div class="hero"><img src="__IMG37__" alt="鐘樓公館玄關"><div class="shade"></div>'+
   '<div class="cap"><a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">《鐘樓公館》</h1></a><p>'+(me.solo?"單人模式":me.isHost?"把房號告訴朋友，等大家進來再開始。":"等待房主開始…")+'</p></div></div>'+
   (me.solo?"":'<div class="card"><h2 style="text-align:center">房號</h2><div class="codebig">'+esc(S.roomCode)+'</div>'+
-    '<p class="note" style="text-align:center">朋友打開這個頁面，輸入房號就能加入（2–8 人）</p></div>')+
+    '<p class="note" style="text-align:center">朋友打開這個頁面，輸入房號就能加入（1–8 人，2 人以上最佳）</p></div>')+
   '<div class="card"><h2>隊員（'+S.players.length+' 人）<span class="sub">難度：'+S.diffName+'・'+S.durationMin+' 分鐘</span></h2>'+playerChips()+'</div>'+
   '<div class="card"><h2>換角色<span class="sub">已被選走的不能選・🪙 樂幣 '+getCoins()+'，點角色進詳情，左右滑造型大圖（便宜到貴），按「穿戴」套用</span></h2>'+roleGrid(S.yourRole,taken)+'</div>'+
   '<div class="card"><div class="row">'+
@@ -3395,7 +3416,7 @@ function splitPanel(){
   if(view==="A"){
     out+='<div class="splitstory">管家說，十點熄燈後沒人進過書房，桌上的茶是下午剩的，牆上的鑰匙一支沒少，貓從不進這間房。<br><br>帳本攤在桌上，最後一頁有人用鉛筆畫了三個小圖，旁邊寫著「鐘響之前，照著排」。三個小圖是：貓、月亮、鑰匙。<br><br>落地鐘停著，不走了。</div>'+
     '<div style="font-size:17px;margin:14px 2px 8px;font-weight:400">你發現了什麼？你要怎麼做？</div>'+
-    '<div class="splitrow"><input id="splitAns" placeholder="自己打字回答…" value="'+esc(ui.splitDraft||"")+'"><button id="splitGo">送出</button></div>';
+    '<div class="splitrow"><input id="splitAns" placeholder="一次一處，完整一句：看到什麼、哪裡對不起來…" value="'+esc(ui.splitDraft||"")+'"><button id="splitGo">送出</button></div>';
   }else{
     out+='<div class="splitstory">鐘塔裡三口鐘大小不一，繩子都垂著。牆邊木板上有三個圓孔，旁邊的樑柱刻滿粉筆正字，最新一排只寫了一半。<br><br>木板下方嵌著三個齒輪盤，轉得動。</div>'+
     '<div class="dials">'+
