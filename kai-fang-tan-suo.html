@@ -6486,9 +6486,10 @@ $("joinBtn").onclick=()=>{
  if(typeof Peer==="undefined"){toast("連線元件未載入，請檢查網路後重整");return}
  const code=($("codeInput").value||"").replace(/\D/g,"");
  if(code.length!==4){toast("請輸入 4 位房號");return}
+ if(role==="guest"&&roomCode===code&&peer&&!peer.destroyed&&Date.now()-(peer._joinAt||0)<10000)return; /* 連線中不重複加入，避免自動重試打斷自己 */
  role="guest";roomCode=code;myReady=false;mySlot=-1;lobbyPlayers=[];renderLobby();
  if(peer)peer.destroy();
- peer=new Peer();
+ peer=new Peer();peer._joinAt=Date.now();
  peer.on("open",()=>{
    hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
    hostConn.on("open",()=>{
@@ -6578,7 +6579,7 @@ const _hc=$("heroCover");if(_hc)_hc.src=imgSrc("img/cover.jpg");renderCoins();re
     var tries=0,stopped=false;
     var iv=deps.setInterval(function(){
       if(stopped||deps.isGuestConnected()){deps.clearInterval(iv);return;}
-      if(++tries>12){deps.clearInterval(iv);deps.toast("連不上房主，請確認房主已進遊戲，或離開房間手動輸入房號");return;}
+      if(++tries>40){deps.clearInterval(iv);deps.toast("連不上房主，請確認房主已進遊戲，或離開房間手動輸入房號");return;}
       deps.joinRoom(params.room);
     },1500);
     return {mode:"guest",room:params.room,stop:function(){stopped=true;deps.clearInterval(iv);}};
