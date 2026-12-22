@@ -1415,6 +1415,13 @@ function aiBuyOptions(st,p){
 }
 function aiStep(st,rng){
 /* 回傳 true=有推進；房主與模擬共用 */
+if(st.phase==="goalpick"){
+ /* 密令階段斷線轉 AI 接手者由 AI 代選（2026-12-22 全巡檢第6條；比照開局 AI 隨機 2 選 1），
+    否則沒人選密令、pickSecret 永遠湊不齊全員，遊戲卡死 */
+ var gp=st.players.filter(function(p){return p.isAI&&!p.secret&&p.secretOptions&&p.secretOptions.length})[0];
+ if(!gp)return false;
+ return pickSecret(st,gp.id,gp.secretOptions[Math.floor(rng()*gp.secretOptions.length)],rng);
+}
 if(st.crackQueue&&st.crackQueue.length){
  var cp=pById(st,st.crackQueue[0].pid);
  if(!cp||!cp.isAI)return false;
