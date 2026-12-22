@@ -669,15 +669,43 @@ const GOALS=[
  {id:"g_rest",name:"喘口氣",desc:"長休 1 次並完成本章",prog:u=>[u.stats.rests,1],done:(u,win)=>win&&u.alive&&u.stats.rests>=1}];
 function goalDone(u,win){if(!u.goal)return false;const g=GOALS.find(x=>x.id===u.goal);
  return g.done?g.done(u,win):g.prog(u)[0]>=g.prog(u)[1];}
+// 目標可達性：照基礎牌池（poolFor，各手機一致、不看本地存檔等級牌）算能力，
+ // 抽不到該英雄根本做不到的目標（無獵標來源、治療/護盾總量湊不到門檻、無消耗牌）
+function goalCaps(id){let heal=0,shield=0,mark=0,loss=0;
+ poolFor(id).forEach(d=>{const c=makeCard(id,d);if(c.loss)loss++;
+  let ch=0,cs=0;
+  [c.top,c.bot].forEach(h=>{
+   if(h.t==="heal"||h.t==="mend")ch=Math.max(ch,h.n);
+   if(h.t==="lampHeal")ch=Math.max(ch,5);
+   if(h.t==="shield"||h.t==="bloodShield")cs=Math.max(cs,h.n);
+   if(h.t==="mend")cs=Math.max(cs,h.m);
+   if(h.t==="lampShield")cs=Math.max(cs,4);
+   if(h.t==="persist"&&h.kind==="shieldRound")cs=Math.max(cs,2*h.uses);
+   if(h.mark||(h.t==="persist"&&h.kind==="markAtk"))mark++;});
+  heal+=ch;shield+=cs;});
+ return{heal,shield,mark,loss};}
+function goalEligible(u,g,partyMark){const c=goalCaps(u.id);
+ if(g.id==="g_mark")return partyMark>=2; // 全隊要有獵標來源，擊倒獵標敵人才算
+ if(g.id==="g_heal")return c.heal>=6;
+ if(g.id==="g_shield")return c.shield>=6;
+ if(g.id==="g_loss")return c.loss>=1;
+ return true;}
 function assignGoals(){
  const room=QPARAM.get("room");
  const hs=heroes();
+ const partyMark=hs.reduce((n,u)=>n+goalCaps(u.id).mark,0);
+ const eligible=u=>GOALS.filter(g=>goalEligible(u,g,partyMark));
  if(room){ // 房間模式決定性抽取：各手機算得出自己的，隊友只看到「目標進行中」
   const used=new Set();
   hs.slice().sort((a,b)=>a.id<b.id?-1:1).forEach(u=>{let h=0;const s=room+":"+u.id;
    for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
-   let idx=h%GOALS.length;while(used.has(idx))idx=(idx+1)%GOALS.length;used.add(idx);u.goal=GOALS[idx].id;});
- }else{const pool=GOALS.map(g=>g.id);shuffle(pool);hs.forEach((u,i)=>u.goal=pool[i%pool.length]);}}
+   const cand=eligible(u).filter(g=>!used.has(g.id));
+   const list=cand.length?cand:eligible(u);
+   const g=list[h%list.length];used.add(g.id);u.goal=g.id;});
+ }else{const used=new Set();hs.forEach(u=>{
+   const cand=eligible(u).filter(g=>!used.has(g.id));
+   const list=cand.length?cand:eligible(u);
+   const g=list[Math.floor(Math.random()*list.length)];used.add(g.id);u.goal=g.id;});}}
 // ===== 章節間事件：只給情境與決定，不劇透後果；效果下一章開局才生效/揭曉 =====
 const EVENTS=[
  {id:"ev_gate",title:"回程・潮下水閘",text:"水位漲得比來時高。閘門另一邊有人敲了三下，又停了。守鐘人看著你們，等你們決定。",
@@ -1665,11 +1693,11 @@ $("confirm").onclick=()=>{
  aiPickAll();
  S.order=[];
  heroes().filter(u=>u.alive).forEach(u=>{
-  if(u.rested){u.played=[];S.order.push({u,init:99});return;}
+  if(u.rested){u.played=[];S.order.push({u,init:99,second:99});return;}
   u.played=u.picked.map(i=>u.hand[i]);
   u.played.forEach(card=>{(card.loss?u.lost:u.discard).push(card);if(card.loss){u.stats.lossUsed++;log(u.name+" 的強牌「"+card.name+"」用完消耗，本章不再回來。");}});
   u.hand=u.hand.filter((_,i)=>!u.picked.includes(i));
-  S.order.push({u,init:u.played[0].init});});
+  S.order.push({u,init:u.played[0].init,second:u.played[1]?u.played[1].init:99});});
  const drawn={};
  foes().filter(u=>u.alive).forEach(u=>{
    if(!drawn[u.name])drawn[u.name]=drawFoeAbility(u.name); // 每種敵人自己一副8張，同種共用本輪牌
@@ -1682,7 +1710,13 @@ $("confirm").onclick=()=>{
     +" 攻擊"+Math.max(0,(anyFoe?anyFoe.atk:0)+a.atk)+(a.shield?" 護盾+"+a.shield:"")+(a.push?" 推開1":"")
     +(a.curse?" 命中詛咒":"")+"（專屬牌組剩 "+S.foeDecks[n].deck.length+" 張）。");});
  heroes().filter(u=>u.rested).forEach(u=>log(u.name+" 長休中（先攻99）。"));
- S.order.sort((a,b)=>a.init-b.init);
+ // 先攻同值：英雄先於敵人；英雄之間比第二張牌先攻；敵人之間精英先；再同就照入列順序
+ S.order.forEach((o,i)=>o.seq=i);
+ S.order.sort((a,b)=>a.init-b.init
+  ||((a.u.side==="hero"?0:1)-(b.u.side==="hero"?0:1))
+  ||((a.second??99)-(b.second??99))
+  ||((b.u.elite?1:0)-(a.u.elite?1:0))
+  ||a.seq-b.seq);
  S.phase="act";S.turnIdx=-1;
  log("第 "+S.round+" 輪行動順序："+S.order.map(o=>o.init+" "+o.u.name).join(" → "));
  nextTurn();};
@@ -1908,7 +1942,7 @@ function finishAction(){
 function killUnit(src,t){if(!t.alive)return;t.alive=false;
  if(t.side==="foe"){const g=t.boss?6:t.elite?5:3;S.gold+=g;S.xp+=g;
   if(src&&src.side==="hero"&&src.stats){src.stats.kills++;if(t.mark)src.stats.markKills++;}
-  log(t.name+" 倒下了。金幣+"+g+" 經驗+"+(t.boss?6:3)+"。");}
+  log((t.elite?"精英・":"")+t.name+" 倒下了。金幣+"+g+" 經驗+"+g+"。");}
  else if(t.summon)killSummon(t);
  else log(t.name+" 倒下了。");}
 const FOE_TRAITS={"鏽衛":{shield:1},"骸鐘徒":{slowHit:1},"鏽傀":{retaliate:1},"鐘衛長":{shield:1,retaliate:1}};
@@ -2224,8 +2258,8 @@ if(new URLSearchParams(location.search).has("auto")){
 detail:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人（擊退所有敵人）／奪銅鑰匙（擊倒鐘衛長）"],["⏳","16 輪內完成，鐘聲落下前結束"],["🎁","每人一張個人目標，只有自己看得到內容，隊友只看到「目標進行中」；達成成長點 +1，沒達成不扣"]]},
 {t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後直接組牌（不選路線）"],["🤖","預設你只選自己的牌，AI 自動組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面只顯示敵人隻數與有無 Boss，並寫明開局就該知道的特殊機制（鐘聲每 3 輪全員隨機棄 1 張手牌、外室陷阱與積水、16 輪時限）；開門後才觸發的機制開門前不顯示，開門當下才以橫幅揭露"],["🃏","不選路線：每位牌池 14 張（基礎10＋招牌4，等級新牌另加），組牌點 4 張不帶、帶 10 張進場；打法靠帶哪幾張、每輪配哪兩張、用上半或下半形成"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"],["👥","十位英雄：磬守／鉚生／霧梭／燭芯／汐羽／滄瀾／砧心（破盾撞牆）／更漏（沙漏延敵換位，耗沙漏傷害+2）／牧潮（潮獸夥伴）／發條（蓄力炮擊，耗2點以上過熱自傷1）"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序"],["⬆️","一張用上半、另一張用下半，各選一個行動；任一上半可改基礎攻擊2、任一下半改基礎移動2（牌進棄牌，消耗牌改基礎行動不燒）"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
-["♾️","持續牌：用持續半邊後牌進持續區，效果觸發消耗次數（棋子下圓點、持續區看剩幾次），次數用完移除。每位英雄一張：磬守每輪護盾+2、鉚生攻擊+1、霧梭移動+1、燭芯每輪燈火+1、汐羽攻擊附獵標"],
+{t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序（小先動）；先攻同值時英雄先於敵人，英雄之間比第二張牌的數字，敵人之間精英先動"],["⬆️","一張用上半、另一張用下半，各選一個行動；任一上半可改基礎攻擊2、任一下半改基礎移動2（牌進棄牌，消耗牌改基礎行動不燒）"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
+["♾️","持續牌：用持續半邊後牌不進棄牌，改進持續區（棋子下圓點、持續區看剩幾次）；效果每次觸發消耗 1 次，次數用完該牌移除、本章不回手，短休／長休都不刷新次數。觸發時機：攻擊型每次攻擊觸發、移動型每次移動行動觸發、每輪型在之後每輪開始觸發（打出當輪不觸發）。七位英雄各一張：磬守「磬紋甲」每輪開始護盾+2（3 次）、鉚生「鉚甲」攻擊+1（3 次）、霧梭「霧衣」移動+1（3 次）、燭芯「燈罩」每輪開始燈火+1（2 次）、汐羽「獵標」攻擊附獵標（3 次）、砧心「鍛火甲」攻擊+1（4 次）、更漏「夜霧衣」移動+1（3 次）；滄瀾／牧潮／發條沒有持續牌（召喚牌另計）"],
 ["🌊","召喚：滄瀾「漩渦」召喚潮靈（血4攻2移2）、牧潮「喚潮獸」召喚潮獸（血5攻2移3），在主人回合前自動逼近攻擊，敵人也會打它；被打散召喚牌移除。治療／護盾可以給自己的召喚獸"],
 ["🔨","砧心（矮人鍛匠，血14）：破盾、推敵撞牆（撞牆+2）、把敵人推入陷阱；鍛火甲持續攻擊+1。打法靠站位把敵人推到牆邊與陷阱"],
 ["⏳","更漏（幽靈守夜，血9）：先攻快、緩速延敵、與隊友換位；沙漏指示物上限3，耗1沙漏的攻擊傷害+2。沙漏沒存夠就打不出重擊"],
@@ -2242,7 +2276,7 @@ detail:[
 simplePages:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人／奪銅鑰匙"],["⏳","16 輪內完成"],["🎁","個人目標只有自己看得到，達成成長點 +1"]]},
 {t:"準備",rows:[["👥","真人＋AI 共 1–6 人，選角不重複"],["🃏","不選路線：牌池14張組牌帶10張進場"],["🎒","工坊先裝好武器／防具／飾品各 1"]]},
-{t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動"],["😴","短休回收棄牌隨機失1（可受1傷重抽）；長休整輪不動、回血2、自選失1"],["⌖","瞄準圖示後的數字＝射程格數；沒圖示＝要相鄰"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
+{t:"回合流程",rows:[["✋","每位選 2 張牌，小數字先動；同值英雄先於敵人，英雄比第二張，敵人精英先"],["♾️","持續牌進持續區，觸發消耗次數、用完移除不回手：磬守每輪護盾+2（3次）、鉚生攻擊+1（3次）、霧梭移動+1（3次）、燭芯每輪燈火+1（2次）、汐羽攻擊附獵標（3次）、砧心攻擊+1（4次）、更漏移動+1（3次）"],["😴","短休回收棄牌隨機失1（可受1傷重抽）；長休整輪不動、回血2、自選失1"],["⌖","瞄準圖示後的數字＝射程格數；沒圖示＝要相鄰"],["👹","敵人翻自己專屬 8 張能力牌行動"],["🎴","攻擊翻判定牌：加成→翻牌→扣護盾；優勢翻2選好、劣勢翻2選差、滾動連翻"],["✨","祝福 ×2／詛咒落空洗入，翻到移除"]]},
 {t:"成長",rows:[["⬆️","等級最高 Lv6：升級新牌二選一、成長點 +1、血量上限增加"],["⭐","完成章節成長點 +1，個人目標達成再 +1"],["🌱","專長改判定牌組"],["🎒","金幣買裝備、強化牌（牌面標 ✦）"],["🚪","結算後回程事件二選一，下一章才知道發生什麼"]]},
 {t:"勝利",rows:[["🏆","達成目標本章完成"],["🎁","寶箱在角落，回合結束站在上面開；繞路拿還是直衝自己衡量"],["💰","金幣經驗成長點保留，回工坊變強"]]}]});</script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('chen1');</script>
 <script src="bottomnav.js?v=2" defer></script>
