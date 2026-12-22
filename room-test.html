@@ -624,15 +624,18 @@ function syncMyVoice(){
   updateVoiceStat();renderMembers();
 }
 function updateMicCount(){
-  var n=roster.filter(function(r){return r.mic}).length;
-  document.querySelectorAll('.micCount').forEach(function(el){el.textContent=n;el.style.display=roster.length?'flex':'none'});
+  /* 麥克風鍵不再掛數字徽章（易誤讀為未讀/語音人數）；人數看語音列文字，鍵面只顯示開/關/未授權狀態 */
+  document.querySelectorAll('.micCount').forEach(function(el){el.textContent='';el.style.display='none'});
 }
 function updateVoiceStat(){
   var n=voiceCount(),others=Math.max(0,roster.length-1);
   var micNote=micDenied?'・麥克風未授權（點麥克風鍵重試）':(!micOn?'・麥克風關閉':(myId&&!localStream?'・麥克風準備中（點麥克風鍵開啟）':(!voiceCh.micAll&&voiceCh.micTeam?'・麥克風只送團隊':'')));
   var txt=(others===0?'語音：只有你一人（AI 不用語音）':'語音通話 '+n+'/'+others+' 人')+micNote+(remotePlayBlocked?'・點一下畫面開啟聲音':'');
   $('voiceStat').textContent=txt;$('voiceLine').textContent=txt+(others===0?'・等朋友進來':'');
-  ['btnMic','tbMic'].forEach(function(id){var b=$(id);b.classList.toggle('off',!micOn||micDenied);b.title='麥克風'+(micDenied?'未授權':(micOn?'開':'關'))});
+  ['btnMic','tbMic'].forEach(function(id){var b=$(id);var st=micDenied?'denied':(!micOn?'off':(!localStream?'pending':'on'));
+    b.classList.toggle('off',st==='off'||st==='denied');b.classList.toggle('denied',st==='denied');b.classList.toggle('pending',st==='pending');
+    var lbl=st==='denied'?'麥克風未授權，點按重試':st==='off'?'麥克風關閉，點按開啟':st==='pending'?'麥克風準備中':'麥克風開啟中（'+(voiceCh.micTeam&&!voiceCh.micAll?'只送團隊':'全體')+'），點按關閉';
+    b.title=lbl;b.setAttribute('aria-label',lbl);b.setAttribute('aria-pressed',st==='on'?'true':'false')});
   ['btnHear','tbHear'].forEach(function(id){var b=$(id);b.classList.toggle('off',!hearOn);b.title='喇叭'+(hearOn?'開':'關')});
   updateMicCount();
 }
@@ -1674,5 +1677,14 @@ img,video{max-width:100%}
  .roomHead .hbtn{padding:7px 6px!important;font-size:12px!important}
  .roomHead .vbtn{width:34px!important;height:34px!important;padding:7px!important;flex:none}
 }
+</style><style id="mic-badge-fix-2026-12-23">
+/* 麥克風鍵狀態一眼分清：開=綠亮+綠點、關=紅斜線、未授權=琥珀虛線框+驚嘆號、準備中=琥珀點呼吸；不再掛數字徽章 */
+.micCount{display:none!important}
+#btnMic.denied,#tbMic.denied{color:#fbbf24!important;border-color:rgba(251,191,36,.8)!important;border-style:dashed!important;background:rgba(120,80,10,.30)!important;opacity:1}
+#btnMic.denied .slash,#tbMic.denied .slash{stroke:#fbbf24;stroke-width:3}
+#btnMic.denied::before,#tbMic.denied::before{content:'!';position:absolute;left:-3px;top:-5px;width:14px;height:14px;border-radius:50%;background:#92400e;color:#fff7e0;border:1.5px solid rgba(251,191,36,.85);font-size:10px;font-weight:900;line-height:12px;text-align:center;z-index:2}
+#btnMic.pending,#tbMic.pending{color:#fbbf24!important;border-color:rgba(251,191,36,.7)!important;background:rgba(120,80,10,.25)!important}
+#btnMic.pending::after,#tbMic.pending::after{background:#fbbf24!important;box-shadow:0 0 6px #fbbf24;animation:micPend 1s ease-in-out infinite}
+@keyframes micPend{50%{opacity:.25}}
 </style><script src="refresh-guard.js?v=1"></script></body>
 </html>
