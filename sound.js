@@ -66,6 +66,7 @@ function onVisible(){
  try{if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
  try{document.dispatchEvent(new CustomEvent('le-sound-visible'))}catch(e){}
 }
+window.addEventListener('storage',function(e){if(e.key!==KEY||!e.newValue)return;try{var s=JSON.parse(e.newValue);if(s&&typeof s==='object'){state=s;emit();refreshPanel();}}catch(err){}});
 document.addEventListener('visibilitychange',function(){
  if(document.hidden)onHidden();else onVisible();});
 window.addEventListener('pagehide',function(){onHidden()});

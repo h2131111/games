@@ -25,7 +25,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'body.leInRoom #frBtn{display:none!important}'
 /* 房間殼 #roomFrameWrap z-index:9996 蓋住導覽列：房間開啟時導覽列浮到殼上層，房間畫面縮出底欄高度不被擋 */
 +'body.leRoomShellOpen #leNav{z-index:10001}body.leRoomShellOpen #leNavArrow{z-index:10002}body.leRoomShellOpen #leNavSheet{z-index:10003}'
-+'body.leRoomShellOpen .frModal,body.leRoomShellOpen #dmPanel,body.leRoomShellOpen #leSoundBack{z-index:10003!important}'
++'body.leRoomShellOpen .frModal,body.leRoomShellOpen #dmPanel,body.leRoomShellOpen #leSoundBack,body.leRoomShellOpen .modal{z-index:10003!important}'
 +'body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(62px + env(safe-area-inset-bottom))}'
 /*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}#leNav .ic svg{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin:0}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(34px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -107,6 +107,7 @@ function init(){
  document.getElementById('leNavFriends').onclick=function(){ /* 覆蓋面板，關閉回房間 */
   if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
  document.getElementById('leNavChat').onclick=function(){
+  try{var rf=document.getElementById('roomFrame');if(rf&&rf.contentWindow&&typeof rf.contentWindow.openChatHistory==='function'&&document.body.classList.contains('leRoomShellOpen')){rf.contentWindow.openChatHistory();return;}}catch(e){}
   if(clickVisible('chatBar'))return; /* 房間聊天覆蓋面板 */
   if(window.LePrivateChat){LePrivateChat.open();return;} /* 私聊面板（全部/房間/私聊/系統） */
   if(clickVisible('fbBtn')||clickVisible('chatFab')||clickVisible('chatBtn'))return;

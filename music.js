@@ -66,7 +66,7 @@ function applyVol(){
  }
  if(curEl&&!curEl.paused)fadeTo(curEl,targetVol(),80);
  if(targetVol()<=0&&curEl)curEl.pause();
- else if(targetVol()>0&&cur&&wantPlay&&unlocked&&!document.hidden)start(cur);
+ else if(targetVol()>0&&cur&&wantPlay&&unlocked&&!document.hidden&&(!curEl||curEl.paused))start(cur);
 }
 function start(key){
  load(key,function(ok){

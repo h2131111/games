@@ -12,7 +12,11 @@ var SB_KEY='sb_publishable_5BczBPF0DKF0OEUzUcg5fA_AjlmMA_Q';
 var CH='leyou-public-rooms';
 var GAMES={dnd:{name:'異界冒險團',icon:'🐉',max:8,coverIdx:0},
   escape:{name:'鐘樓公館',icon:'🕰️',max:8,coverIdx:1},
-  card:{name:'刃與契',icon:'🗡️',max:4,coverIdx:2}};
+  card:{name:'刃與契',icon:'🗡️',max:4,coverIdx:2},
+  yuanan:{name:'遠岸旅人',icon:'🧭',max:6,coverIdx:3},
+  dice:{name:'鍛骰之路',icon:'🎲',max:4,coverIdx:4},
+  chen:{name:'沉鐘戰線',icon:'🔔',max:6,coverIdx:5},
+  nextstation:{name:'觀光路線規劃師',icon:'🚇',max:6,coverIdx:6}};
 var rooms={};        /* code -> {code,host,game,players,max,status,locked,seen,src} */
 var filter='all';
 var sb=null,channel=null,channelState='init',trackedKey='',lastTrackJson='';
