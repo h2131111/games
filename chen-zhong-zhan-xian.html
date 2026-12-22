@@ -1313,14 +1313,21 @@ function renderGoal(){
   +"<div class='sys-note' id='myGoalDesc'>"+g.desc+"</div>"
   +"<div class='goal-bar'><i style='width:"+pct+"%'></i></div>"
   +(others?"<div class='goal-others'>"+others+"</div>":"");}
-window.__chenGoalFor=function(heroId){ // 房間客人端：算自己的目標（決定性抽取）
+window.__chenGoalFor=function(heroId){ // 房間客人端：算自己的目標（決定性抽取，須與 assignGoals 完全相同）
  const room=QPARAM.get("room");if(!room)return null;
- const ids=HERO_ORDER.slice().sort();const used=new Set();let mine=null;
- // 與 assignGoals 相同算法：依在場英雄集合排序逐一分配；客人不知道全隊名單時以全英雄序近似
- heroes().map(u=>u.id).sort().forEach(id=>{let h=0;const s=room+":"+id;
+ // 隊伍名單取房主快照 DOM 的英雄（客人本地 heroes() 只有預設隊，會算錯/算不到）
+ let team=[...new Set([...document.querySelectorAll("[data-hero-id]")].map(e=>e.dataset.heroId))].filter(id=>HERO_ORDER.includes(id));
+ if(!team.includes(heroId))team=heroes().map(u=>u.id);
+ if(!team.includes(heroId))return null;
+ const partyMark=team.reduce((n,id)=>n+goalCaps(id).mark,0);
+ const used=new Set();let mine=null;
+ team.slice().sort().forEach(id=>{let h=0;const s=room+":"+id;
   for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
-  let idx=h%GOALS.length;while(used.has(idx))idx=(idx+1)%GOALS.length;used.add(idx);
-  if(id===heroId)mine=GOALS[idx];});
+  const elig=GOALS.filter(g=>goalEligible({id},g,partyMark));
+  const cand=elig.filter(g=>!used.has(g.id));
+  const list=cand.length?cand:elig;
+  const g=list[h%list.length];used.add(g.id);
+  if(id===heroId)mine=g;});
  return mine;};
 // ===== 裝備使用 =====
 function equipUser(){if(S.phase==="act"&&S.cur&&S.cur.side==="hero")return S.cur;
