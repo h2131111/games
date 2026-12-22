@@ -144,7 +144,7 @@ button{font-family:inherit;cursor:pointer}
 <div id="app">
  <div class="lanterns" id="lanterns"></div>
  <header><div><h1>夜祭獵團</h1><div class="sub">可玩原型・A/B/C 對照</div></div>
- <span><button class="btn" id="fxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="cycleFx()">演出：正常</button><button class="btn" id="sfxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="toggleSfx()">音效：開</button><button class="btn" style="width:auto;padding:8px 10px;font-size:14px" onclick="openRules()">規則</button></span></header>
+ <span><button class="btn" id="fxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="cycleFx()">演出：正常</button><button class="btn" id="sfxBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="toggleSfx()">音效：開</button><button class="btn" id="bgmBtn" style="width:auto;padding:8px 8px;margin-right:5px;font-size:14px" onclick="toggleBgm()">音樂：開</button><button class="btn" style="width:auto;padding:8px 10px;font-size:14px" onclick="openRules()">規則</button></span></header>
  <div id="setup"></div>
  <div id="battle" style="display:none">
   <div id="phase"></div>
@@ -167,7 +167,7 @@ button{font-family:inherit;cursor:pointer}
  <h2>規則</h2>
  <div class="row"><button class="btn sel" id="ruleShort" onclick="ruleTab(0)">簡潔版</button>
  <button class="btn" id="ruleLong" onclick="ruleTab(1)">詳細版</button></div>
- <div id="ruleBody"></div>
+ <div id="ruleBody"></div><p class="small">音樂：Shamisen Rock on Festival Eve — Otomusu（免費商用）；Mountain Emperor — Kevin MacLeod (incompetech.com)，CC BY 4.0 https://creativecommons.org/licenses/by/4.0/</p>
  <button class="btn primary" onclick="document.getElementById('rules').classList.remove('open')">關閉</button>
 </div></div>
 <div class="overlay" id="endOverlay"><div class="sheet" id="settlement"></div></div>
@@ -585,7 +585,7 @@ function renderSetup(){
  <p class="small">原型說明：獵人美術已上，篝兒、阿鑼、白翎技能有語音（點卡片可試聽），王仍是示意剪影，正式版另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`;
 }
 function restoreGame(){let saved=null;try{saved=JSON.parse(localStorage.getItem('yeji-save')||'null')}catch(e){}
- if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();$('sfxBtn').textContent=sfxLabel();return}
+ if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();$('sfxBtn').textContent=sfxLabel();$('bgmBtn').textContent=bgmLabel();return}
  S=saved.S;S.rng=Math.random;backhand=saved.backhand!==false;selMode=S.mode;selParty=S.party;
  aiPlanned=false;lockCounts={};pending=null;resolveQueue=[];
  S.hunters.forEach(h=>{h.locked=null}); // B 鎖定不跨重新整理保存，全部重新鎖
@@ -600,7 +600,7 @@ function startGame(){
 function partPos(id){return{stomach:[30,58],claw:[46,76],drum:[28,10],tail:[89,36]}[id]}
 function saveGame(){try{if(S&&!S.over){const{rng,...rest}=S;localStorage.setItem('yeji-save',JSON.stringify({S:rest,backhand,selMode,selParty,selHunter,selBossLv,selChallenge,selBranch}))}else localStorage.removeItem('yeji-save')}catch(e){}}
 function render(){
- saveGame();
+ saveGame();updateBgm();
  const it=S.intent;
  $('phase').textContent=S.over?'結算':`第 ${S.round} 回合・${S.mode==='A'?'A 依序精算':S.mode==='B'?'B 同時鎖意圖':'C 原作模式'}`;
  $('parts').innerHTML=S.mode==='C'?'':S.parts.map(p=>{const[x,y]=partPos(p.id);
@@ -831,6 +831,40 @@ let voiceAudio=null;
 function playVoice(id){if(!sfxOn||FX_AUTOTEST||!VOICE[id])return;initAudio();
  try{if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}
  voiceAudio=new Audio(VOICE[id]);voiceAudio.volume=0.9;voiceAudio.play().catch(()=>{})}catch(e){}}
+/* ===== BGM：戰鬥曲／怒氣曲，外部資料檔延遲載入，交叉淡化切換 ===== */
+let bgmOn=localStorage.getItem('yeji-bgm')!=='0',bgmMode=null,bgmFade=null;
+const bgmEls={},bgmLoading={};
+function bgmLabel(){return bgmOn?'音樂：開':'音樂：關'}
+function toggleBgm(){bgmOn=!bgmOn;localStorage.setItem('yeji-bgm',bgmOn?'1':'0');
+ $('bgmBtn').textContent=bgmLabel();updateBgm()}
+function loadBgmData(mode){const key=mode==='rage'?'YEJI_BGM_RAGE':'YEJI_BGM';
+ if(window[key])return Promise.resolve(window[key]);
+ if(bgmLoading[mode])return bgmLoading[mode];
+ bgmLoading[mode]=new Promise(res=>{const sc=document.createElement('script');
+  sc.src=mode==='rage'?'ye-ji-bgm-rage.js':'ye-ji-bgm.js';
+  sc.onload=()=>res(window[key]||null);sc.onerror=()=>res(null);
+  document.head.appendChild(sc)});
+ return bgmLoading[mode]}
+function desiredBgmMode(){if(!S||S.over||!bgmOn||FX_AUTOTEST)return null;
+ if($('battle').style.display==='none')return null;
+ return (S.challenge||S.odActive||S.rage>=7)?'rage':'normal'}
+function fadeBgm(el,to,done){const from=el.volume,t0=Date.now();
+ if(el._fadeIv)clearInterval(el._fadeIv);
+ el._fadeIv=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/1200);
+  el.volume=Math.max(0,Math.min(1,from+(to-from)*k));
+  if(k>=1){clearInterval(el._fadeIv);el._fadeIv=null;if(done)done()}},60)}
+function updateBgm(){const want=desiredBgmMode();
+ if(want===bgmMode){if(want&&bgmEls[want]&&bgmEls[want].paused)bgmEls[want].play().catch(()=>{});return}
+ const prev=bgmMode;bgmMode=want;
+ if(prev&&bgmEls[prev]){const el=bgmEls[prev];fadeBgm(el,0,()=>el.pause())}
+ if(!want)return;
+ loadBgmData(want).then(src=>{if(!src||bgmMode!==want)return;
+  if(!bgmEls[want]){bgmEls[want]=new Audio(src);bgmEls[want].loop=true;bgmEls[want].preload='auto'}
+  const el=bgmEls[want];el.volume=0;el.play().catch(()=>{});
+  fadeBgm(el,want==='rage'?0.34:0.3)});
+ window.__bgmState={mode:bgmMode,on:bgmOn}}
+document.addEventListener('pointerdown',()=>{if(bgmMode&&bgmEls[bgmMode]&&bgmEls[bgmMode].paused)bgmEls[bgmMode].play().catch(()=>{})},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Object.values(bgmEls).forEach(el=>el.pause())}else updateBgm()});
 function initAudio(){if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
  try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   masterGain=audioCtx.createGain();masterGain.gain.value=0.16;masterGain.connect(audioCtx.destination)}catch(e){}}
@@ -1100,7 +1134,7 @@ function actOrder(seat){
  performActionFx(h,act).then(()=>afterAction());
 }
 function endGame(){
- render();
+ render();updateBgm();
  const win=S.over==='win';
  $('settlement').innerHTML=`<div class="big">${win?'祭燈奪回':'獵團敗退'}</div>
  <p>${win?'噬燈大獏倒下，夜祭的燈一盞盞亮回來。':'燈火熄了，今晚先撤。'}</p>
@@ -1132,7 +1166,7 @@ const RULE_LONG=RULE_SHORT+`<h3>怒氣</h3><p>每回合 +1、打斷部位 +2、�
 function ruleTab(n){$('ruleBody').innerHTML=n?RULE_LONG:RULE_SHORT;
  $('ruleShort').classList.toggle('sel',!n);$('ruleLong').classList.toggle('sel',!!n)}
 function openRules(){ruleTab(0);$('rules').classList.add('open')}
-renderSetup();
+renderSetup();$('bgmBtn').textContent=bgmLabel();$('sfxBtn').textContent=sfxLabel();
 if(new URLSearchParams(location.search).has('fxdemo')){selMode='B';selParty=6;selHunter=2;startGame();
  setTimeout(()=>{const st=$('fxDiceStage');$('fxDiceLabel').textContent='王反擊擲骰';
   $('fxDiceRow').innerHTML=[6,4,5,2].map((f,i)=>'<div class="fxDie settled '+(i<3?'hit':'miss')+'">'+['⚀','⚁','⚂','⚃','⚄','⚅'][f-1]+'</div>').join('');
