@@ -3892,6 +3892,20 @@ function cardSlotSave(summary){
     players:players.length?players:LeSlots.slot('card',LeSlots.active('card')).players||[],
     data:{myChar:myChar,aiDiff:aiDiff,teamMode:!!(lobby&&lobby.teamMode)}});
 }
+/* 客人造型擁有權驗證（2026-12-22 全巡檢第4條）：客人送帳號同步的擁有清單，
+   房主只認免費款／清單內／管理者全解鎖，其餘還原預設造型，不再只 clamp 就放行 */
+function guestSkinAllowed(charId,skinIdx,acct,name,owned){
+  var ch=CHARS[charId]; if(!ch)return 0;
+  var idx=Math.min(clampSkin(skinIdx),ch.skins.length-1);
+  var def=(typeof SKIN_DEFAULT!=="undefined"&&SKIN_DEFAULT[charId]!=null)?SKIN_DEFAULT[charId]:0;
+  if(ch.skins[idx]&&ch.skins[idx].price===0)return idx;
+  var a=String(acct||"").toLowerCase(),nm=String(name||"").trim().toLowerCase();
+  if(a.indexOf("24174eae")===0||nm==="h2131111")return idx;
+  var un=Array.isArray(owned)?owned.slice(0,300):[];
+  if(un.indexOf(charId+":"+idx)>=0||(idx===1&&un.indexOf(charId)>=0))return idx;
+  if(isFemaleThreeOnly(charId)&&idx===4&&(un.indexOf(charId+":5")>=0||un.indexOf(charId+":4")>=0))return idx;
+  return def;
+}
 function createRoom(){
   if(!peerAvailable()){toast("連線元件載入失敗，請檢查網路後重新整理");return}
   cardSlotApply();
@@ -3907,11 +3921,10 @@ function createRoom(){
   });
   peer.on("connection",function(conn){
     conn.on("open",function(){
-      if(lobby&&lobby.players.length>=4){conn.send({t:"full"});setTimeout(function(){conn.close()},400);return}
       var pid="g"+(uidSeq++);
       guestConns[conn.peer]={conn:conn,playerId:pid};
-      conn.on("data",function(msg){hostOnData(pid,conn,msg)});
-      conn.on("close",function(){hostOnDisconnect(pid)});
+      conn.on("data",function(msg){var g=guestConns[conn.peer];hostOnData(g?g.playerId:pid,conn,msg)});
+      conn.on("close",function(){var g=guestConns[conn.peer];delete guestConns[conn.peer];hostOnDisconnect(g?g.playerId:pid,conn)});
     });
   });
 }
@@ -3919,11 +3932,23 @@ function hostOnData(pid,conn,msg){
   if(!msg||!msg.t)return;
   if(msg.t==="join"){
     if(!lobby)return;
+    var jacct=msg.acct?String(msg.acct):null;
+    /* 重複 join／重連同帳號：回到原席位，不再多佔一席（2026-12-22 全巡檢第4條） */
+    var exist=lobby.players.filter(function(p){return p.id===pid||(jacct&&p.acct===jacct)})[0];
+    if(exist){
+      guestConns[conn.peer]={conn:conn,playerId:exist.id};
+      conn.send({t:"joined",yourId:exist.id,code:roomCode});
+      if(G)conn.send({t:"state",state:publicState(exist.id)});
+      else{conn.send({t:"lobby",lobby:lobby});broadcastLobby();renderLobby()}
+      return;
+    }
+    /* 開局後（或 BP 中）遲到入座：擋下並提示，不加席、不廣播大廳拉回其他人 */
+    if(G||lobby.bp){conn.send({t:"started"});setTimeout(function(){try{conn.close()}catch(e){}},400);return}
     if(lobby.players.length>=4){conn.send({t:"full"});return}
     var jchar=CHARS[msg.char]?msg.char:"cat";
-    if(window.LeSlots){var _cc=LeSlots.charFor('card',LeSlots.active('card'),msg.acct?String(msg.acct):null,String(msg.name||""));
+    if(window.LeSlots){var _cc=LeSlots.charFor('card',LeSlots.active('card'),jacct,String(msg.name||""));
       if(_cc&&CHARS[_cc]&&!lobby.players.some(function(p){return p.char===_cc}))jchar=_cc;}
-    lobby.players.push({id:pid,acct:msg.acct?String(msg.acct):null,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:clampSkin(msg.skin),isAI:false,host:false,team:lobby.players.length%2});
+    lobby.players.push({id:pid,acct:jacct,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:guestSkinAllowed(jchar,msg.skin,jacct,msg.name,msg.skins),isAI:false,host:false,team:lobby.players.length%2});
     cardSlotSave();
     conn.send({t:"joined",yourId:pid,code:roomCode});
     broadcastLobby(); renderLobby();
@@ -3934,7 +3959,7 @@ function hostOnData(pid,conn,msg){
     bpAct(pid,msg.char);
   }else if(msg.t==="prof"&&lobby){
     var pl=lobby.players.filter(function(x){return x.id===pid})[0];
-    if(pl&&CHARS[msg.char]){pl.char=msg.char;pl.prof=CHARS[msg.char].prof;pl.skin=clampSkin(msg.skin);broadcastLobby();renderLobby()}
+    if(pl&&CHARS[msg.char]&&!G&&!lobby.bp){pl.char=msg.char;pl.prof=CHARS[msg.char].prof;pl.skin=guestSkinAllowed(msg.char,msg.skin,pl.acct,pl.name,msg.skins);broadcastLobby();renderLobby()}
   }else if(msg.t==="act"&&G){
     var a=msg.action||{}, err=null;
     if(a.kind==="play")err=enginePlay(pid,a.handIndex,a.target);
@@ -3952,7 +3977,9 @@ function hostOnData(pid,conn,msg){
     else afterChange();
   }
 }
-function hostOnDisconnect(pid){
+function hostOnDisconnect(pid,fromConn){
+  var stillConnected=Object.keys(guestConns).some(function(k){var g=guestConns[k];return g.playerId===pid&&g.conn!==fromConn&&g.conn&&g.conn.open});
+  if(stillConnected)return;
   if(lobby&&!G&&lobby.bp){
     var bpP=lobby.players.filter(function(x){return x.id===pid})[0];
     if(bpP){bpP.isAI=true;bpP.aiDiff="normal";bpP.name=bpP.name+"（AI接手）"}
@@ -3996,7 +4023,7 @@ function joinRoom(code){
     var opened=false;
     hostConn.on("open",function(){
       opened=true;
-      hostConn.send({t:"join",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar)});
+      hostConn.send({t:"join",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});
     });
     hostConn.on("data",guestOnData);
     hostConn.on("close",function(){
@@ -4064,8 +4091,9 @@ return lb;
 function guestOnData(msg){
   if(window.__backToRoom)window.__backToRoom(msg);
   if(!msg||!msg.t)return;
-  if(msg.t==="joined"){myId=msg.yourId;roomCode=msg.code;showLobby()}
-  else if(msg.t==="lobby"){lobby=sanitizeLobby(msg.lobby);if(lobby){showLobby();renderLobby()}}
+  if(msg.t==="joined"){myId=msg.yourId;roomCode=msg.code;if(!view)showLobby()}
+  else if(msg.t==="lobby"){if(view)return;lobby=sanitizeLobby(msg.lobby);if(lobby){showLobby();renderLobby()}}
+  else if(msg.t==="started"){toast("這局已經開始，無法中途加入；等下一局或請房主回房間再進")}
   else if(msg.t==="full"){toast("房間已滿（最多 4 人）")}
   else if(msg.t==="err"){toast(msg.msg)}
   else if(msg.t==="state"){
@@ -5610,7 +5638,7 @@ else if(hostConn&&hostConn.open)hostConn.send({t:"team"});
 document.querySelectorAll("[data-lchar]").forEach(function(el){
 el.onclick=function(){
 myChar=el.getAttribute("data-lchar"); myProf=CHARS[myChar].prof;
-if(hostConn&&hostConn.open)hostConn.send({t:"prof",char:myChar,skin:mySkinFor(myChar)});
+if(hostConn&&hostConn.open)hostConn.send({t:"prof",char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});
 };
 });
 document.querySelectorAll("[data-bp]").forEach(function(el){
