@@ -1824,15 +1824,30 @@ function joinRoom(code){
 function hostOnMsg(conn,msg){
  if(!msg||!msg.t)return;
  if(msg.t==="join"){
+  /* 身分以連線為準（2026-12-22 全巡檢第5條）：不信客人自報 id，房主配發；
+     重複 join／重連同帳號回原席，不再多佔一席（比照刃與契第4條） */
+  var jacct=msg.acct?String(msg.acct):null;
+  var exist=lobby.players.filter(function(p){return !p.host&&
+   ((conn._pid&&p.id===conn._pid)||(jacct&&p.acct===jacct))})[0];
+  if(exist){
+   conns[conn.peer]=conn;conn._pid=exist.id;
+   if(exist.isAI){exist.isAI=false;exist.name=exist.name.replace(/\(AI接手\)$/,"");
+    if(G){var gp0=G.players.filter(function(x){return x.id===exist.id})[0];if(gp0)gp0.isAI=false}}
+   conn.send({t:"welcome",id:exist.id,lobby:lobby});
+   if(G&&G.phase!=="over")conn.send({t:"view",view:viewFor(exist.id)});
+   broadcastLobby();renderLobby();return;
+  }
   if(G&&G.phase!=="over"){conn.send({t:"full"});return}
   if(lobby.players.length>=4){conn.send({t:"full"});return}
-  var pid=String(msg.id||("g"+Math.random().toString(36).slice(2,8)));
+  var pid;
+  do{pid="g"+Math.random().toString(36).slice(2,9)}
+  while(lobby.players.some(function(p){return p.id===pid}));
   var ch=CHARS[msg.char]?msg.char:"fox";
-  if(window.LeSlots&&msg.acct){
-   var back=LeSlots.charFor("dice",LeSlots.active("dice"),String(msg.acct),String(msg.name||""));
+  if(window.LeSlots&&jacct){
+   var back=LeSlots.charFor("dice",LeSlots.active("dice"),jacct,String(msg.name||""));
    if(back&&CHARS[back])ch=back;}
   lobby.players.push({id:pid,name:String(msg.name||"客人").slice(0,8),char:ch,skin:(msg.skin===1||msg.skin===2)?msg.skin:0,
-   isAI:false,host:false,acct:msg.acct||null});
+   isAI:false,host:false,acct:jacct});
   conns[conn.peer]=conn;conn._pid=pid;
   conn.send({t:"welcome",id:pid,lobby:lobby});
   broadcastLobby();renderLobby();
@@ -1845,8 +1860,13 @@ function hostOnMsg(conn,msg){
  else if(msg.t==="act"){hostAct(conn._pid,msg.act)}
 }
 function hostOnDisconnect(conn){
- var pid=conn._pid;delete conns[conn.peer];
+ var pid=conn._pid;
+ if(conns[conn.peer]===conn)delete conns[conn.peer];
  if(!pid)return;
+ /* 同席還有另一條活連線（重連回原席）時，舊連線關閉不踢席、不轉 AI */
+ var still=Object.keys(conns).some(function(k){var c=conns[k];
+  return c!==conn&&c._pid===pid&&c.open});
+ if(still)return;
  var p=lobby&&lobby.players.filter(function(x){return x.id===pid})[0];
  if(p){p.isAI=true;p.diff="medium";p.name=p.name.replace(/\(AI接手\)$/,"")+"(AI接手)"}
  if(G){
@@ -1960,7 +1980,8 @@ function me(){return view.players.filter(function(p){return p.id===myId})[0]}
 function hostAct(pid,act){
  if(!G||!act)return;
  var ok=false;
- if(act.k==="attack")ok=resolveAttack(G,act.target);
+ if(act.k==="attack"){/* 只有攻擊者本人能選目標，客人不能代選（2026-12-22 全巡檢第5條） */
+  if(G.phase==="attack"&&G.attacks.length&&G.attacks[0].pid===pid)ok=resolveAttack(G,act.target)}
  else if(act.k==="buyFace")ok=buyFace(G,pid,act.face,act.die,act.idx);
  else if(act.k==="buyCard")ok=buyCard(G,pid,act.card);
  else if(act.k==="deliver")ok=deliverOrder(G,pid,act.idx,Math.random);
