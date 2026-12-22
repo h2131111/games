@@ -110,6 +110,15 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
  padding:1px 7px;border-radius:999px}
 .stripswap{flex:none;align-self:center;width:40px;height:64px;border-radius:10px;border:1px dashed #8a6d3b;
  background:rgba(232,200,122,.12);color:#e8c87a;font-size:17px;font-weight:900;cursor:pointer}
+.passive{font-size:11px;color:#e8c87a;line-height:1.45;margin-top:2px}
+.rage{font-size:11px;color:#f0a35e;margin-top:2px}
+.rage .pip{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #f0a35e;margin-left:3px;vertical-align:-1px}
+.rage .pip.on{background:#f0a35e;box-shadow:0 0 7px rgba(240,163,94,.85)}
+.armedtag{display:inline-block;background:#f0a35e;color:#2a1e08;font-size:10.5px;font-weight:900;padding:1px 8px;border-radius:999px;margin-left:5px}
+.activepanel{border:1px solid #f0a35e;border-radius:14px;padding:10px 12px;margin:12px 0;background:rgba(240,163,94,.10)}
+.activebtn{display:block;width:100%;padding:12px;margin:8px 0 0;border-radius:12px;border:1px solid #f0a35e;
+ background:rgba(240,163,94,.16);color:#f2e9d8;font-size:15px;font-weight:700;cursor:pointer;line-height:1.55;text-align:left}
+.activebtn small{display:block;font-size:12.5px;color:#e8dcc0;font-weight:400}
 .hidden{display:none!important}
 @media (orientation:landscape) and (max-height:500px){.wrap{max-width:820px}.stage{min-height:110px}.log{max-height:120px}}
 </style></head><body><div class="wrap">
@@ -123,22 +132,22 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 'use strict';
 // kind: atk(傷害=力量) heavy(傷害=力量+val) direct(固定傷害不可擋) block(擋atk/heavy,bonus) power(力量+val) heal drain(對手力量-val) cancel(取消對手本張)
 const FIGHTERS = [
- { id:'goro', name:'獠牙・格羅', race:'獸人拳手', route:'快攻', hp:23, power:3, color:'#c2543a', color2:'#7a2e1d', desc:'拳拳到肉，力量天生高，但幾乎不防守。',
+ { id:'goro', name:'獠牙・格羅', race:'獸人拳手', route:'快攻', hp:23, power:3, color:'#c2543a', color2:'#7a2e1d', desc:'拳拳到肉，力量天生高，但幾乎不防守。', passive:{name:'血怒',desc:'血量低於一半時，力量 +2'}, active:{name:'狂亂連拳',desc:'怒氣滿時在構築階段發動蓄勢：下一次攻擊打中時，連打兩次（被格擋不消耗）'},
    cards:[
     {n:'開場重拳',k:'atk',start:1},{n:'連環直拳',k:'atk'},{n:'野性咆哮',k:'power',v:1},{n:'勾拳破防',k:'direct',v:2},
     {n:'猛撲',k:'heavy',v:1},{n:'獸血沸騰',k:'power',v:2},{n:'雙拳連打',k:'atk'},{n:'咬碎',k:'direct',v:3},
     {n:'狂暴終結',k:'heavy',v:2},{n:'喘口氣',k:'heal',v:3}]},
- { id:'rin', name:'緋羽・凜', race:'精靈劍士', route:'防反', hp:24, power:2, color:'#3a7ca5', color2:'#1d4257', desc:'格擋後反擊，擋得越準，劍越快。',
+ { id:'rin', name:'緋羽・凜', race:'精靈劍士', route:'防反', hp:24, power:2, color:'#3a7ca5', color2:'#1d4257', desc:'格擋後反擊，擋得越準，劍越快。', passive:{name:'鏡心',desc:'格擋成功時，羈絆額外 +1（一次共 +2）'}, active:{name:'燕返・極',desc:'怒氣滿時在構築階段發動蓄勢：下一次格擋成功時，額外反擊等於對手目前力量 +2 的傷害'},
    cards:[
     {n:'起手式・燕返',k:'block',b:'direct2',start:1},{n:'緋羽斬',k:'atk'},{n:'鏡水格擋',k:'block',b:'power2'},
     {n:'挑劍',k:'direct',v:2},{n:'流羽步',k:'power',v:2},{n:'千羽散華',k:'heavy',v:2},{n:'回風劍',k:'block',b:'heal2'},
     {n:'刺心',k:'direct',v:3},{n:'緋月斬',k:'heavy',v:2},{n:'靜心調息',k:'heal',v:5}]},
- { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:22, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。',
+ { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:20, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。', passive:{name:'裝甲',desc:'每輪受到的第一下傷害 -2（最低 0）'}, active:{name:'過載炮',desc:'怒氣滿時在構築階段發動蓄勢：下一輪戰鬥開始時，造成目前力量兩倍的傷害（最多 6），之後自己力量歸零'},
    cards:[
     {n:'系統啟動',k:'power',v:1,start:1},{n:'液壓重擊',k:'atk'},{n:'過載充能',k:'power',v:2},{n:'裝甲展開',k:'block',b:'power1'},
     {n:'電磁脈衝',k:'drain',v:1},{n:'鐵拳',k:'heavy',v:1},{n:'自我修復',k:'heal',v:4},{n:'超頻',k:'power',v:1},
     {n:'殲滅炮',k:'heavy',v:2},{n:'冷卻液',k:'heal',v:3}]},
- { id:'yuu', name:'霧隱・幽', race:'幽靈', route:'干擾', hp:23, power:2, color:'#6b5b95', color2:'#372e52', desc:'取消、削力量、穿透傷害，專門弄亂對手節奏。',
+ { id:'yuu', name:'霧隱・幽', race:'幽靈', route:'干擾', hp:23, power:2, color:'#6b5b95', color2:'#372e52', desc:'取消、削力量、穿透傷害，專門弄亂對手節奏。', passive:{name:'虛影',desc:'受到的直接傷害（穿透與反擊）減半，向下取整'}, active:{name:'奪魂',desc:'怒氣滿時在構築階段發動蓄勢：下一輪戰鬥開始時，偷對手上場鬥士 2 點力量給自己'},
    cards:[
     {n:'霧中現身',k:'direct',v:2,start:1},{n:'幻影爪',k:'atk'},{n:'奪魂低語',k:'drain',v:2},{n:'虛化',k:'block',b:'drain1'},
     {n:'詛咒之觸',k:'direct',v:2},{n:'霧散',k:'cancel'},{n:'吸魂',k:'heal',v:3},{n:'夢魘',k:'drain',v:1},
@@ -155,7 +164,7 @@ const ARENAS = [
 function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeTeam(fighterIds, orderFirst, rng){
-  const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power};});
+  const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power,rage:0,ragePool:0,armed:false,armorUsed:false};});
   const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id};});
   if(orderFirst===1) startCards.reverse();
   let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id}));});
@@ -168,6 +177,27 @@ function activeOf(team, card, idx){
   return team.fighters[0];
 }
 const isAtk = c => c.k==='atk'||c.k==='heavy';
+const fighterDef = id => FIGHTERS.find(f=>f.id===id);
+// 有效力量：格羅被動「血怒」血量低於一半時 +2
+function effPower(f){ return f.power + (f.id==='goro'&&f.hp*2<f.maxhp ? 2 : 0); }
+function startRound(state){ state.teams.forEach(t=>{ t.lastHitOwner=null; t.fighters.forEach(f=>f.armorUsed=false); }); state.roundActivesDone=false; }
+// 統一傷害結算：被動減傷（零式裝甲/幽虛影）＋受傷累積怒氣（每受 3 點 +1，上限 3，餘數保留）
+function dealDamage(state,srcTeam,srcF,dstTeam,dstF,raw,kind,ev,verb){
+  const nm=(t,f)=>`${t.label||''}的${f.name}`;
+  let dmg=raw; const notes=[];
+  if(kind==='direct'||kind==='counter'){ if(dstF.id==='yuu'&&dmg>0){ dmg=Math.floor(dmg/2); notes.push('被動「虛影」直接傷害減半'); } }
+  if(dstF.id==='zero'&&!dstF.armorUsed&&raw>0){ dstF.armorUsed=true; dmg=Math.max(0,dmg-2); notes.push('被動「裝甲」本輪第一下傷害 -2'); }
+  dstF.hp-=dmg;
+  ev.push(`${nm(srcTeam,srcF)} ${verb} ${nm(dstTeam,dstF)}，造成 ${dmg} 傷害（${nm(dstTeam,dstF)} 剩 ${Math.max(0,dstF.hp)}）${notes.length?'（'+notes.join('；')+'）':''}`);
+  if(dmg>0){ const before=dstF.rage||0;
+    dstF.ragePool=Math.min(9,(dstF.ragePool||0)+dmg); dstF.rage=Math.floor(dstF.ragePool/3);
+    if(dstF.rage>before) ev.push(`${nm(dstTeam,dstF)} 受傷累積怒氣 +${dstF.rage-before}（${dstF.rage}/3）${dstF.rage>=3?'，怒氣滿了，構築階段可發動主動「'+fighterDef(dstF.id).active.name+'」':''}`);
+  }
+  return dmg;
+}
+// 怒氣主動：構築階段發動蓄勢（花掉怒氣 3），效果在下一輪戰鬥觸發（零式/幽在戰鬥開始、格羅/凜在下一次攻擊打中/格擋成功時，蓄勢保留到觸發為止）
+function armActive(team,idx){ const f=team.fighters[idx]; if(!f||f.armed||(f.rage||0)<3) return false;
+  f.rage=0; f.ragePool=0; f.armed=true; return true; }
 // 結算一步（雙方同時翻牌）。回傳事件陣列（字串），直接改 state。
 function resolveStep(state, idx){
   const [A,B]=state.teams, arena=state.arena.id, ev=[];
@@ -176,6 +206,21 @@ function resolveStep(state, idx){
   const fa=ca?activeOf(A,ca,idx):null, fb=cb?activeOf(B,cb,idx):null;
   const nm=(t,f)=>`${t.label||''}的${f.name}`;
   ev.push(`第${idx+1}步：${ca?nm(A,fa)+'「'+ca.n+'」':'（無牌）'} 對 ${cb?nm(B,fb)+'「'+cb.n+'」':'（無牌）'}`);
+  if(idx===0&&!state.roundActivesDone){ state.roundActivesDone=true;
+    // 零式「過載炮」/幽「奪魂」：下一輪戰鬥開始時觸發，雙方同時以觸發前數值計算
+    const fires=[];
+    state.teams.forEach((t,side)=>{ const foe=state.teams[1-side], foeActive=side===0?fb:fa;
+      t.fighters.forEach(f=>{ if(!f.armed)return;
+        if(f.id==='zero') fires.push({t,foe,f,target:foeActive||foe.fighters[0],dmg:Math.min(6,effPower(f)*2)});
+        if(f.id==='yuu') fires.push({t,foe,f,target:foeActive||foe.fighters[0],steal:Math.min(2,(foeActive||foe.fighters[0]).power)});
+      }); });
+    fires.forEach(x=>{ x.f.armed=false;
+      if(x.dmg!==undefined){ dealDamage(state,x.t,x.f,x.foe,x.target,x.dmg,'active',ev,'主動「過載炮」轟擊');
+        x.f.power=0; ev.push(`${nm(x.t,x.f)} 過載後力量歸零`); }
+      if(x.steal!==undefined){ x.target.power-=x.steal; x.f.power+=x.steal;
+        ev.push(`${nm(x.t,x.f)} 主動「奪魂」偷走 ${nm(x.foe,x.target)} ${x.steal} 點力量（${nm(x.t,x.f)} 力量 ${x.f.power}、${nm(x.foe,x.target)} 力量 ${x.target.power}）`); }
+    });
+  }
   let cancelA=false,cancelB=false;
   if(ca&&ca.k==='cancel'&&cb){cancelB=true;ev.push(`${nm(A,fa)} 取消了${nm(B,fb)}的「${cb.n}」`);}
   if(cb&&cb.k==='cancel'&&ca){cancelA=true;ev.push(`${nm(B,fb)} 取消了${nm(A,fa)}的「${ca.n}」`);}
@@ -185,19 +230,26 @@ function resolveStep(state, idx){
     let dealt=0;
     const combo = team.lastHitOwner && team.lastHitOwner!==f.id; // 搭檔連段
     if(isAtk(card)){
-      if(foeBlocked){ ev.push(`${nm(foe,foeF)} 擋下了${nm(team,f)}的「${card.n}」`); }
-      else if(foeF){ let dmg=f.power+(card.k==='heavy'?card.v:0); if(combo&&arena==='crowd'){dmg+=1;ev.push('觀眾起鬨！連段傷害 +1');}
-        foeF.hp-=dmg; dealt=dmg; ev.push(`${nm(team,f)} 攻擊 ${nm(foe,foeF)}，造成 ${dmg} 傷害（${nm(foe,foeF)} 剩 ${Math.max(0,foeF.hp)}）`); }
+      if(foeBlocked){ ev.push(`${nm(foe,foeF)} 擋下了${nm(team,f)}的「${card.n}」${f.id==='goro'&&f.armed?'（主動「狂亂連拳」蓄勢保留）':''}`); }
+      else if(foeF){ let dmg=effPower(f)+(card.k==='heavy'?card.v:0);
+        if(f.id==='goro'&&f.hp*2<f.maxhp) ev.push(`${nm(team,f)} 被動「血怒」發動，力量 +2（有效力量 ${effPower(f)}）`);
+        if(combo&&arena==='crowd'){dmg+=1;ev.push('觀眾起鬨！連段傷害 +1');}
+        dealt=dealDamage(state,team,f,foe,foeF,dmg,'atk',ev,'攻擊');
+        if(f.id==='goro'&&f.armed){ f.armed=false;
+          dealt+=dealDamage(state,team,f,foe,foeF,dmg,'atk',ev,'主動「狂亂連拳」第二拳攻擊'); } }
     } else if(card.k==='direct'&&foeF){ let dmg=card.v; if(combo&&arena==='crowd'){dmg+=1;ev.push('觀眾起鬨！連段傷害 +1');}
-      foeF.hp-=dmg; dealt=dmg; ev.push(`${nm(team,f)} 穿透攻擊 ${nm(foe,foeF)}，造成 ${dmg} 傷害（${nm(foe,foeF)} 剩 ${Math.max(0,foeF.hp)}）`);
+      dealt=dealDamage(state,team,f,foe,foeF,dmg,'direct',ev,'穿透攻擊');
     } else if(card.k==='block'){
       const foeAtk = foeCard&&isAtk(foeCard);
-      if(foeAtk){ team.bond=Math.min(3,team.bond+1); ev.push(`${nm(team,f)} 格擋成功，${team.label||''}羈絆 +1（${team.bond}/3）`);
+      if(foeAtk){ const bg=f.id==='rin'?2:1; team.bond=Math.min(3,team.bond+bg);
+        ev.push(`${nm(team,f)} 格擋成功，${team.label||''}羈絆 +${bg}（${team.bond}/3）${f.id==='rin'?'（被動「鏡心」額外 +1）':''}`);
         if(arena==='wet'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`濕滑地板：${nm(team,f)} 回復 2 生命`);}
-        if(card.b==='direct2'&&foeF){foeF.hp-=2;dealt=2;ev.push(`${nm(team,f)} 反擊 ${nm(foe,foeF)}，造成 2 傷害`);}
+        if(card.b==='direct2'&&foeF){dealt=dealDamage(state,team,f,foe,foeF,2,'counter',ev,'反擊');}
         if(card.b==='power1'||card.b==='power2'){const pv=card.b==='power2'?2:1;f.power+=pv;ev.push(`${nm(team,f)} 力量 +${pv}（${f.power}）`);}
         if(card.b==='heal2'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`${nm(team,f)} 回復 2 生命`);}
         if(card.b==='drain1'&&foeF){foeF.power=Math.max(0,foeF.power-1);ev.push(`${nm(foe,foeF)} 力量 -1（${foeF.power}）`);}
+        if(f.id==='rin'&&f.armed&&foeF){ f.armed=false;
+          dealt+=dealDamage(state,team,f,foe,foeF,effPower(foeF)+2,'counter',ev,'主動「燕返・極」反擊'); }
       } else ev.push(`${nm(team,f)} 防禦落空`);
     } else if(card.k==='power'){ const v=card.v+(arena==='heat'?1:0); f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪 +1）':''}`);
     } else if(card.k==='heal'){ f.hp=Math.min(f.maxhp,f.hp+card.v); ev.push(`${nm(team,f)} 回復 ${card.v} 生命（${f.hp}）`);
@@ -217,7 +269,7 @@ function koCheck(state){ // 回傳 'A'|'B'|'draw'|null
   if(a&&b)return'draw'; if(a)return'B'; if(b)return'A'; return null;
 }
 function runBattle(state){ // 整輪自動戰鬥，回傳 {events, winner}
-  const events=[]; state.teams.forEach(t=>t.lastHitOwner=null);
+  const events=[]; startRound(state);
   const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
   for(let i=0;i<len;i++){ events.push(...resolveStep(state,i)); const w=koCheck(state); if(w)return{events,winner:w}; }
   return{events,winner:null};
@@ -241,34 +293,42 @@ function cloneState(state){ return JSON.parse(JSON.stringify(state)); }
 function aiBuild(state, side, drawn, rng){
   const foe=1-side; let best=null;
   function score(st){ const r=runBattle(st); let s=0;
-    st.teams[side].fighters.forEach(f=>s+=Math.max(0,f.hp)); st.teams[foe].fighters.forEach(f=>s-=Math.max(0,f.hp));
+    st.teams[side].fighters.forEach(f=>{s+=Math.max(0,f.hp)+(f.rage||0)*0.35+(f.armed?1.1:0);});
+    st.teams[foe].fighters.forEach(f=>{s-=Math.max(0,f.hp)+(f.rage||0)*0.35+(f.armed?1.1:0);});
     if(r.winner===(side===0?'A':'B'))s+=100; if(r.winner===(side===0?'B':'A'))s-=100; return s; }
   const base=score(cloneState(state));
   const swapOptions=[null];
   if(state.teams[side].bond>=3) for(let i=0;i<state.teams[side].deck.length-1;i++) swapOptions.push(i);
-  for(const swapIdx of swapOptions){
+  // 怒氣主動發動選項：怒氣滿且未蓄勢的鬥士子集（模擬下一輪收益評估，非一滿就放）
+  const fullIdx=state.teams[side].fighters.map((f,i)=>((f.rage||0)>=3&&!f.armed)?i:-1).filter(i=>i>=0);
+  const actOptions=[[]];
+  fullIdx.forEach(i=>actOptions.push([i]));
+  if(fullIdx.length===2) actOptions.push(fullIdx.slice());
+  for(const swapIdx of swapOptions){ for(const act of actOptions){
     drawn.forEach((card,ci)=>{ for(const pos of [0,state.teams[side].deck.length]){
       const st=cloneState(state);
       if(swapIdx!==null) bondSwap(st.teams[side],swapIdx);
+      act.forEach(i=>armActive(st.teams[side],i));
       st.teams[side].deck.splice(pos,0,card);
       const s=score(st)+(rng?rng()*0.6:0)-(swapIdx!==null?0.7:0);
-      if(!best||s>best.s) best={s,ci,pos,swapIdx};
+      if(!best||s>best.s) best={s,ci,pos,swapIdx,act};
     }});
-  }
+  }}
   return {...best,base};
 }
 function newMatch(idsA,idsB,arenaIdx,rng){
   const teams=[makeTeam(idsA,rng()<0.5?0:1,rng),makeTeam(idsB,rng()<0.5?0:1,rng)];
   teams[0].label='我方'; teams[1].label='對方'; // 陣營標記：同角色對局也分得清誰打誰
-  return {teams, arena:ARENAS[arenaIdx%ARENAS.length], round:1};
+  return {teams, arena:ARENAS[arenaIdx%ARENAS.length], round:1, roundActivesDone:false};
 }
 // AI 對 AI 整場（模擬用）
 function simMatch(idsA,idsB,arenaIdx,rng){
   const state=newMatch(idsA,idsB,arenaIdx,rng);
   const swapStat={count:0,leading:0,trailing:0,tied:0}; // 羈絆換位觸發統計（觸發時以雙方總生命判領先/落後）
+  const activeStat={count:0,byId:{}}; // 怒氣主動發動統計
   const hpSum=t=>t.fighters.reduce((s,f)=>s+Math.max(0,f.hp),0);
   for(let round=0;round<40;round++){ state.round=round+1;
-    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1,swapStat};
+    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1,swapStat,activeStat};
     // 雙方構築（同時決定，互看舊牌序）
     const draws=[drawBuild(state.teams[0],rng),drawBuild(state.teams[1],rng)];
     const picks=[aiBuild(state,0,draws[0],rng),aiBuild(state,1,draws[1],rng)];
@@ -276,15 +336,17 @@ function simMatch(idsA,idsB,arenaIdx,rng){
         const mine=hpSum(state.teams[side]), foe=hpSum(state.teams[1-side]);
         if(bondSwap(state.teams[side],p.swapIdx)){ swapStat.count++;
           if(mine>foe)swapStat.leading++; else if(mine<foe)swapStat.trailing++; else swapStat.tied++; } }
+      (p.act||[]).forEach(i=>{ if(armActive(state.teams[side],i)){ activeStat.count++;
+        const id=state.teams[side].fighters[i].id; activeStat.byId[id]=(activeStat.byId[id]||0)+1; } });
       state.teams[side].deck.splice(p.pos,0,draws[side][p.ci]); returnBuild(state.teams[side],draws[side],p.ci); });
     if(!state.teams[0].pool.length&&!state.teams[1].pool.length&&round>20){
       const ha=hpSum(state.teams[0]), hb=hpSum(state.teams[1]);
-      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1,swapStat};
+      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1,swapStat,activeStat};
     }
   }
-  return{winner:'draw',rounds:40,swapStat};
+  return{winner:'draw',rounds:40,swapStat,activeStat};
 }
-return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState};
+return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState,effPower,armActive,startRound,fighterDef};
 });
 </script>
 <script>
@@ -360,9 +422,16 @@ function portrait(id){const f=C.FIGHTERS.find(x=>x.id===id);const c=f.color,c2=f
 function teamBox(side,label){
  const t=state.teams[side];
  const pips=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
- const fs=t.fighters.map(f=>`<div class="fighter" id="f-${side}-${f.id}">${portrait(f.id)}
-   <div style="flex:1"><div class="nm">${side===0?'我方':'對方'}・${f.name}</div><div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div>
-   <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${f.power}</div></div></div>`).join('');
+ const fs=t.fighters.map(f=>{ const def=C.fighterDef(f.id);
+   const rpips=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
+   const blood=f.id==='goro'&&f.hp*2<f.maxhp;
+   return `<div class="fighter" id="f-${side}-${f.id}">${portrait(f.id)}
+   <div style="flex:1"><div class="nm">${side===0?'我方':'對方'}・${f.name}${f.armed?`<span class="armedtag">主動蓄勢中</span>`:''}</div>
+   <div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div>
+   <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${f.power}${blood?'（血怒 +2，有效 '+C.effPower(f)+'）':''}</div>
+   <div class="passive">被動「${def.passive.name}」：${def.passive.desc}</div>
+   <div class="rage">怒氣 ${f.rage||0}/3${rpips}（受傷累積，滿 3 可發動主動「${def.active.name}」）</div>
+   </div></div>`; }).join('');
  return `<div class="teambox side${side}"><div class="teamhead"><span><span class="factag">${side===0?'我方':'對方'}</span> ${label}</span><span class="bond">羈絆 ${t.bond}/3${pips}</span></div>
  <div class="fighters">${fs}</div></div>`;
 }
@@ -389,11 +458,14 @@ function scrollStripsToCurrent(){
 }
 function renderSelect(){
  phase='select';
- $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。</div>
+ $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。每位鬥士有被動（常駐）和主動技：自己受傷累積<b>怒氣</b>（每受 3 點 +1，滿 3），構築階段可發動蓄勢，下一輪戰鬥觸發。</div>
  <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
   <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
   <div class="fname">${f.name}</div><div class="fmeta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
-  <div class="fdesc">${f.desc}</div><div class="fmeta">打法：${{goro:'放頭搶快攻，力量越打越高',rin:'把格擋對準對手攻擊步，擋了就反擊',zero:'先蓄力放頭、重擊放尾，一拳定勝負',yuu:'取消和削力量弄亂對手，穿透慢慢磨'}[f.id]}</div></div>`).join('')}</div>
+  <div class="fdesc">${f.desc}</div>
+  <div class="passive">被動「${f.passive.name}」：${f.passive.desc}</div>
+  <div class="rage">主動「${f.active.name}」：${f.active.desc}</div>
+  <div class="fmeta">打法：${{goro:'放頭搶快攻，力量越打越高',rin:'把格擋對準對手攻擊步，擋了就反擊',zero:'先蓄力放頭、重擊放尾，一拳定勝負',yuu:'取消和削力量弄亂對手，穿透慢慢磨'}[f.id]}</div></div>`).join('')}</div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="startMatch()">組隊完成，進擂台</button>`;
 }
 window.toggleSel=id=>{ if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
@@ -422,7 +494,7 @@ window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0
  state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
 function stepDelay(ev){ let ms=SPEED_MS[speedMode];
  const txt=(ev||[]).join('');
- if(/羈絆|格擋成功|取消|觀眾起鬨|濕滑|熱浪/.test(txt)) ms+=speedMode==='fast'?250:550;
+ if(/羈絆|格擋成功|取消|觀眾起鬨|濕滑|熱浪|主動|被動|怒氣滿/.test(txt)) ms+=speedMode==='fast'?250:550;
  return ms; }
 function scheduleNext(ms){ clearTimeout(battleTimer); if(!paused) battleTimer=setTimeout(nextStep,ms); }
 window.setSpeed=m=>{ if(!SPEED_MS[m])return 0; speedMode=m;
@@ -434,7 +506,7 @@ window.togglePause=()=>{ paused=!paused;
 window.advanceNow=()=>{ if(phase!=='battle')return; clearTimeout(battleTimer); nextStep(); };
 function startBattle(){
  phase='battle'; stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
- state.teams.forEach(t=>t.lastHitOwner=null);
+ C.startRound(state);
  renderBattle(null,null);
  scheduleNext(700);
 }
@@ -495,6 +567,9 @@ function renderBuild(){
  <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
    <div class="who">我方・${fname(c.owner)}</div><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
    <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
+ ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！可發動主動蓄勢（也可以先留著，之後再發）</div>
+  ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>${C.fighterDef(f.id).active.desc}</small></button>`:'').join('')}</div>`:''}
+ ${t.fighters.some(f=>f.armed)?`<div class="note" style="text-align:center">${t.fighters.filter(f=>f.armed).map(f=>`我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」蓄勢中`).join('；')}</div>`:''}
  ${t.bond>=3&&!swapMode?`<button class="btn" onclick="swapMode=true;renderBuild()">羈絆滿了：相鄰兩張換位</button>`:''}
  ${t.bond>=3&&swapMode?`<div class="note" style="text-align:center">在下方<b>我方牌序條</b>點相鄰兩張之間的 ⇄ 換位（用掉羈絆 3）
   <button class="infobtn" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
@@ -506,6 +581,8 @@ function renderBuild(){
  <div class="log">${logLines.slice(-10).join('\n')}</div>
  ${deckZone()}`;
 }
+window.armFighter=i=>{ const f=state.teams[0].fighters[i];
+ if(C.armActive(state.teams[0],i)){ logLines.push(`我方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); renderBuild(); } };
 window.doBondSwap=idx=>{ const d=state.teams[0].deck;
  if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
   logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
@@ -516,6 +593,8 @@ window.insertCard=headTail=>{
  C.returnBuild(state.teams[0],drawn,chosen);
  logLines.push(`我方構築：「${card.n}」放${headTail===0?'頭':'尾'}`);
  // AI 同步構築
+ (aiPick.act||[]).forEach(i=>{ const f=state.teams[1].fighters[i];
+  if(C.armActive(state.teams[1],i))logLines.push(`對方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); });
  if(aiPick.swapIdx!==null&&aiPick.swapIdx!==undefined){const d=state.teams[1].deck;
   if(C.bondSwap(state.teams[1],aiPick.swapIdx))logLines.push(`對方羈絆換位：第${aiPick.swapIdx+1}張「${d[aiPick.swapIdx].n}」⇄ 第${aiPick.swapIdx+2}張「${d[aiPick.swapIdx+1].n}」`);}
  const aiCard=aiDrawn[aiPick.ci];
@@ -555,6 +634,28 @@ function autotest(){
  st=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(7));
  const dr=C.drawBuild(st.teams[1],C.mulberry(3)); const pick=C.aiBuild(st,1,dr,C.mulberry(3));
  ok('AI 只選頭/尾',pick.pos===0||pick.pos===st.teams[1].deck.length);
+ // 被動/怒氣/主動
+ let st2=C.newMatch(['zero','yuu'],['goro','rin'],2,C.mulberry(1));
+ st2.teams[0].fighters.forEach(f=>{f.rage=3;f.ragePool=9;});
+ ok('怒氣滿可發動蓄勢',C.armActive(st2.teams[0],0)&&C.armActive(st2.teams[0],1));
+ st2.teams[0].fighters[0].power=4;
+ st2.teams[0].deck=[{n:'鐵拳',k:'heavy',v:1,owner:'zero'}];
+ st2.teams[1].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
+ C.startRound(st2); const ev2=C.resolveStep(st2,0).join(' ');
+ ok('過載炮兩倍上限6+力量歸零',ev2.includes('過載炮')&&ev2.includes('造成 6 傷害')&&st2.teams[0].fighters[0].power===0);
+ ok('奪魂偷力量2',ev2.includes('奪魂')&&st2.teams[0].fighters[1].power===4);
+ let st3=C.newMatch(['rin','goro'],['zero','yuu'],2,C.mulberry(1));
+ st3.teams[0].fighters[0].armed=true; st3.teams[1].fighters[0].power=5;
+ st3.teams[0].deck=[{n:'鏡水格擋',k:'block',b:'power2',owner:'rin'}];
+ st3.teams[1].deck=[{n:'液壓重擊',k:'atk',owner:'zero'}];
+ C.startRound(st3); const ev3=C.resolveStep(st3,0).join(' ');
+ ok('鏡心羈絆+2+燕返・極反擊',st3.teams[0].bond===2&&ev3.includes('燕返・極'));
+ let st4=C.newMatch(['goro','rin'],['yuu','zero'],2,C.mulberry(1));
+ st4.teams[0].fighters[0].hp=10; st4.teams[0].fighters[0].armed=true;
+ st4.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
+ st4.teams[1].deck=[{n:'霧中現身',k:'direct',v:2,owner:'yuu'}];
+ C.startRound(st4); const ev4=C.resolveStep(st4,0).join(' ');
+ ok('血怒+狂亂連拳兩拳',ev4.includes('血怒')&&ev4.includes('狂亂連拳')&&st4.teams[1].fighters[0].hp===23-5-5);
  // 完整一場 AI 對 AI 到 KO
  const r=C.simMatch(['goro','rin'],['zero','yuu'],1,C.mulberry(42));
  ok('完整一場到結局 winner='+r.winner+' rounds='+r.rounds,!!r.winner);
@@ -586,6 +687,13 @@ if(qs.get('playtest')){
  while(phase!=='result'&&guard++<60){
    if(phase==='battle'){ skipBattle(); }
    else if(phase==='build'){
+     if(!window._didActive){ window._didActive=true;
+       state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; renderBuild();
+       ok('怒氣滿出現主動按鈕',document.body.innerHTML.includes('發動我方')&&document.body.innerHTML.includes('狂亂連拳'));
+       ok('被動小字顯示',document.body.innerHTML.includes('被動「血怒」'));
+       armFighter(0);
+       ok('主動蓄勢實際發動',state.teams[0].fighters[0].armed===true&&state.teams[0].fighters[0].rage===0);
+     }
      chosen=0;
      if(!didHead){ insertCard(0); didHead=true; }
      else if(!didTail){ insertCard(1); didTail=true; }
@@ -623,7 +731,7 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(5));
  state.teams[0].deck.push({n:'連環直拳',k:'atk',owner:'goro'},{n:'支援・喊聲',k:'power',v:2,support:1});
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
- state.teams[0].bond=3; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
+ state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
  if(shot==='battle'){phase='battle';stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
  else if(shot==='build'){phase='build';drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
  else {state.teams[1].fighters[0].hp=0;renderResult('A');}
