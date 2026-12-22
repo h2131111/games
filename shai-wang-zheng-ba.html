@@ -1837,7 +1837,7 @@ function aiSell(ctx){let p=ctx.players[ctx.me];
    let v=cardScore(ctx,c);if(v<worst){worst=v;idx=i}});
  if(idx<0)return false;return sellCard(ctx,idx)}
 /*CORE_END*/
-let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0;
+let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0,seatTokens=[],intentionalLeave=false,reconnectTries=0;
 const $=id=>document.getElementById(id);
 function coins(){return +localStorage.getItem("leyou-coins")||0}$("coins").textContent=coins();
 $("name").value=localStorage.getItem("leyou-name")||"";
@@ -2135,7 +2135,7 @@ function cur(){return state.players[state.turn]}
 function aliveTeams(){return [...new Set(state.players.filter(p=>p.alive).map(p=>p.team))]}
 function checkOver(){if((aliveTeams().length<=1||state.fatigueDraw)&&!state.over){state.over=true;let w=state.fatigueDraw?null:(state.players.find(p=>p.alive)||state.players.filter(p=>p.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);log(state.fatigueDraw?"🤝 和局":"🏆 勝者："+(w?w.name:"無"));award(w);if($("mode").value==="tourney"&&w&&!w.isAI){tourneyWins++;log("淘汰賽勝場 "+tourneyWins+"/3"+(tourneyWins>=3?"，奪冠！":"，按離開再開下一場"))}} }
 function award(w){if(!w)return;let me=state.players[myIdx];if(!me||me.isAI||me.left)return;let claim="diceking-award-"+(state.gameId||(roomCode+"-"+me.name));if(localStorage.getItem(claim))return;localStorage.setItem(claim,"1");let gain=me.team===w.team?90:40;localStorage.setItem("leyou-coins",coins()+gain);log("🪙 樂幣 +"+gain)}
-function markQuit(){if(!state||state.over)return;let me=state.players[myIdx];if(me)me.left=true;try{localStorage.setItem("diceking-award-"+(state.gameId||(roomCode+"-"+(me?me.name:""))),"quit")}catch(e){}if(!isHost&&conn){try{conn.send({t:"quit",idx:myIdx})}catch(e){}}}
+function markQuit(){intentionalLeave=true;if(!state||state.over)return;let me=state.players[myIdx];if(me)me.left=true;try{localStorage.setItem("diceking-award-"+(state.gameId||(roomCode+"-"+(me?me.name:""))),"quit")}catch(e){}if(!isHost&&conn){try{conn.send({t:"quit",idx:myIdx})}catch(e){}}}
 function leaveGame(){markQuit();location.reload()}
 function startTurn(){let p=cur();startTurnCommon(p,log);checkOver();if(state.over)return;
  if(!(state.firstTurn&&state.turn===0))turnIncome(p,draw);
@@ -2431,16 +2431,29 @@ function preview(i){let p=cur(),a=HEROES[p.heroId].abilities[i],t=state.players[
 function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").classList.add("hidden");
  act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt,burstSpend:burstSpend==null?null:burstSpend,supportMode:supportMode||null})}
 function peerId(code){return "diceking-"+code}
-function createRoom(code){isHost=true;myIdx=0;roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
+function createRoom(code){isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
  peer=new Peer(peerId(roomCode));peer.on("open",()=>{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden");showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 離線退出，樂幣不領");sync();render()}});c.on("data",d=>{if(d.t==="join"){if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});return}if(state&&!state.over){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false});c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
+ peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
+if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
+let seat=tok?seatTokens.indexOf(tok):-1;
+if(seat>0){if(state&&(!state.players[seat]||state.players[seat].isAI||state.players[seat].left)){c.send({t:"full"});return}
+conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;
+if(state){state.players[seat].offline=false;log(state.players[seat].name+" 重連回原座");c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
+else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}return}
+if(state){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
+lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
   else if(d.t==="quit"){if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 中途退出，樂幣不領");sync();render()}}
   else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,actor)}})});
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
+function seatToken(){let k="diceking-seat-"+roomCode,v=null;try{v=localStorage.getItem(k)}catch(e){}
+ if(!v){v="s"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);try{localStorage.setItem(k,v)}catch(e){}}return v}
 function joinRoom(code){isHost=false;roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){$("roomInfo").textContent="房號要4位數字";return}
- peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero}));conn.on("close",()=>markQuit());
-  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;$("roomInfo").textContent="已加入房間 "+roomCode+"，等房主開始"}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}
-   else if(d.t==="state"){state=d.state;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
+ try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
+ peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken()}));
+  conn.on("close",()=>{if(intentionalLeave||reconnectTries>=20||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"/20）";setTimeout(()=>{if(!intentionalLeave)joinRoom(roomCode)},1500)});
+  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent="已加入房間 "+roomCode+"，等房主開始"}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}
+   else if(d.t==="full"){reconnectTries=99;$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
+   else if(d.t==="state"){state=d.state;reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
    else if(d.t==="back"){markQuit();location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、")}
