@@ -481,7 +481,7 @@ function releaseMic(){ /* 真正停軌道釋放麥克風，其他程式（語音
   if(myId)delete analysers[myId];
 }
 function memberOf(id){return roster.filter(function(r){return r.id===id})[0]}
-function sameTeam(id){var m=memberOf(id);return myTeam===null||!m||m.team===null||m.team===undefined||m.team===myTeam}
+function sameTeam(id){if(myTeam===null)return true; /* 沒分隊：同房都是隊友，團隊=全體 */var m=memberOf(id);return !!m&&m.team===myTeam} /* 已分隊：對方 team 未同步(null/不在roster)先當非隊友，同步到同隊才開，避免空窗漏聽漏送 */
 function canHearPeer(id){return !!voiceCh.hearAll||(!!voiceCh.hearTeam&&sameTeam(id))}
 function canSendToPeer(id){return !!voiceCh.micAll||(!!voiceCh.micTeam&&sameTeam(id))}
 function streamForPeer(id){ /* 每位朋友一條複製軌，才能只讓隊友聽到/只聽隊友 */
