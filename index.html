@@ -2028,5 +2028,29 @@ html body .rlBig:first-child small{color:#e9d3a3!important}
 html body .inp.inp.inp,html body input.inp.inp,html body select.inp.inp,html body .card input,html body .card select{background:#fffdf7!important;background-color:#fffdf7!important;background-image:none!important;border:1px solid #e3d2b2!important;color:#2b1a0f!important}
 html body .inp::placeholder{color:#b39b7d!important}
 </style>
-<style>body:has(#familyBtn) #jzBadge{top:10px!important;right:118px!important;transform:scale(.78)}</style></body>
+<style>body:has(#familyBtn) #jzBadge{top:10px!important;right:118px!important;transform:scale(.78)}</style><style id="room-blackscreen-fix-20261223">
+#roomFrameWrap{background:linear-gradient(180deg,#f8efdc,#efe0c4)!important;opacity:1!important}
+#roomFrameBar{background:linear-gradient(180deg,#3d2513,#241407)!important;border-bottom:1px solid #d9b877!important;color:#fff6e3!important}
+#roomBackBtn{background:rgba(255,250,240,.08)!important;border-color:rgba(233,211,163,.65)!important;color:#fff6e3!important}
+#roomFrameAcct{color:#e9d3a3!important}
+#roomFrame{background:#f8efdc!important;opacity:1!important}
+#roomLoading{position:absolute;inset:52px 0 0 0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:linear-gradient(180deg,#f8efdc,#efe0c4);color:#2b1a0f;z-index:3;text-align:center;padding:24px}
+#roomLoading.show{display:flex}
+#roomLoading .spin{width:42px;height:42px;border-radius:50%;border:4px solid #e3d2b2;border-top-color:#a97c2f;animation:rlspin .8s linear infinite}
+@keyframes rlspin{to{transform:rotate(360deg)}}
+#roomRetry{display:none;border:1px solid #a97c2f;background:linear-gradient(180deg,#e9d3a3,#c9973f);color:#2b1a0f;border-radius:999px;padding:10px 22px;font-weight:900;cursor:pointer}
+</style>
+<script id="room-blackscreen-fix-js">(()=>{var wrap=document.getElementById('roomFrameWrap'),frame=document.getElementById('roomFrame');if(!wrap||!frame)return;
+[wrap,document.getElementById('roomFrameBar'),frame].forEach(function(e){if(e){e.dataset.ab='1';e.style.removeProperty('background-color')}});
+var load=document.createElement('div');load.id='roomLoading';load.innerHTML='<div class="spin"></div><div id="roomLoadingTxt" style="font-weight:900;letter-spacing:.08em">房間載入中…</div><button id="roomRetry" type="button">重新載入房間</button>';wrap.appendChild(load);
+var lastSrc='',timer=null;
+function showLoading(retry){load.classList.add('show');document.getElementById('roomRetry').style.display=retry?'block':'none';document.getElementById('roomLoadingTxt').textContent=retry?'房間載入太久，按下面重新載入':'房間載入中…';}
+function hideLoading(){load.classList.remove('show');if(timer)clearTimeout(timer);}
+function arm(){if(!wrap.classList.contains('open')){hideLoading();return;}showLoading(false);if(timer)clearTimeout(timer);timer=setTimeout(function(){if(wrap.classList.contains('open'))showLoading(true);},9000);}
+frame.addEventListener('load',function(){try{if(frame.src&&frame.src!=='about:blank'&&frame.contentDocument&&frame.contentDocument.body&&frame.contentDocument.body.innerText.trim()){hideLoading();return;}}catch(e){hideLoading();return;}if(wrap.classList.contains('open')&&(!frame.src||frame.src==='about:blank'))showLoading(true);});
+new MutationObserver(function(m){m.forEach(function(x){if(x.attributeName==='src'&&frame.src&&frame.src!=='about:blank'){lastSrc=frame.src;arm();}if(x.attributeName==='class')arm();});}).observe(frame,{attributes:true,attributeFilter:['src']});
+new MutationObserver(arm).observe(wrap,{attributes:true,attributeFilter:['class']});
+document.getElementById('roomRetry').onclick=function(){if(lastSrc){frame.src='about:blank';setTimeout(function(){frame.src=lastSrc.replace(/([?&])rv=\d+/,'$1rv='+Date.now());},60);}arm();};
+})();</script>
+</body>
 </html>
