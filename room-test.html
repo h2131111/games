@@ -411,7 +411,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 <script src="stickers.js"></script>
 <script src="save-slots.js"></script>
 <script src="sfx-expr.js"></script>
-<script src="voice-panel.js?v=4"></script>
+<script src="voice-panel.js?v=5"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var GAMES=[
@@ -641,10 +641,10 @@ function updateVoiceStat(){
 }
 function toggleMic(){
   var on=!!(voiceCh.micAll||voiceCh.micTeam);
-  if(on&&(!localStream||micDenied)){ /* 開著但沒送出：這一下是重試授權/接軌，不是關閉 */
-    micDenied=false;if(window.LeVoicePanel)LeVoicePanel.setMode('mic','all');ensureMicSending();resumeRemoteAudios();return}
-  if(window.LeVoicePanel)LeVoicePanel.setMode('mic',on?'off':'all')}
-function toggleHear(){if(window.LeVoicePanel)LeVoicePanel.setMode('hear',(voiceCh.hearAll||voiceCh.hearTeam)?'off':'all')}
+  if(on&&(!localStream||micDenied)){ /* 開著但沒送出：這一下是重試授權/接軌，不是關閉；模式維持原樣（團隊不變全體） */
+    micDenied=false;ensureMicSending();resumeRemoteAudios();return}
+  if(window.LeVoicePanel)LeVoicePanel.toggle('mic')} /* 關再開回關閉前模式（全體/團隊） */
+function toggleHear(){if(window.LeVoicePanel)LeVoicePanel.toggle('hear')}
 window.onVoiceChannels=function(s){
   var wasMic=micOn;voiceCh=s;
   micOn=!!(s.micAll||s.micTeam);hearOn=!!(s.hearAll||s.hearTeam);

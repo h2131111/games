@@ -18,6 +18,15 @@
     return s;
   }
   var state=load();
+  /* 每顆記住關閉前的模式（全體/團隊）：頂欄開關關再開回原模式，不要變全體 */
+  var LAST_KEY='leyou-voice-lastmode';
+  var lastMode={hear:'all',mic:'all'};
+  try{var lm=JSON.parse(localStorage.getItem(LAST_KEY)||'null');
+    if(lm){['hear','mic'].forEach(function(k){if(lm[k]==='all'||lm[k]==='team')lastMode[k]=lm[k]})}}catch(e){}
+  ['hear','mic'].forEach(function(k){
+    var k2={hear:['hearAll','hearTeam'],mic:['micAll','micTeam']}[k];
+    if(state[k2[0]])lastMode[k]='all';else if(state[k2[1]])lastMode[k]='team';});
+  function saveLast(){try{localStorage.setItem(LAST_KEY,JSON.stringify(lastMode))}catch(e){}}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));
     localStorage.setItem('leyou-room-mic',(state.micAll||state.micTeam)?'1':'0');
     localStorage.setItem('leyou-room-hear',(state.hearAll||state.hearTeam)?'1':'0');}catch(e){}}
@@ -79,7 +88,13 @@
     var k=KINDS[kind];
     state[k.all]=(mode==='all');
     state[k.team]=(mode==='all'||mode==='team');
+    if(mode==='all'||mode==='team'){lastMode[kind]=mode;saveLast()}
     emit();
+  }
+  /* 頂欄開關：開著就關，關著就回關閉前的模式（全體/團隊） */
+  function toggle(kind){
+    setMode(kind,modeOf(kind)==='off'?lastMode[kind]:'off');
+    return modeOf(kind);
   }
   function render(){
     if(!el)return;
@@ -162,7 +177,10 @@
     state:function(){return Object.assign({},state)},
     mode:modeOf,
     setMode:setMode,
-    set:function(patch){Object.keys(patch||{}).forEach(function(k){if(k in state)state[k]=!!patch[k]});emit()},
+    toggle:toggle,
+    lastMode:function(kind){return lastMode[kind]},
+    set:function(patch){Object.keys(patch||{}).forEach(function(k){if(k in state)state[k]=!!patch[k]});
+      ['hear','mic'].forEach(function(k){var m=modeOf(k);if(m!=='off')lastMode[k]=m});saveLast();emit()},
     mount:mount,
     show:function(){mount();if(el)el.style.display='flex'},
     hide:function(){if(el)el.style.display='none'},
