@@ -42,7 +42,7 @@
 </style></head><body><div class="wrap">
 <section id="home"><div class="hero"><img src="dice-img/cover.jpg" onerror="this.style.display='none'"><div class="t"><h1>骰王爭霸</h1><p>30位英雄（攻擊/爆發/輔助/回血/防禦/陷阱型）・每位27張牌組（專屬＋通用）・專屬骰面與招式・大招不可防</p><p>🪙 樂幣 <b id="coins">0</b></p></div></div>
 <div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count" onchange="syncModeOptions()"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode" onchange="syncModeOptions()"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
-<div class="row" style="margin-top:10px"><button onclick="soloStart()">單人＋AI補位</button><button onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button class="ghost" onclick="joinRoom()">加入房間</button></div>
+<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button></div>
 <p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
 <div class="card"><h2>選英雄（30）</h2><div class="grid" id="heroes"></div></div>
@@ -1837,7 +1837,7 @@ function aiSell(ctx){let p=ctx.players[ctx.me];
    let v=cardScore(ctx,c);if(v<worst){worst=v;idx=i}});
  if(idx<0)return false;return sellCard(ctx,idx)}
 /*CORE_END*/
-let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0,seatTokens=[],intentionalLeave=false,reconnectTries=0;
+let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0,seatTokens=[],intentionalLeave=false,reconnectTries=0,guestMode=false;
 const $=id=>document.getElementById(id);
 function coins(){return +localStorage.getItem("leyou-coins")||0}$("coins").textContent=coins();
 $("name").value=localStorage.getItem("leyou-name")||"";
@@ -2124,9 +2124,9 @@ function confirmGift(kind){let data={kind,dieIdx:giftSel.dieIdx};closeCard();act
 
 function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="selHero=${h.id};renderHeroes()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
-function soloStart(){isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
+function soloStart(){if(guestMode)return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}startGame(ps,mode)}
-function syncModeOptions(){let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
+function syncModeOptions(){if(guestMode)return;let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
 function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins};
  secondPlayerBonus(state.players);let smallTeam=applyOutnumberedBonus(state.players,mode);
  log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。${list.length===2?"後手+1戰鬥點補償先手優勢。":""}${smallTeam!=null?"5人2v3：2人隊補平衡——血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。":""}`);$("home").classList.add("hidden");$("game").classList.remove("hidden");sync();render();maybeAI()}
@@ -2435,9 +2435,10 @@ function preview(i){let p=cur(),a=HEROES[p.heroId].abilities[i],t=state.players[
 function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").classList.add("hidden");
  act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt,burstSpend:burstSpend==null?null:burstSpend,supportMode:supportMode||null})}
 function peerId(code){return "diceking-"+code}
-function createRoom(code){isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
+function lockGuestControls(){["count","mode","aiLv","joinCode","soloBtn","createBtn","joinBtn"].forEach(id=>{let e=$(id);if(e)e.disabled=guestMode});if(guestMode)$("startBtn").classList.add("hidden")}
+function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
  peer=new Peer(peerId(roomCode));peer.on("open",()=>{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden");showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
+ peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(!d||!["join","quit","act"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
 if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
 if(seat>0){if(state&&(!state.players[seat]||state.players[seat].isAI||state.players[seat].left)){c.send({t:"full"});return}
@@ -2451,19 +2452,19 @@ lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
 function seatToken(){let k="diceking-seat-"+roomCode,v=null;try{v=localStorage.getItem(k)}catch(e){}
  if(!v){v="s"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);try{localStorage.setItem(k,v)}catch(e){}}return v}
-function joinRoom(code){isHost=false;roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){$("roomInfo").textContent="房號要4位數字";return}
+function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true;isHost=false;lockGuestControls();roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房號要4位數字";return}
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
  peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken()}));
-  conn.on("close",()=>{if(intentionalLeave||reconnectTries>=20||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"/20）";setTimeout(()=>{if(!intentionalLeave)joinRoom(roomCode)},1500)});
+  conn.on("close",()=>{if(intentionalLeave||reconnectTries>=20||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"/20）";setTimeout(()=>{if(!intentionalLeave)joinRoom(roomCode,true)},1500)});
   conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent="已加入房間 "+roomCode+"，等房主開始"}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}
-   else if(d.t==="full"){reconnectTries=99;$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
+   else if(d.t==="full"){reconnectTries=99;guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
    else if(d.t==="state"){state=d.state;reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
    else if(d.t==="back"){markQuit();location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、")}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
 function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stringify(state))})}
-function hostStart(){let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
+function hostStart(){if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
 function backRoom(){if(!roomCode)return;markQuit();if(isHost){broadcast({t:"back"});setTimeout(()=>location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=1",800)}
