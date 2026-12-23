@@ -400,18 +400,26 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 </style>
 <section class="rl" id="rlSection">
  <div class="rlcard" id="rlLobby">
-  <h2 id="rlTitle"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;vertical-align:-3px;margin-right:7px" fill="none" stroke="#d8b36a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>先進房，再選遊戲</h2>
-  <p class="rlsub">建房或輸房號進房，房裡一起選遊戲，朋友不用每款重輸房號。輪播點「進入遊戲」也會先進房。</p>
-  <div class="rlrow">
+  <div class="rlrow" id="rlGuestRow" style="display:none;margin-bottom:10px">
    <input id="rlName" maxlength="8" placeholder="你的名字（8字內）" autocomplete="off">
-   <input id="rlPwCreate" maxlength="12" placeholder="鎖碼密碼（可不填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
-   <button class="rlbtn" id="rlCreate">建立房間</button>
   </div>
-  <div class="rlrow" style="margin-top:10px">
-   <input id="rlCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 位房號" autocomplete="off">
-   <input id="rlPwJoin" maxlength="12" placeholder="密碼（鎖碼房才填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
-   <button class="rlbtn ghost" id="rlJoin">加入房間</button>
-   <button class="rlbtn ghost" id="rlSolo">單人進房</button>
+  <div class="rlBigGrid">
+   <button class="rlBig" id="rlCreate" type="button"><span class="rlBigT">＋ 開房間</span><small id="rlCreateSub">直接用你的名字開房<br>不用再輸入名字</small></button>
+   <button class="rlBig" id="rlJoinToggle" type="button"><span class="rlBigT">加入房間</span><small>輸入 4 位房號<br>或點下方公開房</small></button>
+  </div>
+  <div id="rlJoinPanel" style="display:none;margin-top:12px">
+   <div class="rlrow">
+    <input id="rlCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 位房號" autocomplete="off">
+    <input id="rlPwJoin" maxlength="12" placeholder="密碼（鎖碼房才填）" autocomplete="off" style="flex:0 1 170px;min-width:130px">
+    <button class="rlbtn" id="rlJoin" type="button">進房</button>
+   </div>
+  </div>
+  <div class="rlSubRow">
+   <button class="rlSubBtn" id="rlLockToggle" type="button">鎖碼開房</button>
+   <button class="rlSubBtn" id="rlSolo" type="button">單人進房</button>
+  </div>
+  <div class="rlrow" id="rlLockRow" style="display:none;margin-top:10px">
+   <input id="rlPwCreate" maxlength="12" placeholder="鎖碼密碼（填了再按開房間）" autocomplete="off">
   </div>
   <div class="rlmsg" id="rlMsg"></div>
  </div>
@@ -1668,5 +1676,209 @@ img,video{max-width:100%}
 #profileChip .ava-wrap{flex:none}
 .frItem>span:last-child{position:relative;z-index:3}
 </style>
+<style id="lobby-simple-2026-12-23">
+.search{display:none!important}
+#rlLobby{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.rlBigGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rlBig{min-height:128px;border-radius:22px;border:1.5px solid rgba(216,179,106,.75);background:linear-gradient(160deg,rgba(74,56,20,.55),rgba(24,18,40,.96) 70%);color:#f0dfae;cursor:pointer;padding:18px 10px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.rlBig:active{transform:scale(.985)}
+.rlBigT{display:block;font-size:27px;font-weight:900;letter-spacing:.04em;margin-bottom:10px}
+.rlBig small{display:block;color:#d9d2f2;font-size:14px;line-height:1.55;font-weight:700}
+.rlSubRow{display:flex;gap:18px;justify-content:center;margin-top:12px}
+.rlSubBtn{background:transparent!important;border:0!important;box-shadow:none!important;color:#c9b8ff;font-size:14px;font-weight:800;cursor:pointer;padding:6px 4px;text-decoration:underline;text-underline-offset:4px}
+#lobbySection{margin-top:26px}
+.lhead h2{color:#f0dfae!important}
+@media(max-width:380px){.rlBigT{font-size:23px}.rlBig{min-height:116px}}
+@media(orientation:landscape) and (max-height:540px){.rlBig{min-height:96px;padding:12px 8px}.rlBigT{font-size:23px;margin-bottom:5px}}
+</style>
+<script id="lobby-simple-js-2026-12-23">(function(){
+ var rl=document.getElementById('rlSection'),lob=document.getElementById('lobbySection'),stage=document.querySelector('.stage');
+ if(rl&&lob&&rl.nextElementSibling!==lob)rl.after(lob);
+ if(lob&&stage&&lob.nextElementSibling!==stage)lob.after(stage);
+ var jt=document.getElementById('rlJoinToggle'),jp=document.getElementById('rlJoinPanel');
+ if(jt&&jp)jt.onclick=function(){var open=jp.style.display!=='none';jp.style.display=open?'none':'block';if(!open){var c=document.getElementById('rlCode');if(c)c.focus()}};
+ var lt=document.getElementById('rlLockToggle'),lr=document.getElementById('rlLockRow');
+ if(lt&&lr)lt.onclick=function(){var open=lr.style.display!=='none';lr.style.display=open?'none':'block';if(!open){var p=document.getElementById('rlPwCreate');if(p)p.focus()}};
+ function syncName(){
+  var chip=document.getElementById('chipName'),row=document.getElementById('rlGuestRow'),name=document.getElementById('rlName'),sub=document.getElementById('rlCreateSub');
+  var logged=chip&&chip.textContent.trim();
+  if(row)row.style.display=logged?'none':'flex';
+  if(logged&&name)name.value=logged.slice(0,8);
+  if(sub)sub.innerHTML=logged?('直接用你的名字開房<br>不用再輸入名字'):'填好名字按下去就開房';
+ }
+ syncName();setInterval(syncName,1200);
+ var chip=document.getElementById('chipName');if(chip)new MutationObserver(syncName).observe(chip,{childList:true,characterData:true,subtree:true});
+})();</script>
+
+<style id="lobby-three-guest-2026-12-23">
+#rlGuestRow{display:none!important}
+#guestGate{max-width:880px;margin:14px auto 0;padding:0 18px;box-sizing:border-box}
+.guestCard{background:linear-gradient(150deg,rgba(74,56,20,.55),rgba(24,18,40,.96) 70%);border:1.5px solid rgba(216,179,106,.75);border-radius:22px;padding:18px;color:#f3f0ff;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.guestCard h2{margin:0 0 6px;font-size:22px;color:#f0dfae}.guestCard p{margin:0 0 14px;color:#d9d2f2;font-size:14px;line-height:1.6}
+.guestBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.guestBtns button{min-height:56px;border-radius:16px;font-size:17px;font-weight:900;cursor:pointer}
+#guestEnterBtn{border:0;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+#guestLoginBtn{border:1.5px solid rgba(216,179,106,.8);color:#f0dfae;background:transparent}
+#guestNameRow{display:none;gap:10px;margin-top:14px}
+#guestNameRow input{flex:1;min-width:0;font-size:17px;padding:12px;border-radius:12px;border:1px solid #4a3d7a;background:#171228;color:#fff;outline:none}
+#guestDice{flex:none;width:52px;border-radius:12px;border:1px solid #4a3d7a;background:#2c2350;font-size:22px;cursor:pointer}
+#guestGo{width:100%;margin-top:12px;min-height:52px;border:0;border-radius:14px;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);font-size:16px;font-weight:900;cursor:pointer;display:none}
+#guestBar{display:none;max-width:880px;margin:12px auto 0;padding:0 18px;box-sizing:border-box}
+#guestBar .in{display:flex;align-items:center;gap:10px;background:rgba(36,26,56,.92);border:1px solid rgba(216,179,106,.5);border-radius:14px;padding:10px 14px;color:#ece5fb;font-size:14px}
+.guestBadge{flex:none;background:#6d28d9;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+#guestBindBtn{margin-left:auto;flex:none;border:1px solid rgba(216,179,106,.8);background:transparent;color:#f0dfae;border-radius:999px;padding:6px 14px;font-weight:900;cursor:pointer}
+/* 平板：左開房/加入、右公開房並排，遊戲輪播下方全寬 */
+@media(min-width:700px) and (max-width:1023px){
+ header,#guestGate,#guestBar{max-width:1024px}
+ #lobbyGrid{display:grid;grid-template-columns:minmax(300px,5fr) 7fr;gap:18px;max-width:1024px;margin:0 auto;padding:0 18px;align-items:start}
+ #lobbyGrid .rl,#lobbyGrid .lobby{max-width:none;margin:14px 0 0;padding:0}
+ #lobbyGrid .stage{grid-column:1/-1;max-width:none}
+ .rlBigGrid{grid-template-columns:1fr}
+}
+/* 電腦：左操作欄、中公開房、右遊戲輪播，限寬置中眼睛看得順 */
+@media(min-width:1024px){
+ header,#guestGate,#guestBar{max-width:1280px}
+ #lobbyGrid{display:grid;grid-template-columns:340px minmax(380px,1fr) 400px;gap:20px;max-width:1280px;margin:0 auto;padding:0 20px;align-items:start}
+ #lobbyGrid .rl,#lobbyGrid .lobby,#lobbyGrid .stage{max-width:none;margin:16px 0 0;padding:0}
+ .rlBigGrid{grid-template-columns:1fr}
+ .rlBig{min-height:104px}
+ #lobbyGrid .cover{aspect-ratio:4/3.4}
+ body{font-size:16px}
+}
+</style>
+<script id="lobby-three-guest-js-2026-12-23">(function(){
+ var rl=document.getElementById('rlSection'),lob=document.getElementById('lobbySection'),stage=document.querySelector('.stage');
+ if(rl&&lob&&stage&&!document.getElementById('lobbyGrid')){
+   var grid=document.createElement('div');grid.id='lobbyGrid';
+   rl.parentNode.insertBefore(grid,rl);grid.appendChild(rl);grid.appendChild(lob);grid.appendChild(stage);
+ }
+ var NAMES=['小狐狸','夜貓子','骰子俠','月亮船','星塵旅人','雲朵君','小橘子','風鈴草','海鹽糖','螢火蟲','小熊貓','薄荷茶','流星雨','小刺蝟','雪花酥','葡萄汽水'];
+ function logged(){var c=document.getElementById('chipName');return !!(c&&c.textContent.trim())}
+ function guest(){try{return JSON.parse(sessionStorage.getItem('leyou-guest-session')||'null')}catch(e){return null}}
+ var gate=document.createElement('section');gate.id='guestGate';
+ gate.innerHTML='<div class="guestCard"><h2>今晚開一局？</h2><p>不用註冊也能玩。訪客造型、戰績、存檔不長期保存；之後登入可綁定本次進度，沒綁關掉頁面就消失。</p><div class="guestBtns"><button id="guestEnterBtn" type="button">訪客進入</button><button id="guestLoginBtn" type="button">登入／註冊</button></div><div id="guestNameRow"><input id="guestName" maxlength="8" placeholder="你的名字（8字內）" autocomplete="off"><button id="guestDice" type="button" aria-label="隨機名字" title="隨機名字">🎲</button></div><button id="guestGo" type="button">用這個名字進大廳</button></div>';
+ var bar=document.createElement('section');bar.id='guestBar';
+ bar.innerHTML='<div class="in"><span class="guestBadge">訪客</span><span id="guestBarText"></span><button id="guestBindBtn" type="button">登入綁定保存</button></div>';
+ var anchor=document.getElementById('lobbyGrid')||rl;
+ if(anchor){anchor.parentNode.insertBefore(gate,anchor);anchor.parentNode.insertBefore(bar,anchor)}
+ function refresh(){
+   var g=guest(),isLog=logged();
+   gate.style.display=(!isLog&&!g)?'block':'none';
+   bar.style.display=(!isLog&&g)?'block':'none';
+   if(g&&!isLog){
+     document.getElementById('guestBarText').textContent=g.name+'（訪客模式，關掉頁面紀錄消失）';
+     var rn=document.getElementById('rlName');if(rn)rn.value=g.name;
+     var row=document.getElementById('rlGuestRow');if(row)row.style.display='none';
+     try{if(localStorage.getItem('leyou-name')===g.name)localStorage.removeItem('leyou-name')}catch(e){}
+   }
+   if(isLog&&g){try{sessionStorage.removeItem('leyou-guest-session')}catch(e){}
+     bar.style.display='block';document.getElementById('guestBarText').textContent='訪客進度已綁定到你的帳號';
+     document.getElementById('guestBindBtn').style.display='none';
+     setTimeout(function(){bar.style.display='none'},6000);
+   }
+ }
+ document.getElementById('guestEnterBtn').onclick=function(){
+   document.getElementById('guestNameRow').style.display='flex';
+   document.getElementById('guestGo').style.display='block';
+   document.getElementById('guestName').focus();
+ };
+ document.getElementById('guestDice').onclick=function(){
+   var inp=document.getElementById('guestName'),cur=inp.value.trim(),n;
+   do{n=NAMES[Math.floor(Math.random()*NAMES.length)]}while(n===cur);
+   inp.value=n;inp.focus();
+ };
+ function goGuest(){
+   var n=document.getElementById('guestName').value.trim().slice(0,8);
+   if(!n){document.getElementById('guestName').focus();return}
+   try{sessionStorage.setItem('leyou-guest-session',JSON.stringify({name:n,at:Date.now()}))}catch(e){}
+   var rn=document.getElementById('rlName');if(rn)rn.value=n;
+   refresh();window.scrollTo({top:0,behavior:'smooth'});
+ }
+ document.getElementById('guestGo').onclick=goGuest;
+ document.getElementById('guestName').addEventListener('keydown',function(e){if(e.key==='Enter')goGuest()});
+ function openLogin(){var b=document.getElementById('loginBtn');if(b)b.click()}
+ document.getElementById('guestLoginBtn').onclick=openLogin;
+ document.getElementById('guestBindBtn').onclick=openLogin;
+ /* 未登入未訪客：開房/加入先引導訪客進入（邀請連結直達不受影響，openRoom 參數流程不經此鈕） */
+ ['rlCreate','rlJoinToggle','rlSolo'].forEach(function(id){
+   var b=document.getElementById(id);if(!b)return;
+   b.addEventListener('click',function(e){
+     if(!logged()&&!guest()){e.preventDefault();e.stopImmediatePropagation();
+       document.getElementById('guestEnterBtn').click();
+       gate.scrollIntoView({behavior:'smooth',block:'center'});
+     }
+   },true);
+ });
+ /* 訪客購買造型提示登入（穿戴免費/已擁有不擋） */
+ document.addEventListener('click',function(e){
+   if(logged())return;
+   var b=e.target.closest?e.target.closest('#shopModal button'):null;
+   if(b&&/樂幣/.test(b.textContent)&&!/已穿戴|穿戴|使用中/.test(b.textContent)){
+     e.preventDefault();e.stopImmediatePropagation();
+     alert('訪客造型不保存，登入後再購買就能跟著帳號。');
+     var sc=document.getElementById('shopClose');if(sc)sc.click();openLogin();
+   }
+ },true);
+ refresh();setInterval(refresh,1500);
+ var chip=document.getElementById('chipName');
+ if(chip)new MutationObserver(refresh).observe(chip,{childList:true,characterData:true,subtree:true});
+ window.__guestLobby={refresh:refresh,guest:guest};
+})();</script>
+
+<style id="lobby-fairy-2026-12-23">
+#lobbyFairy{display:none;max-width:880px;margin:12px auto 0;padding:0 18px;box-sizing:border-box}
+#lobbyFairy .in{display:flex;align-items:flex-end;gap:10px}
+#lobbyFairy img{width:92px;height:115px;object-fit:cover;object-position:top;border-radius:46px 46px 18px 18px;border:2px solid rgba(216,179,106,.7);box-shadow:0 8px 22px rgba(0,0,0,.4);flex:none;background:#fff}
+#lobbyFairy .bubble{position:relative;background:#fff8ec;color:#3b2d5c;border-radius:16px;padding:12px 14px;font-size:14.5px;line-height:1.65;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.3);margin-bottom:18px}
+#lobbyFairy .bubble:before{content:"";position:absolute;left:-8px;bottom:18px;border:8px solid transparent;border-right-color:#fff8ec;border-left:0}
+#lobbyFairy .bubble button{display:block;margin-top:8px;border:0;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border-radius:999px;padding:7px 16px;font-weight:900;cursor:pointer}
+@media(min-width:700px){#lobbyFairy{max-width:1024px}#lobbyFairy img{width:110px;height:138px}}
+@media(min-width:1024px){#lobbyFairy{max-width:1280px}}
+#forgotPw{display:block;margin:12px auto 0;background:transparent;border:0;color:#c4b5fd;font-size:14px;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+</style>
+<script id="lobby-fairy-js-2026-12-23">(function(){
+ function logged(){var c=document.getElementById('chipName');return !!(c&&c.textContent.trim())}
+ var f=document.createElement('section');f.id='lobbyFairy';
+ f.innerHTML='<div class="in"><div aria-label="小精靈挑圖中" style="width:92px;height:115px;flex:none;border:2px dashed rgba(216,179,106,.7);border-radius:46px 46px 18px 18px;display:flex;align-items:center;justify-content:center;color:#f0dfae;font-weight:900;font-size:14px;text-align:center;background:rgba(36,26,56,.85)">小精靈<br>挑圖中</div><div class="bubble">註冊很簡單哦！信箱是為了忘記密碼時幫你找回帳號，記得填你常用的信箱。<button type="button" id="fairyReg">去註冊，送 1500 樂幣</button></div></div>';
+ var gate=document.getElementById('guestGate');
+ if(gate)gate.parentNode.insertBefore(f,gate.nextSibling);
+ function refresh(){f.style.display=logged()?'none':'block'}
+ var rb=document.getElementById('fairyReg');
+ if(rb)rb.onclick=function(){var ah=document.getElementById('accountHint');if(ah)ah.click()};
+ refresh();setInterval(refresh,1500);
+ /* 忘記密碼：信箱重設連結 */
+ var sheet=document.querySelector('#loginModal .sheet');
+ if(sheet&&!document.getElementById('forgotPw')){
+   var b=document.createElement('button');b.id='forgotPw';b.type='button';b.textContent='忘記密碼？用信箱重設';
+   sheet.appendChild(b);
+   b.onclick=async function(){
+     var email=document.getElementById('authEmail').value.trim();
+     var msg=document.getElementById('authMsg');
+     if(!email){msg.style.color='#fca5a5';msg.textContent='先填你的 Email，再按忘記密碼';return}
+     msg.style.color='#c4b5fd';msg.textContent='寄送重設信中…';
+     var client=await ensureSb();
+     if(!client){msg.style.color='#fca5a5';msg.textContent='登入服務暫時連不上，稍後再試';return}
+     try{
+       var r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?recovery=1'});
+       if(r.error)throw r.error;
+       msg.style.color='#86efac';msg.textContent='重設信已寄出，去信箱點連結設定新密碼';
+     }catch(e){msg.style.color='#fca5a5';msg.textContent='寄送失敗：'+(e.message||e)}
+   };
+ }
+ /* 從重設信連結回來：設定新密碼 */
+ if(/[?&#]recovery=1|type=recovery/.test(location.href)){
+   setTimeout(async function(){
+     var client=await ensureSb();if(!client)return;
+     var np=prompt('設定新密碼（至少 6 碼）');
+     if(!np)return;
+     if(np.length<6){alert('密碼至少要 6 碼');return}
+     try{var r=await sb.auth.updateUser({password:np});
+       if(r.error)throw r.error;
+       alert('新密碼設定好了，用新密碼登入吧');
+       history.replaceState(null,'',location.pathname);
+     }catch(e){alert('設定失敗，連結可能過期，請重新按忘記密碼：'+(e.message||e))}
+   },1200);
+ }
+})();</script>
 <script src="refresh-guard.js?v=1"></script></body>
 </html>
