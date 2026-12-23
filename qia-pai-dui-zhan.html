@@ -3916,7 +3916,8 @@ function createRoom(){
   lobby={code:roomCode,bpOn:false,bp:null,teamMode:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
   showLobby(); toast("正在建立房間…");
   peer=new Peer("le-card-duel-"+roomCode);
-  peer.on("open",function(){renderLobby()});
+  window.__hostPeerOpen=false;
+  peer.on("open",function(){window.__hostPeerOpen=true;renderLobby()});
   peer.on("error",function(err){
     if(err.type==="unavailable-id"){if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
     toast("連線錯誤："+err.type);
@@ -4014,27 +4015,36 @@ function broadcastLobby(){
     if(g.conn&&g.conn.open)g.conn.send({t:"lobby",lobby:lobby});
   });
 }
+var joinState="",joinAt=0;
 function joinRoom(code){
   if(!peerAvailable()){toast("連線元件載入失敗，請檢查網路後重新整理");return}
   if(!/^\d{4}$/.test(code)){toast("請輸入 4 位數字房號");return}
-  cleanupPeer(); mode="guest"; roomCode=code;
+  /* 防重入（2026-12-23 真機房號1415）：自動加入重試／殼代按若在連線中再呼叫，
+     cleanupPeer 會把還在連的連線 destroy 掉，慢網路永遠連不上、客人卡在首頁找房號。
+     同房號連線中（12 秒內）或已加入就直接沿用，不重連。 */
+  if(mode==="guest"&&roomCode===code&&peer&&!peer.destroyed&&
+     (joinState==="joined"||joinState==="open"||(joinState==="connecting"&&Date.now()-joinAt<12000)))return;
+  cleanupPeer(); mode="guest"; roomCode=code; joinState="connecting"; joinAt=Date.now();
+  try{var _ci=document.getElementById("inp-code");if(_ci)_ci.value=code;}catch(e){}
   toast("正在連線到房間 "+code+"…");
   peer=new Peer();
   peer.on("open",function(){
     hostConn=peer.connect("le-card-duel-"+code,{reliable:true});
     var opened=false;
     hostConn.on("open",function(){
-      opened=true;
+      opened=true; joinState="open";
       hostConn.send({t:"join",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});
     });
     hostConn.on("data",guestOnData);
     hostConn.on("close",function(){
+      if(joinState!=="joined")joinState="failed";
       if(G&&G.phase==="play")toast("與房主的連線已中斷");
     });
     setTimeout(function(){if(!opened)toast("找不到房間 "+code+"，請確認房號與房主是否已建立")},6000);
   });
   peer.on("error",function(err){
-    if(err.type==="peer-unavailable")toast("找不到這個房號，請確認房主已建立房間");
+    joinState="failed";
+    if(err.type==="peer-unavailable")toast("房主遊戲房還在開，自動重連中，不用輸入房號");
     else toast("連線錯誤："+err.type);
   });
 }
@@ -4093,7 +4103,7 @@ return lb;
 function guestOnData(msg){
   if(window.__backToRoom)window.__backToRoom(msg);
   if(!msg||!msg.t)return;
-  if(msg.t==="joined"){myId=msg.yourId;roomCode=msg.code;if(!view)showLobby()}
+  if(msg.t==="joined"){joinState="joined";myId=msg.yourId;roomCode=msg.code;if(!view)showLobby()}
   else if(msg.t==="lobby"){if(view)return;lobby=sanitizeLobby(msg.lobby);if(lobby){showLobby();renderLobby()}}
   else if(msg.t==="started"){toast("這局已經開始，無法中途加入；等下一局或請房主回房間再進")}
   else if(msg.t==="full"){toast("房間已滿（最多 4 人）")}
@@ -5915,14 +5925,16 @@ preloadArt();
 <script>/*lobby-room-param*/
 (function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
 if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
+try{var _ci=document.getElementById("inp-code");if(_ci)_ci.value=room;}catch(e){}
 try{if(name)localStorage.setItem("leyou-name",name)}catch(e){}
 var tries=0;
 function go(){try{myName=name||myName;var ni=document.getElementById("inp-name");if(ni)ni.value=myName;}catch(e){}
  if(host==="1"){if(typeof createRoom==="function")createRoom();}
  else if(typeof joinRoom==="function"){joinRoom(room);
   var iv=setInterval(function(){tries++;
-   if((typeof lobby!=="undefined"&&lobby&&lobby.players&&lobby.players.length>1)||tries>12){clearInterval(iv);return;}
-   if(tries>1)joinRoom(room);},3000);}}
+   if((typeof lobby!=="undefined"&&lobby&&lobby.players&&lobby.players.length>1)||tries>24){clearInterval(iv);return;}
+   /* 只在確定失敗時重試；連線中不打斷（joinRoom 內也有防重入） */
+   if(typeof joinState!=="undefined"&&joinState==="failed")joinRoom(room);},3000);}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,400)});
 else setTimeout(go,400);})();
 </script>

@@ -783,7 +783,36 @@ function renderModes(){
       '<span class="mpick">'+pick+'</span></div></button>';
   }).join('');
   var sel=document.querySelector('.mode.sel');
-  if(sel){var ml=$('modeList');ml.scrollTo({left:sel.offsetLeft-(ml.clientWidth-sel.clientWidth)/2,behavior:'smooth'})}
+  if(sel){var ml=$('modeList');window.__modeProgScroll=Date.now()+800;
+    ml.scrollTo({left:sel.offsetLeft-(ml.clientWidth-sel.clientWidth)/2,behavior:'smooth'})}
+  /* 滑動置中即選中（2026-12-23 真機：滑到刃與契封面按開始卻進異界）：
+     以前只有點按才改 pickedGame，滑封面不選，開始讀的還是舊遊戲。
+     房主直接模式下，滑停後置中的那款就是選中款，同步給客人，封面/選中框/開始鈕一致。 */
+  var _ml=$('modeList');
+  if(_ml&&!_ml.__swipePick){_ml.__swipePick=true;
+    _ml.addEventListener('scroll',function(){
+      clearTimeout(window.__modeScrollT);
+      window.__modeScrollT=setTimeout(function(){
+        if(!isHost||pickMode!=='direct'||curGame)return;
+        if(Date.now()<(window.__modeProgScroll||0))return;
+        var cards=_ml.querySelectorAll('.mode');if(!cards.length)return;
+        var center=_ml.scrollLeft+_ml.clientWidth/2,best=null,bestD=1e9;
+        Array.prototype.forEach.call(cards,function(c){
+          var d=Math.abs((c.offsetLeft+c.clientWidth/2)-center);
+          if(d<bestD){bestD=d;best=c}});
+        if(!best||best.dataset.game===pickedGame)return;
+        pickedGame=best.dataset.game;slotPickedFor='';
+        Array.prototype.forEach.call(cards,function(c){
+          c.classList.toggle('sel',c===best);
+          var mp=c.querySelector('.mpick');if(mp)mp.textContent=(c===best?'● 已選':'');});
+        var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+        log('滑動選了《'+(g?g.name:pickedGame)+'》');
+        broadcast({type:'pick',game:pickedGame,slot:window.LeSlots?LeSlots.active(pickedGame):1,
+          team:window.LeSlots?(LeSlots.slot(pickedGame,LeSlots.active(pickedGame)).teamName||''):''});
+        updateStartBtn();
+      },200);
+    },{passive:true});
+  }
   Array.prototype.forEach.call(document.querySelectorAll('.mode'),function(b){
     b.onclick=function(){
       if(pickMode==='vote'){castVote(b.dataset.game);return}
@@ -822,7 +851,9 @@ function updateStartBtn(){
         :'等大家投票…';
     }else b.textContent='開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');     if(roster.length>gameMaxPlayers()){b.textContent='人數超過上限，需降到 '+gameMaxPlayers()+' 人以下';b.classList.add('locked');b.style.opacity='.45'}else b.style.opacity='';
     if(notReady){var nr=notReadyList().map(function(r){return r.name}).join('、');
-      b.textContent='等 '+nr+' 準備';b.classList.add('locked')}
+      /* 開始鈕永遠顯示將進的遊戲，未準備也不能把遊戲名蓋掉（2026-12-23 封面與按鍵對不上） */
+      b.textContent=(pickMode==='vote'&&lead?'開始最高票《'+lg.name+'》':'開始《'+(g?g.name:'')+'》')+'（等 '+nr+' 準備）';
+      b.classList.add('locked')}
     else b.classList.remove('locked');
     b.classList.remove('readyOn');
   }else{
@@ -957,7 +988,7 @@ function applyState(msg,fromId){
     try{localStorage.setItem('leyou-slot-choice',JSON.stringify({game:msg.game,slot:msg.slot||1,team:msg.team||'',at:Date.now()}))}catch(e){}
     if(window.LeSlots&&msg.slot)LeSlots.setActive(msg.game,msg.slot);
     enterGame(msg.game)}
-  else if(msg.type==='gameCode'){guestEnterGameRoom(msg.game,msg.code)}
+  else if(msg.type==='gameCode'){if(curGame===msg.game)guestEnterGameRoom(msg.game,msg.code)} /* 已回房間就忽略遲到的 gameCode，別把客人又拉進遊戲 */
   else if(msg.type==='lobby'){backToLobby()}
   else if(msg.type==='bye'){log(nameOf(fromId)+' 離開了')}
   else if(msg.type==='reject'){
@@ -1442,6 +1473,7 @@ function watchHostGameCode(g){
       gameCodeSent=code;
       log('偵測到遊戲房號 '+code+'，2.5 秒後通知朋友自動進房');
       setTimeout(function(){
+        if(curGame!==g.id)return; /* 已回房間/換遊戲，遲到的通知不要再送 */
         broadcast({type:'gameCode',game:g.id,code:code});
         log('已通知朋友進遊戲房 '+code);
       },2500);
@@ -1451,6 +1483,7 @@ function watchHostGameCode(g){
 function detectGameCode(){
   try{
     var cw=$('gameFrame').contentWindow;if(!cw)return '';
+    if(cw.__hostPeerOpen===false)return ''; /* 刃與契房主 Peer 還沒註冊好，先通知客人只會 peer-unavailable（2026-12-23 房號1415） */
     if(cw.roomCode&&/^\d{4}$/.test(String(cw.roomCode)))return String(cw.roomCode);
     if(cw.me&&cw.me.roomCode&&/^\d{4}$/.test(String(cw.me.roomCode)))return String(cw.me.roomCode);
     var doc=cw.document;if(doc&&doc.body){
@@ -1464,17 +1497,32 @@ function guestEnterGameRoom(gameId,code){
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
   if(curGame!==gameId)enterGame(gameId);
   gameCodeSent=code;
-  $('waitText').textContent='進《'+g.name+'》遊戲房 '+code+'…';
-  $('btnRejoin').style.display='';
+  $('waitText').textContent='自動進《'+g.name+'》中…不用找房號、不用輸入，等一下就好';
+  $('btnRejoin').style.display='none';
+  $('waitOverlay').style.display='flex';
   $('gameFrame').src=g.file+'?room='+code+'&name='+encodeURIComponent(myName||'');
   log('自動進遊戲房 '+code+'（語音在殼上，不受影響）');
   shellDriveJoin(g,code);
-  setTimeout(function(){$('waitOverlay').style.display='none'},3500);
+  /* 等客人真的進到遊戲大廳/對局才收遮罩；固定 3.5 秒就收會露出遊戲首頁的房號輸入框，
+     客人以為要找第二個房號（2026-12-23 真機房號1415）。逾時才給手動重進鈕。 */
+  clearInterval(window.__waitPoll);
+  var _wt=0;
+  window.__waitPoll=setInterval(function(){
+    _wt++;
+    var inside=false;
+    try{var cw=$('gameFrame').contentWindow,d=cw&&cw.document;
+      if(d){var lb=d.getElementById('screen-lobby'),gm=d.getElementById('screen-game');
+        inside=!!((lb&&!lb.classList.contains('hidden'))||(gm&&!gm.classList.contains('hidden')));}
+    }catch(e){}
+    if(inside||_wt>120){clearInterval(window.__waitPoll);$('waitOverlay').style.display='none';return}
+    if(_wt===60){$('waitText').textContent='還在自動連線《'+g.name+'》…不用輸入房號；太久沒進去可按下面重進';
+      $('btnRejoin').style.display='';}
+  },500);
 }
 /* 殼直接驅動朋友 iframe 填房號加入（不依賴遊戲頁的邀請自動進房） */
 function shellDriveJoin(g,code){
   /* 規劃師自己會用 ?room= 自動加入，殼再按一次加入會佔兩個席位，故不在此列 */
-  var map={dnd:['nameInput','codeInput','btnJoin'],card:['inp-name','inp-code','btn-join'],escape:['nameIn','joinIn','joinBtn'],yuanan:['nameInput','codeInput','joinBtn'],shop:['inp-name','inp-code','btn-join']};
+  var map={dnd:['nameInput','codeInput','btnJoin'],escape:['nameIn','joinIn','joinBtn'],yuanan:['nameInput','codeInput','joinBtn'],shop:['inp-name','inp-code','btn-join']}; /* 刃與契自己用 ?room= 自動加入，殼再按加入會打斷連線（2026-12-23 房號1415），不在此列 */
   var ids=map[g.id];if(!ids)return;
   var tries=0;
   var iv=setInterval(function(){
