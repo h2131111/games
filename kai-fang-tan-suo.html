@@ -4409,6 +4409,32 @@ let pendingPreview=null,pendingEventIdx=null,eventShownFor="";
 const urlSeed=new URLSearchParams(location.search).get("seed");
 /* 世界解鎖進度（永久保留；連線以房主為準） */
 let hostUnlock=null; /* 客人收到房主 snapshot 後顯示房主層級 */
+/* 客人破完(cleared)身分：只有親見本房大廳→開局、且座位角色相符者可領該局；
+   中途加入映射既有座位不可領。資格存本機 token，同裝置重連回原座(同房/同座/同角色)仍可領。 */
+const GUEST_CLEARED_KEY="leyou-yuanan-guest-cleared-eligible-v1";
+let guestLobbyWitnessed=false,guestClearedGameId="",guestClearedCharId="",guestClearedSlot=null,guestRevisitGameId="";
+function resetGuestClearedSession(){guestLobbyWitnessed=false;guestClearedGameId="";guestClearedCharId="";guestClearedSlot=null;guestRevisitGameId=""}
+function restoreGuestCleared(){try{const r=JSON.parse(localStorage.getItem(GUEST_CLEARED_KEY)||"null");
+ if(r&&r.gameId&&r.roomCode===roomCode){guestClearedGameId=r.gameId;guestClearedCharId=r.charId||"";guestClearedSlot=(r.slot==null?null:r.slot)}}catch(e){}}
+function noteGuestSnapshot(snap){
+ if(!snap)return false;
+ if(snap.screen==="lobby"||!snap.game){guestLobbyWitnessed=true;
+  guestClearedGameId="";guestClearedCharId="";guestClearedSlot=null;guestRevisitGameId="";
+  try{localStorage.removeItem(GUEST_CLEARED_KEY)}catch(e){}
+  return false}
+ const g=snap.game;
+ if(snap.revisit&&g.gameId)guestRevisitGameId=g.gameId;
+ if(guestLobbyWitnessed&&g.gameId){
+  if(mySlot<0)return false; /* welcome 未到先不消耗大廳見證，等座位確定 */
+  guestLobbyWitnessed=false;
+  const me=g.players&&g.players[mySlot],seat=snap.lobbyPlayers&&snap.lobbyPlayers[mySlot];
+  if(me&&!me.ai&&seat&&!seat.ai&&seat.charId===me.charId){
+   guestClearedGameId=g.gameId;guestClearedCharId=me.charId;guestClearedSlot=mySlot;
+   try{localStorage.setItem(GUEST_CLEARED_KEY,JSON.stringify({gameId:g.gameId,roomCode,slot:mySlot,charId:me.charId,at:Date.now()}))}catch(e){}
+  }
+ }
+ return !!g.gameId&&guestClearedGameId===g.gameId&&guestRevisitGameId!==g.gameId;
+}
 function loadUnlock(){
  let u=null;try{u=JSON.parse(localStorage.getItem("leyou-yuanan-unlock")||"null")}catch(e){}
  if(!u||!u.progress)u={progress:{explored:0,wins:0,games:0,relics:0,events:0},techs:[]};
@@ -4521,7 +4547,13 @@ function recordCleared(cityId,source,gameId){
 }
 function recordCompletionIfDone(s,source){
  if(!s||!(s.unlockLevel>=100)||!s.layerTaskDone)return false;
+ if(revisitMode)return false; /* 回訪不寫紀錄（房主/單人） */
  const me=s.players&&s.players[mySlot];if(!me||me.ai)return false;
+ if(role==="guest"){ /* 客人須開局在場取得該局資格；中途加入/映射座位/回訪一律不領 */
+  if(!s.gameId||guestClearedGameId!==s.gameId||guestRevisitGameId===s.gameId)return false;
+  if(guestClearedSlot!=null&&guestClearedSlot!==mySlot)return false;
+  if(guestClearedCharId&&me.charId!==guestClearedCharId)return false;
+ }
  if(!s.cityCleared)s.cityCleared=true;
  return recordCleared(s.cityId,source,s.gameId);
 }
@@ -6286,7 +6318,7 @@ $("againBtn").onclick=()=>{
 /* 中途退出：詢問是否保存冒險（自動存檔保留，退出時再確認一次） */
 function exitToHome(){
  $("exitOverlay").classList.remove("on");
- if(peer)peer.destroy();peer=null;conns=[];hostConn=null;role="solo";roomCode="";lobbyPlayers=[];myReady=false;
+ if(peer)peer.destroy();peer=null;conns=[];hostConn=null;role="solo";roomCode="";lobbyPlayers=[];myReady=false;resetGuestClearedSession();
  game=null;screen="lobby";rewardedChecked="";setLobbyStage("home");render();renderSaveBar();
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -6370,7 +6402,7 @@ function runAi(){
 <script>
 /* ===== 連線（PeerJS，房主權威） ===== */
 function snapshot(){const u=myUnlock();
- return{screen,lobbyPlayers,game,unlock:{level:game?game.unlockLevel:u.level,
+ return{screen,lobbyPlayers,game,revisit:!!revisitMode,unlock:{level:game?game.unlockLevel:u.level,
   eligible:eligibleLevel(u.progress),progress:u.progress,techs:game?game.techs:u.techs,
   pocketLv:game?game.pocketLv:u.pocketLv,petHouseLv:game?game.petHouseLv:(u.petHouseLv||0),
   materials:u.materials,cities:u.cities}}}
@@ -6426,7 +6458,7 @@ function setRoomAi(n){
 }
 document.querySelectorAll("[data-room-ai]").forEach(b=>b.onclick=()=>{const n=parseInt(b.dataset.roomAi,10)||0;sfx("click");setRoomAi(n);toast(n?"已加入 "+n+" 位 AI 隊友":"不加 AI，照真人隊伍開始")});
 $("soloBtn").onclick=()=>{
- role="solo";mySlot=0;conns=[];hostConn=null;roomCode="";myReady=false;aiAskShown=false;
+ role="solo";mySlot=0;conns=[];hostConn=null;roomCode="";myReady=false;aiAskShown=false;resetGuestClearedSession();
  pendingAiN=0;
  sfx("click");setLobbyStage("select");renderLobby();
  $("charSection").scrollIntoView({behavior:"smooth",block:"start"});
@@ -6440,7 +6472,7 @@ function makeCode(){
 $("createBtn").onclick=()=>{
  if(typeof Peer==="undefined"){toast("連線元件未載入，請檢查網路後重整");return}
  const _keepAi=(role==="solo"&&lobbyStage==="select")?pendingAiN:null;
- role="host";mySlot=0;conns=[];roomCode=window.__presetRoomCode||makeCode();myReady=false;aiAskShown=false;
+ role="host";mySlot=0;conns=[];roomCode=window.__presetRoomCode||makeCode();myReady=false;aiAskShown=false;resetGuestClearedSession();
  lobbyPlayers=[{name:myName(),charId:selChar,skin:mySkin(selChar),ai:false,ready:false}];
  setLobbyStage("select");renderLobby();
  if(_keepAi!=null&&_keepAi>0)setRoomAi(_keepAi);else{pendingAiN=0;updateRoomAiRow()}
@@ -6492,7 +6524,7 @@ $("joinBtn").onclick=()=>{
  const code=($("codeInput").value||"").replace(/\D/g,"");
  if(code.length!==4){toast("請輸入 4 位房號");return}
  if(role==="guest"&&roomCode===code&&peer&&!peer.destroyed&&!peer._joinFailed&&Date.now()-(peer._joinAt||0)<12000)return; /* 連線進行中不重複加入；已失敗（房主未建房）允許自動重試 */
- role="guest";roomCode=code;myReady=false;mySlot=-1;lobbyPlayers=[];renderLobby();
+ role="guest";roomCode=code;myReady=false;mySlot=-1;lobbyPlayers=[];resetGuestClearedSession();restoreGuestCleared();renderLobby();
  if(peer)peer.destroy();
  peer=new Peer();peer._joinAt=Date.now();
  peer.on("open",()=>{
@@ -6508,7 +6540,7 @@ $("joinBtn").onclick=()=>{
      else if(msg.kind==="snapshot"){
        const _snap=msg.snap;
        const _applySnap=()=>{
-       screen=_snap.screen;lobbyPlayers=_snap.lobbyPlayers;game=_snap.game;
+       screen=_snap.screen;lobbyPlayers=_snap.lobbyPlayers;game=_snap.game;noteGuestSnapshot(_snap);
        if(game&&game.cityId){selectedCity=game.cityId;setCityPack(selectedCity);recordCompletionIfDone(game,"guest")}
        const mine=lobbyPlayers[mySlot];if(mine&&screen==="lobby"){
          if(selChar!==mine.charId){toast("🔒 選角以房主同步為準，你的角色是 "+((CHARACTERS.find(c=>c.id===mine.charId)||{}).name||mine.charId));selChar=mine.charId;myReady=!!mine.ready;if(mine.name!==myName())sendSelect()}
@@ -6615,7 +6647,7 @@ const _hc=$("heroCover");if(_hc)_hc.src=imgSrc("img/cover.jpg");renderCoins();re
 window.__yuanan={
  get game(){return game},get screen(){return screen},get mySlot(){return mySlot},
  dispatch,chooseAiAction,previewMove,compassState,sceneFor,isIndoorLoc,winLevelOf,winAiStance,pocketPreview,equipPreview,bagCap,bagUsed,pocketCap,pocketUsed,ITEMS,CHARACTERS,EVENTS,EVENT_CATS,RARITY_WEIGHTS,
- saveGame,loadSaveData,continueGame,saveSummary,loadAllSlots,loadSlot,drawCityForNewSlot,ensureCityPack,recordCompletionIfDone,clearedMap,openSlotPanel,startNewSlot,wakeNewSlot,openFullView,openAllFullView,deleteSave,clearedCityIds,includeClearedInDraw,setIncludeClearedInDraw,drawPoolForNewSlot,openRevisitPanel,chooseRevisitCity,cancelRevisit,updateRevisitBtn,get revisitMode(){return revisitMode},get activeSaveSlot(){return activeSaveSlot},get pendingSaveSlot(){return pendingSaveSlot},renderFarEar,openVote,openLair,openPetList,render,makeEnemy,battleOpts,layerImgSrc,terrainImgSrc,wakeImgSrc,goddessCloneImgSrc,fairyImgSrc,introVideoSrc,CITIES,cityDef,HOMES,homeDef,isHome,LAIRS,lairPreview,petCap,petsOf,votePreview,
+ saveGame,loadSaveData,continueGame,saveSummary,loadAllSlots,loadSlot,drawCityForNewSlot,ensureCityPack,recordCompletionIfDone,clearedMap,noteGuestSnapshot,get guestClearedGameId(){return guestClearedGameId},get guestLobbyWitnessed(){return guestLobbyWitnessed},setGuestSeatForTest(slot,room){role="guest";mySlot=slot;roomCode=room||roomCode;resetGuestClearedSession();restoreGuestCleared()},openSlotPanel,startNewSlot,wakeNewSlot,openFullView,openAllFullView,deleteSave,clearedCityIds,includeClearedInDraw,setIncludeClearedInDraw,drawPoolForNewSlot,openRevisitPanel,chooseRevisitCity,cancelRevisit,updateRevisitBtn,get revisitMode(){return revisitMode},get activeSaveSlot(){return activeSaveSlot},get pendingSaveSlot(){return pendingSaveSlot},renderFarEar,openVote,openLair,openPetList,render,makeEnemy,battleOpts,layerImgSrc,terrainImgSrc,wakeImgSrc,goddessCloneImgSrc,fairyImgSrc,introVideoSrc,CITIES,cityDef,HOMES,homeDef,isHome,LAIRS,lairPreview,petCap,petsOf,votePreview,
  WORLD_LEVELS,TECHS,DAILY_ACTIVITIES,DAILY_VARIANTS,dailyName,dailyPreview,layerResident,OBJECTIVES,objectiveText,unlockedEventCount,loadUnlock,saveUnlock,levelForProgress,unlockPreview,pendingUnlocks,diceText,diceInfo,diceSlots,suggestAssignments,CHALLENGE_FACES,FACE_INFO,LAYER_COSTS,EVENTS_COUNT:EVENTS.length,SIDE_QUESTS,sideQuestText,sideQuestPreview,craftPreview,CRAFT_RECIPES,shopRefreshPreview,equipGainPreview,equipTierText,TIER_NAMES,ensureShop,FESTIVALS,festivalDef,isFestivalDay,festivalPreview,residentFavorDef,favorPreview,shopDiscount,buyPrice
 };
 </script>
