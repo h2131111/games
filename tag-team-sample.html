@@ -96,8 +96,15 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 .playcard.side0{border-color:#2ea8a0!important;background:linear-gradient(180deg,rgba(46,168,160,.22),rgba(0,0,0,.35))}
 .playcard.side1{border-color:#e05a4e!important;background:linear-gradient(180deg,rgba(224,90,78,.22),rgba(0,0,0,.35))}
 .playcard.side0 .facbanner{background:#2ea8a0}.playcard.side1 .facbanner{background:#e05a4e}
-.deckzone{position:sticky;bottom:0;z-index:20;margin:12px -14px -28px;padding:8px 14px 14px;
- background:linear-gradient(180deg,rgba(20,15,30,.88),#140f1e 30%);border-top:1px solid #4a3a63}
+.deckzone{position:sticky;bottom:0;z-index:20;margin:12px -14px -28px;padding:6px 14px 12px;
+ background:linear-gradient(180deg,rgba(20,15,30,.94),#140f1e 30%);border-top:1px solid #4a3a63}
+.deckzone.closed{padding:6px 14px}
+.deckhandle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;
+ padding:10px 14px;border-radius:12px;border:1px solid #8a6d3b;background:rgba(232,200,122,.10);
+ color:#e8c87a;font-size:16px;font-weight:800;letter-spacing:.2em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.deckhandle:active{background:rgba(232,200,122,.28)}
+.deckhandle .arrow{font-size:20px;line-height:1}
+.deckhandle small{font-size:12px;font-weight:400;letter-spacing:.05em;color:#cbb8e6}
 .deckzone .dzlabel{font-size:12px;color:#cbb8e6;margin:4px 0 4px;display:flex;justify-content:space-between}
 .deckstrip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .minicard{flex:none;width:96px;border:2px solid;border-radius:10px;padding:6px 7px;background:rgba(0,0,0,.45);cursor:pointer;position:relative}
@@ -353,6 +360,7 @@ return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,k
 const C=window.TagCore, $=s=>document.querySelector(s);
 const qs=new URLSearchParams(location.search);
 let rng=C.mulberry(qs.get('seed')?parseInt(qs.get('seed')):Date.now()%100000000);
+let deckOpen=false; // 牌序區預設收合，使用者點把手才展開；戰鬥結算絕不自動展開
 let sel=[], state=null, phase='select', drawn=null, chosen=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
 const SPEED_MS={slow:1800,normal:1300,fast:700};
 let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
@@ -450,7 +458,17 @@ function deckStrip(side){
  <span>${phase==='battle'&&stepIdx>0?`進行到第 ${Math.min(stepIdx,t.deck.length)} 張`:''}</span></div>
  <div class="deckstrip" id="strip-${side}">${cards}</div>`;
 }
-function deckZone(){ return `<div class="deckzone">${deckStrip(1)}${deckStrip(0)}</div>`; }
+window.toggleDeck=()=>{ deckOpen=!deckOpen;
+ const z=document.querySelector('.deckzone'), b=document.getElementById('deckBody'), h=document.getElementById('deckHandle');
+ if(z)z.classList.toggle('closed',!deckOpen);
+ if(b)b.classList.toggle('hidden',!deckOpen);
+ if(h){h.setAttribute('aria-expanded',deckOpen?'true':'false');
+  h.innerHTML=deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看雙方牌序</small>';}
+ if(deckOpen)scrollStripsToCurrent();
+ return deckOpen; };
+function deckZone(){ return `<div class="deckzone${deckOpen?'':' closed'}">
+ <button class="deckhandle" id="deckHandle" aria-expanded="${deckOpen}" onclick="toggleDeck()">${deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看雙方牌序</small>'}</button>
+ <div id="deckBody" class="${deckOpen?'':'hidden'}">${deckStrip(1)}${deckStrip(0)}</div></div>`; }
 function scrollStripsToCurrent(){
  [0,1].forEach(side=>{ const el=document.getElementById('strip-'+side); if(!el)return;
   const now=el.querySelector('.minicard.now');
@@ -570,7 +588,7 @@ function renderBuild(){
  ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！可發動主動蓄勢（也可以先留著，之後再發）</div>
   ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>${C.fighterDef(f.id).active.desc}</small></button>`:'').join('')}</div>`:''}
  ${t.fighters.some(f=>f.armed)?`<div class="note" style="text-align:center">${t.fighters.filter(f=>f.armed).map(f=>`我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」蓄勢中`).join('；')}</div>`:''}
- ${t.bond>=3&&!swapMode?`<button class="btn" onclick="swapMode=true;renderBuild()">羈絆滿了：相鄰兩張換位</button>`:''}
+ ${t.bond>=3&&!swapMode?`<button class="btn" onclick="swapMode=true;deckOpen=true;renderBuild()">羈絆滿了：相鄰兩張換位（展開牌序）</button>`:''}
  ${t.bond>=3&&swapMode?`<div class="note" style="text-align:center">在下方<b>我方牌序條</b>點相鄰兩張之間的 ⇄ 換位（用掉羈絆 3）
   <button class="infobtn" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
  <div class="headtail">
@@ -682,6 +700,8 @@ if(qs.get('playtest')){
  const _ev=C.resolveStep(_same,0).join(' ');
  ok('同角色紀錄分我方/對方',_ev.includes('我方的獠牙・格羅 攻擊 對方的獠牙・格羅'));
  advanceNow(); clearTimeout(battleTimer);
+ ok('牌序區預設收合（戰鬥結算不自動展開）',deckOpen===false&&document.getElementById('deckBody').classList.contains('hidden')&&!!document.getElementById('deckHandle'));
+ ok('箭頭可展開/收合牌序',toggleDeck()===true&&!document.getElementById('deckBody').classList.contains('hidden')&&toggleDeck()===false&&document.getElementById('deckBody').classList.contains('hidden'));
  ok('牌序條目前位置標記',!!document.querySelector('.minicard.now'));
  let guard=0, didHead=false, didTail=false, didSwap=false;
  while(phase!=='result'&&guard++<60){
@@ -733,7 +753,7 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
  state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
  if(shot==='battle'){phase='battle';stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
- else if(shot==='build'){phase='build';drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
+ else if(shot==='build'){phase='build';deckOpen=qs.get('deck')==='1';drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
  else {state.teams[1].fighters[0].hp=0;renderResult('A');}
 } else renderSelect();
 </script></body></html>
