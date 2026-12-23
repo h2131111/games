@@ -165,6 +165,10 @@ header .btn{padding:5px 7px!important;font-size:12px!important}
 #actions .panel p{flex:1 1 100%;margin:0}
 #actions .btn{flex:1 1 29%;margin:0;padding:8px 4px;font-size:14px;text-align:center;line-height:1.35}
 #actions .btn small{display:block;font-size:10px;color:#cbb8e8;margin-top:2px;line-height:1.3}
+#actions .panel.routePanel{background:#1e173a}
+#actions .panel.routePanel .btn{flex:1 1 100%;text-align:left;padding:10px 12px;font-size:15px}
+#actions .panel.routePanel .btn small{font-size:12px;color:#e6d9ff;margin-top:3px;line-height:1.45}
+#actions .panel.routePanel .btn:disabled{opacity:.45}
 #log{margin:4px 10px 8px;padding:6px 9px;font-size:11px;line-height:1.45;max-height:48px}
 @media (max-height:720px){#bossWrap{height:19dvh}.seat img{height:38px}#log{max-height:32px}#intent{font-size:11px}}
 @media (max-width:380px){h1{font-size:15px}.sub{display:none}header .btn{font-size:11px!important;padding:4px 5px!important}}
@@ -250,9 +254,9 @@ const C_SKILL_COST=3; // C Lv1 技能費用（指定色）
 const C_SKILL2_COST=4; // C Lv2 技能費用
 // C 原作模式：戰場路線卡（原創名稱/效果）
 const ROUTES=[
- {id:'roof',name:'屋簷路',desc:'前排獵人普攻／蓄力傷害 +1'},
- {id:'river',name:'河岸路',desc:'全隊護盾補到至少 2；漸隱中的獵人倒數延後 1 回合'},
- {id:'drumroad',name:'鼓樓路',desc:'王怒氣 -2，本回合反擊每段傷害 -1（最低 1）'},
+ {id:'roof',kind:'進攻',name:'屋簷路',desc:'這回合前排 2 人普攻 +1 傷（1 傷變 2 傷）；後排、蓄力、技能不加'},
+ {id:'river',kind:'防守',name:'河岸路',desc:'活著的全隊護盾補到至少 2（本來 2 以上不變）；漸隱倒數 2／3 的人倒數 -1，多撐 1 回合'},
+ {id:'drumroad',kind:'防守',name:'鼓樓路',desc:'王怒氣馬上 -2（最低 0）；這回合王攻擊表打每人的傷害 -1（最低 0），狀態與王回血不變'},
 ];
 const MANA_NAME={red:'朱燈',blue:'青燈'};
 function manaColorForHp(hp){return hp%2===1?'red':'blue'} // 奇數朱燈、偶數青燈（原創對應）
@@ -262,7 +266,7 @@ function gainMana(s,color,n,h){if(s.mode!=='C')return;
 function chooseRoute(s,id){
  if(s.mode!=='C'||s.routeChosen)return;
  s.route=id;s.routeChosen=true;const r=ROUTES.find(x=>x.id===id);
- log(s,`戰場路線：${r.name}——${r.desc}`);
+ log(s,`這回合站${r.kind}・${r.name}——${r.desc}`);
  if(id==='river'){s.hunters.forEach(h=>{if(h.retired)return;
    if(h.hp>0)h.shield=Math.max(h.shield,2);
    else if(h.down>1)h.down--}); // 漸隱倒數延後一回合
@@ -732,7 +736,7 @@ function render(){
  $('rage').textContent=`怒氣 ${S.rage}/10`;
  $('lantern').textContent=S.mode==='C'?`你的朱燈 ${S.hunters[0].mana.red}・青燈 ${S.hunters[0].mana.blue}・改骰燈火 ${S.lantern}/${S.lanternMax}`:`燈火池 ${S.lantern}/${S.lanternMax}`;
  const ip=S.parts.find(p=>p.id===it.pid);
- $('intent').innerHTML=S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'路線：'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
+ $('intent').innerHTML=S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'這回合：'+ROUTES.find(r=>r.id===S.route).kind+'・'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
   it.chart.map(m=>`${m.range}「${m.name}」${m.dmg?m.dmg+' 傷':''}${m.heal?'回復 '+m.heal:''}${m.status?'＋'+STATUS_NAME[m.status]:''}`).join('／')+
   `<br>王血${S.boss.hp%2?'奇數紅格→朱燈':'偶數藍格→青燈'}。${S.odActive?'O.D.：普攻打本體 -1。':''}`:
   `<b>預告：${it.move}</b>（${it.targetsDesc}）現在${cellInfo(S,S.boss.hp).label}反擊 ${counterDice(S)} 顆骰（落點格決定），每段 ${Math.max(1,(S.party===1?2:S.party<=3?3:4))} 傷。`+
@@ -1249,9 +1253,9 @@ function nextStep(){
    fxBanner('第 '+S.round+' 回合',S.mode==='C'?'攻擊表預告中':'王預告「'+(S.intent?S.intent.move:'')+'」','')}
  const h=userHunter();
  if(S.mode==='C'&&!S.routeChosen){
-   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>戰場路線：這回合走哪條？</h2>
-   ${ROUTES.map(r=>`<button class="btn" ${S.lastRoute===r.id?'disabled':''} onclick="pickRoute('${r.id}')">${r.name}：${r.desc}${S.lastRoute===r.id?'（上回合走過）':''}</button>`).join('')}
-   <p class="small">同一條路線不能連走兩回合。</p></div>`;return}
+   $('actions').innerHTML=`<div class="panel routePanel" style="margin:0;position:fixed;left:8px;right:8px;bottom:8px;z-index:60;box-shadow:0 8px 32px rgba(0,0,0,.65)"><h2>這回合全隊站哪邊？選一個效果</h2>
+   ${ROUTES.map(r=>`<button class="btn" ${S.lastRoute===r.id?'disabled':''} onclick="pickRoute('${r.id}')">${r.kind}｜${r.name}<small>${r.desc}${S.lastRoute===r.id?'（上回合選過，這回合不能選）':''}</small></button>`).join('')}
+   <p class="small">效果只管這回合；同一條不能連選兩回合。</p></div>`;return}
  if(S.mode==='B'){
    planAiLocks();
    if(h.hp<=0&&!h.retired&&!h.acted){
@@ -1310,7 +1314,7 @@ const RULE_LONG=RULE_SHORT+`<h3>怒氣</h3><p>每回合 +1、打斷部位 +2、�
 <p>C 沒有部位、沒有後手牌；改骰燈火池開局 6、上限 6，不自動回復。依原作配件照片校正尺度：王血故事 Lv1 27／Lv2 32／Lv3 35／Lv4 42 格（改骰補償），每格 1 血，紅格奇數、藍格偶數，格下點數 1–3＝反擊骰（再加怒氣階）。英雄血 10–12。</p>
 <p>固定四名獵人依序行動。普攻 1 傷，打完依王血奇偶拿朱燈／青燈（個人魔力）。蓄力擲骰後可選同奇偶低格（擲 5 可選 5／3／1 格），看自己蓄力表該格結果：低格未中但拿魔力／強化，高格 2–3 傷。王血每格印反擊骰數、強弱交替非單調，停在哪格決定反擊擲幾骰；落點奇偶同時決定魔力顏色。</p>
 <p>技能 Lv1 花指定色 3、Lv2 花 4（英雄 Lv2 解鎖），Lv3 選攻勢／守勢分歧。狀態分肉體（中毒／目盲／麻痺）與精神（睡眠／混亂／恐懼），每名獵人免疫一種。</p>
-<p>王反擊擲骰總和看攻擊表：1-3／4-6／7-9／10-12／13-15／16-18／19+ 過載，各等級招式不同；血低於門檻進入 O.D. 被動。每回合先選戰場路線（不能連走）。</p>
+<p>王反擊擲骰總和看攻擊表：1-3／4-6／7-9／10-12／13-15／16-18／19+ 過載，各等級招式不同；血低於門檻進入 O.D. 被動。每回合先選全隊站哪邊（不能連選同一條）：進攻・屋簷路＝前排 2 人普攻 +1 傷（蓄力／技能不加）；防守・河岸路＝活著的全隊護盾補到至少 2、漸隱倒數 2／3 者 -1；防守・鼓樓路＝王怒氣 -2、這回合王攻擊表每人傷害 -1（最低 0）。</p>
 <p>倒下進入漸隱：三回合內救援（3 血）或治療拉回（4 血），否則退場。挑戰模式為 Lv4 單王，O.D. 更早發動。</p>
 <p class="small">名稱、美術、文字為本原型原創；數字尺度依配件照片校正並經模擬調參，非原作內容複製。</p>
 `;
