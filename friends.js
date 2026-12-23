@@ -280,7 +280,7 @@ async function render(){
     var h='';
     h+='<p class="frSub" style="margin:0">你的好友碼：<b style="color:#e9d5ff;font-size:17px;letter-spacing:.12em">'+
        esc((myProfile&&myProfile.friend_code)||'—')+'</b>（把這組碼給朋友就能加你）</p>';
-    h+='<h4>加好友</h4><div class="frRow"><input id="frCode" maxlength="24" placeholder="輸入好友碼或名字">'
+    h+='<h4>加好友</h4><div class="frRow"><input id="frCode" maxlength="24" placeholder="打名字關鍵字或好友碼，例如 213">'
       +'<button class="frBtn2" id="frAdd">送出申請</button></div><p class="frMsg" id="frMsg"></p>';
     if(pendingIn.length){
       h+='<h4>好友申請（'+pendingIn.length+'）</h4>';
@@ -299,7 +299,12 @@ async function render(){
       var meta=online?('🟢 在線 · '+(GAMES[pr.game]?GAMES[pr.game].name:'樂遊戲平台')+(pr.room_code?'（房號 '+esc(pr.room_code)+'）':''))
         :(pr?('離線 · 上次上線 '+new Date(pr.last_seen).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):'離線');
       var act='<button class="frBtn2 ghost" data-dm="'+fid+'">私聊</button>';
-      if(myRoom){var _st=roomInviteState();var _full=_st.max&&_st.count>=_st.max;act+='<button class="frBtn2" data-invite="'+fid+'"'+(_full?' disabled':'')+'>'+(_full?'房間已滿':'邀進房')+'</button>'}
+      var inGame=online&&pr&&(pr.room_code||(pr.game&&pr.game!=='hub'));
+      if(myRoom){var _st=roomInviteState();var _full=_st.max&&_st.count>=_st.max;
+        if(_full)act+='<button class="frBtn2" disabled>房間已滿</button>';
+        else if(!online)act+='<button class="frBtn2" disabled>離線</button>';
+        else if(inGame)act+='<button class="frBtn2" disabled>遊戲中</button>';
+        else act+='<button class="frBtn2" data-invite="'+fid+'">邀進房</button>'}
       else if(online&&pr.room_code&&pr.game)
         act+='<button class="frBtn2" data-join="'+esc(pr.game)+':'+esc(pr.room_code)+'">加入</button>';
       h+=item(p,meta,act,online);
@@ -311,7 +316,7 @@ async function render(){
       h+='<h4>已送出申請</h4>';
       pendingOut.forEach(function(r){h+=item(profs[r.addressee],'等待對方接受','',false)});
     }
-    if(!myRoom)h+='<p class="frSub" style="margin-top:14px">開好房間後，這裡會出現「邀進房」按鈕。好友顯示離線也能邀，他上線 10 分鐘內會收到。</p>';else{var _st2=roomInviteState();if(_st2.max)h+='<p class="frSub" style="margin-top:14px">目前房間 '+(_st2.count||0)+'/'+_st2.max+' 人'+(_st2.count>=_st2.max?'，已滿不可再邀。':'，點在線好友的「邀進房」即可。')+'</p>'}
+    if(!myRoom)h+='<p class="frSub" style="margin-top:14px">開好房間後，在線且不在遊戲中的好友會出現「邀進房」按鈕。</p>';else{var _st2=roomInviteState();if(_st2.max)h+='<p class="frSub" style="margin-top:14px">目前房間 '+(_st2.count||0)+'/'+_st2.max+' 人'+(_st2.count>=_st2.max?'，已滿不可再邀。':'，點在線且不在遊戲中的好友「邀進房」即可。')+'</p>'}
     body.innerHTML=h;
     $('frAdd').onclick=addFriend;
     $('frCode').addEventListener('keydown',function(e){if(e.key==='Enter')addFriend()});
@@ -351,34 +356,134 @@ async function render(){
 }
 async function addFriend(){
   var q=$('frCode').value.trim(),msg=$('frMsg');
-  if(!q){msg.textContent='先輸入好友碼或名字';return}
+  if(!q){msg.textContent='先輸入名字關鍵字或好友碼';return}
   msg.textContent='搜尋中…';
   try{
-    var r=await sb.from('profiles').select('id,display_name,friend_code')
-      .or('friend_code.eq.'+q.toUpperCase()+',display_name.eq.'+q.replace(/[,()]/g,'')).limit(5);
+    /* 關鍵字部分比對（2026-12-23：名字 21311111 打 213 就要查得到） */
+    var safe=q.replace(/[%_,()\\]/g,'');
+    var r=await sb.from('profiles').select('id,display_name,avatar,title,friend_code')
+      .or('display_name.ilike.%'+safe+'%,friend_code.ilike.%'+safe.toUpperCase()+'%').limit(10);
     if(r.error)throw r.error;
     var list=(r.data||[]).filter(function(p){return p.id!==me.id});
-    if(!list.length){msg.textContent='找不到這個人，確認好友碼或名字';return}
-    var target=list[0];
-    var exist=await sb.from('friendships').select('*')
-      .or('and(requester.eq.'+me.id+',addressee.eq.'+target.id+'),and(requester.eq.'+target.id+',addressee.eq.'+me.id+')');
-    if(exist.data&&exist.data.length){
-      var e0=exist.data[0];
-      if(e0.status==='accepted'){msg.textContent='你們已經是好友了';return}
-      if(e0.requester===me.id){msg.textContent='已經送出申請，等對方接受';return}
-      await sb.from('friendships').update({status:'accepted'})
-        .eq('requester',target.id).eq('addressee',me.id);
-      msg.textContent='對方也申請過你，直接成為好友！';render();return;
-    }
-    var ins=await sb.from('friendships').insert({requester:me.id,addressee:target.id,status:'pending'});
-    if(ins.error)throw ins.error;
-    msg.textContent='已送出申請給 '+target.display_name+'，等對方接受';
-    setTimeout(render,600);
+    if(!list.length){msg.textContent='找不到符合「'+q+'」的玩家';return}
+    var fs=await sb.from('friendships').select('*')
+      .or('requester.eq.'+me.id+',addressee.eq.'+me.id);
+    var rel={};(fs.data||[]).forEach(function(x){
+      rel[x.requester===me.id?x.addressee:x.requester]=x;});
+    msg.innerHTML='找到 '+list.length+' 位，點「加好友」送出申請：';
+    var box=document.createElement('div');box.id='frSearchResults';
+    box.innerHTML=list.map(function(p){
+      var av=avaHTML(p.avatar),x=rel[p.id];
+      var act=x?(x.status==='accepted'?'<button class="frBtn2" disabled>已是好友</button>'
+        :x.requester===me.id?'<button class="frBtn2" disabled>已送出申請</button>'
+        :'<button class="frBtn2" data-add="'+p.id+'">接受並加好友</button>')
+        :'<button class="frBtn2" data-add="'+p.id+'">加好友</button>';
+      return '<div class="frItem"><div class="frAva'+(av.hasFrame?' hasFrame':'')+'">'+av.html+'</div>'+
+        '<div style="flex:1;min-width:0"><div class="frName">'+esc(p.display_name||'玩家')+
+        (p.title?'<span class="frTitle">'+esc(p.title)+'</span>':'')+'</div>'+
+        '<div class="frMeta">好友碼 '+esc(p.friend_code||'—')+'</div></div>'+act+'</div>';
+    }).join('');
+    var old=$('frSearchResults');if(old)old.remove();
+    msg.after(box);
+    Array.prototype.forEach.call(box.querySelectorAll('[data-add]'),function(b){
+      b.onclick=async function(){b.disabled=true;
+        var tid=b.dataset.add,x=rel[tid],err=null;
+        if(x&&x.status==='pending'&&x.requester===tid){
+          var u=await sb.from('friendships').update({status:'accepted'})
+            .eq('requester',tid).eq('addressee',me.id);err=u.error;
+        }else{
+          var ins=await sb.from('friendships').insert({requester:me.id,addressee:tid,status:'pending'});
+          err=ins.error;
+        }
+        if(err){b.disabled=false;b.textContent='加好友';msg.textContent='失敗了，稍後再試';return}
+        b.textContent=(x?'已是好友':'已送出申請');poll();
+      };});
   }catch(e){
-    msg.textContent=isMissing(e)?'好友功能準備中，資料庫還沒開通':'失敗了，稍後再試';
+    msg.textContent=isMissing(e)?'好友功能準備中，資料庫還沒開通':'搜尋失敗，稍後再試';
   }
 }
-window.LeFriends={open:function(){modal.className='frModal open';render()}};
+function statsText(saveData){
+  try{
+    var keys=(saveData&&saveData.keys)||{};
+    var raw=keys['leyou-card-hero-stats']&&keys['leyou-card-hero-stats'].v;
+    var all=raw?JSON.parse(raw):{};
+    var w=0,l=0,d=0;
+    Object.keys(all).forEach(function(k){var h=all[k]||{};
+      ['weak','normal','strong','human'].forEach(function(c){var r=h[c]||{};
+        w+=parseInt(r.w,10)||0;l+=parseInt(r.l,10)||0;d+=parseInt(r.d,10)||0;});});
+    var plays=keys['leyou-plays']?parseInt(JSON.parse(keys['leyou-plays'].v),10)||0:0;
+    if(!w&&!l&&!d&&!plays)return '尚無戰績紀錄';
+    var parts=[];
+    if(w||l||d)parts.push('《刃與契》'+(w+l+d)+' 場・'+w+'勝'+l+'敗'+(d?d+'平':'')+
+      (w+l?'・勝率 '+Math.round(w/(w+l)*100)+'%':''));
+    if(plays)parts.push('平台遊玩 '+plays+' 場');
+    return parts.join('；');
+  }catch(e){return '戰績讀取失敗'}
+}
+async function showProfile(acct,name,ava){
+  modal.className='frModal open';
+  var body=$('frBody');
+  body.innerHTML='<div class="frEmpty">載入個人資料…</div>';
+  var back='<div class="frRow" style="margin-top:16px"><button class="frBtn2 ghost" id="frProfBack" style="flex:1">回好友列表</button></div>';
+  function bindBack(){var b=$('frProfBack');if(b)b.onclick=function(){render()}}
+  if(!acct){
+    body.innerHTML='<div style="text-align:center;padding:8px 0"><div style="font-size:44px">'+
+      esc(String(ava||'🎲').slice(0,4))+'</div><h3>'+esc(name||'玩家')+'</h3>'+
+      '<p class="frSub">這位玩家還沒登入帳號，沒有個人戰績可看，也不能加好友。</p></div>'+back;
+    bindBack();return;
+  }
+  if(!me&&sb){try{var _s=await sb.auth.getSession();
+    if(_s.data.session)await onSession(_s.data.session.user)}catch(e){}}
+  if(!me||!sb){
+    body.innerHTML='<div class="frEmpty">先登入才能看個人資料與加好友。</div>'+back;bindBack();return;
+  }
+  try{
+    var pr=await sb.from('profiles').select('id,display_name,avatar,title,friend_code,save_data')
+      .eq('id',acct).maybeSingle();
+    var p=pr.data||{display_name:name,avatar:ava};
+    var ps=await sb.from('presence').select('*').eq('user_id',acct).maybeSingle();
+    var pres=ps.data,online=pres&&(Date.now()-new Date(pres.last_seen).getTime()<150000);
+    var fs=await sb.from('friendships').select('*')
+      .or('and(requester.eq.'+me.id+',addressee.eq.'+acct+'),and(requester.eq.'+acct+',addressee.eq.'+me.id+')');
+    var rel=(fs.data||[])[0];
+    var av=avaHTML(p.avatar||ava);
+    var status=online?('🟢 在線 · '+(GAMES[pres.game]?GAMES[pres.game].name:'樂遊戲平台')+
+        (pres.room_code?'（房號 '+esc(pres.room_code)+'）':''))
+      :(pres?'離線 · 上次上線 '+new Date(pres.last_seen).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'離線');
+    var act='';
+    if(acct===me.id)act='<button class="frBtn2" disabled>這是你自己</button>';
+    else if(rel&&rel.status==='accepted')act='<button class="frBtn2" disabled>已是好友</button>'+
+      '<button class="frBtn2 ghost" id="frProfDm">私聊</button>';
+    else if(rel&&rel.requester===me.id)act='<button class="frBtn2" disabled>已送出申請</button>';
+    else act='<button class="frBtn2" id="frProfAdd">'+(rel?'接受並加好友':'加好友')+'</button>';
+    body.innerHTML='<div style="text-align:center;padding:4px 0 2px">'+
+      '<div class="frAva'+(av.hasFrame?' hasFrame':'')+'" style="width:76px;height:76px;margin:0 auto;font-size:38px">'+av.html+
+      '<span class="frDot'+(online?' on':'')+'"></span></div>'+
+      '<h3 style="margin-top:10px">'+esc(p.display_name||name||'玩家')+
+      (p.title?'<span class="frTitle">'+esc(p.title)+'</span>':'')+'</h3>'+
+      '<p class="frSub" style="margin:2px 0">'+status+'</p>'+
+      '<p class="frSub" style="margin:2px 0">個人戰績：'+esc(statsText(p.save_data))+'</p>'+
+      '<p class="frSub" style="margin:2px 0">好友碼 '+esc(p.friend_code||'—')+'</p></div>'+
+      '<div class="frRow" style="justify-content:center;margin-top:12px">'+act+'</div>'+
+      '<p class="frMsg" id="frProfMsg"></p>'+back;
+    bindBack();
+    var dm=$('frProfDm');if(dm)dm.onclick=function(){modal.className='frModal';
+      if(window.LePrivateChat)LePrivateChat.open(acct)};
+    var add=$('frProfAdd');if(add)add.onclick=async function(){add.disabled=true;
+      var err=null;
+      if(rel){var u=await sb.from('friendships').update({status:'accepted'})
+        .eq('requester',acct).eq('addressee',me.id);err=u.error;}
+      else{var ins=await sb.from('friendships').insert({requester:me.id,addressee:acct,status:'pending'});
+        err=ins.error;}
+      if(err){add.disabled=false;$('frProfMsg').textContent='失敗了，稍後再試';return}
+      add.textContent=rel?'已是好友':'已送出申請';poll();};
+  }catch(e){
+    body.innerHTML='<div class="frEmpty">個人資料載入失敗，稍後再試。</div>'+back;bindBack();
+  }
+}
+window.LeFriends={open:function(){modal.className='frModal open';render()},
+ showProfile:showProfile,
+ openSearch:function(){modal.className='frModal open';render().then(function(){var i=$('frCode');if(i)i.focus()})}};
 window.LeSyncTitle=function(title){
  if(!me||!sb||setupNeeded)return;
  try{sb.from('profiles').update({title:title}).eq('id',me.id).then(function(r){

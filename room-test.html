@@ -295,7 +295,7 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 #qrBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0 4px}
 #qrCanvas{background:#fff;border-radius:14px;padding:0;width:196px;height:196px;image-rendering:pixelated}
 #qrBox .qrSub{font-size:12.5px;color:#a8a3c0;font-weight:700}
-#invitePanel{overflow-y:auto}
+#invitePanel{overflow-y:auto}.profHint{position:absolute;right:6px;top:6px;z-index:4;color:#e8c476;font-size:15px;text-shadow:0 1px 4px #000}.slot:active{transform:scale(.98)}
 </style><style>/*麥/喇叭鍵固定右上角可見（2026-12-22 緊急修：隱藏會讓人找不到開關/無法重試授權）；左緣面板選全體/團隊*/#btnMic,#btnHear,#tbMic,#tbHear{display:inline-flex!important}/*麥克風開關一眼分清:開綠亮+綠點 關紅斜線+暗*/.vbtn:not(.off){color:#4ade80!important;border-color:rgba(74,222,128,.75)!important;background:rgba(22,101,52,.35)!important}.vbtn:not(.off)::after{content:'';position:absolute;right:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}.vbtn.off{color:#f87171!important;border-color:rgba(248,113,113,.7)!important;background:rgba(127,29,29,.28)!important;opacity:.85}.vbtn.off .slash{stroke:#f87171;stroke-width:3}.slot .smic:not(.off){color:#4ade80;background:rgba(22,101,52,.82);border-color:rgba(74,222,128,.8)}.slot .smic.off{color:#f87171;background:rgba(69,10,10,.82);border-color:rgba(248,113,113,.75)}.slot .smic.off .slash{stroke:#f87171;stroke-width:3}</style></head>
 <body>
 <div id="bgArt"></div><div class="orb a"></div><div class="orb b"></div>
@@ -395,15 +395,16 @@ h1{text-shadow:0 3px 18px rgba(124,58,237,.55)}
 </div>
 
 <div id="invitePanel">
+  <button id="btnInviteClose" aria-label="關閉" style="position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;width:40px;height:40px;border:none;background:transparent;color:#eadfc6;font-size:19px;cursor:pointer">✕</button>
   <h3>邀請朋友</h3>
   <p class="sub">把房號或連結傳給朋友，點連結直接帶房號進來。</p>
   <div class="code" id="inviteCode">----</div>
-  <div id="qrBox"><canvas id="qrCanvas" width="196" height="196"></canvas><div class="qrSub">朋友掃 QR 直接進房</div></div>
   <button class="big" id="btnShareInvite">分享邀請</button>
   <button class="big" id="btnCopyLink">複製邀請連結</button>
   <button class="ghost" id="btnCopyCode">複製房號</button>
+  <button class="ghost" id="btnAddFriend2">＋ 新增好友（打名字關鍵字搜尋）</button>
+  <div id="qrBox"><canvas id="qrCanvas" width="196" height="196"></canvas><div class="qrSub">朋友掃 QR 直接進房</div></div>
   <p class="sub" style="margin-top:16px">朋友已登入並加好友的話，房間上方「邀請好友」可一鍵邀進房；沒登入就用房號/連結/QR。</p>
-  <button class="ghost" id="btnInviteClose">關閉</button>
 </div>
 
 <script src="frames15.js"></script>
@@ -462,6 +463,7 @@ function avaTxt(v,name){ /* emoji 或名字首字 fallback */
 }
 function frameHtml(v){var f=String(v||'').split('|')[1]||'none';var fp=f.split('~');var key=fp[0];if(!key||key==='none')return '';var off=fp[1]==='off';var hue=parseFloat(fp[1])||0;if(window.FRAME15&&FRAME15[key])return '<img class="avaFrame" alt="" aria-hidden="true" src="'+FRAME15[key]+'" style="filter:hue-rotate('+(off?0:hue)+'deg)'+(off?'':' drop-shadow(0 0 7px hsl('+hue+',85%,65%))')+'">';var COL={purple:'#7c5cd6',cyan:'#67e8f9',pink:'#f9a8d4',green:'#4ade80',rainbow:'#f472b6',flame:'#fb923c',frost:'#bae6fd',thunder:'#facc15',ocean:'#38bdf8',forest:'#22c55e',sakura:'#fda4af',star:'#e0e7ff',moon:'#cbd5e1',dragon:'#ef4444',phoenix:'#fb923c',crown:'#f5c542',angel:'#fef3c7',demon:'#dc2626',crystal:'#a5f3fc',aurora:'#34d399',galaxy:'#818cf8',void:'#7c6cf0',holy:'#fde68a',blood:'#ef4444',diamond:'#cffafe',neon:'#e879f9'};var c=COL[key]||'#c4b5fd';return '<span class="avaFrameRing" aria-hidden="true" style="border-color:'+c+';'+(off?'':'box-shadow:inset 0 0 0 2px '+c+',0 0 14px '+c)+'"></span>'}
 var myAva='';try{var _pf=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(_pf&&_pf.ava)myAva=String(_pf.ava)}catch(e){}
+function myAcct(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')||'null');return p&&p.id?String(p.id):''}catch(e){return ''}}
 /* 保留 |頭像框 一起傳給朋友，房間席位才顯示框 */
 if(window.ROOM_ART&&ROOM_ART.bg)$('bgArt').style.backgroundImage='url('+ROOM_ART.bg+')';
 var codePoll=null;
@@ -695,10 +697,10 @@ function gameMaxPlayers(){try{var gid=pickMode==='vote'?(leadingGame()||pickedGa
     var ava=escapeHtml(avaTxt(m.ava,m.name))+(_ai?'<img class="avaImg" alt="" src="'+_ai+'" onerror="this.remove()">':'')+frameHtml(m.ava);
     var hue=slotHue(m.name||'');
     var kick=(isHost&&!m.host)?'<button class="kickBtn" data-kick="'+escapeHtml(m.id)+'" title="剔除">✕</button>':'';
-    html+='<div class="slot'+(m.host?' host':'')+(_dim?' dimSeat':'')+'" data-id="'+escapeHtml(m.id)+'">'+
+    html+='<div class="slot'+(m.host?' host':'')+(_dim?' dimSeat':'')+'" data-id="'+escapeHtml(m.id)+'" data-profile="'+escapeHtml(m.id)+'" title="點看個人資料" style="cursor:pointer">'+
       '<div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+kick+
       (m.host?'<div class="crown"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;display:block" fill="none" stroke="#d8b36a" stroke-width="2" stroke-linejoin="round"><path d="M4 18h16M4 18L3 8l6 4 3-7 3 7 6-4-1 10z"/></svg></div>':'')+rcheck+
-      '<div class="sava">'+ava+'<span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+MIC_SVG+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="耳機'+(m.hear===false?'關':'開')+'">'+HEADSET_SVG+'</span></span></div>'+stat+'</div>';
+      '<div class="sava">'+ava+'<span class="profHint" aria-hidden="true">ⓘ</span><span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+MIC_SVG+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="耳機'+(m.hear===false?'關':'開')+'">'+HEADSET_SVG+'</span></span></div>'+stat+'</div>';
   }
   $('slotGrid').innerHTML=html;
   Object.keys(msgBubbles).forEach(function(id){
@@ -1139,7 +1141,7 @@ $('btnCreate').onclick=function(){
   var to=setTimeout(function(){err('建房逾時，連線服務沒回應，再試一次。');createBusy=false;var b=$('btnCreate');b.disabled=false;b.textContent='建立房間（當房主）'},12000);
   peer.on('open',function(id){
     clearTimeout(to);myId=id;
-    roster=[{id:myId,name:myName,host:true,mic:micOn,hear:hearOn,team:myTeam,ready:true,ava:myAva}];
+    roster=[{id:myId,name:myName,host:true,mic:micOn,hear:hearOn,team:myTeam,ready:true,ava:myAva,acct:myAcct()}];
     enterRoomUI();log('房間建立，房號 '+roomCode);
     getMic().then(function(){roster[0].mic=micOn&&!micDenied;roster[0].hear=hearOn;hostSyncRoster()});
   });
@@ -1150,7 +1152,7 @@ $('btnCreate').onclick=function(){
         if(roster.length>=8){conn.send({type:'reject',reason:'房間已滿（8 人）。'});setTimeout(function(){try{conn.close()}catch(e){}},400);return}
         guestConns[conn.peer]=conn;
         roster=roster.filter(function(r){return r.id!==conn.peer});
-        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false,hear:msg.hear!==false,team:(msg.team===0||msg.team===1)?msg.team:null,ready:false,ava:(typeof msg.ava==='string'&&msg.ava.length<=240000)?msg.ava:''});
+        roster.push({id:conn.peer,name:msg.name||'朋友',host:false,mic:msg.mic!==false,hear:msg.hear!==false,team:(msg.team===0||msg.team===1)?msg.team:null,ready:false,ava:(typeof msg.ava==='string'&&msg.ava.length<=240000)?msg.ava:'',acct:(typeof msg.acct==='string'&&msg.acct.length<=64)?msg.acct:''});
         chatSys((msg.name||'朋友')+' 進房間了');
         log((msg.name||'朋友')+' 進房間了');
         hostSyncRoster();
@@ -1188,11 +1190,11 @@ $('btnJoin').onclick=function(){
   if(!/^\d{4}$/.test(roomCode)){joinBusy=false;err('房號是 4 位數字');return}
   if(!peerReady()){joinBusy=false;return}err('');saveName();isHost=false;kicked=false;intentionalLeave=false;roomPw=$('roomPwJoin').value.trim();
   peer=new Peer(SIG);var joined=false,stage='connecting';err('加入房間 '+roomCode+' 中…');var to=setTimeout(function(){if(!joined){joinBusy=false;err(stage==='connecting'?'連線服務沒回應，請確認網路後再加入。':'房主沒有回應：房間可能已關閉，或房主切到背景。請房主回到房間頁後再加入。')}},20000);
-  peer.on('open',function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
+  peer.on('open',function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
       hostConn.on('open',function(){
         joined=true;clearTimeout(to);
-        hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,pw:roomPw});
-        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva}];
+        hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});
+        roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];
         enterRoomUI();log('已加入房間 '+roomCode+'，等房主選遊戲');
       });
       hostConn.on('data',function(msg){
@@ -1365,7 +1367,11 @@ function sendChat(){
   $('slotGrid').addEventListener('click',function(ev){
     var k=ev.target.closest('[data-kick]');
     if(k){kickPlayer(k.dataset.kick);return}
-    if(ev.target.closest('[data-invite]')){$('invitePanel').classList.add('open');drawInviteQR()}
+    if(ev.target.closest('[data-invite]')){$('invitePanel').classList.add('open');drawInviteQR();return}
+    var pf=ev.target.closest('[data-profile]');
+    if(pf){var m=roster.filter(function(r){return r.id===pf.dataset.profile})[0];
+      if(m&&window.LeFriends&&LeFriends.showProfile)LeFriends.showProfile(m.acct||'',m.name,m.ava);
+      else if(m)chatSys(m.name+'：好友功能載入中，稍等一下再點頭像。');}
   });
 })();
 $('btnChat').onclick=sendChat;
@@ -1403,6 +1409,7 @@ $('chatIn').addEventListener('input',function(){sendTyping(!!$('chatIn').value.t
 $('chatIn').addEventListener('blur',function(){if(!$('chatIn').value.trim())sendTyping(false)});
 $('btnInvite').onclick=function(){$('invitePanel').classList.add('open');drawInviteQR()};
 $('btnInviteFriends').onclick=function(){if(window.LeFriends)LeFriends.open();else chatSys('好友功能載入中，稍等一下再點。')};
+$('btnAddFriend2').onclick=function(){$('invitePanel').classList.remove('open');if(window.LeFriends)LeFriends.openSearch();else chatSys('好友功能載入中，稍等一下再點。')};
 $('btnInviteClose').onclick=function(){$('invitePanel').classList.remove('open')};
 function copyText(t,label){
   function done(){log(label+'已複製');chatSys(label+'已複製，傳給朋友吧')}
