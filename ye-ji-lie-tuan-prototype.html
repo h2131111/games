@@ -267,6 +267,62 @@ const ADV_EQUIP=[
  {id:'moonspoon',name:'月勺',desc:'望舒治療 +4；場間回復再 +15%'},
  {id:'lionbell',name:'獅舞鈴',desc:'蓄力擲 1–2 時燈火池 +2（原本 +1）'}];
 function advEquip(s,id){return !!(s.adv&&s.adv.loot.includes(id))}
+// 非戰鬥事件：街與街之間一趟2個，同時鎖選擇一起公開，不擲骰
+const ADV_RIDDLES=[
+ {q:'燈籠裡點著、風吹不熄的是什麼？',opts:['蠟燭芯','燈火','影子'],ans:1},
+ {q:'夜市裡越分給別人、自己越多的東西？',opts:['糖葫蘆','笑聲','燈火'],ans:2},
+ {q:'什麼東西有腳不會走、有嘴不會說？',opts:['燈籠','桌子','鼓'],ans:0},
+ {q:'河燈順水漂，漂走的是什麼？',opts:['願望','船','月亮'],ans:0},
+ {q:'什麼鼓不用敲，自己會響？',opts:['祭鼓','心跳','雷聲'],ans:1},
+ {q:'獅子舞得越起勁，掉得越多的是什麼？',opts:['汗','毛','銅板'],ans:0}];
+const ADV_EVENTS=[
+ {id:'frame',name:'倒塌的燈架',desc:'燈架倒了，燈火快熄。每人同時鎖：撐住的人 -3 血，每位撐住者燈火池 +1（上限 +3）。沒人撐就沒燈火，全隊撐白掉血。',choices:['撐住','繞路']},
+ {id:'riddle',name:'猜燈謎攤',desc:'攤主出題，每人同時鎖答案。答對的人下場開場護盾 +3；全隊答對燈火池 +2。',choices:null},
+ {id:'sugar',name:'糖畫攤',desc:'糖畫香氣撲鼻。每人同時鎖：吃的人回 5 血；每位吃的人讓下場王開場怒氣 +1（上限 +2）。',choices:['吃','不吃']},
+ {id:'river',name:'河燈許願',desc:'河面漂著河燈。每人同時鎖：許願者從共用燈火池扣 1、下場開場護盾 +4；池子不夠就許不成。',choices:['許願','省燈']},
+ {id:'lion',name:'醉獅遊行擋路',desc:'醉獅堵住整條街。每人同時鎖：跟著舞的人燈火池 +1（上限 +3）、自己 -2 血；鑽過去的人回 3 血。',choices:['跟著舞','鑽過去']},
+ {id:'child',name:'失散的小孩',desc:'小孩在燈海裡哭。每人同時鎖：至少兩人陪他找路，陪的人下場開場護盾 +3、燈火池 +3；只有一人陪，什麼都沒有。',choices:['陪他找路','繼續趕路']}];
+function advEventDef(s){return ADV_EVENTS.find(e=>e.id===(s.adv.events||[])[s.adv.eventIdx])}
+function advEventChoices(s){const e=advEventDef(s);if(!e)return[];
+ return e.id==='riddle'?ADV_RIDDLES[s.adv.riddleIdx%ADV_RIDDLES.length].opts:e.choices}
+function aiEventChoice(s,h){const e=advEventDef(s);if(!e)return 0;
+ const hpFrac=h.hp/h.maxhp;
+ if(e.id==='frame')return (s.lantern<=6&&h.hp>12&&h.seat<3)?0:1;
+ if(e.id==='riddle'){const ans=ADV_RIDDLES[s.adv.riddleIdx%ADV_RIDDLES.length].ans;
+   return h.seat%2===0?ans:(ans+1)%3} // AI 一半答對，可預測
+ if(e.id==='sugar')return hpFrac<0.55?0:1;
+ if(e.id==='river')return s.lantern>=6?0:1;
+ if(e.id==='lion')return (s.lantern<=5&&h.hp>10)?0:1;
+ if(e.id==='child')return h.seat<2?0:1;
+ return 0}
+function applyAdvEvent(s){const e=advEventDef(s);if(!e)return'';
+ const locks=s.adv.eventLocks||{},names=advEventChoices(s);
+ const pick=i=>locks[i]!=null?locks[i]:1;
+ const lines=s.hunters.map(h=>`${h.name}：${names[pick(h.seat)]||'—'}`);
+ let effect='';
+ const cnt=c=>s.hunters.filter(h=>pick(h.seat)===c).length;
+ if(e.id==='frame'){const n=cnt(0);s.hunters.forEach(h=>{if(pick(h.seat)===0)h.hp=Math.max(1,h.hp-3)});
+   const g=Math.min(3,n);s.lantern=Math.min(s.lanternMax,s.lantern+g);
+   effect=`${n} 人撐住，燈火池 +${g}，撐住者各 -3 血。`}
+ else if(e.id==='riddle'){const ans=ADV_RIDDLES[s.adv.riddleIdx%ADV_RIDDLES.length].ans;
+   let right=0;s.hunters.forEach(h=>{if(pick(h.seat)===ans){right++;h.eventShield=(h.eventShield||0)+3}});
+   if(right===s.hunters.length)s.lantern=Math.min(s.lanternMax,s.lantern+2);
+   effect=`答對 ${right}/${s.hunters.length} 人，答對者下場護盾 +3${right===s.hunters.length?'，全隊答對燈火池 +2':''}。`}
+ else if(e.id==='sugar'){const n=cnt(0);s.hunters.forEach(h=>{if(pick(h.seat)===0)h.hp=Math.min(h.maxhp,h.hp+5)});
+   s.adv.nextRage=Math.min(2,n);effect=`${n} 人吃了，各回 5 血；下場王開場怒氣 +${s.adv.nextRage}。`}
+ else if(e.id==='river'){let ok=0;s.hunters.forEach(h=>{if(pick(h.seat)===0&&s.lantern>=1){s.lantern--;h.eventShield=(h.eventShield||0)+4;ok++}});
+   effect=`${ok} 人許願成功，燈火池共扣 ${ok}，許願者下場護盾 +4。`}
+ else if(e.id==='lion'){const n=cnt(0);s.hunters.forEach(h=>{if(pick(h.seat)===0)h.hp=Math.max(1,h.hp-2);else h.hp=Math.min(h.maxhp,h.hp+3)});
+   const g=Math.min(3,n);s.lantern=Math.min(s.lanternMax,s.lantern+g);
+   effect=`${n} 人跟著舞，燈火池 +${g}、各 -2 血；鑽過去的人各回 3 血。`}
+ else if(e.id==='child'){const n=cnt(0);
+   if(n>=2){s.hunters.forEach(h=>{if(pick(h.seat)===0)h.eventShield=(h.eventShield||0)+3});
+     s.lantern=Math.min(s.lanternMax,s.lantern+3);
+     effect=`${n} 人陪他找路，陪的人下場護盾 +3，燈火池 +3。`}
+   else effect=n===1?'只有一人陪，什麼都沒有。':'沒人陪，繼續趕路。'}
+ const summary=`事件「${e.name}」公開：${lines.join('、')}。${effect}`;
+ log(s,summary);s.adv.eventResult=summary;s.adv.eventDone=(s.adv.eventDone||0)+1;
+ return summary}
 function counterModCost(s){return advEquip(s,'gloves')?2:COUNTER_MOD_COST}
 const C_SKILL_COST=3; // C Lv1 技能費用（指定色）
 const C_SKILL2_COST=4; // C Lv2 技能費用
@@ -353,7 +409,7 @@ function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
  return{party,mode,rng,round:1,hunters,boss:{hp:bossHp,maxhp:bossHp,cells},parts,bossLevel,challenge,heroLevel,
   variant:opts.adventure?'adv':'single',bossName:'噬燈大獏',advTrait:null,
-  adv:opts.adventure?{stage:-1,pending:'route',loot:[],streets:[],lootOptions:[],totalRounds:0,currentStreet:null}:null,
+  adv:opts.adventure?{stage:-1,pending:'route',loot:[],streets:[],lootOptions:[],totalRounds:0,currentStreet:null,events:(()=>{const pool=ADV_EVENTS.map(e=>e.id);for(let i=pool.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,2)})(),eventIdx:0,eventLocks:{},eventResult:'',eventDone:0,riddleIdx:Math.floor(rng()*ADV_RIDDLES.length),nextRage:0}:null,
   lantern:mode==='C'?6:6,lanternMax:mode==='C'?6:10,counterModUsed:false,counterMods:0,rage:0,lanternZeroStreak:0,intent:null,nextIntensity:'中',log:[],over:null,
   breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,counterDiceMod:0,puppetRound:false,policy:opts.policy||'precise',plannedDmg:0,plannedCount:0,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
 }
@@ -364,11 +420,13 @@ function startAdvFight(s,def){const stage=s.adv.stage,cells=advCells(s,stage);
  s.parts=PART_DEFS.map(p=>{const hp=Math.max(3,Math.round(p.base*(0.7+0.45*s.party)*ADV_TUNE.partScale[stage]));
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
  s.bossName=def?def.boss:'噬燈大獏';s.advTrait=def?def.trait:null;s.adv.currentStreet=def?def.street:'祭典廣場';
- s.rage=0;s.round=1;s.over=null;s.pendingReaction=null;s.stickyPart=null;s.counterModUsed=false;
+ s.rage=(s.adv&&s.adv.nextRage)||0;if(s.adv)s.adv.nextRage=0;s.round=1;s.over=null;s.pendingReaction=null;s.stickyPart=null;s.counterModUsed=false;
  s.lanternZeroStreak=0;s.markBonus=0;s.puppetRound=false;s.breaks=0;
  s.hunters.forEach(h=>{h.acted=false;h.locked=null;h.taunt=false;h.shield=0;h.feathers=3;h.healStreak=0;h.skillSealed=false;h.sealedRounds=0;h.rerollUsed=false;h.overflowShield=0});
  if(s.advTrait==='shield')s.hunters.forEach(h=>{if(h.hp>0)h.shield+=3});
  if(advEquip(s,'drumcharm'))s.hunters.forEach(h=>{if(h.hp>0)h.shield+=3});
+ s.hunters.forEach(h=>{if(h.hp>0&&h.eventShield){h.shield+=h.eventShield;log(s,`${h.name} 事件護盾 +${h.eventShield}`)}h.eventShield=0});
+ if(s.rage>0)log(s,`事件代價：王開場怒氣 ${s.rage}。`);
  if(s.advTrait==='fire')s.lantern=Math.min(s.lanternMax,s.lantern+2);
  log(s,stage<3?`冒險第 ${stage+1} 條街・${def.street}：${def.boss} 擋路（${def.desc}）。血量與燈火池延續上一場。`:'最終戰・祭典廣場：噬燈大獏 本尊。血量與燈火池延續上一場。');
  pickIntent(s)}
@@ -715,16 +773,18 @@ function simAdventure(party,seed,opts){opts=opts||{};
    const def=stage<3?ADV_STREETS[stage][Math.floor(rng()*2)]:null;
    if(def)s.adv.streets.push(def.id);
    startAdvFight(s,def);simFight(s,'B');rounds+=s.round;
-   if(s.over!=='win')return{clear:false,stage,rounds,loot:s.adv.loot.slice(),streets:s.adv.streets.slice()};
+   if(s.over!=='win')return{clear:false,stage,rounds,loot:s.adv.loot.slice(),streets:s.adv.streets.slice(),events:s.adv.events.slice(),eventDone:s.adv.eventDone};
    if(stage<3){const opts2=advLootOptions(s,(s.advTrait==='drum'||s.advTrait==='healboss')?4:3);
      const pref=['gloves','lanternbox','moonspoon','drumcharm','featherboots','lionbell'];
      const pick=pref.find(id=>opts2.includes(id))||opts2[0];
      if(pick)applyEquip(s,pick);
-     advBetweenHeal(s)}}
- return{clear:true,stage:3,rounds,loot:s.adv.loot.slice(),streets:s.adv.streets.slice(),
+     advBetweenHeal(s);
+     if(stage<2){s.adv.eventLocks={};s.hunters.forEach(h=>s.adv.eventLocks[h.seat]=aiEventChoice(s,h));
+       applyAdvEvent(s);s.adv.eventIdx++}}}
+ return{clear:true,stage:3,rounds,loot:s.adv.loot.slice(),streets:s.adv.streets.slice(),events:s.adv.events.slice(),eventDone:s.adv.eventDone,
    hpLeft:s.hunters.map(h=>h.hp),lantern:s.lantern,counterMods:s.counterMods||0};
 }
-if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH,cellInfo,CELL_DICE,plannedDamage,cChargeFaces,cChargeDamage,applyCounterMod,aiCounterMod,COUNTER_MOD_COST,ADV_STREETS,ADV_EQUIP,ADV_TUNE,simAdventure,startAdvFight,advBetweenHeal,advLootOptions,applyEquip,counterModCost};
+if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH,cellInfo,CELL_DICE,plannedDamage,cChargeFaces,cChargeDamage,applyCounterMod,aiCounterMod,COUNTER_MOD_COST,ADV_STREETS,ADV_EQUIP,ADV_TUNE,simAdventure,startAdvFight,advBetweenHeal,advLootOptions,applyEquip,counterModCost,ADV_EVENTS,ADV_RIDDLES,advEventDef,advEventChoices,aiEventChoice,applyAdvEvent};
 
 </script>
 <script>
@@ -747,11 +807,12 @@ function mpBroadcast(obj){Object.values(MP.conns).forEach(c=>{if(c.open)c.send(o
 function mpSend(obj){if(MP.conn&&MP.conn.open)MP.conn.send(obj)}
 function mpMeta(){return{phase:MP.phase,currentSeat:MP.currentSeat,lockCounts,backhands:MP.backhands,
  skillReserved:S?S.hunters.filter(h=>h.locked&&h.locked.type==='skill').length:0,
- counterFaces:MP.counterFaces,humanSeats:mpHumanSeats(),
+ counterFaces:MP.counterFaces,humanSeats:mpHumanSeats(),eventLocked:S&&S.adv?Object.keys(S.adv.eventLocks||{}).map(Number):[],
  humans:Object.fromEntries(mpHumanSeats().map(seat=>[seat,{name:MP.humans[seat].name,pick:MP.humans[seat].pick,connected:MP.humans[seat].connected!==false}])),
  variant:selVariant,party:selParty,started:MP.started}}
 function mpSnapshot(){if(!S)return null;const{rng,...rest}=S;
  const copy=JSON.parse(JSON.stringify(rest));
+ if(copy.adv&&copy.adv.eventLocks)copy.adv.eventLocks=Object.fromEntries(Object.keys(copy.adv.eventLocks).map(k=>[k,true]));
  copy.hunters.forEach(h=>{h.lockedFlag=!!h.locked;h.locked=null;
   h.playerName=MP.humans[h.seat]?MP.humans[h.seat].name:null});
  return copy}
@@ -837,15 +898,30 @@ function mpHandleGuestMsg(seat,d){if(!d)return;
    if(MP.phase==='finetune'&&MP.currentSeat===seat&&h&&h.locked&&h.locked.type==='basic'&&[0,1,2].includes(d.dmg)){
      MP.phase='resolve';fineTune(d.dmg,seat)}else mpDeny(seat,'現在不是你的最後一手微調');return}
  if(d.t==='counterPick'){mpCounterPick(d.kind,d.idx,seat);return}
+ if(d.t==='eventLock'){if(!S||!S.adv||S.adv.pending!=='event'){mpDeny(seat,'現在不是事件階段');return}
+   const opts=advEventChoices(S);
+   if(!Number.isInteger(d.choice)||d.choice<0||d.choice>=opts.length){mpDeny(seat,'事件選擇不合法');return}
+   if(S.adv.eventLocks[seat]!=null){mpDeny(seat,'你已經鎖了');return}
+   S.adv.eventLocks[seat]=d.choice;log(S,MP.humans[seat].name+' 已鎖事件選擇');
+   render();mpPushState();mpCheckEventComplete();return}
  if(d.t==='advPick'||d.t==='start'||d.t==='variant'||d.t==='party'){
    mpDeny(seat,'這是房主的操作');return}}
 function mpGuestPanel(meta){if(MP.host||!S)return;
  const me=S.hunters[MP.mySeat];
  const key=[S.adv?S.adv.stage:'-',S.round,meta.phase,meta.currentSeat,
    me?(me.lockedFlag?'L':'')+(me.acted?'A':'')+(me.hp<=0?'D':''):'spec',
-   S.over||'',S.adv&&S.adv.pending||''].join('|');
+   S.over||'',S.adv&&S.adv.pending||'',(meta.eventLocked||[]).join(',')].join('|');
  if(key===MP.panelKey)return;MP.panelKey=key;
  if(S.over&&!(S.adv&&S.over==='win'&&S.adv.stage<3)){endGame();return}
+ if(S.adv&&S.adv.pending==='event'){const e=advEventDef(S),opts=advEventChoices(S);
+   const locked=(meta.eventLocked||[]).includes(MP.mySeat);
+   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>事件・${e.name}（同時鎖）</h2>
+   <p class="small">${e.desc}${e.id==='riddle'?'<br>題目：'+ADV_RIDDLES[S.adv.riddleIdx%ADV_RIDDLES.length].q:''}</p>
+   ${locked?'<p class="small">你已鎖定，等其他人。鎖了什麼不公開。</p>':opts.map((o,i)=>`<button class="btn" onclick="pickEvent(${i})">${o}</button>`).join('')}
+   <p class="small">已鎖 ${(meta.eventLocked||[]).length}/${S.party} 人。</p></div>`;return}
+ if(S.adv&&S.adv.pending==='eventResult'){
+   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>事件公開</h2>
+   <p class="small">${S.adv.eventResult}</p><p class="small">等房主繼續。</p></div>`;return}
  if(S.adv&&S.adv.pending){const opts=S.adv.pending==='route'?ADV_STREETS[S.adv.stage+1].map(o=>o.street+'・'+o.boss):S.adv.lootOptions.map(id=>ADV_EQUIP.find(e=>e.id===id).name);
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>${S.adv.pending==='route'?'選下一條街':'挑裝備'}（房主決定）</h2>
    ${opts.map(o=>`<button class="btn" disabled>${o}</button>`).join('')}
@@ -962,7 +1038,7 @@ function saveGame(){if(MP_ON)return;try{if(S&&!S.over){const{rng,...rest}=S;loca
 function render(){
  saveGame();updateBgm();
  const it=S.intent;
- $('phase').textContent=S.over&&!(S.adv&&S.over==='win'&&S.adv.stage<3)?'結算':S.adv?(S.adv.pending==='route'?`冒險版・選第 ${S.adv.stage+2} 條街`:S.adv.pending==='loot'?'冒險版・挑裝備':`冒險版・${S.adv.stage<3?'第 '+(S.adv.stage+1)+' 條街・'+S.adv.currentStreet:'最終戰・祭典廣場'}・第 ${S.round} 回合`):`第 ${S.round} 回合・同時鎖意圖`;
+ $('phase').textContent=S.over&&!(S.adv&&S.over==='win'&&S.adv.stage<3)?'結算':S.adv?(S.adv.pending==='route'?`冒險版・選第 ${S.adv.stage+2} 條街`:S.adv.pending==='loot'?'冒險版・挑裝備':S.adv.pending==='event'?'冒險版・事件同時鎖':S.adv.pending==='eventResult'?'冒險版・事件公開':`冒險版・${S.adv.stage<3?'第 '+(S.adv.stage+1)+' 條街・'+S.adv.currentStreet:'最終戰・祭典廣場'}・第 ${S.round} 回合`):`第 ${S.round} 回合・同時鎖意圖`;
  $('parts').innerHTML=(S.mode==='C'||(S.adv&&S.adv.pending))?'':S.parts.map(p=>{const[x,y]=partPos(p.id);
   return`<div class="part ${p.broken?'broken':''}" style="left:${x}%;top:${y}%">${p.name} ${p.broken?'已打斷':Math.max(0,p.hp)+'/'+p.maxhp}</div>`}).join('');
  if(S.mode==='C'){
@@ -975,9 +1051,9 @@ function render(){
  }else if(S.adv&&S.adv.pending){
   document.querySelector('.cellsLegend').innerHTML='<b>冒險路線</b>：三條街 → 最終戰';
   $('cells').style.flexWrap='nowrap';
-  const done=Math.max(0,S.adv.stage+(S.adv.pending==='loot'?1:0));
+  const done=Math.max(0,S.adv.stage+(['loot','event','eventResult'].includes(S.adv.pending)?1:0));
   $('cells').innerHTML=[0,1,2,3].map(i=>`<div class="cell ${i<done?'weak':i===done?'strong':''}" style="opacity:${i<=done?1:.35}"><span>${i<3?'第'+(i+1)+'街':'最終戰'}</span></div>`).join('');
-  $('cellsNow').textContent=S.adv.pending==='route'?'▼ 選一條街走，效果寫在按鈕上。':'▼ 挑一件裝備跟整趟。';
+  $('cellsNow').textContent=S.adv.pending==='route'?'▼ 選一條街走，效果寫在按鈕上。':S.adv.pending==='event'?'▼ 事件同時鎖，猜隊友怎麼選。':S.adv.pending==='eventResult'?'▼ 事件已公開。':'▼ 挑一件裝備跟整趟。';
  }else{
   document.querySelector('.cellsLegend').innerHTML='<b>王血格</b>：格＝6血・<span style="color:#7ab5e8">藍弱格</span>／<span style="color:#ff8a7a">紅強格</span>・數字＝反擊骰，落弱格燈火+1護盾+1、落強格怒氣+1';
   $('cells').style.flexWrap='nowrap';
@@ -997,7 +1073,7 @@ function render(){
  $('rage').textContent=`怒氣 ${S.rage}/10`;
  $('lantern').textContent=S.mode==='C'?`你的朱燈 ${S.hunters[0].mana.red}・青燈 ${S.hunters[0].mana.blue}・改骰燈火 ${S.lantern}/${S.lanternMax}`:`燈火池 ${S.lantern}/${S.lanternMax}`;
  const ip=it?S.parts.find(p=>p.id===it.pid):null;
- $('intent').innerHTML=(S.adv&&S.adv.pending)?`<b>冒險進度</b>：已通 ${Math.max(0,S.adv.stage+(S.adv.pending==='loot'?1:0))}／3 條街${S.adv.loot.length?'・裝備：'+S.adv.loot.map(id=>ADV_EQUIP.find(e=>e.id===id).name).join('、'):''}<br>血量與燈火池跨場保留（燈火 ${S.lantern}/${S.lanternMax}）。`:S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'這回合：'+ROUTES.find(r=>r.id===S.route).kind+'・'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
+ $('intent').innerHTML=(S.adv&&S.adv.pending)?`<b>冒險進度</b>：已通 ${Math.max(0,S.adv.stage+(['loot','event','eventResult'].includes(S.adv.pending)?1:0))}／3 條街${S.adv.loot.length?'・裝備：'+S.adv.loot.map(id=>ADV_EQUIP.find(e=>e.id===id).name).join('、'):''}<br>血量與燈火池跨場保留（燈火 ${S.lantern}/${S.lanternMax}）。`:S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'這回合：'+ROUTES.find(r=>r.id===S.route).kind+'・'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
   it.chart.map(m=>`${m.range}「${m.name}」${m.dmg?m.dmg+' 傷':''}${m.heal?'回復 '+m.heal:''}${m.status?'＋'+STATUS_NAME[m.status]:''}`).join('／')+
   `<br>王血${S.boss.hp%2?'奇數紅格→朱燈':'偶數藍格→青燈'}。${S.odActive?'O.D.：普攻打本體 -1。':''}`:
   `<b>預告：${it.move}</b>（${it.targetsDesc}）現在${cellInfo(S,S.boss.hp).label}反擊 ${counterDice(S)} 顆骰（落點格決定），每段 ${Math.max(1,(S.party===1?2:S.party<=3?3:4))} 傷。`+
@@ -1568,6 +1644,16 @@ function advPanel(){if(MP_ON&&!MP.host)return;
   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>第 ${S.adv.stage+2} 條街走哪邊？</h2>
   ${opts.map((o,i)=>`<button class="btn" onclick="pickStreet(${i})">${o.street}・${o.boss}<small>${o.desc}</small></button>`).join('')}
   <p class="small">血量與燈火池延續${S.adv.stage>=0?'上一場':'出發狀態'}（燈火 ${S.lantern}/${S.lanternMax}）${S.adv.loot.length?'・已帶裝備：'+S.adv.loot.map(id=>ADV_EQUIP.find(e=>e.id===id).name).join('、'):''}。</p></div>`;return}
+ if(S.adv.pending==='event'){const e=advEventDef(S),opts=advEventChoices(S);
+  const locked=S.adv.eventLocks[0]!=null;
+  $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>事件・${e.name}（同時鎖）</h2>
+  <p class="small">${e.desc}${e.id==='riddle'?'<br>題目：'+ADV_RIDDLES[S.adv.riddleIdx%ADV_RIDDLES.length].q:''}</p>
+  ${locked?'<p class="small">你已鎖定，等其他人。鎖了什麼不公開。</p>':opts.map((o,i)=>`<button class="btn" onclick="pickEvent(${i})">${o}</button>`).join('')}
+  <p class="small">已鎖 ${Object.keys(S.adv.eventLocks).length}/${S.party} 人（AI 已鎖，選什麼不公開）。</p></div>`;return}
+ if(S.adv.pending==='eventResult'){
+  $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>事件公開</h2>
+  <p class="small">${S.adv.eventResult}</p>
+  <button class="btn primary" onclick="eventContinue()">繼續選下一條街</button></div>`;return}
  if(S.adv.pending==='loot'){
   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>${S.bossName}掉下裝備，挑一件</h2>
   ${S.adv.lootOptions.map(id=>{const e=ADV_EQUIP.find(x=>x.id===id);return`<button class="btn" onclick="pickLoot('${id}')">${e.name}<small>${e.desc}</small></button>`}).join('')}
@@ -1584,7 +1670,25 @@ function pickLoot(id){if(MP_ON&&!MP.host)return;applyEquip(S,id);advBetweenHeal(
  if(S.adv.stage>=2){S.adv.stage=3;S.adv.pending=null;startAdvFight(S,null);if(MP_ON)MP.phase='lock';render();if(MP_ON)mpPushState();
   if(!FX_AUTOTEST)fxBanner('最終戰','噬燈大獏・祭典廣場','boss');
   nextStep();return}
- S.adv.pending='route';render();advPanel()}
+ startAdvEvent()}
+function startAdvEvent(){S.adv.pending='event';S.adv.eventLocks={};S.adv.eventResult='';
+ // AI 座位先鎖（選什麼不公開）；真人座位等各自鎖
+ S.hunters.forEach(h=>{const human=MP_ON?!!MP.humans[h.seat]&&MP.humans[h.seat].connected!==false:h.seat===0;
+   if(!human)S.adv.eventLocks[h.seat]=aiEventChoice(S,h)});
+ log(S,`街與街之間遇到事件「${advEventDef(S).name}」，全隊同時鎖選擇。`);
+ render();advPanel();if(MP_ON)mpPushState();mpCheckEventComplete()}
+function pickEvent(i){if(MP_ON&&!MP.host){mpSend({t:'eventLock',choice:i});return}
+ if(!S.adv||S.adv.pending!=='event'||S.adv.eventLocks[0]!=null)return;
+ const opts=advEventChoices(S);if(i<0||i>=opts.length)return;
+ S.adv.eventLocks[0]=i;log(S,'你已鎖事件選擇');
+ render();advPanel();if(MP_ON)mpPushState();mpCheckEventComplete()}
+function mpCheckEventComplete(){if(!S||!S.adv||S.adv.pending!=='event')return false;
+ if(Object.keys(S.adv.eventLocks).length<S.party)return false;
+ applyAdvEvent(S);S.adv.pending='eventResult';S.adv.eventIdx++;
+ render();advPanel();if(MP_ON)mpPushState();return true}
+function eventContinue(){if(MP_ON&&!MP.host)return;
+ if(!S.adv||S.adv.pending!=='eventResult')return;
+ S.adv.pending='route';render();advPanel();if(MP_ON)mpPushState()}
 function nextStep(){
  if(MP_ON&&!MP.host)return;
  if(S.adv&&S.adv.pending){render();advPanel();return}
@@ -1657,7 +1761,7 @@ const RULE_SHORT=`<p>幾人玩就幾名獵人（原型由 AI 補隊友）。同�
 <p>改骰：王反擊骰擲出、傷害結算前，可花燈火池 3 改一次（每回合最多一次）：選一顆重擲，或選一顆 -1。也可以不改。</p>
 <p><b>單王版</b>：一場打噬燈大獏。勝：王血歸零。敗：全隊倒下，或燈火池連續三回合為 0。</p>
 <p><b>連線房間</b>：建立房間後複製邀請連結給朋友，每人各選一位獵人（不重複），座位不夠由 AI 補。房主決定單王／冒險與隊伍人數、冒險版路線與裝備；每位真人同時鎖自己的行動，鎖了什麼不公開，只顯示各部位鎖定人數，公開結算才揭曉。最後一手微調由輪到的那位真人決定；改骰全隊任一人先選為準。蓄力骰與王反擊骰由房主擲。</p>
-<p><b>冒險版</b>：闖三條街，每條街二選一路線、各有一隻小王（路線效果寫在按鈕上）；打完挑一件裝備（有些路線四選一），場間整頓只回一點血、倒下者拉回 3 成，血量與燈火池跨場保留；三條街通完進最終戰打噬燈大獏。任一場敗退，整趟結束。</p>`;
+<p><b>冒險版</b>：闖三條街，每條街二選一路線、各有一隻小王（路線效果寫在按鈕上）；打完挑一件裝備（有些路線四選一），場間整頓只回一點血、倒下者拉回 3 成，血量與燈火池跨場保留；三條街通完進最終戰打噬燈大獏。任一場敗退，整趟結束。</p><p><b>非戰鬥事件</b>：第 1、2 條街打完、挑完裝備後各遇到一個事件（一趟 2 個），全隊同時鎖選擇、一起公開，猜隊友怎麼選。收益都有代價，不擲骰。</p>`;
 const RULE_LONG=RULE_SHORT+`<h3>怒氣</h3><p>每回合 +1、打斷部位 +2、祭鼓瘤招式再加、落強格 +1。滿 10：熄燈咆哮全體 5 傷、燈火池清空。</p>
 <h3>部位</h3><p>燈籠胃回復王血，斷後噴火；左前爪橫掃前排，斷後單拍；祭鼓瘤加怒氣，斷後悶鼓；尾燈火雨全體，斷後鎖後排。部位血隨人數縮放。</p>
 <h3>倒下救援</h3><p>血歸零倒下，隊友花一行動救起（1/3 血）；三回合未救本場退場。倒下的你還能喊話助威（燈火 +1）或標記部位（下一個打中它的隊友 +2 傷）。冒險版退場者場間會被拖回來（3 成血）。</p>
@@ -1681,8 +1785,8 @@ if(modDemo){selMode=modDemo==='C'?'C':'B';selParty=4;selHunter=2;startGame();
   fxDiceMany(faces,'王反擊擲骰',selMode==='C'?'總和 15':'命中 3 段',selMode==='C'?null:faces.map(f=>f>=4))
   .then(()=>counterModChoice(faces))},80)}
 const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){
- if(shotMode==='adv'||shotMode==='loot'){selMode='B';selVariant='adv';selParty=4;selHunter=2;startGame();
-   if(shotMode==='loot'){pickStreet(0);S.over='win';nextStep()}}
+ if(shotMode==='adv'||shotMode==='loot'||shotMode==='event'){selMode='B';selVariant='adv';selParty=4;selHunter=2;startGame();
+   if(shotMode==='loot'){pickStreet(0);S.over='win';nextStep()}if(shotMode==='event'){pickStreet(0);S.over='win';nextStep();pickLoot(S.adv.lootOptions[0])}}
  else{selMode=shotMode==='1'?'B':shotMode;selParty=selMode==='C'?4:6;selHunter=2;startGame()}}
 // autotest: ?autotest=A4 / B6 etc — clicks through with AI policy for user
 (function(){
@@ -1693,10 +1797,12 @@ const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){
    steps++;
    const advMid=S.adv&&S.over==='win'&&S.adv.stage<3;
    if((S.over&&!advMid)||steps>900){clearInterval(timer);
-     $('autotestResult').textContent='AUTOTEST '+q+' over='+S.over+' rounds='+S.round+(S.adv?' advStage='+S.adv.stage+' totalRounds='+S.adv.totalRounds+' loot='+S.adv.loot.join(','):'')+' breaks='+S.breaks+' steps='+steps;
+     $('autotestResult').textContent='AUTOTEST '+q+' over='+S.over+' rounds='+S.round+(S.adv?' advStage='+S.adv.stage+' totalRounds='+S.adv.totalRounds+' loot='+S.adv.loot.join(',')+' events='+S.adv.eventDone:'')+' breaks='+S.breaks+' steps='+steps;
      document.title='AUTOTEST-DONE';return}
    if(S.adv&&S.adv.pending==='route'){pickStreet(0);return}
    if(S.adv&&S.adv.pending==='loot'){pickLoot(S.adv.lootOptions[0]);return}
+   if(S.adv&&S.adv.pending==='event'){pickEvent(aiEventChoice(S,userHunter()));return}
+   if(S.adv&&S.adv.pending==='eventResult'){eventContinue();return}
    if(advMid){nextStep();return}
    // drive UI state machine directly
    const h=userHunter();
@@ -1759,6 +1865,7 @@ const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){
          h.locked=aiAction(S,h);if(h.locked.target&&typeof h.locked.target==='string')
            lockCounts[h.locked.target]=(lockCounts[h.locked.target]||0)+1}
        if(MP.phase==='lock'&&h&&h.hp<=0&&!h.acted)h.acted=true;
+       if(S.adv&&S.adv.pending==='event'&&S.adv.eventLocks[seat]==null){S.adv.eventLocks[seat]=aiEventChoice(S,h);mpCheckEventComplete()}
        render();mpPushState();mpCheckLockComplete();
        if(MP.phase==='finetune'&&MP.currentSeat===seat){MP.phase='resolve';fineTune(2,seat)}}
      else mpLobbySync()}})});
