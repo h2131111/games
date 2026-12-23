@@ -6,12 +6,12 @@
 if(window.__leArtUi)return;window.__leArtUi=1;
 /* 主題色語意：--le-a 金/銅線、--le-b 銅邊、--le-c 圖標深底、--le-deep 陰影、--le-panel 面板深底（各遊戲調性） */
 var THEMES={
-'index.html':['#d8b36a','#a87f3f','#1c1826','rgba(0,0,0,.32)','rgba(36,26,56,.93)'],
+'index.html':['#d8b36a','#a87f3f','#2e2014','rgba(0,0,0,.32)','rgba(46,32,20,.93)'],
 'di-cheng-zui-pao-tuan.html':['#e0b45c','#9a6b2f','#2b1a0e','rgba(0,0,0,.34)','rgba(52,33,27,.94)'],
 'he-zuo-tao-tuo.html':['#c9b98a','#8a7a4a','#101826','rgba(0,0,0,.36)','rgba(22,30,54,.94)'],
 'qia-pai-dui-zhan.html':['#d9b36c','#9c7434','#1d1420','rgba(0,0,0,.34)','rgba(50,23,43,.94)'],
 'duan-shai-zhi-lu.html':['#e0a35c','#a86a32','#2b1a0e','rgba(0,0,0,.34)','rgba(54,35,30,.87)'],
-'room-test.html':['#d8b36a','#a87f3f','#1c1826','rgba(0,0,0,.32)','rgba(29,25,52,.94)']};
+'room-test.html':['#d8b36a','#a87f3f','#2e2014','rgba(0,0,0,.32)','rgba(46,32,20,.94)']};
 var _th=THEMES[(location.pathname.split('/').pop()||'index.html')]||THEMES['index.html'];
 document.documentElement.classList.add('le-'+((location.pathname.split('/').pop()||'index').replace('.html','')));
 ['--le-a','--le-b','--le-c','--le-deep','--le-panel'].forEach(function(k,i){document.documentElement.style.setProperty(k,_th[i]);});
