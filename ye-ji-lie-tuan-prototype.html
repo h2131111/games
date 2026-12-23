@@ -340,7 +340,7 @@ function plannedDamage(s,act){
  return 0;
 }
 function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts.bossLevel||4,challenge=!!opts.challenge;
- const order=[userIdx,...HUNTERS.map((h,i)=>i).filter(i=>i!==userIdx)].slice(0,party);
+ const order=(opts.order&&opts.order.length>=party)?opts.order.slice(0,party):[userIdx,...HUNTERS.map((h,i)=>i).filter(i=>i!==userIdx)].slice(0,party);
  const heroLevel=mode==='C'?(challenge?4:bossLevel):1;
  const hunters=order.map((hi,seat)=>{const h=HUNTERS[hi];const chp=mode==='C'?C_HUNTER[h.id].hp+(heroLevel-1):h.hp;
    return{seat,hi,id:h.id,name:h.name,race:h.race,role:h.role,color:h.color,
@@ -729,26 +729,206 @@ if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MA
 </script>
 <script>
 let S=null,selMode='B',selVariant='single',selParty=4,selHunter=2,selBossLv=4,selChallenge=false,selBranch='atk',pending=null,resolveQueue=[],backhand=true,lockCounts={},aiPlanned=false;
+/* ===== 房間連線（房主權威）：?room=房號&host=1 房主／host=0 客人，與平台房間殼同參數 ===== */
+const MPQ=new URLSearchParams(location.search);
+const MP={room:MPQ.get('room')||'',host:MPQ.get('host')==='1',name:(MPQ.get('name')||'').slice(0,8),
+ mySeat:0,conns:{},conn:null,peer:null,started:false,phase:'lobby',currentSeat:null,
+ humans:{0:{name:'房主',pick:2,connected:true}},backhands:{},chargeRolls:{},counterFaces:null,
+ counterResolve:null,panelKey:'',lastMeta:null,barEl:null,pushTimer:null};
+const MP_ON=!!MP.room;
+if(MPQ.get('variant')==='adv')selVariant='adv';
+function mpIsHuman(seat){return MP_ON?!!MP.humans[seat]&&MP.humans[seat].connected!==false||!!MP.humans[seat]:seat===0}
+function mpHumanSeats(){return Object.keys(MP.humans).map(Number).sort((a,b)=>a-b)}
+function mpBar(t){if(!MP.barEl){MP.barEl=document.createElement('div');
+  MP.barEl.style.cssText='position:sticky;top:0;z-index:70;background:#241a0fee;border-bottom:1px solid #c79a52;padding:7px 12px;font-size:13px;color:#ffe2a3';
+  document.body.prepend(MP.barEl)}MP.barEl.textContent=t}
+function mpInviteLink(){return location.origin+location.pathname+'?room='+encodeURIComponent(MP.room)+'&host=0'}
+function mpBroadcast(obj){Object.values(MP.conns).forEach(c=>{if(c.open)c.send(obj)})}
+function mpSend(obj){if(MP.conn&&MP.conn.open)MP.conn.send(obj)}
+function mpMeta(){return{phase:MP.phase,currentSeat:MP.currentSeat,lockCounts,backhands:MP.backhands,
+ skillReserved:S?S.hunters.filter(h=>h.locked&&h.locked.type==='skill').length:0,
+ counterFaces:MP.counterFaces,humanSeats:mpHumanSeats(),
+ humans:Object.fromEntries(mpHumanSeats().map(seat=>[seat,{name:MP.humans[seat].name,pick:MP.humans[seat].pick,connected:MP.humans[seat].connected!==false}])),
+ variant:selVariant,party:selParty,started:MP.started}}
+function mpSnapshot(){if(!S)return null;const{rng,...rest}=S;
+ const copy=JSON.parse(JSON.stringify(rest));
+ copy.hunters.forEach(h=>{h.lockedFlag=!!h.locked;h.locked=null;
+  h.playerName=MP.humans[h.seat]?MP.humans[h.seat].name:null});
+ return copy}
+function mpPushState(){if(!MP_ON||!MP.host)return;
+ mpBroadcast({t:'state',S:mpSnapshot(),meta:mpMeta()})}
+function mpOnRender(){if(!MP_ON||!MP.host||!MP.started)return;
+ clearTimeout(MP.pushTimer);MP.pushTimer=setTimeout(mpPushState,80)}
+function mpLobbySync(){if(!MP_ON||!MP.host)return;
+ mpBroadcast({t:'lobby',meta:mpMeta()});renderSetup()}
+function mpWaitingNames(){return mpHumanSeats().filter(seat=>{const h=S&&S.hunters[seat];
+ return h&&h.hp>0&&!h.locked&&!h.acted}).map(seat=>MP.humans[seat].name+'（'+S.hunters[seat].name+'）')}
+function mpAllLocked(){return mpHumanSeats().every(seat=>{const h=S.hunters[seat];
+ return h.retired||h.acted||!!h.locked})}
+function mpCheckLockComplete(){if(!MP_ON||!MP.host||MP.phase!=='lock')return false;
+ if(!mpAllLocked()){mpPushState();return false}
+ const rot=(S.round-1)%Math.max(1,S.party);
+ const all=S.hunters.filter(h=>h.hp>0&&h.locked);
+ resolveQueue=all.slice(rot).concat(all.slice(0,rot));
+ MP.phase='resolve';render();mpPushState();resolveStep();return true}
+function mpHostWaitingPanel(){const w=mpWaitingNames();
+ $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>已鎖定，等其他人</h2>
+ <p class="small">還沒鎖：${w.length?w.join('、'):'—'}。鎖了什麼不公開，只顯示各部位人數。</p></div>`}
+function mpDeny(seat,msg){const c=MP.conns[seat];if(c&&c.open)c.send({t:'deny',msg});mpPushState()}
+function mpValidateAct(seat,act){const h=S&&S.hunters[seat];
+ if(!MP.started||MP.phase!=='lock')return'現在不是鎖定階段';
+ if(!h||h.hp<=0||h.retired)return'你的獵人現在不能行動';
+ if(h.locked||h.acted)return'你這回合已經鎖定了';
+ if(!act||!['basic','charge','skill','rescue'].includes(act.type))return'行動不合法';
+ if(act.type==='rescue'){const t=S.hunters[act.target];
+   if(!t||t.hp>0||t.retired)return'救援目標不合法';return null}
+ if(act.type==='skill'){if(h.skillSealed)return'技能封印中';
+   const reserved=S.hunters.filter(x=>x.locked&&x.locked.type==='skill').length;
+   if(S.lantern-reserved*3<3)return'燈火池不夠（已被隊友技能預留）';
+   if(h.name==='望舒'&&!S.hunters[act.target])return'治療目標不合法';
+   if((h.name==='白翎'||h.name==='蜜絡')&&act.target!=='body'&&!S.parts.some(p=>p.id===act.target&&!p.broken))return'技能目標不合法';
+   return null}
+ if(act.target!=='body'&&!S.parts.some(p=>p.id===act.target&&!p.broken))return'目標部位已打斷或不存在';
+ if(act.type==='basic'&&![1,2].includes(act.dmg))return'普攻傷害不合法';
+ if(act.type==='charge'){const cr=MP.chargeRolls[seat];
+   if(!cr||cr.round!==S.round||cr.roll!==act.roll)return'蓄力骰已失效，請重新蓄力';
+   if(![0,1,2].includes(act.chargePick))return'蓄力選擇不合法'}
+ return null}
+function mpApplyLock(seat,act){const h=S.hunters[seat];h.locked=act;
+ if(act.target&&typeof act.target==='string')lockCounts[act.target]=(lockCounts[act.target]||0)+1;
+ log(S,MP.humans[seat].name+'（'+h.name+'）已鎖定');
+ render();mpPushState();
+ if(seat===0&&!mpAllLocked())mpHostWaitingPanel();
+ mpCheckLockComplete()}
+function mpApplyBackhand(seat){if(!MP.backhands[seat])return false;
+ MP.backhands[seat]=false;S.lantern=Math.min(S.lanternMax,S.lantern+2);
+ log(S,MP.humans[seat].name+' 用了後手牌，燈火池 +2');render();mpPushState();return true}
+function mpApplyDowned(seat,kind){const h=S.hunters[seat];
+ if(MP.phase!=='lock'||!h||h.hp>0||h.retired||h.acted)return false;
+ h.acted=true;
+ if(kind==='cheer'){S.lantern=Math.min(S.lanternMax,S.lantern+1);
+   log(S,MP.humans[seat].name+'（'+h.name+'）倒下喊話助威，燈火池 +1')}
+ else{S.markBonus=2;log(S,MP.humans[seat].name+'（'+h.name+'）倒下標記弱點，下一個打中部位的隊友 +2 傷')}
+ render();mpPushState();mpCheckLockComplete();return true}
+function mpCounterPick(kind,idx,seat){if(MP.phase!=='counter'||!MP.counterFaces)return;
+ const faces=MP.counterFaces;MP.counterFaces=null;MP.phase='boss';
+ let out=faces;
+ if(kind!=='none'){out=applyCounterMod(S,faces,kind,idx);
+   log(S,MP.humans[seat].name+' 決定改骰')}
+ else log(S,MP.humans[seat].name+' 決定不改骰');
+ render();mpBroadcast({t:'counterResult',faces:out});mpPushState();
+ const done=MP.counterResolve;MP.counterResolve=null;if(done)done(out)}
+function mpHandleGuestMsg(seat,d){if(!d)return;
+ if(d.t==='hello'){return}
+ if(d.t==='pick'){if(MP.started)return;
+   const taken=mpHumanSeats().some(x=>x!==seat&&MP.humans[x].pick===d.pick);
+   if(taken){mpDeny(seat,'這位獵人已被隊友選了');mpLobbySync();return}
+   MP.humans[seat].pick=d.pick;mpLobbySync();return}
+ if(d.t==='chargeRoll'){if(MP.phase!=='lock')return;
+   const roll=1+Math.floor(Math.random()*6);
+   MP.chargeRolls[seat]={roll,round:S?S.round:0,target:d.target};
+   const c=MP.conns[seat];if(c&&c.open)c.send({t:'chargeRoll',roll,target:d.target});return}
+ if(d.t==='lock'){const err=mpValidateAct(seat,d.act);
+   if(err){mpDeny(seat,err);return}mpApplyLock(seat,d.act);return}
+ if(d.t==='backhand'){if(MP.phase==='lock'&&mpApplyBackhand(seat))return;
+   mpDeny(seat,'後手牌現在不能用');return}
+ if(d.t==='downed'){if(!mpApplyDowned(seat,d.kind))mpDeny(seat,'倒下小事現在不能做');return}
+ if(d.t==='finetune'){const h=S&&S.hunters[seat];
+   if(MP.phase==='finetune'&&MP.currentSeat===seat&&h&&h.locked&&h.locked.type==='basic'&&[0,1,2].includes(d.dmg)){
+     MP.phase='resolve';fineTune(d.dmg,seat)}else mpDeny(seat,'現在不是你的最後一手微調');return}
+ if(d.t==='counterPick'){mpCounterPick(d.kind,d.idx,seat);return}
+ if(d.t==='advPick'||d.t==='start'||d.t==='variant'||d.t==='party'){
+   mpDeny(seat,'這是房主的操作');return}}
+function mpGuestPanel(meta){if(MP.host||!S)return;
+ const me=S.hunters[MP.mySeat];
+ const key=[S.adv?S.adv.stage:'-',S.round,meta.phase,meta.currentSeat,
+   me?(me.lockedFlag?'L':'')+(me.acted?'A':'')+(me.hp<=0?'D':''):'spec',
+   S.over||'',S.adv&&S.adv.pending||''].join('|');
+ if(key===MP.panelKey)return;MP.panelKey=key;
+ if(S.over&&!(S.adv&&S.over==='win'&&S.adv.stage<3)){endGame();return}
+ if(S.adv&&S.adv.pending){const opts=S.adv.pending==='route'?ADV_STREETS[S.adv.stage+1].map(o=>o.street+'・'+o.boss):S.adv.lootOptions.map(id=>ADV_EQUIP.find(e=>e.id===id).name);
+   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>${S.adv.pending==='route'?'選下一條街':'挑裝備'}（房主決定）</h2>
+   ${opts.map(o=>`<button class="btn" disabled>${o}</button>`).join('')}
+   <p class="small">等房主選，選完自動進下一場。</p></div>`;return}
+ if(meta.phase==='counter'&&meta.counterFaces){counterModPanel(meta.counterFaces);return}
+ if(meta.phase==='finetune'){if(meta.currentSeat===MP.mySeat&&me&&me.lockedFlag){
+     $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>最後一手微調（本回合輪到你）</h2>
+     <p class="small">王 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。普攻傷害可改：</p>
+     ${[2,1,0].map(d=>{const hpA=Math.max(0,S.boss.hp-d),ci=cellInfo(S,hpA);
+       return`<button class="btn" onclick="fineTune(${d})">傷害 ${d}<br><small>落${ci.label}反擊 ${ci.dice} 骰</small></button>`}).join('')}</div>`}
+   else $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>最後一手微調中</h2><p class="small">等 ${S.hunters[meta.currentSeat]?S.hunters[meta.currentSeat].name:'隊友'} 決定傷害。</p></div>`;
+   return}
+ if(meta.phase==='lock'){if(!me){$('actions').innerHTML='<div class="panel" style="margin:0"><h2>觀戰中</h2></div>';return}
+   if(me.hp<=0&&!me.retired&&!me.acted){
+     $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>你倒下了，還能做一件小事</h2>
+     <button class="btn primary" onclick="cheer()">喊話助威：燈火池 +1</button>
+     <button class="btn" onclick="markPart()">標記部位：下一個打中它的隊友 +2 傷</button></div>`;return}
+   if(me.hp>0&&!me.lockedFlag&&!me.acted){actionPanel(me,true);return}
+   const w=meta.humanSeats.filter(seat=>{const h=S.hunters[seat];
+     return h&&h.hp>0&&!h.lockedFlag&&!h.acted}).map(seat=>meta.humans[seat].name);
+   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>已鎖定，等其他人</h2>
+   <p class="small">還沒鎖：${w.length?w.join('、'):'—'}。鎖了什麼不公開。</p></div>`;return}
+ const cur=meta.currentSeat!=null&&S.hunters[meta.currentSeat]?S.hunters[meta.currentSeat].name:'';
+ $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>公開結算中</h2>
+ <p class="small">${cur?'現在結算 '+cur+' 的鎖定行動。':'王反擊結算中。'}</p></div>`}
+function mpApplyState(d){MP.lastMeta=d.meta;lockCounts=d.meta.lockCounts||{};
+ if(d.S){S=d.S;S.rng=Math.random;
+   S.hunters.forEach(h=>{h.isUser=h.seat===MP.mySeat});
+   $('setup').style.display='none';$('battle').style.display='block';
+   render();mpGuestPanel(d.meta)}
+ else{selVariant=d.meta.variant;selParty=d.meta.party;renderSetup()}}
+function mpPickHunter(i){selHunter=i;playVoice(HUNTERS[i].id);
+ if(MP_ON&&!MP.host){mpSend({t:'pick',pick:i});renderSetup();return}
+ if(MP_ON&&MP.host){const taken=mpHumanSeats().some(x=>x!==0&&MP.humans[x].pick===i);
+   if(taken){mpBar('房間 '+MP.room+'・這位獵人已被隊友選了');return}
+   MP.humans[0].pick=i;mpLobbySync();return}
+ renderSetup()}
+function mpCreateRoom(){const code=String(1000+Math.floor(Math.random()*9000));
+ location.search='?room='+code+'&host=1&variant='+selVariant}
+function mpJoinRoom(){const v=(document.getElementById('mpJoinCode').value||'').trim();
+ if(!/^\d{4}$/.test(v)){alert('房號是 4 位數字');return}
+ location.search='?room='+v+'&host=0'}
+function mpCopyInvite(){const link=mpInviteLink();
+ if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>mpBar('房間 '+MP.room+'・邀請連結已複製，傳給朋友'));
+ else prompt('複製邀請連結',link)}
+function mpBackToLobby(){if(MP_ON&&!MP.host){mpBar('房間 '+MP.room+'・等房主開下一場');return}
+ MP.started=false;MP.phase='lobby';MP.currentSeat=null;S=null;
+ $('endOverlay').classList.remove('open');$('battle').style.display='none';
+ $('setup').style.display='block';mpLobbySync();renderSetup()}
+
 const $=id=>document.getElementById(id);
 for(let i=0;i<26;i++){const d=document.createElement('i');d.style.left=(Math.random()*96)+'%';
  d.style.top=(Math.random()*38)+'%';d.style.opacity=.35+Math.random()*.65;$('lanterns').appendChild(d)}
 function renderSetup(){
  let saved=null;try{saved=JSON.parse(localStorage.getItem('yeji-save')||'null')}catch(e){}
- const savedOk=saved&&saved.S&&!saved.S.over&&saved.S.mode==='B';
+ const savedOk=!MP_ON&&saved&&saved.S&&!saved.S.over&&saved.S.mode==='B';
  $('setup').innerHTML=(savedOk?`<div class="panel"><h2>未打完的一場</h2><p class="small">${saved.S.variant==='adv'?'冒險版':'單王版'}・${saved.S.adv&&saved.S.adv.pending?'選路線／裝備中':'第 '+saved.S.round+' 回合'}（重新整理後可接續）</p><div class="row"><button class="btn primary" onclick="restoreGame()">接續這場</button><button class="btn" onclick="localStorage.removeItem('yeji-save');renderSetup()">放棄重開</button></div></div>`:'')+`
+ ${MP_ON?`<div class="panel"><h2>房間 ${MP.room}・${MP.host?'你是房主':'等房主開始'}</h2>
+  <p class="small">隊伍：${mpHumanSeats().map(seat=>MP.humans[seat].name+'（'+HUNTERS[MP.humans[seat].pick].name+'）'+(MP.humans[seat].connected===false?'・已離線':'')).join('、')||'連線中…'}<br>
+  ${MP.host?'朋友用邀請連結進來，各選自己的獵人；人數不夠的座位由 AI 補。':'選你的獵人，版本與人數由房主決定。'}</p>
+  ${MP.host?`<div class="row"><button class="btn" onclick="mpCopyInvite()">複製邀請連結</button></div>`:''}</div>`:''}
  <div class="panel"><h2>版本（同時鎖意圖）</h2><div class="row">
-  <button class="btn ${selVariant==='single'?'sel':''}" onclick="selVariant='single';renderSetup()">單王版</button>
-  <button class="btn ${selVariant==='adv'?'sel':''}" onclick="selVariant='adv';renderSetup()">冒險版</button></div>
+  <button class="btn ${selVariant==='single'?'sel':''}" ${MP_ON&&!MP.host?'disabled':''} onclick="selVariant='single';${MP_ON?'mpLobbySync()':'renderSetup()'}">單王版</button>
+  <button class="btn ${selVariant==='adv'?'sel':''}" ${MP_ON&&!MP.host?'disabled':''} onclick="selVariant='adv';${MP_ON?'mpLobbySync()':'renderSetup()'}">冒險版</button></div>
   <p class="small">${selVariant==='single'?'全隊先鎖好行動，AI 的鎖定不公開，再依序公開結算；最後一手每回合輪替，可微調普攻傷害。一場打噬燈大獏。':'闖三條街：每條街二選一路線、各有一隻小王，打完挑一件裝備，血量與燈火池跨場保留，最後在祭典廣場打噬燈大獏。'}</p></div>
- <div class="panel"><h2>隊伍人數（你＋AI 隊友）</h2><div class="row">
-  ${[1,2,4,6].map(n=>`<button class="btn ${selParty===n?'sel':''}" onclick="selParty=${n};renderSetup()">${n} 人</button>`).join('')}</div></div>
+ <div class="panel"><h2>隊伍人數（${MP_ON?'真人＋AI 補位':'你＋AI 隊友'}）</h2><div class="row">
+  ${[1,2,3,4,5,6].map(n=>`<button class="btn ${selParty===n?'sel':''}" ${MP_ON&&!MP.host?'disabled':''} onclick="selParty=${n};${MP_ON?'mpLobbySync()':'renderSetup()'}">${n} 人</button>`).join('')}</div>
+  ${MP_ON&&MP.host&&selParty<mpHumanSeats().length?`<p class="small">現在有 ${mpHumanSeats().length} 位真人，人數至少要 ${mpHumanSeats().length} 才能開始。</p>`:''}</div>
  <div class="panel"><h2>選你的獵人</h2><div class="grid">
-  ${HUNTERS.map((h,i)=>`<button class="hcard ${selHunter===i?'sel':''}" onclick="selHunter=${i};playVoice('${h.id}');renderSetup()">
+  ${HUNTERS.map((h,i)=>{const takenBy=MP_ON?mpHumanSeats().find(seat=>seat!==MP.mySeat&&MP.humans[seat].pick===i):null;
+   return`<button class="hcard ${selHunter===i?'sel':''}" ${takenBy!=null?'disabled':''} onclick="mpPickHunter(${i})">
    <img src="${HUNTER_ART[h.id]}" alt="${h.name}"><b><span class="dot" style="background:${h.color}"></span>${h.name}</b><small>${h.race}・${h.role}・血 ${h.hp}</small>
-   <small>技能「${h.skill}」：${h.skillDesc}</small><small>詛咒：${h.curse}</small></button>`).join('')}</div></div>
+   <small>技能「${h.skill}」：${h.skillDesc}</small><small>詛咒：${h.curse}</small>${takenBy!=null?`<small>${MP.humans[takenBy].name} 已選</small>`:''}</button>`}).join('')}</div></div>
  <div class="panel"><h2>第一次玩，只記三件事</h2><p class="small">1. 每回合三選一：普攻／蓄力／技能，先鎖後公開。<br>2. 王血格藍弱紅強交替，落點格決定反擊骰——打多少自己算，別衝進紅格。<br>3. ${selVariant==='adv'?'冒險版血量燈火跨場保留，場間只回一點，裝備挑了就跟整趟。':'拆部位前先看預告寫的代價。'}</p></div>
- <div class="panel"><button class="btn primary" onclick="startGame()">${selVariant==='adv'?'出發闖三條街':'開始獵殺噬燈大獏'}</button>
- <p class="small">原型說明：獵人美術與技能語音已上（點卡片可試聽），王仍是示意剪影，正式版另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`;
+ ${MP_ON&&!MP.host?`<div class="panel"><button class="btn primary" disabled>等房主開始</button>
+ <p class="small">房主開始後自動進入戰鬥，你的鎖定只有你自己知道，公開結算才揭曉。</p></div>`:
+ `<div class="panel"><button class="btn primary" ${MP_ON&&selParty<mpHumanSeats().length?'disabled':''} onclick="startGame()">${selVariant==='adv'?'出發闖三條街':'開始獵殺噬燈大獏'}</button>
+ <p class="small">原型說明：獵人美術與技能語音已上（點卡片可試聽），王仍是示意剪影，正式版另生圖。數字經 AI 模擬初調，非真人平衡。</p></div>`}
+ ${MP_ON?'':`<div class="panel"><h2>跟朋友連線（同時鎖意圖）</h2>
+ <div class="row"><button class="btn" onclick="mpCreateRoom()">建立房間（我是房主）</button></div>
+ <div class="row"><input id="mpJoinCode" inputmode="numeric" maxlength="4" placeholder="輸入 4 位房號" style="flex:1;padding:10px;border-radius:8px;border:1px solid #8a6a3a;background:#1c1408;color:#ffe2a3;font-size:16px">
+ <button class="btn" onclick="mpJoinRoom()">加入房間</button></div>
+ <p class="small">建房後複製邀請連結給朋友；每人各選一位獵人，座位不夠由 AI 補。</p></div>`}`;
 }
 function restoreGame(){let saved=null;try{saved=JSON.parse(localStorage.getItem('yeji-save')||'null')}catch(e){}
  if(!saved||!saved.S){renderSetup();$('fxBtn').textContent=fxLabel();$('sfxBtn').textContent=sfxLabel();$('bgmBtn').textContent=bgmLabel();return}
@@ -758,16 +938,27 @@ function restoreGame(){let saved=null;try{saved=JSON.parse(localStorage.getItem(
  $('setup').style.display='none';$('battle').style.display='block';$('endOverlay').classList.remove('open');
  render();nextStep()}
 function startGame(){
+ if(MP_ON&&!MP.host)return;
+ if(MP_ON&&MP.host&&selParty<mpHumanSeats().length)return;
  if(selMode==='C')selParty=4;
  if(!new URLSearchParams(location.search).get('autotest'))selMode='B';
  const adv=selMode==='B'&&selVariant==='adv';
- S=newGame(selParty,selMode,new URLSearchParams(location.search).get('autotest')?mulberry(20261222):Math.random,selHunter,{bossLevel:selBossLv,challenge:selChallenge,branch:selBranch,adventure:adv});backhand=true;aiPlanned=false;lockCounts={};pending=null;resolveQueue=[];
+ let mpOrder=null;
+ if(MP_ON){const used=new Set(mpHumanSeats().map(seat=>MP.humans[seat].pick));
+   const rest=HUNTERS.map((h,i)=>i).filter(i=>!used.has(i));
+   mpOrder=[];for(let seat=0;seat<selParty;seat++)
+     mpOrder.push(MP.humans[seat]?MP.humans[seat].pick:rest.shift())}
+ S=newGame(selParty,selMode,new URLSearchParams(location.search).get('autotest')?mulberry(20261222):Math.random,selHunter,{bossLevel:selBossLv,challenge:selChallenge,branch:selBranch,adventure:adv,order:mpOrder});backhand=true;aiPlanned=false;lockCounts={};pending=null;resolveQueue=[];
+ if(MP_ON){MP.started=true;MP.phase=adv?'adv':'lock';MP.currentSeat=null;MP.chargeRolls={};MP.counterFaces=null;
+   MP.backhands={};mpHumanSeats().forEach(seat=>MP.backhands[seat]=true);
+   S.hunters.forEach(h=>{h.playerName=MP.humans[h.seat]?MP.humans[h.seat].name:null});
+   mpBar('房間 '+MP.room+'・你是房主・'+mpHumanSeats().length+' 位真人'+(selParty>mpHumanSeats().length?'＋AI 補位':''))}
  if(!adv)pickIntent(S);
  $('setup').style.display='none';$('battle').style.display='block';
- $('endOverlay').classList.remove('open');render();nextStep();
+ $('endOverlay').classList.remove('open');render();if(MP_ON)mpPushState();nextStep();
 }
 function partPos(id){return{stomach:[31,56],claw:[45,78],drum:[28,13],tail:[85,34]}[id]}
-function saveGame(){try{if(S&&!S.over){const{rng,...rest}=S;localStorage.setItem('yeji-save',JSON.stringify({S:rest,backhand,selMode,selVariant,selParty,selHunter,selBossLv,selChallenge,selBranch}))}else localStorage.removeItem('yeji-save')}catch(e){}}
+function saveGame(){if(MP_ON)return;try{if(S&&!S.over){const{rng,...rest}=S;localStorage.setItem('yeji-save',JSON.stringify({S:rest,backhand,selMode,selVariant,selParty,selHunter,selBossLv,selChallenge,selBranch}))}else localStorage.removeItem('yeji-save')}catch(e){}}
 function render(){
  saveGame();updateBgm();
  const it=S.intent;
@@ -813,12 +1004,13 @@ function render(){
   (ip&&!ip.broken?`<br>若本回合打斷${ip.name}，反應：${ip.reaction}；之後改招「${ip.brokenMove}」。`:'')+
   `<br>下一招強度：${S.nextIntensity}`;
  $('party').innerHTML=S.hunters.map(h=>`<div class="seat ${h.isUser?'user':''} ${h.acted?'acted':''} ${h.hp<=0?'down':''}">
-  <img src="${HUNTER_ART[h.id||HUNTERS[h.hi].id]}" alt="${h.name}"><b style="color:${h.color}">${h.name}${h.isUser?'(你)':''}</b>${h.role}
+  <img src="${HUNTER_ART[h.id||HUNTERS[h.hi].id]}" alt="${h.name}"><b style="color:${h.color}">${h.name}${h.isUser?'(你)':''}</b>${h.playerName?'・'+h.playerName:''}${h.role}
   <div class="hpbar"><i style="width:${h.hp/h.maxhp*100}%"></i></div>
   ${h.retired?'退場':h.hp<=0?(S.mode==='C'?'漸隱 ':'倒下 ')+h.down+'/3':h.hp+'/'+h.maxhp+(h.shield?' 盾'+h.shield:'')}${S.mode==='C'?'<br>'+(h.seat<2?'前排':'後排')+(h.seat===S.startSeat?'・起始':'')+`<br>朱${h.mana.red} 青${h.mana.blue}`+(Object.keys(h.status).length?'<br>'+Object.keys(h.status).map(k=>STATUS_NAME[k]).join('、'):''):''}
-  ${h.locked&&S.mode==='B'?'<br>已鎖定':''}</div>`).join('');
+  ${(h.locked||h.lockedFlag)&&S.mode==='B'?'<br>已鎖定':''}</div>`).join('');
  $('log').innerHTML=S.log.slice(-30).map(l=>`<div>${l}</div>`).join('');
  $('log').scrollTop=99999;
+ mpOnRender();
 }
 
 /* ===== 演出引擎：快照差異驅動，不改規則/平衡 ===== */
@@ -848,10 +1040,10 @@ function fxBurstAt(x,y,color){if(fxSpeed===0)return;for(let i=0;i<14;i++){const 
  d.style.left=x+'px';d.style.top=y+'px';d.style.background=color;
  d.style.setProperty('--dx',Math.cos(ang)*dist+'px');d.style.setProperty('--dy',Math.sin(ang)*dist+'px');
  $('fxLayer').appendChild(d);setTimeout(()=>d.remove(),1150*Math.max(fxSpeed,.3))}}
-function fxBanner(main,sub,cls){if(fxSpeed===0)return;const b=$('fxBanner');
+function fxBanner(main,sub,cls){if(MP_ON&&MP.host&&!FX_AUTOTEST)mpBroadcast({t:'fx',kind:'banner',main,sub,cls});if(fxSpeed===0)return;const b=$('fxBanner');
  b.className='';void b.offsetWidth;b.innerHTML=main+(sub?`<small>${sub}</small>`:'');
  b.classList.add('show');if(cls)b.classList.add(cls)}
-function fxActorTag(text){if(fxSpeed===0)return;const b=$('fxActor');
+function fxActorTag(text){if(MP_ON&&MP.host&&!FX_AUTOTEST)mpBroadcast({t:'fx',kind:'actor',text});if(fxSpeed===0)return;const b=$('fxActor');
  b.className='';void b.offsetWidth;b.textContent=text;b.classList.add('show')}
 async function fxDiceRoll(face){if(fxSpeed===0)return;const d=$('fxDice');
  d.className='';void d.offsetWidth;d.classList.add('show');
@@ -941,7 +1133,7 @@ async function playFx(before,opts){opts=opts||{};
 }
 
 
-async function fxDiceMany(faces,label,totalText,hitFlags){
+async function fxDiceMany(faces,label,totalText,hitFlags){if(MP_ON&&MP.host&&!FX_AUTOTEST)mpBroadcast({t:'fx',kind:'dice',faces,label,totalText,hitFlags});
  if(fxSpeed===0||!faces.length)return;
  fxPlaying=true;$('fxLayer').classList.add('blocking');
  const stage=$('fxDiceStage'),row=$('fxDiceRow'),tot=$('fxDiceTotal');
@@ -1101,7 +1293,7 @@ function targetBtns(fn){
  return alive.map(p=>`<button class="btn" onclick="${fn}('${p.id}')">打${p.name}（剩 ${p.hp}）</button>`).join('')+
   `<button class="btn" onclick="${fn}('body')">打王本體</button>`;
 }
-function userHunter(){return S.hunters[0]}
+function userHunter(){return S.hunters[MP_ON?MP.mySeat:0]}
 function actionPanel(h,lockMode){
  const downed=S.hunters.find(x=>x.hp<=0&&!x.retired&&x.seat!==h.seat);
  let html=`<div class="panel" style="margin:0"><h2>${h.name} 的行動${lockMode?'（鎖定後不能改）':''}</h2>`;
@@ -1114,11 +1306,14 @@ function actionPanel(h,lockMode){
  }else{
  html+=`<button class="btn" onclick="pickTarget('basic',${lockMode})">⚔ 普攻<small>1/2傷・池+1</small></button>
  <button class="btn" onclick="pickTarget('charge',${lockMode})">🎲 蓄力<small>擲骰調血格</small></button>
- <button class="btn" ${S.lantern<3||h.skillSealed?'disabled':''} onclick="pickSkill(${lockMode})">✦ ${HUNTERS[h.hi].skill}<small>燈火3${h.skillSealed?'・封印中':''}</small></button>`}
- if(backhand&&S.mode!=='C')html+=`<button class="btn" onclick="useBackhand()">🃏 後手牌<small>池+2・整場一次</small></button>`;
+ <button class="btn" ${S.lantern-3*(MP_ON?(MP.host?S.hunters.filter(x=>x.locked&&x.locked.type==='skill').length:(MP.lastMeta?MP.lastMeta.skillReserved||0:0)):0)<3||h.skillSealed?'disabled':''} onclick="pickSkill(${lockMode})">✦ ${HUNTERS[h.hi].skill}<small>燈火3${h.skillSealed?'・封印中':(MP_ON&&S.lantern>=3&&S.lantern-3*(MP.host?S.hunters.filter(x=>x.locked&&x.locked.type==='skill').length:(MP.lastMeta?MP.lastMeta.skillReserved||0:0))<3?'・燈火已被隊友預留':'')}</small></button>`}
+ if((MP_ON?MP.backhands[h.seat]||(MP.lastMeta&&MP.lastMeta.backhands[h.seat]):backhand)&&S.mode!=='C')html+=`<button class="btn" onclick="useBackhand()">🃏 後手牌<small>池+2・整場一次</small></button>`;
  html+='</div>';$('actions').innerHTML=html;
 }
-function useBackhand(){const before=snapState();backhand=false;S.lantern=Math.min(S.lanternMax,S.lantern+2);log(S,'你用了後手牌，燈火池 +2');render();playFx(before,{actorSeat:0,actorLabel:'後手牌・燈火池 +2'});
+function useBackhand(){if(MP_ON&&!MP.host){mpSend({t:'backhand'});
+   if(MP.lastMeta)MP.lastMeta.backhands[MP.mySeat]=false;actionPanel(userHunter(),true);return}
+ if(MP_ON&&MP.host){if(mpApplyBackhand(0)&&!userHunter().locked)actionPanel(userHunter(),true);return}
+ const before=snapState();backhand=false;S.lantern=Math.min(S.lanternMax,S.lantern+2);log(S,'你用了後手牌，燈火池 +2');render();playFx(before,{actorSeat:0,actorLabel:'後手牌・燈火池 +2'});
  if(S.mode==='B'&&!userHunter().locked)actionPanel(userHunter(),true);else nextStep()}
 function pickTarget(type,lockMode){
  if(S.mode==='C'){chooseTarget(type,'body',lockMode);return}
@@ -1145,7 +1340,10 @@ function chooseTarget(type,target,lockMode){
       return `<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargeFace:${face},diceShown:true},${lockMode})">選 ${face} 格・${dmg>0?dmg+' 傷':'未命中'}${cell[1]?'・'+(cell[1]==='enhance'?'強化':cell[1]==='heal'?'回復 1':MANA_NAME[cell[1]]):''}<br><small>打後王剩 ${hpAfter} 血（${hpAfter%2?'紅格→朱燈':'藍格→青燈'}）・反擊 ${diceAfter} 骰${dmg>S.boss.hp?'・超過王剩血':''}</small></button>`}).join('')}
     <p class="small">王 ${S.boss.hp} 血（${S.boss.hp%2?'紅格':'藍格'}・${cPips(S)} 點），反擊 ${counterDice(S)} 骰。</p></div>`;return}
  if(type==='charge'){
+   if(MP_ON&&!MP.host){mpSend({t:'chargeRoll',target});
+     $('actions').innerHTML='<div class="panel" style="margin:0"><h2>蓄力擲骰中…</h2><p class="small">骰子由房主擲，擲完選傷害。</p></div>';return}
    const roll=1+Math.floor(Math.random()*6);
+   if(MP_ON)MP.chargeRolls[0]={roll,round:S.round,target};
    fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
    const opts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
    $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll}，選傷害</h2>
@@ -1157,6 +1355,16 @@ function chooseTarget(type,target,lockMode){
    <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。</p></div>`;
  }else chooseAction({type,target},lockMode);
 }
+function mpShowChargeOptions(target,roll){
+ fxDiceMany([roll],'你 蓄力擲骰','擲出 '+roll);
+ const opts=[roll,Math.max(1,roll-2),Math.max(1,roll-4)];
+ $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>蓄力擲出 ${roll}，選傷害</h2>
+ ${opts.map((d,i)=>({d,i})).filter((x,j,a)=>a.findIndex(y=>y.d===x.d)===j).map(x=>{const hpAfter=Math.max(0,S.boss.hp-x.d);
+   const ciAfter=cellInfo(S,hpAfter);
+   const part=S.parts.find(q=>q.id===target);
+   const over=x.d>S.boss.hp?'・超過王剩血':(part&&!part.broken&&x.d>part.hp?'・超過部位剩血':'');
+   return `<button class="btn" onclick="chooseAction({type:'charge',target:'${target}',roll:${roll},chargePick:${x.i},diceShown:true},true)">傷害 ${x.d}${x.i>0?'（調血格）':''}<br><small>打後王剩 ${hpAfter} 血・落${ciAfter.label}反擊 ${ciAfter.dice} 骰${over}</small></button>`}).join('')}
+ <p class="small">王目前 ${S.boss.hp} 血，反擊 ${counterDice(S)} 骰。</p></div>`}
 function pickSkill(lockMode,skill2){
  const h=userHunter();
  if(h.name==='望舒'){
@@ -1173,6 +1381,11 @@ function pickSkill(lockMode,skill2){
 }
 async function chooseAction(act,lockMode){
  const h=userHunter();
+ if(lockMode&&MP_ON&&!MP.host){mpSend({t:'lock',act});h.lockedFlag=true;MP.panelKey='';
+   mpGuestPanel(MP.lastMeta||{phase:'lock',humanSeats:[],humans:{}});render();return}
+ if(lockMode&&MP_ON&&MP.host){const err=mpValidateAct(0,act);
+   if(err){mpBar('房間 '+MP.room+'・'+err);return}
+   sfx('lock');mpApplyLock(0,act);return}
  if(lockMode){h.locked=act;log(S,'你已鎖定行動（AI 鎖了什麼不公開，只顯示各部位人數）');
    const rot=(S.round-1)%Math.max(1,S.party);
    const all=[...S.hunters.filter(x=>x.hp>0||x.locked)];
@@ -1189,13 +1402,13 @@ function planAiLocks(){
  if(aiPlanned)return;aiPlanned=true;
  let budget=S.lantern,rescueLocked=false;
  resolveQueue=[];lockCounts={};
- S.hunters.slice(1).filter(h=>h.hp>0).forEach(h=>{
+ S.hunters.filter(h=>h.hp>0&&!mpIsHuman(h.seat)).forEach(h=>{
    let act=aiAction(S,h);
    if(act.type==='rescue'){if(rescueLocked)act={type:'charge',target:'body',chargePick:0};else rescueLocked=true}
    if(act.type==='skill'){if(budget>=3)budget-=3;else act={type:'basic',target:typeof act.target==='string'?act.target:'body'}}
    if(act.type==='basic')budget=Math.min(10,budget+1);
    S.plannedDmg+=act.type==='skill'&&h.name==='白翎'?7:plannedDamage(S,act);S.plannedCount++;
-   h.locked=act;if(act.target&&typeof act.target==='string')lockCounts[act.target]=(lockCounts[act.target]||0)+1;resolveQueue.push(h)});
+   h.locked=act;if(act.target&&typeof act.target==='string')lockCounts[act.target]=(lockCounts[act.target]||0)+1;if(!MP_ON)resolveQueue.push(h)});
 }
 function resolveStep(){
  if(S.over){if(advHandleWin())return;return endGame()}
@@ -1203,6 +1416,14 @@ function resolveStep(){
  resolveQueue=resolveQueue.filter(h=>!h.acted);
  if(!resolveQueue.length){afterAction();return}
  const h=resolveQueue[0],isLast=resolveQueue.length===1;
+ if(MP_ON){MP.currentSeat=h.seat;
+   MP.phase=(isLast&&h.locked&&h.locked.type==='basic'&&mpIsHuman(h.seat))?'finetune':'resolve';
+   mpPushState();
+   if(mpIsHuman(h.seat)&&h.seat!==0){
+     if(MP.phase==='finetune'){$('actions').innerHTML=`<div class="panel" style="margin:0"><h2>最後一手微調</h2><p class="small">等 ${MP.humans[h.seat].name}（${h.name}）決定普攻傷害。</p></div>`;return}
+     $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>公開結算</h2><p class="small">結算 ${MP.humans[h.seat].name}（${h.name}）的鎖定行動。</p></div>`;
+     if(!FX_AUTOTEST)setTimeout(()=>{if(resolveQueue[0]===h&&!fxPlaying)doResolve()},750*Math.max(fxSpeed,.35));
+     return}}
  if(h.isUser){
    if(h.hp<=0){resolveQueue.shift();h.acted=true;render();resolveStep();return}
    if(isLast&&h.locked&&h.locked.type==='basic'){
@@ -1219,7 +1440,7 @@ function resolveStep(){
 }
 async function doResolve(){if(fxPlaying&&!FX_AUTOTEST)return;const h=resolveQueue.shift();const isLast=resolveQueue.length===0;
  const act=h?h.locked:null;
- if(h&&h.hp>0&&h.locked){if(isLast&&!h.isUser&&h.locked.type==='basic'){
+ if(h&&h.hp>0&&h.locked){if(isLast&&!mpIsHuman(h.seat)&&h.locked.type==='basic'){
    let best=2,bestDice=99;
    for(const d of(S.party>=3?[2,1,0]:[2,1])){const dice2=cellInfo(S,S.boss.hp-d).dice;
      if(dice2<bestDice){bestDice=dice2;best=d}}
@@ -1228,10 +1449,13 @@ async function doResolve(){if(fxPlaying&&!FX_AUTOTEST)return;const h=resolveQueu
  if(h&&act&&h.hp>0)await performActionFx(h,act,isLast?'（最後一手）':'');
  else render();
  resolveStep()}
-async function fineTune(d){const h=userHunter();resolveQueue=resolveQueue.filter(x=>x!==h);h.locked.dmg=d;
+async function fineTune(d,seat){if(MP_ON&&!MP.host){mpSend({t:'finetune',dmg:d});
+   $('actions').innerHTML='<div class="panel" style="margin:0"><h2>微調已送出</h2><p class="small">公開結算中。</p></div>';return}
+ const h=S.hunters[seat!=null?seat:(MP_ON?MP.mySeat:0)];
+ resolveQueue=resolveQueue.filter(x=>x!==h);h.locked.dmg=d;
  const before=snapState(),act=h.locked;doAction(S,h,h.locked);render();
- await playFx(before,{actorSeat:0,actorLabel:'最後一手微調・傷害 '+d,targetPart:typeof act.target==='string'?act.target:null});
- resolveStep()}
+ await playFx(before,{actorSeat:h.seat,actorLabel:'最後一手微調・傷害 '+d,targetPart:typeof act.target==='string'?act.target:null});
+ if(MP_ON)mpPushState();resolveStep()}
 function afterAction(){
  if(S.over){if(advHandleWin())return;return endGame()}
  if(S.hunters.filter(h=>h.hp>0||h.isUser).every(h=>h.acted||h.retired)){
@@ -1244,12 +1468,18 @@ function afterAction(){
    return}
  nextStep();
 }
-function cheer(){const h=userHunter();h.acted=true;S.lantern=Math.min(S.lanternMax,S.lantern+1);
+function cheer(){if(MP_ON&&!MP.host){mpSend({t:'downed',kind:'cheer'});
+   userHunter().acted=true;MP.panelKey='';mpGuestPanel(MP.lastMeta);return}
+ if(MP_ON&&MP.host){mpApplyDowned(0,'cheer');return}
+ const h=userHunter();h.acted=true;S.lantern=Math.min(S.lanternMax,S.lantern+1);
  log(S,'你倒下喊話助威，燈火池 +1');render();
  if(S.mode==='B'){const rot=(S.round-1)%Math.max(1,S.party);
    const all=S.hunters.filter(x=>x.hp>0);resolveQueue=all.slice(rot).concat(all.slice(0,rot));resolveStep()}
  else afterAction()}
-function markPart(){const h=userHunter();h.acted=true;S.markBonus=2;
+function markPart(){if(MP_ON&&!MP.host){mpSend({t:'downed',kind:'mark'});
+   userHunter().acted=true;MP.panelKey='';mpGuestPanel(MP.lastMeta);return}
+ if(MP_ON&&MP.host){mpApplyDowned(0,'mark');return}
+ const h=userHunter();h.acted=true;S.markBonus=2;
  log(S,'你倒下標記了王的弱點，下一個打中部位的隊友 +2 傷');render();
  if(S.mode==='B'){const rot=(S.round-1)%Math.max(1,S.party);
    const all=S.hunters.filter(x=>x.hp>0);resolveQueue=all.slice(rot).concat(all.slice(0,rot));resolveStep()}
@@ -1258,29 +1488,37 @@ function pickRoute(id){const before=snapState();chooseRoute(S,id);render();
  const r=ROUTES.find(x=>x.id===id);
  sfx('lock');playFx(before,{banner:r.name,bannerSub:r.desc,bannerCls:'good'}).then(()=>nextStep())}
 let counterModSel=0,counterModResolve=null;
+function counterModPanel(faces){
+ counterModSel=faces.indexOf(Math.max(...faces));
+ const draw=()=>{
+  const info=S.mode==='C'?`總和 ${faces.reduce((a,b)=>a+b,0)}`:`命中 ${faces.filter(f=>f>=4).length} 段`;
+  $('actions').innerHTML=`<div class="panel" style="margin:0;position:fixed;left:8px;right:8px;bottom:8px;z-index:60;box-shadow:0 8px 32px rgba(0,0,0,.65)"><h2>王反擊骰已擲出</h2>
+  <p class="small">${info}・燈火池 ${S.lantern}/${S.lanternMax}・每回合最多改一次${MP_ON?'・全隊任一人先選為準':''}。點一顆骰選它，再選做法；傷害還沒結算。</p>
+  <div class="row">${faces.map((f,i)=>`<button class="btn${i===counterModSel?' primary':''}" onclick="counterModSel=${i};counterModDraw()">${'⚀⚁⚂⚃⚄⚅'[f-1]} ${f}</button>`).join('')}</div>
+  <div class="row">
+  <button class="btn" onclick="counterModPick('none')">不改，照骰面結算</button>
+  <button class="btn" onclick="counterModPick('reroll')">花燈火 ${counterModCost(S)}：選中的一顆重擲</button>
+  <button class="btn" onclick="counterModPick('minus')">花燈火 ${counterModCost(S)}：選中的一顆 -1</button>
+  </div></div>`};
+ window.counterModDraw=draw;draw()}
 function counterModChoice(faces){
  return new Promise(resolve=>{
   if(S.lantern<counterModCost(S)||S.counterModUsed){resolve(faces);return}
-  counterModSel=faces.indexOf(Math.max(...faces));counterModResolve=resolve;
-  const draw=()=>{
-   const info=S.mode==='C'?`總和 ${faces.reduce((a,b)=>a+b,0)}`:`命中 ${faces.filter(f=>f>=4).length} 段`;
-   $('actions').innerHTML=`<div class="panel" style="margin:0;position:fixed;left:8px;right:8px;bottom:8px;z-index:60;box-shadow:0 8px 32px rgba(0,0,0,.65)"><h2>王反擊骰已擲出</h2>
-   <p class="small">${info}・燈火池 ${S.lantern}/${S.lanternMax}・每回合最多改一次。點一顆骰選它，再選做法；傷害還沒結算。</p>
-   <div class="row">${faces.map((f,i)=>`<button class="btn${i===counterModSel?' primary':''}" onclick="counterModSel=${i};counterModDraw()">${'⚀⚁⚂⚃⚄⚅'[f-1]} ${f}</button>`).join('')}</div>
-   <div class="row">
-   <button class="btn" onclick="counterModPick('none')">不改，照骰面結算</button>
-   <button class="btn" onclick="counterModPick('reroll')">花燈火 ${counterModCost(S)}：選中的一顆重擲</button>
-   <button class="btn" onclick="counterModPick('minus')">花燈火 ${counterModCost(S)}：選中的一顆 -1</button>
-   </div></div>`};
-  window.counterModDraw=draw;draw();
-  window.counterModPick=async kind=>{
-   const done=counterModResolve;counterModResolve=null;
-   if(kind==='none'){done(faces);return}
-   const out=applyCounterMod(S,faces,kind,counterModSel);render();
-   await fxDiceMany(out,'改骰後',S.mode==='C'?'總和 '+out.reduce((a,b)=>a+b,0):'命中 '+out.filter(f=>f>=4).length+' 段',
-     S.mode==='C'?null:out.map(f=>f>=4));
-   done(out)}})}
-async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
+  if(MP_ON&&MP.host){MP.counterFaces=faces;MP.phase='counter';MP.counterResolve=resolve;
+    counterModPanel(faces);mpBroadcast({t:'counterMod',faces});mpPushState();return}
+  counterModResolve=resolve;window.__counterFaces=faces;counterModPanel(faces)})}
+window.counterModPick=async kind=>{
+ if(MP_ON&&!MP.host){mpSend({t:'counterPick',kind,idx:counterModSel});
+   $('actions').innerHTML='<div class="panel" style="margin:0"><h2>改骰選擇已送出</h2><p class="small">全隊先選為準，結算中。</p></div>';return}
+ if(MP_ON&&MP.host){mpCounterPick(kind,counterModSel,0);return}
+ const faces=window.__counterFaces;const done=counterModResolve;counterModResolve=null;
+ if(kind==='none'||!faces){if(done)done(faces);return}
+ const out=applyCounterMod(S,faces,kind,counterModSel);render();
+ await fxDiceMany(out,'改骰後',S.mode==='C'?'總和 '+out.reduce((a,b)=>a+b,0):'命中 '+out.filter(f=>f>=4).length+' 段',
+   S.mode==='C'?null:out.map(f=>f>=4));
+ if(done)done(out)};
+async function bossTurn(){if(MP_ON&&!MP.host)return;if(fxPlaying&&!FX_AUTOTEST)return;
+ if(MP_ON){MP.phase='boss';MP.currentSeat=null;mpPushState()}
  aiPlanned=false;lockCounts={};
  const before=snapState(),it=S.intent;
  if(!FX_AUTOTEST&&fxSpeed>0){
@@ -1308,7 +1546,7 @@ async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
      S.pendingBossFaces=modded;
    }
  }
- bossPhase(S);render();
+ bossPhase(S);if(MP_ON){MP.phase=S.over?'over':'lock';MP.chargeRolls={}}render();if(MP_ON)mpPushState();
  const chartLog=S.mode==='C'?S.log.slice(before.logLen).find(l=>l.includes('王攻擊表')):'';
  const chartMove=chartLog?(chartLog.match(/→「([^」]+)」/)||[])[1]:'';
  await playFx(before,{banner:chartMove?'「'+chartMove+'」':null,
@@ -1324,7 +1562,8 @@ function advHandleWin(){ // 小王打完 → 挑裝備（不進結算）
  render();
  if(!FX_AUTOTEST)fxBanner(S.adv.currentStreet+'通了','挑一件裝備，血量燈火保留','good');
  advPanel();return true}
-function advPanel(){
+function advPanel(){if(MP_ON&&!MP.host)return;
+ if(MP_ON){MP.phase='adv';mpPushState()}
  if(S.adv.pending==='route'){const opts=ADV_STREETS[S.adv.stage+1];
   $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>第 ${S.adv.stage+2} 條街走哪邊？</h2>
   ${opts.map((o,i)=>`<button class="btn" onclick="pickStreet(${i})">${o.street}・${o.boss}<small>${o.desc}</small></button>`).join('')}
@@ -1334,20 +1573,31 @@ function advPanel(){
   ${S.adv.lootOptions.map(id=>{const e=ADV_EQUIP.find(x=>x.id===id);return`<button class="btn" onclick="pickLoot('${id}')">${e.name}<small>${e.desc}</small></button>`}).join('')}
   <p class="small">挑完場間整頓回復一點，再${S.adv.stage>=2?'進最終戰打噬燈大獏':'選下一條街'}。</p></div>`;return}
 }
-function pickStreet(i){const def=ADV_STREETS[S.adv.stage+1][i];
+function pickStreet(i){if(MP_ON&&!MP.host)return;const def=ADV_STREETS[S.adv.stage+1][i];
  S.adv.stage++;S.adv.streets.push(def.id);S.adv.pending=null;
  aiPlanned=false;resolveQueue=[];lockCounts={};fxRoundSeen=0;
- startAdvFight(S,def);render();
+ startAdvFight(S,def);if(MP_ON)MP.phase='lock';render();if(MP_ON)mpPushState();
  if(!FX_AUTOTEST)fxBanner(def.street,def.boss+'・'+def.desc,'boss');
  nextStep()}
-function pickLoot(id){applyEquip(S,id);advBetweenHeal(S);
+function pickLoot(id){if(MP_ON&&!MP.host)return;applyEquip(S,id);advBetweenHeal(S);
  S.adv.lootOptions=[];aiPlanned=false;resolveQueue=[];lockCounts={};fxRoundSeen=0;
- if(S.adv.stage>=2){S.adv.stage=3;S.adv.pending=null;startAdvFight(S,null);render();
+ if(S.adv.stage>=2){S.adv.stage=3;S.adv.pending=null;startAdvFight(S,null);if(MP_ON)MP.phase='lock';render();if(MP_ON)mpPushState();
   if(!FX_AUTOTEST)fxBanner('最終戰','噬燈大獏・祭典廣場','boss');
   nextStep();return}
  S.adv.pending='route';render();advPanel()}
 function nextStep(){
+ if(MP_ON&&!MP.host)return;
  if(S.adv&&S.adv.pending){render();advPanel();return}
+ if(MP_ON&&MP.host&&S.mode==='B'&&!S.over){MP.phase='lock';MP.currentSeat=null;MP.chargeRolls={};
+   planAiLocks();render();mpPushState();
+   const me=userHunter();
+   if(me.hp<=0&&!me.retired&&!me.acted){
+     $('actions').innerHTML=`<div class="panel" style="margin:0"><h2>你倒下了，還能做一件小事</h2>
+     <button class="btn primary" onclick="cheer()">喊話助威：燈火池 +1</button>
+     <button class="btn" onclick="markPart()">標記部位：下一個打中它的隊友 +2 傷</button></div>`;return}
+   if(me.hp>0&&!me.locked&&!me.acted){actionPanel(me,true);return}
+   if(mpCheckLockComplete())return;
+   mpHostWaitingPanel();return}
  if(S.over){if(advHandleWin())return;return endGame()}
  render();
  if(!FX_AUTOTEST&&S.round!==fxRoundSeen){fxRoundSeen=S.round;
@@ -1389,13 +1639,15 @@ function actOrder(seat){
  performActionFx(h,act).then(()=>afterAction());
 }
 function endGame(){
- render();updateBgm();
+ if(MP_ON&&MP.host){MP.phase='over';MP.currentSeat=null}
+ render();updateBgm();if(MP_ON&&MP.host)mpPushState();
  const win=S.over==='win';
  const adv=S.adv;
  $('settlement').innerHTML=`<div class="big">${win?'祭燈奪回':'獵團敗退'}</div>
  <p>${win?'噬燈大獏倒下，夜祭的燈一盞盞亮回來。':adv?`倒在${adv.stage<3?'第 '+(adv.stage+1)+' 條街・'+adv.currentStreet:'最終戰・祭典廣場'}，今晚先撤。`:'燈火熄了，今晚先撤。'}</p>
  <p class="small">${adv?`冒險版・${S.party} 人・共 ${adv.totalRounds} 回合・通 ${win?3:adv.stage}／3 條街${adv.loot.length?'・裝備：'+adv.loot.map(id=>ADV_EQUIP.find(e=>e.id===id).name).join('、'):''}`:`單王版・${S.party} 人・${S.round} 回合・打斷部位 ${S.breaks} 個`}・倒下 ${S.downs} 次</p>
- <button class="btn primary" onclick="document.getElementById('endOverlay').classList.remove('open');document.getElementById('battle').style.display='none';document.getElementById('setup').style.display='block';renderSetup()">再來一場（可換單王／冒險）</button>`;
+ ${MP_ON?`<button class="btn primary" onclick="mpBackToLobby()">${MP.host?'回房間等待區（可換單王／冒險）':'等房主開下一場'}</button>`
+ :`<button class="btn primary" onclick="document.getElementById('endOverlay').classList.remove('open');document.getElementById('battle').style.display='none';document.getElementById('setup').style.display='block';renderSetup()">再來一場（可換單王／冒險）</button>`}`;
  $('endOverlay').classList.add('open');
 }
 const RULE_SHORT=`<p>幾人玩就幾名獵人（原型由 AI 補隊友）。同時鎖意圖：全隊先鎖好行動（AI 鎖什麼不公開，只顯示各部位鎖定人數），再依序公開結算；最後一手每回合輪替，鎖普攻的人可微調傷害 0／1／2。</p>
@@ -1404,6 +1656,7 @@ const RULE_SHORT=`<p>幾人玩就幾名獵人（原型由 AI 補隊友）。同�
 <p>打部位同時扣王血；打斷部位會改招，並引爆預告寫明的反應，拆之前先看代價。</p>
 <p>改骰：王反擊骰擲出、傷害結算前，可花燈火池 3 改一次（每回合最多一次）：選一顆重擲，或選一顆 -1。也可以不改。</p>
 <p><b>單王版</b>：一場打噬燈大獏。勝：王血歸零。敗：全隊倒下，或燈火池連續三回合為 0。</p>
+<p><b>連線房間</b>：建立房間後複製邀請連結給朋友，每人各選一位獵人（不重複），座位不夠由 AI 補。房主決定單王／冒險與隊伍人數、冒險版路線與裝備；每位真人同時鎖自己的行動，鎖了什麼不公開，只顯示各部位鎖定人數，公開結算才揭曉。最後一手微調由輪到的那位真人決定；改骰全隊任一人先選為準。蓄力骰與王反擊骰由房主擲。</p>
 <p><b>冒險版</b>：闖三條街，每條街二選一路線、各有一隻小王（路線效果寫在按鈕上）；打完挑一件裝備（有些路線四選一），場間整頓只回一點血、倒下者拉回 3 成，血量與燈火池跨場保留；三條街通完進最終戰打噬燈大獏。任一場敗退，整趟結束。</p>`;
 const RULE_LONG=RULE_SHORT+`<h3>怒氣</h3><p>每回合 +1、打斷部位 +2、祭鼓瘤招式再加、落強格 +1。滿 10：熄燈咆哮全體 5 傷、燈火池清空。</p>
 <h3>部位</h3><p>燈籠胃回復王血，斷後噴火；左前爪橫掃前排，斷後單拍；祭鼓瘤加怒氣，斷後悶鼓；尾燈火雨全體，斷後鎖後排。部位血隨人數縮放。</p>
@@ -1466,5 +1719,82 @@ const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){
    }
    if($('actions').innerHTML.includes('王反擊'))bossTurn();
  },5);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>/* 夜祭獵團房間連線初始化 */
+(function(){if(!MP_ON)return;
+ if(!window.Peer){mpBar('房間 '+MP.room+'・連線元件載入失敗，請重新整理');return}
+ if(MP.host){MP.mySeat=0;MP.humans[0].name=MP.name||'房主';MP.humans[0].pick=selHunter;
+  mpBar('房間 '+MP.room+'・你是房主，複製邀請連結給朋友');
+  MP.peer=new Peer('leyou-yeji-'+MP.room);
+  MP.peer.on('open',()=>mpBar('房間 '+MP.room+'・你是房主，複製邀請連結給朋友'));
+  MP.peer.on('error',e=>mpBar('房間 '+MP.room+'・連線錯誤（'+e.type+'），可能房號已被使用，請換房號重建'));
+  MP.peer.on('connection',c=>{let seat=null;
+   c.on('open',()=>{});
+   c.on('data',d=>{
+     if(d&&d.t==='hello'&&seat===null){
+       const name=(d.name||'朋友').slice(0,8);
+       const reclaim=mpHumanSeats().find(x=>x!==0&&MP.humans[x].name===name&&MP.humans[x].connected===false);
+       if(reclaim!=null)seat=reclaim;
+       else if(!MP.started){seat=1;while(MP.humans[seat])seat++;
+         if(seat>5){c.send({t:'deny',msg:'房間滿了（最多 6 位真人）'});c.close();return}
+         MP.humans[seat]={name,pick:[0,1,2,3,4,5].find(i=>!mpHumanSeats().some(x=>MP.humans[x].pick===i)),connected:true}}
+       else seat=-1;
+       if(seat>0){MP.humans[seat].connected=true;MP.conns[seat]=c;
+         if(MP.humans[seat].pick==null)MP.humans[seat].pick=0}
+       c.send({t:'seat',seat,meta:mpMeta()});
+       if(MP.started)c.send({t:'state',S:mpSnapshot(),meta:mpMeta()});
+       else mpLobbySync();
+       mpBar('房間 '+MP.room+'・'+name+(seat>0?' 已加入（座位 '+(seat+1)+'）':' 觀戰中'));
+       if(MP.started)mpPushState();
+       return}
+     if(seat!=null&&seat>0)mpHandleGuestMsg(seat,d)});
+   c.on('close',()=>{if(seat!=null&&seat>0&&MP.humans[seat]){
+     MP.humans[seat].connected=false;delete MP.conns[seat];
+     log(S||{log:[]},MP.humans[seat].name+' 離線');
+     mpBar('房間 '+MP.room+'・'+MP.humans[seat].name+' 離線，該座位改由 AI 接手');
+     if(MP.started&&S){const h=S.hunters[seat];
+       if(MP.phase==='lock'&&h&&h.hp>0&&!h.locked&&!h.acted){
+         h.locked=aiAction(S,h);if(h.locked.target&&typeof h.locked.target==='string')
+           lockCounts[h.locked.target]=(lockCounts[h.locked.target]||0)+1}
+       if(MP.phase==='lock'&&h&&h.hp<=0&&!h.acted)h.acted=true;
+       render();mpPushState();mpCheckLockComplete();
+       if(MP.phase==='finetune'&&MP.currentSeat===seat){MP.phase='resolve';fineTune(2,seat)}}
+     else mpLobbySync()}})});
+ }else{
+  mpBar('房間 '+MP.room+'・連線中…');
+  MP.peer=new Peer();
+  MP.peer.on('open',()=>{const c=MP.peer.connect('leyou-yeji-'+MP.room,{reliable:true});
+   MP.conn=c;
+   c.on('open',()=>{c.send({t:'hello',name:MP.name||'朋友'});
+     mpBar('房間 '+MP.room+'・已連上房主，選你的獵人')});
+   c.on('data',d=>{if(!d)return;
+     if(d.t==='seat'){MP.mySeat=d.seat;
+       MP.humans=Object.fromEntries(Object.entries(d.meta.humans).map(([k,v])=>[k,v]));
+       if(d.seat>0&&MP.humans[d.seat])selHunter=MP.humans[d.seat].pick;
+       selVariant=d.meta.variant;selParty=d.meta.party;renderSetup();
+       mpBar('房間 '+MP.room+'・你是座位 '+(d.seat+1)+'，選你的獵人等房主開始')}
+     else if(d.t==='lobby'){MP.humans=Object.fromEntries(Object.entries(d.meta.humans).map(([k,v])=>[k,v]));
+       selVariant=d.meta.variant;selParty=d.meta.party;
+       if(MP.mySeat>0&&MP.humans[MP.mySeat])selHunter=MP.humans[MP.mySeat].pick;
+       if(!d.meta.started){$('battle').style.display='none';$('setup').style.display='block';
+         $('endOverlay').classList.remove('open')}
+       renderSetup()}
+     else if(d.t==='state'){MP.humans=Object.fromEntries(Object.entries(d.meta.humans).map(([k,v])=>[k,v]));
+       mpApplyState(d)}
+     else if(d.t==='chargeRoll'){mpShowChargeOptions(d.target,d.roll)}
+     else if(d.t==='counterMod'){if(S)counterModPanel(d.faces)}
+     else if(d.t==='counterResult'){MP.panelKey='';
+       if(S)fxDiceMany(d.faces,'改骰後','命中 '+d.faces.filter(f=>f>=4).length+' 段',d.faces.map(f=>f>=4))}
+     else if(d.t==='fx'){if(d.kind==='banner')fxBanner(d.main,d.sub,d.cls);
+       else if(d.kind==='actor')fxActorTag(d.text);
+       else if(d.kind==='dice')fxDiceMany(d.faces,d.label,d.totalText,d.hitFlags)}
+     else if(d.t==='deny'){mpBar('房間 '+MP.room+'・'+(d.msg||'不能這樣操作'));
+       MP.panelKey='';if(S&&MP.lastMeta)mpGuestPanel(MP.lastMeta)}});
+   c.on('close',()=>mpBar('房間 '+MP.room+'・與房主斷線，請重新整理重連（同名字可回原座位）'))});
+  MP.peer.on('error',()=>mpBar('房間 '+MP.room+'・連房主失敗，請房主先建房再重新整理'));
+ }
+ renderSetup();
 })();
 </script></body></html>
