@@ -223,7 +223,7 @@ const C_HUNTER={
  qiansi:{hp:11,immune:'confusion',charge:[[0,null],[1,'blue'],[1,null],[1,null],[2,'blue'],[2,null]],skill2:'雙傀儡',skill2Desc:'全隊護盾 3'},
  wangshu:{hp:11,immune:'sleep',charge:[[0,'blue'],[0,'heal'],[1,null],[1,'blue'],[1,null],[2,'heal']],skill2:'滿月撈',skill2Desc:'全隊治療 2，清除一人狀態'}};
 const C_BRANCHES=[{id:'atk',name:'攻勢分歧',desc:'蓄力傷害 +1（每回合第一次）'},{id:'guard',name:'守勢分歧',desc:'每回合開始護盾 +1，技能費用 -1'}];
-const C_BOSS_HP={1:25,2:30,3:33,4:40};
+const C_BOSS_HP={1:27,2:32,3:35,4:42}; // 改骰補償 +2
 const C_CHALLENGE_HP={1:30,2:33,3:36,4:40};
 const STATUS_NAME={poison:'中毒',blind:'目盲',paralysis:'麻痺',sleep:'睡眠',confusion:'混亂',fear:'恐懼'};
 // C 王攻擊表（依擲骰總和區間；名稱/效果原創，依等級換招）
@@ -245,7 +245,7 @@ const PART_DEFS=[
  {id:'tail',name:'尾燈',base:6,move:'尾燈火雨',brokenMove:'鎖定後排',reaction:'火雨餘燼全體 1 傷'},
 ];
 // boss cells: fixed width 6 HP; more cells with party size (tuned by sim)
-const CELLS={1:6,2:13,3:19,4:22,5:28,6:34};
+const CELLS={1:6,2:14,3:22,4:26,5:32,6:38}; // 改骰上線後補償王血格
 const C_SKILL_COST=3; // C Lv1 技能費用（指定色）
 const C_SKILL2_COST=4; // C Lv2 技能費用
 // C 原作模式：戰場路線卡（原創名稱/效果）
@@ -287,6 +287,29 @@ function counterDice(state){
  if(state.mode==='C')return cPips(state)+(state.rage>=7?1:0);
  return cellInfo(state,state.boss.hp).dice;
 }
+const COUNTER_MOD_COST=3; // 改骰：花燈火池2，每回合最多1次，重擲1顆或1顆-1
+function applyCounterMod(s,faces,kind,idx){
+ if(!faces||!faces.length||s.counterModUsed||s.lantern<COUNTER_MOD_COST)return faces;
+ if(idx==null||idx<0||idx>=faces.length)idx=faces.indexOf(Math.max(...faces));
+ s.lantern-=COUNTER_MOD_COST;s.counterModUsed=true;s.counterMods=(s.counterMods||0)+1;
+ const out=faces.slice(),before=out[idx];
+ if(kind==='reroll')out[idx]=1+Math.floor(s.rng()*6);else out[idx]=Math.max(1,out[idx]-1);
+ log(s,`改骰：花燈火 ${COUNTER_MOD_COST}，反擊骰 ${before}→${out[idx]}（${kind==='reroll'?'重擲':'-1'}）`);
+ return out}
+function aiCounterMod(s,faces){ // 模擬/AI隊伍的改骰決策（精算與猛打共用同一資源規則）
+ if(!faces||!faces.length||s.counterModUsed||s.lantern<COUNTER_MOD_COST)return faces;
+ if(s.mode==='C'){const total=faces.reduce((a,b)=>a+b,0);
+   if(total<10)return faces; // 只在回血帶/重招帶出手
+   const idx=faces.indexOf(Math.max(...faces));
+   const band=x=>x>=19?6:Math.floor((x-1)/3);
+   if(band(total-1)<band(total))return applyCounterMod(s,faces,'minus',idx);
+   if(faces[idx]>=5)return applyCounterMod(s,faces,'reroll',idx);
+   return applyCounterMod(s,faces,'minus',idx)}
+ const hits=faces.filter(f=>f>=4).length;
+ if(hits<2)return faces;
+ const four=faces.indexOf(4);
+ if(four>=0)return applyCounterMod(s,faces,'minus',four); // 4→3 確定少一段
+ return applyCounterMod(s,faces,'reroll',faces.indexOf(Math.max(...faces)))}
 function plannedDamage(s,act){
  if(!act)return 0;
  if(act.type==='basic')return act.dmg!=null?act.dmg:2;
@@ -307,7 +330,7 @@ function newGame(party,mode,rng,userIdx,opts){opts=opts||{};const bossLevel=opts
  const parts=mode==='C'?[]:PART_DEFS.map(p=>{const hp=Math.round(p.base*(0.7+0.45*party));
    return{id:p.id,name:p.name,hp,maxhp:hp,broken:false,move:p.move,brokenMove:p.brokenMove,reaction:p.reaction}});
  return{party,mode,rng,round:1,hunters,boss:{hp:bossHp,maxhp:bossHp,cells},parts,bossLevel,challenge,heroLevel,
-  lantern:6,lanternMax:10,rage:0,lanternZeroStreak:0,intent:null,nextIntensity:'中',log:[],over:null,
+  lantern:mode==='C'?6:6,lanternMax:mode==='C'?6:10,counterModUsed:false,counterMods:0,rage:0,lanternZeroStreak:0,intent:null,nextIntensity:'中',log:[],over:null,
   breaks:0,downs:0,phase:'intent',pendingReaction:null,stickyPart:null,counterDiceMod:0,puppetRound:false,policy:opts.policy||'precise',plannedDmg:0,plannedCount:0,mana:{red:1,blue:1},route:null,lastRoute:null,routeChosen:false,startSeat:0};
 }
 function aliveH(s){return s.hunters.filter(h=>!h.retired&&h.hp>0)}
@@ -435,8 +458,9 @@ function doSkill2(s,h,act){
 function bossPhaseC(s){
  s.pendingReaction=null;
  const dice=Math.max(1,counterDice(s)+(s.counterDiceMod||0));s.counterDiceMod=0;
- let total=0;const rolls=s.pendingBossRolls&&s.pendingBossRolls.length===dice?s.pendingBossRolls.slice():[];s.pendingBossRolls=null;
- for(let i=rolls.length;i<dice;i++)rolls.push(1+Math.floor(s.rng()*6));total=rolls.reduce((a,b)=>a+b,0)
+ let total=0;let rolls=s.pendingBossRolls&&s.pendingBossRolls.length===dice?s.pendingBossRolls.slice():null;const uiResolved=!!rolls;s.pendingBossRolls=null;
+ if(!rolls){rolls=[];for(let i=0;i<dice;i++)rolls.push(1+Math.floor(s.rng()*6));rolls=aiCounterMod(s,rolls)}
+ total=rolls.reduce((a,b)=>a+b,0)
  const chart=cChart(s.bossLevel,s.challenge);
  const move=total>=19?chart[6]:chart[Math.floor((total-1)/3)]||chart[0];
  const alive=aliveH(s);const front=alive.slice(0,Math.ceil(alive.length/2));
@@ -469,7 +493,7 @@ function bossPhase(s){
      if(h.sealedRounds>0){h.sealedRounds--;if(h.sealedRounds<=0)h.skillSealed=false}
      Object.keys(h.status).forEach(k=>{h.status[k]--;if(h.status[k]<=0)delete h.status[k]});
      if(s.heroLevel>=3&&h.branch==='guard'&&h.hp>0)h.shield+=1});
-   s.stickyPart=null;s.puppetRound=false;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
+   s.stickyPart=null;s.puppetRound=false;s.counterModUsed=false;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
    if(!s.over){s.round++;pickIntent(s)}
    return}
  if(s.over)return;
@@ -482,8 +506,10 @@ function bossPhase(s){
    else if(p.id==='claw'){const t=aliveH(s).sort((a,b)=>b.hp-a.hp)[0];if(t)hurtHunter(s,t,4,false)}}
  const it=s.intent;const dice=counterDice(s);
  if(cellInfo(s,s.boss.hp).strong){s.rage=Math.min(10,s.rage+1);log(s,'落強格：怒氣 +1')}else{aliveH(s).forEach(h=>h.shield+=1);s.lantern=Math.min(s.lanternMax,s.lantern+1);log(s,'落弱格：燈火池 +1、全隊護盾 +1')}
- let hits=0;const hc=s.party===1?0.42:0.5;
- if(s.pendingBossHits!=null){hits=s.pendingBossHits;s.pendingBossHits=null}else for(let i=0;i<dice;i++)if(s.rng()<hc)hits++;
+ const hc=s.party===1?0.42:0.5;let faces=s.pendingBossFaces&&s.pendingBossFaces.length===dice?s.pendingBossFaces.slice():null;s.pendingBossFaces=null;
+ if(!faces){faces=[];for(let i=0;i<dice;i++){const hit=s.rng()<hc;faces.push(hit?4+Math.floor(s.rng()*3):1+Math.floor(s.rng()*3))}
+   if(['claw','tail','fire','single','back'].includes(it.kind))faces=aiCounterMod(s,faces)}
+ let hits=faces.filter(f=>f>=4).length;
  if(s.stickyPart===it.pid&&hits>0){hits--;log(s,'糖絲生效，反擊段數 -1')}
  const per=Math.max(1,((s.mode==='C'?4:(s.party===1?2:s.party<=3?3:4))-((s.mode==='C'&&s.route==='drumroad')?1:0)));const alive=aliveH(s);
  const front=alive.slice(0,Math.ceil(alive.length/2)),back=alive.slice(Math.ceil(alive.length/2));
@@ -511,7 +537,7 @@ function bossPhase(s){
    if(h.overflowShield>0){h.shield=Math.max(0,h.shield-h.overflowShield);h.overflowShield=0}
    if(h.sealedRounds>0){h.sealedRounds--;if(h.sealedRounds<=0)h.skillSealed=false}
    if(h.name==='阿鑼'&&h.noCharge>=2)h.shield=0});
- s.puppetRound=false;
+ s.puppetRound=false;s.counterModUsed=false;
  s.stickyPart=null;s.lastRoute=s.route;s.route=null;s.routeChosen=false;
  if(!s.over){s.round++;pickIntent(s)}
 }
@@ -626,9 +652,9 @@ function simGame(party,mode,seed,opts){
    }
    bossPhase(s);
  }
- return{win:s.over==='win',rounds:s.round,breaks:s.breaks,downs:s.downs};
+ return{win:s.over==='win',rounds:s.round,breaks:s.breaks,downs:s.downs,counterMods:s.counterMods||0};
 }
-if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH,cellInfo,CELL_DICE,plannedDamage,cChargeFaces,cChargeDamage};
+if(typeof module!=='undefined')module.exports={HUNTERS,PART_DEFS,CELLS,ROUTES,MANA_NAME,C_HUNTER,C_BRANCHES,C_BOSS_HP,STATUS_NAME,cChart,cPips,newGame,pickIntent,doAction,bossPhase,aiAction,aiRoute,chooseRoute,simGame,counterDice,aliveH,cellInfo,CELL_DICE,plannedDamage,cChargeFaces,cChargeDamage,applyCounterMod,aiCounterMod,COUNTER_MOD_COST};
 
 </script>
 <script>
@@ -704,7 +730,7 @@ function render(){
  }
  $('bossHp').textContent=`噬燈大獏 ${S.boss.hp}/${S.boss.maxhp} 血・反擊 ${counterDice(S)} 骰`;
  $('rage').textContent=`怒氣 ${S.rage}/10`;
- $('lantern').textContent=S.mode==='C'?`你的朱燈 ${S.hunters[0].mana.red}・青燈 ${S.hunters[0].mana.blue}`:`燈火池 ${S.lantern}/${S.lanternMax}`;
+ $('lantern').textContent=S.mode==='C'?`你的朱燈 ${S.hunters[0].mana.red}・青燈 ${S.hunters[0].mana.blue}・改骰燈火 ${S.lantern}/${S.lanternMax}`:`燈火池 ${S.lantern}/${S.lanternMax}`;
  const ip=S.parts.find(p=>p.id===it.pid);
  $('intent').innerHTML=S.mode==='C'?`<b>攻擊表預告</b>：反擊擲 ${counterDice(S)} 骰，總和決定招式。起始獵人 ${S.hunters[S.startSeat].name}。${S.route?'路線：'+ROUTES.find(r=>r.id===S.route).name+'。':''}<br>`+
   it.chart.map(m=>`${m.range}「${m.name}」${m.dmg?m.dmg+' 傷':''}${m.heal?'回復 '+m.heal:''}${m.status?'＋'+STATUS_NAME[m.status]:''}`).join('／')+
@@ -1153,6 +1179,29 @@ function markPart(){const h=userHunter();h.acted=true;S.markBonus=2;
 function pickRoute(id){const before=snapState();chooseRoute(S,id);render();
  const r=ROUTES.find(x=>x.id===id);
  sfx('lock');playFx(before,{banner:r.name,bannerSub:r.desc,bannerCls:'good'}).then(()=>nextStep())}
+let counterModSel=0,counterModResolve=null;
+function counterModChoice(faces){
+ return new Promise(resolve=>{
+  if(S.lantern<COUNTER_MOD_COST||S.counterModUsed){resolve(faces);return}
+  counterModSel=faces.indexOf(Math.max(...faces));counterModResolve=resolve;
+  const draw=()=>{
+   const info=S.mode==='C'?`總和 ${faces.reduce((a,b)=>a+b,0)}`:`命中 ${faces.filter(f=>f>=4).length} 段`;
+   $('actions').innerHTML=`<div class="panel" style="margin:0;position:fixed;left:8px;right:8px;bottom:8px;z-index:60;box-shadow:0 8px 32px rgba(0,0,0,.65)"><h2>王反擊骰已擲出</h2>
+   <p class="small">${info}・燈火池 ${S.lantern}/${S.lanternMax}・每回合最多改一次。點一顆骰選它，再選做法；傷害還沒結算。</p>
+   <div class="row">${faces.map((f,i)=>`<button class="btn${i===counterModSel?' primary':''}" onclick="counterModSel=${i};counterModDraw()">${'⚀⚁⚂⚃⚄⚅'[f-1]} ${f}</button>`).join('')}</div>
+   <div class="row">
+   <button class="btn" onclick="counterModPick('none')">不改，照骰面結算</button>
+   <button class="btn" onclick="counterModPick('reroll')">花燈火 ${COUNTER_MOD_COST}：選中的一顆重擲</button>
+   <button class="btn" onclick="counterModPick('minus')">花燈火 ${COUNTER_MOD_COST}：選中的一顆 -1</button>
+   </div></div>`};
+  window.counterModDraw=draw;draw();
+  window.counterModPick=async kind=>{
+   const done=counterModResolve;counterModResolve=null;
+   if(kind==='none'){done(faces);return}
+   const out=applyCounterMod(S,faces,kind,counterModSel);render();
+   await fxDiceMany(out,'改骰後',S.mode==='C'?'總和 '+out.reduce((a,b)=>a+b,0):'命中 '+out.filter(f=>f>=4).length+' 段',
+     S.mode==='C'?null:out.map(f=>f>=4));
+   done(out)}})}
 async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
  aiPlanned=false;lockCounts={};
  const before=snapState(),it=S.intent;
@@ -1166,17 +1215,19 @@ async function bossTurn(){if(fxPlaying&&!FX_AUTOTEST)return;
    $('bossWrap').classList.remove('fxAttack');$('app').classList.remove('fxShake');
    if(S.mode==='C'){
      const dice=Math.max(1,counterDice(S)+(S.counterDiceMod||0));
-     const faces=Array.from({length:dice},()=>1+Math.floor(S.rng()*6));
-     S.pendingBossRolls=faces;
+     let faces=Array.from({length:dice},()=>1+Math.floor(S.rng()*6));
      await fxDiceMany(faces,'王反擊擲骰','總和 '+faces.reduce((a,b)=>a+b,0));
+     faces=await counterModChoice(faces);
+     S.pendingBossRolls=faces;
    }else if(it&&!['stomach','drum'].includes(it.kind)&&it.move!=='悶鼓'){
      const dice=counterDice(S),hc=S.party===1?0.42:0.5;
      const flags=[],faces=[];let hits=0;
      for(let i=0;i<dice;i++){const hit=S.rng()<hc;flags.push(hit);if(hit)hits++;
        faces.push(hit?4+Math.floor(S.rng()*3):1+Math.floor(S.rng()*3))}
-     S.pendingBossHits=hits;
      const sticky=S.stickyPart===it.pid&&hits>0;
      await fxDiceMany(faces,'王反擊擲骰','命中 '+(sticky?hits-1:hits)+' 段'+(sticky?'（糖絲 -1）':''),flags);
+     const modded=await counterModChoice(faces);
+     S.pendingBossFaces=modded;
    }
  }
  bossPhase(S);render();
@@ -1241,6 +1292,7 @@ const RULE_SHORT=`<p>幾人玩就幾名獵人（原型由 AI 補隊友）。每�
 <p>行動三選一：普攻選 1 或 2 傷、燈火+1／蓄力擲骰選傷害（可選小）／技能花燈火 3。</p>
 <p>王血分格，每格 6 血，藍弱格／紅強格交替，格上數字＝反擊骰。全隊打完落在弱格，反擊小、燈火池 +1、全隊護盾 +1；衝過頭落進強格，反擊骰增加且怒氣 +1——差距靠每回合累積。打多少要算，普攻可選 1／2 傷、蓄力可選低傷害調落點。</p>
 <p>A／B 打部位同時扣王血；打斷部位會改招，並引爆預告寫明的反應。C 沒有部位，只打王本體。</p>
+<p>改骰：王反擊骰擲出、傷害結算前，可花燈火池 3 改一次（每回合最多一次）：選一顆重擲，或選一顆 -1。也可以不改。A／B／C 都適用；C 的改骰燈火池開局 6、上限 6，不自動回復，用完就沒了。</p>
 <p>勝：王血歸零。敗：全隊倒下，或燈火池連續三回合為 0。</p>
 <p>A 依序精算：自己決定順序逐個結算。B 同時鎖意圖：先鎖後公開依序結算，最後一手輪替微調。</p>
 <p>C 原作模式（固定四人）：見詳細版。</p>`;
@@ -1251,7 +1303,7 @@ const RULE_LONG=RULE_SHORT+`<h3>怒氣</h3><p>每回合 +1、打斷部位 +2、�
 <h3>後手牌</h3><p>你有一張只有自己知道的後手牌：燈火池 +2，整場一次。</p>
 <h3>獵人技能與詛咒</h3>${HUNTERS.map(h=>`<p><b>${h.name}</b>（${h.race}・${h.role}）「${h.skill}」${h.skillDesc}。詛咒：${h.curse}。</p>`).join('')}
 <h3>C 原作模式（固定四人）</h3>
-<p>C 沒有部位、沒有燈火池、沒有後手牌。依原作配件照片校正尺度：王血故事 Lv1 25／Lv2 30／Lv3 33／Lv4 40 格，每格 1 血，紅格奇數、藍格偶數，格下點數 1–3＝反擊骰（再加怒氣階）。英雄血 10–12。</p>
+<p>C 沒有部位、沒有後手牌；改骰燈火池開局 6、上限 6，不自動回復。依原作配件照片校正尺度：王血故事 Lv1 27／Lv2 32／Lv3 35／Lv4 42 格（改骰補償），每格 1 血，紅格奇數、藍格偶數，格下點數 1–3＝反擊骰（再加怒氣階）。英雄血 10–12。</p>
 <p>固定四名獵人依序行動。普攻 1 傷，打完依王血奇偶拿朱燈／青燈（個人魔力）。蓄力擲骰後可選同奇偶低格（擲 5 可選 5／3／1 格），看自己蓄力表該格結果：低格未中但拿魔力／強化，高格 2–3 傷。王血每格印反擊骰數、強弱交替非單調，停在哪格決定反擊擲幾骰；落點奇偶同時決定魔力顏色。</p>
 <p>技能 Lv1 花指定色 3、Lv2 花 4（英雄 Lv2 解鎖），Lv3 選攻勢／守勢分歧。狀態分肉體（中毒／目盲／麻痺）與精神（睡眠／混亂／恐懼），每名獵人免疫一種。</p>
 <p>王反擊擲骰總和看攻擊表：1-3／4-6／7-9／10-12／13-15／16-18／19+ 過載，各等級招式不同；血低於門檻進入 O.D. 被動。每回合先選戰場路線（不能連走）。</p>
@@ -1267,6 +1319,11 @@ if(new URLSearchParams(location.search).has('fxdemo')){selMode='B';selParty=6;se
   $('fxDiceRow').innerHTML=[6,4,5,2].map((f,i)=>'<div class="fxDie settled '+(i<3?'hit':'miss')+'">'+['⚀','⚁','⚂','⚃','⚄','⚅'][f-1]+'</div>').join('');
   const t=$('fxDiceTotal');t.textContent='命中 3 段';t.classList.add('show');st.classList.add('show');
   fxBanner('「尾燈火雨」','全體・反擊 4 骰','boss')},60)}
+const modDemo=new URLSearchParams(location.search).get('moddemo');
+if(modDemo){selMode=modDemo==='C'?'C':'B';selParty=4;selHunter=2;startGame();
+ setTimeout(()=>{const faces=selMode==='C'?[6,5,4]:[6,5,4,2,1];
+  fxDiceMany(faces,'王反擊擲骰',selMode==='C'?'總和 15':'命中 3 段',selMode==='C'?null:faces.map(f=>f>=4))
+  .then(()=>counterModChoice(faces))},80)}
 const shotMode=new URLSearchParams(location.search).get('shot');if(shotMode){selMode=shotMode==='1'?'B':shotMode;selParty=selMode==='C'?4:6;selHunter=2;startGame()}
 // autotest: ?autotest=A4 / B6 etc — clicks through with AI policy for user
 (function(){
