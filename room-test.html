@@ -444,7 +444,7 @@ function voiceEff(){return window.LeSound?LeSound.eff('voice'):0.9}
 function ensureVoiceGain(id,stream){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC||!stream)return false;if(!voiceGainCtx){voiceGainCtx=new AC();voiceCompressor=voiceGainCtx.createDynamicsCompressor();voiceCompressor.threshold.value=-18;voiceCompressor.knee.value=18;voiceCompressor.ratio.value=8;voiceCompressor.attack.value=0.003;voiceCompressor.release.value=0.25;voiceCompressor.connect(voiceGainCtx.destination)}if(voiceGainCtx.state==='suspended')voiceGainCtx.resume().catch(function(){});var old=remoteGainNodes[id];if(old&&old.stream===stream){old.gain.gain.value=canHearPeer(id)?voiceEff()*3.2:0;return true}if(old){try{old.src.disconnect()}catch(e){}try{old.gain.disconnect()}catch(e){}}var src=voiceGainCtx.createMediaStreamSource(stream);var g=voiceGainCtx.createGain();g.gain.value=canHearPeer(id)?voiceEff()*3.2:0;src.connect(g);g.connect(voiceCompressor);remoteGainNodes[id]={src:src,gain:g,stream:stream};return true}catch(e){return false}}
 function applyRemoteVolume(id){var a=remoteAudios[id];if(!a)return;var eff=voiceEff();var node=remoteGainNodes[id];if(node){node.gain.gain.value=canHearPeer(id)?eff*3.2:0;a.volume=1;a.muted=true}else{a.volume=Math.min(1,eff);a.muted=!canHearPeer(id)||eff===0}}
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
-var pickMode='direct',votes={},myVote=''; /* direct=房主直接選 vote=投票 */
+var pickMode='direct',votes={},myVote='',votedIds={}; /* direct=房主直接選 vote=秘密投票：票只送房主，只廣播誰投了 */
 var lastGame='',lastPickMode='direct';
 var gameSettings={aiOn:true,aiCount:1,aiDiff:'normal',bp:false,team:false}; /* 單房間：遊戲設定在平台房（2026-12-24） */
 var curSettings=null,curHumans=1;
@@ -691,11 +691,12 @@ function setTyping(id,on){setTimeout(renderTypingLine,0);
   }else{delete typingUsers[id];
     var el2=document.querySelector('.slot[data-id="'+id+'"] .typingBubble');if(el2)el2.remove()}
 }
-function gameMaxPlayers(){try{var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;var g=GAMES.filter(function(x){return x.id===gid})[0];if(!g)return 8;var m=/–(\d+) 人/.exec(g.info||'');return m?parseInt(m[1],10):8}catch(e){return 8}} function renderMembers(){if(typeof roster==='undefined')return;var html='';var _gmax=gameMaxPlayers();try{window.__roomInviteState={count:roster.length,max:_gmax,pw:roomPw||''}}catch(e){}for(var i=0;i<8;i++){var _dim=i>=_gmax;
+function gameMaxPlayers(){try{if(pickMode==='vote')return 8;var gid=pickedGame;var g=GAMES.filter(function(x){return x.id===gid})[0];if(!g)return 8;var m=/–(\d+) 人/.exec(g.info||'');return m?parseInt(m[1],10):8}catch(e){return 8}} function renderMembers(){if(typeof roster==='undefined')return;var html='';var _gmax=gameMaxPlayers();try{window.__roomInviteState={count:roster.length,max:_gmax,pw:roomPw||''}}catch(e){}for(var i=0;i<8;i++){var _dim=i>=_gmax;
     var m=roster[i];
     if(!m){html+='<div class="slot empty'+(_dim?' dimSeat':'')+'"'+(_dim?'':' data-invite="1"')+'><div class="q"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg></div><div class="inv">'+(_dim?'本遊戲上限外':'邀請朋友')+'</div><div class="invSub">'+(_dim?'不可加入':'點開 QR')+'</div></div>';continue}
-    var stat=m.host?'<div class="sstat hostst">房 主</div>'
-      :(m.ready?'<div class="sstat ready">✓ 完成準備</div>':'<div class="sstat">未準備</div>');
+    var _vt=pickMode==='vote'?(votedIds[m.id]?'・已投':'・未投'):'';
+    var stat=m.host?'<div class="sstat hostst">房 主'+_vt+'</div>'
+      :(m.ready?'<div class="sstat ready">✓ 完成準備'+_vt+'</div>':'<div class="sstat">未準備'+_vt+'</div>');
     var rcheck=(!m.host&&m.ready)?'<div class="readyCheck">✓</div>':'';
     var _ai=avaImg(m.ava);
     var ava=escapeHtml(avaTxt(m.ava,m.name))+(_ai?'<img class="avaImg" alt="" src="'+_ai+'" onerror="this.remove()">':'')+frameHtml(m.ava);
@@ -749,27 +750,70 @@ function renderPickToggle(){
       b.onclick=function(){setPickMode(b.dataset.pm)};
     });
   }else{
-    el.innerHTML='<div class="ptLabel">'+(pickMode==='vote'?'投票決定：點一款投一票（可改票）':'房主直接選遊戲')+'</div>';
+    el.innerHTML='<div class="ptLabel">'+(pickMode==='vote'?'秘密投票：點一款投一票，別人看不到你投什麼':'房主直接選遊戲')+'</div>';
   }
-  $('modeTitle').textContent=pickMode==='vote'?'投票選遊戲（左右滑，點卡投票）'
+  $('modeTitle').textContent=pickMode==='vote'?'投票選遊戲（秘密投票，左右滑點卡）'
     :(isHost?'選遊戲（左右滑，選好按開始）':'房主選的遊戲');
 }
 function setPickMode(mode){
   if(!isHost||mode===pickMode)return;
   pickMode=mode;
-  if(mode==='vote'){votes={};myVote='';chatSys('房主開啟投票：每人投一款，最高票開始')}
-  else{var lead=leadingGame();if(lead)pickedGame=lead;votes={};myVote='';chatSys('房主改為直接選遊戲')}
+  if(mode==='vote'){votes={};myVote='';votedIds={};chatSys('房主開啟秘密投票：每人投一款，別人看不到你投什麼，全投完房主揭曉')}
+  else{votes={};myVote='';votedIds={};chatSys('房主改為直接選遊戲')}
   log('選遊戲模式：'+(mode==='vote'?'投票':'房主直接選'));
   broadcast({type:'pickMode',mode:pickMode,game:pickedGame});
-  renderPickToggle();renderModes();updateStartBtn();
+  renderPickToggle();renderModes();renderMembers();updateStartBtn();
 }
 function castVote(gameId){
-  myVote=gameId;votes[myId]=gameId;
-  var lead=leadingGame();if(lead)pickedGame=lead;
+  myVote=gameId;votedIds[myId]=1;
+  if(isHost)votes[myId]=gameId;
   var g=GAMES.filter(function(x){return x.id===gameId})[0];
-  log('我投《'+g.name+'》');
+  log('我投《'+g.name+'》（秘密投票，別人看不到）');
   sendState({type:'vote',game:gameId});
-  renderModes();updateStartBtn();
+  renderModes();renderMembers();updateStartBtn();
+}
+function voteProgress(){
+  var ids=roster.map(function(r){return r.id});
+  var done=ids.filter(function(id){return votedIds[id]});
+  var waiting=roster.filter(function(r){return !votedIds[r.id]});
+  return {done:done.length,total:ids.length,waiting:waiting,all:ids.length>0&&waiting.length===0};
+}
+function revealWinner(){
+  var c=voteCounts(),bestN=0;
+  GAMES.forEach(function(g){if(c[g.id]>bestN)bestN=c[g.id]});
+  if(!bestN)return null;
+  var tied=GAMES.filter(function(g){return c[g.id]===bestN});
+  var win=tied[Math.floor(Math.random()*tied.length)];
+  return {game:win.id,count:bestN,tie:tied.length>1,tally:c};
+}
+var revealTimer=null;
+function showReveal(gameId,tally,tie,onDone){
+  var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g){if(onDone)onDone();return}
+  var old=document.getElementById('voteReveal');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='voteReveal';
+  ov.innerHTML='<img alt=""><div class="vrShade"></div><div class="vrBox"><div class="vrKick">投票結果</div>'+
+    '<div class="vrName">？？？</div><div class="vrMeta">開票中…</div></div>';
+  document.body.appendChild(ov);
+  var img=ov.querySelector('img'),nameEl=ov.querySelector('.vrName'),metaEl=ov.querySelector('.vrMeta');
+  function coverOf(x){return (window.ROOM_ART&&ROOM_ART[x.id])||x.cover||''}
+  var i=Math.floor(Math.random()*GAMES.length),t0=Date.now();
+  img.src=coverOf(GAMES[i]);
+  var spin=setInterval(function(){
+    i=(i+1)%GAMES.length;img.src=coverOf(GAMES[i]);
+    if(Date.now()-t0>1150){
+      clearInterval(spin);
+      img.src=coverOf(g);ov.classList.add('landed');
+      nameEl.textContent='《'+g.name+'》';
+      var n=tally&&tally[gameId]?tally[gameId]:0;
+      metaEl.textContent=n+' 票'+(tie?'・平票隨機抽出':'')+'・準備進遊戲';
+      try{if(window.LeSound)LeSound.play&&LeSound.play('win')}catch(e){}
+      revealTimer=setTimeout(function(){
+        ov.classList.add('fade');
+        setTimeout(function(){ov.remove()},420);
+        if(onDone)onDone();
+      },1900);
+    }
+  },95);
 }
 function renderModes(){
   var counts=voteCounts(),lead=pickMode==='vote'?leadingGame():null;
@@ -778,10 +822,8 @@ function renderModes(){
     var sel=pickMode==='vote'?(myVote===g.id):(pickedGame===g.id);
     var badge='',pick='',names='';
     if(pickMode==='vote'){
-      badge='<span class="voteBadge">'+counts[g.id]+' 票</span>';
-      var who=Object.keys(votes).filter(function(id){return votes[id]===g.id}).map(nameOf);
-      if(who.length)names='<div class="voteNames">'+escapeHtml(who.join('、'))+'</div>';
-      pick=(lead===g.id?'目前最高票':'')+(myVote===g.id?(lead===g.id?'・':'')+'✓ 你投的':'');
+      badge=myVote===g.id?'<span class="voteBadge">✓ 你投的</span>':'';
+      pick=myVote===g.id?'✓ 已投票（可改票）':'點卡投票';
     }else if(pickedGame===g.id)pick='● 已選';
     var _gm=/–(\d+) 人/.exec(g.info||'');var _over=_gm&&roster.length>parseInt(_gm[1],10);if(_over)pick='人數超過上限，需降到 '+_gm[1]+' 人以下';return '<button class="mode'+(sel?' sel':'')+(_over?' overMax':'')+'" data-game="'+g.id+'" style="background:'+g.bg+'">'+art+badge+
       '<div class="mtxt"><div class="mname">'+g.name+'</div>'+
@@ -833,7 +875,7 @@ var SINGLE_GAMES={card:1,chen:1,dice:1,escape:1,dnd:1,nextstation:1};
 var GAME_SET_LABEL={card:'《刃與契》',chen:'《沉鐘戰線》',dice:'《鍛骰之路》',escape:'《鐘樓公館》',dnd:'《異界冒險團》',nextstation:'《觀光路線規劃師》'};
 function renderGameSettings(){
   var el=$('gameSettings');if(!el)return;
-  var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
+  var gid=pickMode==='vote'?(myVote||pickedGame):pickedGame;
   if(!SINGLE_GAMES[gid]){el.innerHTML='';return}
   var gs=gameSettings,dis=isHost?'':' disabled';
   function seg(label,opts,key){
@@ -847,7 +889,7 @@ function renderGameSettings(){
     +(gs.aiOn?seg('AI 人數',[[1,'1 位'],[2,'2 位'],[3,'3 位']],'aiCount')+seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff'):'');
   else body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">合作逃脫，真人一起進場，不加 AI。</div>';
   el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:10px 12px;margin:8px 0">'
-    +'<div style="font-weight:900;color:#5a3d1e">'+GAME_SET_LABEL[gid]+'遊戲設定'+(isHost?'':'（房主設定）')+'</div>'+body
+    +'<div style="font-weight:900;color:#5a3d1e">'+(pickMode==='vote'?'遊戲設定（揭曉後套用）':GAME_SET_LABEL[gid]+'遊戲設定')+(isHost?'':'（房主設定）')+'</div>'+body
     +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('[data-gs]'),function(b){
     b.onclick=function(){if(!isHost)return;var k=b.dataset.gs,v=b.dataset.v;
@@ -869,9 +911,9 @@ function renderInfo(){
   c.textContent=roster.length+'/'+gameMaxPlayers()+' 人';
   $('infoVis').textContent=(roomPublic?'公開房':'不公開')+(roomPw?'・🔒鎖碼':'');
   var bp=$('btnRoomPw');if(bp){bp.style.display=isHost?'':'none';bp.textContent=roomPw?'🔒 已鎖碼・改密碼':'🔒 設密碼'}
-  var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
-  var g=GAMES.filter(function(x){return x.id===gid})[0];
-  $('infoGame').textContent=g?(g.name+(pickMode==='vote'?'（投票中）':'')):'尚未選遊戲';
+  var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
+  if(pickMode==='vote'){var vp=voteProgress();$('infoGame').textContent='秘密投票中・已投 '+vp.done+'/'+vp.total}
+  else $('infoGame').textContent=g?g.name:'尚未選遊戲';
   renderRematch();} function renderRematch(){
   var b=$('btnRematch');if(!b)return;
   if(!lastGame||curGame){b.style.display='none';return}
@@ -885,13 +927,13 @@ function updateStartBtn(){
   if(isHost){
     var notReady=roster.filter(function(r){return !r.host&&!r.ready}).length;
     if(pickMode==='vote'){
-      var lead=leadingGame(),lg=GAMES.filter(function(x){return x.id===lead})[0];
-      b.textContent=lead?'開始最高票《'+lg.name+'》（'+voteCounts()[lead]+' 票）'+(notReady?'（'+notReady+' 人未準備）':'')
-        :'等大家投票…';
+      var vp=voteProgress();
+      b.textContent=vp.all?'揭曉開始（全員投完）':'等投票 '+vp.done+'/'+vp.total+'（等 '+vp.waiting.map(function(r){return r.name}).join('、')+'）';
+      if(notReady)b.textContent+='（'+notReady+' 人未準備）';
     }else b.textContent='開始《'+(g?g.name:'')+'》'+(notReady?'（'+notReady+' 人未準備）':'');     if(roster.length>gameMaxPlayers()){b.textContent='人數超過上限，需降到 '+gameMaxPlayers()+' 人以下';b.classList.add('locked');b.style.opacity='.45'}else b.style.opacity='';
     if(notReady){var nr=notReadyList().map(function(r){return r.name}).join('、');
       /* 開始鈕永遠顯示將進的遊戲，未準備也不能把遊戲名蓋掉（2026-12-23 封面與按鍵對不上） */
-      b.textContent=(pickMode==='vote'&&lead?'開始最高票《'+lg.name+'》':'開始《'+(g?g.name:'')+'》')+'（等 '+nr+' 準備）';
+      if(pickMode!=='vote')b.textContent='開始《'+(g?g.name:'')+'》'+'（等 '+nr+' 準備）';
       b.classList.add('locked')}
     else b.classList.remove('locked');
     b.classList.remove('readyOn');
@@ -990,14 +1032,17 @@ function showMsgBubble(id,text){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function broadcast(msg){Object.keys(guestConns).forEach(function(id){try{guestConns[id].send(msg)}catch(e){}})}
-function sendState(msg){ /* guest 經房主轉發；房主直接廣播 */
-  if(isHost){applyState(msg,myId);broadcast(msg)}
+function sendState(msg){ /* guest 經房主轉發；房主直接廣播（秘密投票只廣播誰投了） */
+  if(isHost){applyState(msg,myId);
+    if(msg.type==='vote')broadcast({type:'voteState',voted:Object.keys(votedIds)});
+    else broadcast(msg)}
   else if(hostConn&&hostConn.open)hostConn.send(msg);
 }
 function applyState(msg,fromId){
   if(msg.type==='roster'){roster=msg.roster;if(!isHost&&typeof msg.publicRoom==='boolean'){roomPublic=msg.publicRoom;roomPw=msg.locked?'1':'';renderInfo()}
     Object.keys(votes).forEach(function(id){if(!roster.some(function(r){return r.id===id}))delete votes[id]});
-    if(pickMode==='vote'){var ld=leadingGame();if(ld)pickedGame=ld;renderModes();updateStartBtn()}
+    Object.keys(votedIds).forEach(function(id){if(!roster.some(function(r){return r.id===id}))delete votedIds[id]});
+    if(pickMode==='vote'){renderModes();updateStartBtn()}
     renderMembers();meshVoice();updateVoiceStat()}
   else if(msg.type==='mic'||msg.type==='voice'){
     var m=roster.filter(function(r){return r.id===fromId})[0];
@@ -1010,13 +1055,18 @@ function applyState(msg,fromId){
     var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
     chatSys('房主選了《'+(g?g.name:'')+'》'+(msg.slot?'第 '+msg.slot+' 格'+(msg.team?'「'+msg.team+'」':''):''))}
   else if(msg.type==='pickMode'){var prevMode=pickMode;pickMode=msg.mode;if(msg.game)pickedGame=msg.game;
-    if(prevMode!==pickMode){votes={};myVote='';
-      chatSys(pickMode==='vote'?'房主開啟投票：每人投一款，最高票開始':'房主改為直接選遊戲')}
-    renderPickToggle();renderModes();updateStartBtn()}
-  else if(msg.type==='vote'){votes[fromId]=msg.game;
-    var ld2=leadingGame();if(ld2)pickedGame=ld2;
-    log(nameOf(fromId)+' 投了《'+(GAMES.filter(function(x){return x.id===msg.game})[0]||{}).name+'》');
-    renderModes();updateStartBtn()}
+    if(prevMode!==pickMode){votes={};myVote='';votedIds={};
+      chatSys(pickMode==='vote'?'房主開啟秘密投票：每人投一款，別人看不到你投什麼，全投完房主揭曉':'房主改為直接選遊戲')}
+    renderPickToggle();renderModes();renderMembers();updateStartBtn()}
+  else if(msg.type==='vote'){votedIds[fromId]=1;
+    if(isHost||fromId===myId)votes[fromId]=msg.game;
+    log(nameOf(fromId)+' 已投票（投什麼保密）');
+    renderModes();renderMembers();updateStartBtn()}
+  else if(msg.type==='voteState'){votedIds={};(msg.voted||[]).forEach(function(id){votedIds[id]=1});
+    if(myVote)votedIds[myId]=1;
+    renderModes();renderMembers();updateStartBtn()}
+  else if(msg.type==='reveal'){pickedGame=msg.game;chatSys('開票！');
+    showReveal(msg.game,msg.tally,msg.tie,null)}
   else if(msg.type==='ready'){
     var rm=roster.filter(function(r){return r.id===fromId})[0];if(rm)rm.ready=msg.ready;renderMembers();
   }
@@ -1199,7 +1249,11 @@ $('btnCreate').onclick=function(){
         Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
         if(curGame){conn.send({type:'game',game:curGame});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent})}
       }else if(msg.type==='ping'){try{conn.send({type:'pong',publicRoom:roomPublic,locked:!!roomPw})}catch(e){}}
-      else if(msg.type==='mic'||msg.type==='voice'||msg.type==='typing'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'||msg.type==='vote'){
+      else if(msg.type==='vote'){
+        applyState(msg,conn.peer);
+        broadcast({type:'voteState',voted:Object.keys(votedIds)}); /* 秘密投票：不轉發投什麼 */
+      }
+      else if(msg.type==='mic'||msg.type==='voice'||msg.type==='typing'||msg.type==='ready'||msg.type==='chat'||msg.type==='sticker'||msg.type==='bye'){
         applyState(msg,conn.peer);broadcast(msg); /* 轉發給其他人，附上來源 */
       }
     });
@@ -1315,8 +1369,18 @@ function startPickedGame(){
 $('btnStart').onclick=function(){if(isHost){if(roster.length>gameMaxPlayers()){chatSys('這款遊戲最多 '+gameMaxPlayers()+' 人，房間現在 '+roster.length+' 人，請多出的人先離開或換遊戲。');log('人數超過遊戲上限');return}
     if(!allReady()){var nr=notReadyList().map(function(r){return r.name}).join('、');
       log('還有人未準備：'+nr);chatSys('等 '+nr+' 按準備才能開始');return}
-    if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}
-      pickGameWithSlot(lead,true);return}
+    if(pickMode==='vote'){
+      var vp=voteProgress();
+      if(!vp.all){chatSys('還沒全投完：等 '+vp.waiting.map(function(r){return r.name}).join('、')+' 投票');return}
+      var rw=revealWinner();if(!rw){chatSys('還沒人投票，先投一款再開始');return}
+      var wg=GAMES.filter(function(x){return x.id===rw.game})[0];
+      var wm=/–(\d+) 人/.exec(wg.info||'');
+      if(wm&&roster.length>parseInt(wm[1],10)){chatSys('最高票那款最多 '+wm[1]+' 人，房間現在 '+roster.length+' 人，請多出的人先離開或改票');return}
+      pickedGame=rw.game;
+      broadcast({type:'reveal',game:rw.game,tally:rw.tally,tie:rw.tie});
+      chatSys('開票！');
+      showReveal(rw.game,rw.tally,rw.tie,function(){pickGameWithSlot(rw.game,true)});
+      return}
     if(SAVE_GAMES[pickedGame]&&slotPickedFor!==pickedGame){pickGameWithSlot(pickedGame,true);return}
     startPickedGame();
   }else{
@@ -1490,6 +1554,7 @@ function showGameUI(){
   updateVoiceStat();
 }
 function enterGame(gameId){
+  var _vr=document.getElementById('voteReveal');if(_vr){_vr.classList.add('fade');setTimeout(function(){_vr.remove()},450)}
   if(window.LeMusic)LeMusic.stop(); /* 進遊戲停房間休閒曲，遊戲播自己的 */
   try{if(window.parent!==window)parent.postMessage({type:'leyou-music-stop'},location.origin)}catch(e){}
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
@@ -1863,6 +1928,101 @@ html body .inp::placeholder{color:#b39b7d!important}
 #waitOverlay{background:rgba(248,239,220,.97)!important;color:#2b1a0f!important}
 #frameWrap{background:#f8efdc!important}
 #voiceLine{color:#7a5a24!important;text-shadow:none!important}
+</style>
+<style id="room-jazz-texture-vote-reveal-20261224">
+/* 房間暖棕爵士紋理＋席位縮小一屏＋秘密投票揭曉（2026-12-24） */
+html body{
+ background:
+  radial-gradient(120% 42% at 50% -8%,rgba(217,168,79,.34),transparent 62%),
+  repeating-linear-gradient(45deg,rgba(122,84,36,.055) 0 2px,transparent 2px 14px),
+  repeating-linear-gradient(-45deg,rgba(122,84,36,.045) 0 2px,transparent 2px 14px),
+  linear-gradient(180deg,#f8efdc,#f1e2c6 55%,#ead9b8)!important}
+html body::before{
+ background:
+  radial-gradient(90% 150% at 18% -30%,rgba(232,195,122,.42),transparent 55%),
+  radial-gradient(80% 140% at 88% -20%,rgba(201,151,63,.30),transparent 55%),
+  repeating-linear-gradient(90deg,rgba(232,195,122,.07) 0 1px,transparent 1px 26px),
+  linear-gradient(180deg,#4a2e1a,#2b1a0f 72%,#241407)!important}
+#voteReveal{position:fixed;inset:0;z-index:10005;background:#1d1207;overflow:hidden;opacity:1;transition:opacity .42s}
+#voteReveal.fade{opacity:0;pointer-events:none}
+#voteReveal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.05)}
+#voteReveal:not(.landed) img{filter:blur(3px) saturate(1.2) brightness(.82);transform:scale(1.06)}
+#voteReveal.landed img{animation:vrLand .55s cubic-bezier(.2,1.4,.3,1)}
+@keyframes vrLand{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+#voteReveal .vrShade{position:absolute;inset:auto 0 0;height:52%;background:linear-gradient(transparent,rgba(20,11,3,.92))}
+#voteReveal .vrBox{position:absolute;left:0;right:0;bottom:9dvh;text-align:center;color:#fff6e3;padding:0 20px}
+#voteReveal .vrKick{font-size:15px;font-weight:900;letter-spacing:.5em;text-indent:.5em;color:#eec987}
+#voteReveal .vrName{font-size:clamp(38px,10vw,64px);font-weight:900;letter-spacing:.06em;text-shadow:0 4px 26px rgba(0,0,0,.8);margin:8px 0 4px}
+#voteReveal.landed .vrName{animation:vrPop .5s cubic-bezier(.2,1.6,.3,1)}
+@keyframes vrPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+#voteReveal .vrMeta{font-size:16px;font-weight:800;color:#f0d9a8}
+@media(max-width:699px){
+ .wrap{padding:6px 12px calc(64px + env(safe-area-inset-bottom))!important}
+ .roomHead{gap:6px!important}
+ .rcode{font-size:21px!important}
+ .rsub{font-size:10.5px!important}
+ .hbtn{padding:6px 9px!important;font-size:12.5px!important}
+ .infoStrip{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-top:6px!important;padding:6px!important;gap:6px!important}
+ .infoStrip::-webkit-scrollbar{display:none}
+ .ichip,#btnRoomPw,#btnCopyCode2{flex:none;font-size:12px!important;padding:4px 9px!important}
+ #voiceLine{font-size:12px!important;margin:4px 0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .grid{gap:6px!important}
+ .slot{height:66px!important;min-height:66px!important;border-radius:13px!important}
+ .slot .sava{font-size:21px!important;padding-bottom:24px!important}
+ .slot .sname{bottom:19px!important;font-size:11.5px!important;padding:10px 3px 1px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .slot .sstat{font-size:10.5px!important;padding:2px 2px!important;white-space:nowrap;overflow:hidden}
+ .slot .q svg{width:16px!important;height:16px!important}
+ .slot .inv{font-size:11.5px!important}
+ .slot .invSub{font-size:10px!important}
+ .chatMid{margin:7px 0 0!important}
+ .chatBar{padding:7px 11px!important;font-size:13px!important;border-radius:12px!important}
+ .chatRow{margin-top:6px!important}
+ .chatRow input{padding:8px 11px!important;font-size:14px!important}
+ .chatRow button{padding:0 13px!important}
+ #typingLine{min-height:0!important;font-size:11px!important}
+ .sec{font-size:14.5px!important;margin:8px 0 4px!important;color:#3a2412!important;text-shadow:none!important}
+ .pickToggle{margin:0 0 6px!important;gap:7px!important}
+ .pickToggle button,.pickToggle .ptLabel{padding:7px 6px!important;font-size:13.5px!important}
+ .modes{padding:2px 2px 6px!important;gap:9px!important}
+ .mode{flex-basis:74%!important;height:104px!important;border-radius:15px!important}
+ .mode .mname{font-size:17px!important}
+ .mode .minfo{font-size:12px!important}
+ .mode .mpick{margin-top:4px!important;min-height:0!important}
+ #gameSettings>div{padding:7px 10px!important;margin:5px 0!important;border-radius:12px!important}
+ #gameSettings button{padding:6px 4px!important;font-size:13px!important}
+ .startBtn{padding:13px!important;font-size:18px!important;margin:6px 0 8px!important;border-radius:15px!important}
+ #scrRoom details{display:none!important}
+
+ html body::before{height:150px!important}
+ .infoStrip{padding-right:36px!important}
+ .slot .svoice{transform:scale(.78);transform-origin:top left}
+ #gameSettings>div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;row-gap:5px}
+ #gameSettings>div>div:first-child,#gameSettings>div>div:last-child{grid-column:1/-1}
+ #gameSettings>div>div{margin:0!important}
+
+ .slot{height:62px!important;min-height:62px!important}
+ .mode{height:96px!important}
+ .chatBar{padding:6px 11px!important}
+ .chatRow input{padding:7px 11px!important}
+ #gameSettings>div>div:last-child{display:none!important}
+ .pickToggle button,.pickToggle .ptLabel{padding:6px!important}
+
+ .grid{grid-template-columns:repeat(4,1fr)!important}
+ .slot{width:100%!important}
+ #btnCopyCode2{display:none!important}
+ .slot .sname{font-size:11px!important}
+}
+@media(max-width:699px) and (max-height:760px){
+ .slot{height:52px!important;min-height:52px!important}
+ .mode{height:84px!important}
+ .rsub{display:none!important}
+ .chatBar{display:none!important}
+ .chatMid{margin-top:5px!important}
+ .sec{margin:5px 0 3px!important;font-size:13.5px!important}
+ #gameSettings button{padding:5px 4px!important}
+ .startBtn{padding:11px!important;font-size:17px!important}
+ #voiceLine{margin:2px 0 4px!important}
+}
 </style>
 </body>
 </html>
