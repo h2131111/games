@@ -66,7 +66,7 @@ label{font-size:13px;color:#d8c9a8;display:block;margin-bottom:6px}
 #topbar .tcode{font-weight:900;color:#f3d894;letter-spacing:1px;white-space:nowrap;font-size:14px}
 #topbar .tbtn{background:#2f2115;color:#fdf6e3;border:1px solid #5a4028;border-radius:10px;padding:8px 10px;font-size:13.5px;font-weight:700;white-space:nowrap;flex:none}
 #voiceStat{font-size:12.5px;color:#f3d894;font-weight:700;white-space:normal;line-height:1.25}
-#topbar{overflow:visible;flex-wrap:wrap}#topbar .tcode{flex:none}#voiceStat{flex:1 1 140px;min-width:0;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#topbar{overflow:hidden}#topbar .tcode{flex:none}#voiceStat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:480px){#topbar{gap:5px;padding-left:8px;padding-right:8px}#topbar .tcode{font-size:12.5px;letter-spacing:0}#voiceStat{font-size:11.5px}#topbar .tbtn{padding:7px 8px;font-size:12.5px}#topbar .tbtn.vbtn{width:34px;height:34px;padding:6px!important}}
 #frameWrap{display:none;flex:1;position:relative;background:#000}
 #gameFrame{width:100%;height:100%;border:0;display:block}
@@ -372,6 +372,7 @@ h1{text-shadow:0 3px 18px rgba(201,151,63,.55)}
       <div class="sec" id="modeTitle">選遊戲（左右滑）</div>
       <div class="pickToggle" id="pickToggle"></div>
       <div class="modes" id="modeList"></div>
+       <div id="gameSettings"></div>
       <button class="startBtn" id="btnStart">開始遊戲</button>
       <button id="btnRematch" style="display:none">再來一局</button>
       <details style="margin-top:16px"><summary style="color:#b8a888;font-size:13px;cursor:pointer">測試紀錄</summary>
@@ -444,7 +445,10 @@ function ensureVoiceGain(id,stream){try{var AC=window.AudioContext||window.webki
 function applyRemoteVolume(id){var a=remoteAudios[id];if(!a)return;var eff=voiceEff();var node=remoteGainNodes[id];if(node){node.gain.gain.value=canHearPeer(id)?eff*3.2:0;a.volume=1;a.muted=true}else{a.volume=Math.min(1,eff);a.muted=!canHearPeer(id)||eff===0}}
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;
 var pickMode='direct',votes={},myVote=''; /* direct=房主直接選 vote=投票 */
-var lastGame='',lastPickMode='direct'; /* 再來一局沿用設定 */
+var lastGame='',lastPickMode='direct';
+var gameSettings={aiOn:true,aiCount:1,aiDiff:'normal',bp:false,team:false}; /* 單房間：遊戲設定在平台房（2026-12-24） */
+var curSettings=null,curHumans=1;
+var SAVE_GAMES={dnd:1,yuanan:1}; /* 存檔只留長線：異界/遠岸；鐘樓等短局不用存 */ /* 再來一局沿用設定 */
 var kicked=false;
 var roomPw='',roomPublic=true; /* 大廳公開/鎖碼：密碼只在 hello 由房主驗，不進公開清單 */
 /* 平台頭像格式：emoji / hero:N（英雄縮圖）/ data:（自傳裁切圖），後面可帶 |頭像框。
@@ -809,7 +813,7 @@ function renderModes(){
           var mp=c.querySelector('.mpick');if(mp)mp.textContent=(c===best?'● 已選':'');});
         var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
         log('滑動選了《'+(g?g.name:pickedGame)+'》');
-        broadcast({type:'pick',game:pickedGame,slot:window.LeSlots?LeSlots.active(pickedGame):1,
+        broadcast({type:'pick',game:pickedGame,settings:gameSettings,slot:window.LeSlots?LeSlots.active(pickedGame):1,
           team:window.LeSlots?(LeSlots.slot(pickedGame,LeSlots.active(pickedGame)).teamName||''):''});
         updateStartBtn();
       },200);
@@ -819,10 +823,40 @@ function renderModes(){
     b.onclick=function(){
       if(pickMode==='vote'){castVote(b.dataset.game);return}
       if(!isHost){log('只有房主能選遊戲');return}
-      pickGameWithSlot(b.dataset.game,false);
+      pickGameWithSlot(b.dataset.game,false);setTimeout(function(){var gs=$('gameSettings');if(gs&&gs.innerHTML)gs.scrollIntoView({behavior:'smooth',block:'center'})},350);
     };
   });
   try{renderMembers()}catch(e){}
+  renderGameSettings();
+}
+function renderGameSettings(){
+  var el=$('gameSettings');if(!el)return;
+  var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
+  if(gid!=='card'){el.innerHTML='';return} /* 逐款一個一個：先刃與契，其他款之後照此加 */
+  var gs=gameSettings,dis=isHost?'':' disabled';
+  function seg(label,opts,key){
+    return '<div style="margin:8px 0 4px;font-weight:800;font-size:13px;color:#5a3d1e">'+label+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +opts.map(function(o){var on=String(gs[key])===String(o[0]);
+        return '<button data-gs="'+key+'" data-v="'+o[0]+'"'+dis+' style="flex:1;padding:9px 4px;border-radius:10px;border:1px solid #c9973f;font-weight:800;cursor:pointer;background:'+(on?'#c9973f':'#fff8ea')+';color:'+(on?'#fff':'#5a3d1e')+'">'+o[1]+'</button>'}).join('')+'</div>';
+  }
+  el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:10px 12px;margin:8px 0">'
+    +'<div style="font-weight:900;color:#5a3d1e">《刃與契》遊戲設定'+(isHost?'':'（房主設定）')+'</div>'
+    +seg('模式',[[false,'自由混戰'],[true,'2v2 組隊']],'team')
+    +seg('BP 禁選',[[false,'關閉・直接選角'],[true,'開啟・先禁後選']],'bp')
+    +seg('AI 對手',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
+    +(gs.aiOn?seg('AI 人數',[[1,'1 位'],[2,'2 位'],[3,'3 位']],'aiCount')+seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff'):'')
+    +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進 '+(gs.bp?'BP 禁選':'選角')+'，不會再跳第二個房間。</div></div>';
+  Array.prototype.forEach.call(el.querySelectorAll('[data-gs]'),function(b){
+    b.onclick=function(){if(!isHost)return;var k=b.dataset.gs,v=b.dataset.v;
+      gameSettings[k]=(v==='true')?true:(v==='false')?false:(k==='aiCount'?parseInt(v,10):v);
+      broadcast({type:'gameSettings',settings:gameSettings});renderGameSettings();};
+  });
+}
+function settingsQS(gameId){
+  if(gameId!=='card'||!curSettings)return '';
+  var gs=curSettings;
+  return '&single=1&humans='+Math.max(1,curHumans||1)+'&bp='+(gs.bp?1:0)+'&team='+(gs.team?1:0)
+    +'&ai='+(gs.aiOn?1:0)+'&ain='+(gs.aiCount||1)+'&aidiff='+encodeURIComponent(gs.aiDiff||'normal');
 }
 function notReadyList(){return roster.filter(function(r){return !r.host&&!r.ready})}
 function allReady(){return roster.length>0&&notReadyList().length===0}
@@ -968,7 +1002,8 @@ function applyState(msg,fromId){
       if(msg.team===0||msg.team===1||msg.team===null)m.team=msg.team}
     renderMembers();meshVoice();applyVoiceRouting();
   }
-  else if(msg.type==='pick'){pickedGame=msg.game;renderModes();updateStartBtn();
+  else if(msg.type==='gameSettings'){if(msg.settings)gameSettings=msg.settings;renderGameSettings()}
+  else if(msg.type==='pick'){pickedGame=msg.game;if(msg.settings)gameSettings=msg.settings;renderModes();updateStartBtn();
     var g=GAMES.filter(function(x){return x.id===pickedGame})[0];
     chatSys('房主選了《'+(g?g.name:'')+'》'+(msg.slot?'第 '+msg.slot+' 格'+(msg.team?'「'+msg.team+'」':''):''))}
   else if(msg.type==='pickMode'){var prevMode=pickMode;pickMode=msg.mode;if(msg.game)pickedGame=msg.game;
@@ -989,7 +1024,7 @@ function applyState(msg,fromId){
   else if(msg.type==='game'){pickedGame=msg.game;lastGame=msg.game;lastPickMode=pickMode;
     try{localStorage.setItem('leyou-slot-choice',JSON.stringify({game:msg.game,slot:msg.slot||1,team:msg.team||'',at:Date.now()}))}catch(e){}
     if(window.LeSlots&&msg.slot)LeSlots.setActive(msg.game,msg.slot);
-    enterGame(msg.game)}
+    curSettings=msg.settings||gameSettings;curHumans=msg.humans||roster.length||1;enterGame(msg.game)}
   else if(msg.type==='gameCode'){if(curGame===msg.game)guestEnterGameRoom(msg.game,msg.code)} /* 已回房間就忽略遲到的 gameCode，別把客人又拉進遊戲 */
   else if(msg.type==='lobby'){backToLobby()}
   else if(msg.type==='bye'){log(nameOf(fromId)+' 離開了')}
@@ -1250,26 +1285,27 @@ updateVoiceStat();
 
 /* ---------- 選遊戲 / 換遊戲（iframe 切換，殼與語音不動） ---------- */
 var slotPickedFor='';
-function slotLabel(game){if(!window.LeSlots)return '';var n=LeSlots.active(game),m=LeSlots.slot(game,n);
+function slotLabel(game){if(!SAVE_GAMES[game]||!window.LeSlots)return '';var n=LeSlots.active(game),m=LeSlots.slot(game,n);
   return '第 '+n+' 格'+(m.teamName?'「'+m.teamName+'」':'')}
 function pickGameWithSlot(gameId,thenStart){
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
   function apply(){
     pickedGame=gameId;slotPickedFor=gameId;renderModes();updateStartBtn();
     log('房主選了《'+g.name+'》'+slotLabel(gameId));
-    broadcast({type:'pick',game:pickedGame,slot:window.LeSlots?LeSlots.active(gameId):1,
+    broadcast({type:'pick',game:pickedGame,settings:gameSettings,slot:window.LeSlots?LeSlots.active(gameId):1,
       team:window.LeSlots?(LeSlots.slot(gameId,LeSlots.active(gameId)).teamName||''):''});
     chatSys('房主選了《'+g.name+'》'+slotLabel(gameId));
     if(thenStart)startPickedGame();
   }
-  if(window.LeSlots)LeSlots.openPicker(gameId,{onPick:apply});
+  if(SAVE_GAMES[gameId]&&window.LeSlots)LeSlots.openPicker(gameId,{onPick:apply});
   else apply();
 }
 function startPickedGame(){
   var g=GAMES.filter(function(x){return x.id===pickedGame})[0];if(!g)return;
   lastGame=g.id;lastPickMode=pickMode;
   log('房主開始《'+g.name+'》'+slotLabel(g.id)+'，全員進遊戲');
-  broadcast({type:'game',game:g.id,slot:window.LeSlots?LeSlots.active(g.id):1,
+  curSettings=gameSettings;curHumans=roster.length||1;
+  broadcast({type:'game',game:g.id,settings:gameSettings,humans:curHumans,slot:window.LeSlots?LeSlots.active(g.id):1,
     team:window.LeSlots?(LeSlots.slot(g.id,LeSlots.active(g.id)).teamName||''):''});
   enterGame(g.id);
 }
@@ -1278,7 +1314,7 @@ $('btnStart').onclick=function(){if(isHost){if(roster.length>gameMaxPlayers()){c
       log('還有人未準備：'+nr);chatSys('等 '+nr+' 按準備才能開始');return}
     if(pickMode==='vote'){var lead=leadingGame();if(!lead){log('還沒人投票，先投一款');chatSys('還沒人投票，先投一款再開始');return}
       pickGameWithSlot(lead,true);return}
-    if(slotPickedFor!==pickedGame){pickGameWithSlot(pickedGame,true);return}
+    if(SAVE_GAMES[pickedGame]&&slotPickedFor!==pickedGame){pickGameWithSlot(pickedGame,true);return}
     startPickedGame();
   }else{
     myReady=!myReady;
@@ -1459,7 +1495,8 @@ function enterGame(gameId){
   var fr=$('gameFrame');
   if(isHost){
     $('waitOverlay').style.display='none';
-    fr.src=g.file+'?room='+roomCode+'&host=1&name='+encodeURIComponent(myName||'');
+    if(!curSettings){curSettings=gameSettings;curHumans=roster.length||1}
+    fr.src=g.file+'?room='+roomCode+'&host=1&name='+encodeURIComponent(myName||'')+settingsQS(gameId);
     log('房主沿用平台房號 '+roomCode+' 自動進遊戲房，不用再建一次');
     watchHostGameCode(g);
   }else{
@@ -1507,7 +1544,7 @@ function guestEnterGameRoom(gameId,code){
   $('waitText').textContent='自動進《'+g.name+'》中…不用找房號、不用輸入，等一下就好';
   $('btnRejoin').style.display='none';
   $('waitOverlay').style.display='flex';
-  $('gameFrame').src=g.file+'?room='+code+'&name='+encodeURIComponent(myName||'');
+  $('gameFrame').src=g.file+'?room='+code+'&name='+encodeURIComponent(myName||'')+settingsQS(gameId);
   log('自動進遊戲房 '+code+'（語音在殼上，不受影響）');
   shellDriveJoin(g,code);
   /* 等客人真的進到遊戲大廳/對局才收遮罩；固定 3.5 秒就收會露出遊戲首頁的房號輸入框，
@@ -1518,11 +1555,14 @@ function guestEnterGameRoom(gameId,code){
     _wt++;
     var inside=false;
     try{var cw=$('gameFrame').contentWindow,d=cw&&cw.document;
-      if(d){var lb=d.getElementById('screen-lobby'),gm=d.getElementById('screen-game');
-        inside=!!((lb&&!lb.classList.contains('hidden'))||(gm&&!gm.classList.contains('hidden')));}
+      if(d){var ids=['screen-lobby','screen-game','scrLobby','scrHero','scrPick','scrGame','scrEnd','scr-lobby','scr-select','screen-game','scr-game','scr-maps'];
+        inside=ids.some(function(id){var el=d.getElementById(id);if(!el)return false;
+          var st=cw.getComputedStyle?cw.getComputedStyle(el):null;
+          return !el.classList.contains('hidden')&&(!st||(st.display!=='none'&&st.visibility!=='hidden'));});
+        if(!inside&&d.querySelector){var bpEl=d.querySelector('.bp-grid,[data-bp-char]');if(bpEl)inside=true;}}
     }catch(e){}
     if(inside||_wt>120){clearInterval(window.__waitPoll);$('waitOverlay').style.display='none';return}
-    if(_wt===60){$('waitText').textContent='還在自動連線《'+g.name+'》…不用輸入房號；太久沒進去可按下面重進';
+    if(_wt===40){$('waitText').textContent='還在自動連線《'+g.name+'》…不用輸入房號；太久沒進去可按下面重進';
       $('btnRejoin').style.display='';}
   },500);
 }

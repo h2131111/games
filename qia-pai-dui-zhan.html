@@ -2725,6 +2725,11 @@ var selSummonInfo=null; // {owner,uid} 正在看效果的召喚物
 var targeting=null; // {kind:'card'|'summon', handIndex, summonUid}
 var peer=null, hostConn=null, guestConns={}; // peerId -> {conn, playerId}
 var lobby=null; // {code, players:[{id,name,prof,isAI,host}]}
+/* 單房間（2026-12-24）：平台房設定帶進來，開始直達 BP 或選角，不再跳第二房間 */
+var SINGLE=(function(){try{var q=new URLSearchParams(location.search);if(q.get('single')!=='1')return null;
+ return{humans:Math.max(1,Math.min(4,parseInt(q.get('humans'),10)||1)),bp:q.get('bp')==='1',team:q.get('team')==='1',
+ ai:q.get('ai')!=='0',ain:Math.max(0,Math.min(3,parseInt(q.get('ain'),10)||0)),
+ aidiff:['weak','normal','strong'].indexOf(q.get('aidiff'))>=0?q.get('aidiff'):'normal'};}catch(e){return null}})();
 var roomCode="";
 var uidSeq=1;
 var aiBusy=false;
@@ -3884,7 +3889,7 @@ function cardSlotApply(){
   if(ch&&CHARS[ch]){myChar=ch;myProf=CHARS[ch].prof}
   if(d.aiDiff){aiDiff=d.aiDiff;try{localStorage.setItem("leyou-card-ai-diff",aiDiff)}catch(e){}}
 }
-function cardSlotSave(summary){
+function cardSlotSave(summary){return; /* 存檔只留異界/遠岸長線，刃與契不存（2026-12-24） */
   if(!window.LeSlots)return;
   var players=[];
   if(lobby&&lobby.players)players=lobby.players.filter(function(p){return !p.isAI}).map(function(p){
@@ -3913,22 +3918,24 @@ function createRoom(){
   cardSlotApply();
   cleanupPeer(); mode="host"; myId="host";
   roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
-  lobby={code:roomCode,bpOn:false,bp:null,teamMode:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
-  showLobby(); toast("正在建立房間…");
+  lobby={code:roomCode,bpOn:!!(SINGLE&&SINGLE.bp),bp:null,single:SINGLE||null,teamMode:SINGLE?!!SINGLE.team:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
+  showLobby(); toast(SINGLE?"正在連線，馬上開始…":"正在建立房間…");
   peer=new Peer("le-card-duel-"+roomCode);
   window.__hostPeerOpen=false;
-  peer.on("open",function(){window.__hostPeerOpen=true;renderLobby()});
+  peer.on("open",function(){window.__hostPeerOpen=true;renderLobby();maybeSingleStart()});
   peer.on("error",function(err){
     if(err.type==="unavailable-id"){if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
     toast("連線錯誤："+err.type);
   });
   peer.on("connection",function(conn){
-    conn.on("open",function(){
+    var _opened=false;
+    function _onOpen(){if(_opened)return;_opened=true;
       var pid="g"+(uidSeq++);
       guestConns[conn.peer]={conn:conn,playerId:pid};
       conn.on("data",function(msg){var g=guestConns[conn.peer];hostOnData(g?g.playerId:pid,conn,msg)});
       conn.on("close",function(){var g=guestConns[conn.peer];delete guestConns[conn.peer];hostOnDisconnect(g?g.playerId:pid,conn)});
-    });
+    }
+    conn.on("open",_onOpen); if(conn.open)_onOpen();
   });
 }
 function hostOnData(pid,conn,msg){
@@ -3954,8 +3961,9 @@ function hostOnData(pid,conn,msg){
     lobby.players.push({id:pid,acct:jacct,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:guestSkinAllowed(jchar,msg.skin,jacct,msg.name,msg.skins),isAI:false,host:false,team:lobby.players.length%2});
     cardSlotSave();
     conn.send({t:"joined",yourId:pid,code:roomCode});
-    broadcastLobby(); renderLobby();
-  }else if(msg.t==="team"&&lobby){
+    broadcastLobby(); renderLobby(); maybeSingleStart();
+  }else if(msg.t==="pickReady"&&lobby&&!G&&!lobby.bp){var rp=lobby.players.filter(function(x){return x.id===pid})[0];if(rp){if(CHARS[msg.char]){rp.char=msg.char;rp.prof=CHARS[msg.char].prof;rp.skin=guestSkinAllowed(msg.char,msg.skin,rp.acct,rp.name,msg.skins)}rp.readyPick=true;broadcastLobby();renderLobby();maybeSingleStart()}}
+  else if(msg.t==="team"&&lobby){
     var tp=lobby.players.filter(function(x){return x.id===pid})[0];
     if(tp){tp.team=tp.team===0?1:0;broadcastLobby();renderLobby()}
   }else if(msg.t==="bp"&&lobby&&lobby.bp){
@@ -4026,7 +4034,7 @@ function joinRoom(code){
      (joinState==="joined"||joinState==="open"||(joinState==="connecting"&&Date.now()-joinAt<12000)))return;
   cleanupPeer(); mode="guest"; roomCode=code; joinState="connecting"; joinAt=Date.now();
   try{var _ci=document.getElementById("inp-code");if(_ci)_ci.value=code;}catch(e){}
-  toast("正在連線到房間 "+code+"…");
+  toast(SINGLE?"正在連線，馬上開始…":"正在連線到房間 "+code+"…");
   peer=new Peer();
   peer.on("open",function(){
     hostConn=peer.connect("le-card-duel-"+code,{reliable:true});
@@ -4088,7 +4096,7 @@ return st;
 }
 function sanitizeLobby(lb){
 if(!lb||!Array.isArray(lb.players))return null;
-lb.code=String(lb.code||"").slice(0,8); lb.teamMode=!!lb.teamMode; lb.bpOn=!!lb.bpOn;
+lb.code=String(lb.code||"").slice(0,8); lb.teamMode=!!lb.teamMode; lb.bpOn=!!lb.bpOn; lb.single=(lb.single&&typeof lb.single==="object")?{humans:Math.max(1,Math.min(4,parseInt(lb.single.humans,10)||1)),bp:!!lb.single.bp,team:!!lb.single.team,ai:!!lb.single.ai,ain:Math.max(0,Math.min(3,parseInt(lb.single.ain,10)||0)),aidiff:["weak","normal","strong"].indexOf(lb.single.aidiff)>=0?lb.single.aidiff:"normal"}:null;
 lb.bp=(lb.bp&&typeof lb.bp==="object")?{stage:lb.bp.stage==="pick"?"pick":"ban",
  order:Array.isArray(lb.bp.order)?lb.bp.order.slice(0,4).map(function(x){return String(x).slice(0,40)}):[],
  idx:Math.max(0,parseInt(lb.bp.idx,10)||0),
@@ -4097,7 +4105,7 @@ lb.bp=(lb.bp&&typeof lb.bp==="object")?{stage:lb.bp.stage==="pick"?"pick":"ban",
 lb.players=lb.players.slice(0,4).map(function(p){p=p||{};
 var chId=CHARS[p.char]?p.char:"cat";
 return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20),
-prof:CHARS[chId].prof,char:chId,skin:clampSkin(p.skin),isAI:!!p.isAI,host:!!p.host,team:(p.team===0||p.team===1)?p.team:null}});
+prof:CHARS[chId].prof,char:chId,skin:clampSkin(p.skin),isAI:!!p.isAI,host:!!p.host,readyPick:!!p.readyPick,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",team:(p.team===0||p.team===1)?p.team:null}});
 return lb;
 }
 function guestOnData(msg){
@@ -5548,6 +5556,31 @@ var bpTimer=null;
 function bpCurrentId(){if(!lobby||!lobby.bp)return null;return lobby.bp.order[lobby.bp.idx]||null}
 function bpAvailable(){var used=(lobby.bp.bans||[]).concat(Object.values(lobby.bp.picks||{}));
   return Object.keys(CHARS).filter(function(k){return used.indexOf(k)<0})}
+function singleAddAI(){
+  if(!lobby||!lobby.single||lobby.aiAdded)return; lobby.aiAdded=true;
+  var sg=lobby.single,humans=lobby.players.filter(function(p){return !p.isAI}).length;
+  var want=sg.ai?sg.ain:0;
+  if(lobby.teamMode)want=Math.max(want,4-humans);
+  want=Math.min(want,4-lobby.players.length);
+  for(var i=0;i<want;i++){
+    var used=lobby.players.map(function(p){return p.char});
+    var cands=Object.keys(CHARS).filter(function(k){return used.indexOf(k)<0});
+    if(!cands.length)cands=Object.keys(CHARS);
+    var charId=cands[Math.floor(Math.random()*cands.length)];
+    lobby.players.push({id:"ai"+(uidSeq++),name:CHARS[charId].name,prof:CHARS[charId].prof,char:charId,
+      skin:Math.floor(Math.random()*CHARS[charId].skins.length),isAI:true,aiDiff:sg.aidiff,host:false,readyPick:true,team:lobby.players.length%2});
+  }
+}
+function maybeSingleStart(force){
+  if(mode!=="host"||!lobby||!lobby.single||G)return;
+  var humans=lobby.players.filter(function(p){return !p.isAI});
+  if(!force&&humans.length<lobby.single.humans)return;
+  singleAddAI();
+  if(lobby.players.length<2){broadcastLobby();renderLobby();return}
+  if(lobby.bpOn){if(!lobby.bp)startBP();return}
+  if(force||humans.every(function(p){return p.readyPick})){broadcastLobby();launchLobbyGame();return}
+  broadcastLobby();renderLobby();
+}
 function startBP(){
   lobby.bp={stage:"ban",order:lobby.players.map(function(p){return p.id}),idx:0,bans:[],picks:{}};
   broadcastLobby(); renderLobby(); bpArmTimer(); bpMaybeAI();
@@ -5626,11 +5659,52 @@ function bpHTML(){
       +'<span class="bp-name">'+ch.emblem+' '+ch.name+'</span></button>';
   }).join("");
   h+='</div>';
-  if(mode==="host")h+='<button class="bigbtn ghost" id="btn-bp-cancel">取消 BP，回房間</button>';
+  if(mode==="host"&&!(lobby&&lobby.single))h+='<button class="bigbtn ghost" id="btn-bp-cancel">取消 BP，回房間</button>';
   return h;
+}
+function renderSingle(){
+  var rc=document.querySelector('#screen-lobby .room-code');if(rc)rc.style.display='none';
+  var tt=document.querySelector('#screen-lobby .lobby-title');
+  if(tt)tt.innerHTML=lobby.bp?(lobby.bp.stage==='ban'?'BP 禁角':'BP 選角')+'<small>平台房設定：BP 開啟</small>'
+    :'選你的牌手<small>選好按「我選好了」，全員選好自動開始</small>';
+  var sg=lobby.single,humans=lobby.players.filter(function(p){return !p.isAI});
+  $('lobby-meta').innerHTML='<span><b>'+humans.length+' / '+sg.humans+'</b> 位玩家</span><span>'+(lobby.teamMode?'2v2 組隊':'自由混戰')+'</span><span>BP：'+(lobby.bpOn?'開':'關')+'</span><span>AI：'+(sg.ai?sg.ain+' 位・'+({weak:'弱',normal:'中',strong:'強'}[sg.aidiff]):'不加')+'</span>';
+  $('lobby-note').textContent=lobby.bp?'依序禁角再輪選，選到的角色不重複。'
+    :(humans.length<sg.humans?'等其他玩家進來選角…不用輸入房號。':'點牌手換角色，選好按下面按鈕。');
+  $('lobby-players').innerHTML=lobby.players.map(function(p){
+    var ch=charOf(p);
+    return '<div class="lp"><img src="'+playerImg(p)+'" alt=""><div class="lp-body"><div class="lp-name">'+esc(p.name)+(p.id===myId?'（你）':'')+(p.isAI?'<span class="lp-tag">AI</span>':'')+'</div>'
+      +'<div class="lp-sub">'+ch.emblem+'「'+ch.name+'」・'+ch.role+(p.isAI?'・AI':(p.readyPick?'・✓ 已選好':'・選角中'))+'</div></div></div>';
+  }).join('');
+  var btns='';
+  if(lobby.bp){btns=bpHTML();}
+  else{
+    var me=lobby.players.filter(function(x){return x.id===myId})[0];
+    btns+='<div class="seg" id="seg-prof" style="flex-wrap:wrap">'+Object.keys(CHARS).map(function(k){
+      return '<button data-lchar="'+k+'" class="'+(me&&me.char===k?'on':'')+'" style="flex:1 1 30%">'+CHARS[k].name+'</button>';}).join('')+'</div>';
+    btns+='<button class="bigbtn" id="btn-pick-ready">'+(me&&me.readyPick?'✓ 已選好（可再換）':'我選好了')+'</button>';
+    if(mode==='host'&&humans.length<sg.humans)btns+='<button class="bigbtn ghost" id="btn-single-force">不等了，直接開始</button>';
+  }
+  $('lobby-btns').innerHTML=btns;
+  document.querySelectorAll('[data-lchar]').forEach(function(el){
+    el.onclick=function(){myChar=el.getAttribute('data-lchar');myProf=CHARS[myChar].prof;
+      if(mode==='host'){var hp=lobby.players.filter(function(x){return x.id===myId})[0];if(hp){hp.char=myChar;hp.prof=myProf;hp.skin=mySkinFor(myChar)}broadcastLobby();renderLobby()}
+      else if(hostConn&&hostConn.open)hostConn.send({t:'prof',char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});};
+  });
+  document.querySelectorAll('[data-bp-char]').forEach(function(el){
+    el.onclick=function(){var c=el.getAttribute('data-bp-char');
+      if(mode==='host')bpAct(myId,c);else if(hostConn&&hostConn.open)hostConn.send({t:'bp',char:c});};
+  });
+  var pr=$('btn-pick-ready');
+  if(pr)pr.onclick=function(){
+    if(mode==='host'){var hp=lobby.players.filter(function(x){return x.id===myId})[0];if(hp)hp.readyPick=true;broadcastLobby();renderLobby();maybeSingleStart()}
+    else if(hostConn&&hostConn.open)hostConn.send({t:'pickReady',char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});};
+  var fc=$('btn-single-force');
+  if(fc)fc.onclick=function(){maybeSingleStart(true)};
 }
 function renderLobby(){
 if(!lobby)return;reportVoiceTeam();
+if(lobby.single){renderSingle();return}
 $("lobby-code").textContent=lobby.code;
 $("lobby-note").textContent=mode==="host"
 ?"朋友從平台房間進來就會自動坐進來，不用再建房。湊滿 2 人即可開始，也可補 AI 到 4 人。"+(lobby.teamMode?"2v2 分隊可自選（點席位「換隊」）或按「隨機分隊」，兩隊各 2 人才能開始。":"")
@@ -5798,7 +5872,7 @@ $("screen-game").classList.remove("hidden");
 selCard=-1;targeting=null;window.scrollTo(0,0);
 cardSlotSave("單人 · "+(CHARS[myChar]?CHARS[myChar].name:myChar));startGame(defs,{teamMode:soloMode==="team"});
 };
-if(window.LeSlots)LeSlots.mountBar($("slotBar"),"card",{onPick:function(){cardSlotApply();if(typeof renderCharGrid==="function")renderCharGrid()}});
+/* 存檔列拿掉：刃與契短局不用存檔 */ var _sb=$("slotBar");if(_sb)_sb.style.display="none";
 $("btn-create").onclick=function(){readName();audio();startMusic();createRoom()};
 $("btn-join").onclick=function(){readName();audio();startMusic();joinRoom($("inp-code").value.trim())};
 $("inp-code").addEventListener("keydown",function(e){if(e.key==="Enter")$("btn-join").click()});
