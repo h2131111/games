@@ -45,6 +45,7 @@
 <div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button></div>
 <p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
+<div id="singleBar" class="card hidden"></div><div id="bpPanel" class="card hidden"></div>
 <div class="card"><h2>選英雄（30）</h2><div class="grid" id="heroes"></div></div>
 <div class="card"><h2>英雄板</h2><div id="heroBoard"></div></div>
 <div class="card"><h3>規則</h3><p class="small">每位英雄有自己的27張牌組（攻擊/爆發型升級4種、輔助/回血/防禦/陷阱型升級5種，每種各2張，含防禦升級線；專屬行動每種1張＋通用牌11種各1張（解除/轉移狀態、擲骰賺錢、改骰面、直接防禦、再擲、賺戰鬥點），補足27張。回合：狀態結算→收入（+1戰鬥點、抽1牌，先手首回合除外）→主階段出牌/升級/賣牌→擲5顆專屬骰最多3次保留重擲，擲骰牌改骰加傷→選招式與目標→對方防禦結算前可出即時牌（減傷/閃避/反擊，隊友可替擋），再擲防禦骰→第二主階段→棄牌至6張。點手牌放大預覽，確認才出。改骰／重擲牌由玩家自行選骰：重擲2次可兩顆各重擲一次、或同一顆重擲兩次；雙百搭可兩顆各改一次、或同一顆改兩次（AI自動挑最佳）。對方防禦骰改「空」／重擲也由出牌者選哪一顆。占卜留牌、抽牌後棄牌、被迫棄牌、手牌上限棄牌、移除／轉移哪個狀態、目標敵人／隊友、採集抽牌或回血、調和藥劑回血或護盾、墨衡防禦「藥」回血或減傷、赫爾魔血用不用、薇拉盾擊轉多少護盾、武器棄哪張牌，全由玩家自行選，沒選程式不自動代選（AI自動）。升級牌永久生效，同名第二張升Ⅱ級，滿級可賣1戰鬥點。升級Ⅱ級多數有特殊效果、少數純數值，跟技能本身附帶效果分開寫在英雄板（本身附帶／Ⅱ級特殊）。邊框分時機：金=升級、藍=主階段、橘=擲骰、紅=即時，技能名下左邊是牌種、右邊是費用，右下角編號旁標專屬牌。戰鬥點上限15，起手4牌、2戰鬥點。傷害分五種：普通（可擲防禦骰、可加成）、不可防（不擲防禦骰，但即時牌/護盾可擋、可加成）、真傷（不擲防禦骰、攻擊加成不能改，即時牌/護盾可擋）、附屬傷害（打其他敵人、不擲防禦骰、固定值不加成、不算攻擊）、大招（五顆6，完全不可擋不可回應）。真傷/不可防基礎傷害比普通招低；爆發型（白羽、赫爾、影刃、達克、燼玥、剎那）普通招命中蓄1顆「蓄勢」（上限2），真傷/不可防招自行選花幾顆、每顆傷害+2；也可花蓄勢用第二用途(不限次數,每種效果設整場上限):白羽花1顆重擲1顆攻擊骰(整場2顆)、赫爾花1顆移除1個負面狀態(整場2個)、影刃花2顆本次受傷-2(血量18以下或致命時、整場總減2,大招不能減)、達克花2顆第二主階段選2護盾(照角色護盾上限,最高10)或回1血(單次上限1、不超過起始血量、整場限用1次),保命型要蓄滿、跟加傷取捨、燼玥花1顆抽1牌(手牌2張以下、整場1張)、剎那花1顆+2戰鬥點(上限15、整場+4),花不花全由玩家選。附屬傷害主傷高或好抽的招只1點。輔助型好抽期望低的才補傷（曜澄淨光6傷不可防），輔助效果二選一（淨光打人或淨化、墨衡調和藥劑回血或護盾），不全面加傷。望舒「月夢」、諾亞「星軌」token可給隊友：組隊時普通招命中蓄1顆（自己上限2），主階段自行選給哪位隊友，給的次數不限、隊友最多囤2顆，隊友自行選何時花（月夢重擲1顆攻擊骰、星軌本次受傷-2，大招不能減）；沒隊友不蓄。升級費用依增傷期望定價：好抽招+2/+3傷與全招+2傷的升級線I級2戰鬥點、II級3戰鬥點，其餘升級多為2點、強防禦3點。每位6招普通技能（門檻分好抽1、常用2、特色2、強招1，英雄板格子標示）＋大招＋防禦＋被動，每位不同，血量歸零淘汰。30位都有專屬武器，開局就持有、別人不能拿：英雄板武器格點開預覽效果與代價，確認才發動；舊20位每回合限1次，新10位每2回合限1次（森語、璃音、墨衡每3回合限1次）。武器不改大招，目標／棄牌／骰子由玩家自行選。凍結累積2層觸發少重擲＋2傷，燃燒會解凍。暈眩：該回合少1次重擲、招式傷害-1，暈過後免疫暈眩1回合不連控。護盾上限10（薇拉/磐守/塞蓮升級後達10），回血不超過起始血量。5–6人只組隊不亂鬥（6人3v3、5人2v3）；5人時2人隊每回合少1次行動，開局固定補平衡：血量×1.4（七成→約滿血）、+4戰鬥點（起手6點）、+2手牌（起手6張）、普通/不可防招傷害+2（真傷/大招不加），資源怎麼花由玩家自行決定。混戰（3–4人）打中血量最高的領先者（唯一）得1戰鬥點，每回合限1次。1v1後手開局+1戰鬥點補償先手優勢。強武器（直接加傷/真傷/控制）都要付代價：戰鬥點、棄牌、自傷或冷卻，沒有免費引擎。防拖疲勞：第15回合結束後，第16回合開始每回合全員受1、2、3…點疲勞傷害（不可防、護盾不擋），逐回合加傷；同歸於盡時疲勞前血量比例高者勝，比例相同和局。</p></div></section>
@@ -1838,6 +1839,15 @@ function aiSell(ctx){let p=ctx.players[ctx.me];
  if(idx<0)return false;return sellCard(ctx,idx)}
 /*CORE_END*/
 let selHero=0,state=null,peer=null,conn=null,conns=[],isHost=true,myIdx=0,roomCode="",lobby=[],pendingAbil=null,tourneyWins=0,seatTokens=[],intentionalLeave=false,reconnectTries=0,guestMode=false;
+/* 單房間（2026-12-24）：平台房設定 single=1&humans=N&bp=0/1&team=&ai=&ain=&aidiff= 帶進來，
+   開始直達 BP 禁選或選角；遊戲內不再跳第二房間/不同房號/席位/再準備/再開始。 */
+const SINGLE=(function(){try{var q=new URLSearchParams(location.search);if(q.get("single")!=="1")return null;
+ var humans=Math.max(1,Math.min(6,parseInt(q.get("humans"),10)||1));
+ var ai=q.get("ai")!=="0",ain=ai?Math.max(0,Math.min(5,parseInt(q.get("ain"),10)||0)):0;
+ return{humans,bp:q.get("bp")==="1",team:q.get("team")==="1",tourney:q.get("team")==="2"||q.get("team")==="tourney",
+  ai,ain,aidiff:["weak","normal","strong"].includes(q.get("aidiff"))?q.get("aidiff"):"normal",
+  total:Math.max(2,Math.min(6,humans+ain))};}catch(e){return null}})();
+let bpState=null,bpTimer=null,myReadyDice=false,singleStarted=false;
 const $=id=>document.getElementById(id);
 function coins(){return +localStorage.getItem("leyou-coins")||0}$("coins").textContent=coins();
 $("name").value=localStorage.getItem("leyou-name")||"";
@@ -2122,7 +2132,7 @@ function previewGift(keepSel){if(!state)return;let actor=giftActor(),p=state.pla
 function confirmGive(){let data={targetIdx:giftSel.targetIdx};closeCard();act("giveToken",data)}
 function confirmGift(kind){let data={kind,dieIdx:giftSel.dieIdx};closeCard();act("giftToken",data)}
 
-function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="selHero=${h.id};renderHeroes()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
+function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="selHero=${h.id};renderHeroes();singlePickSync()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
 function soloStart(){if(guestMode)return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}startGame(ps,mode)}
@@ -2436,17 +2446,19 @@ function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").c
  act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt,burstSpend:burstSpend==null?null:burstSpend,supportMode:supportMode||null})}
 function peerId(code){return "diceking-"+code}
 function lockGuestControls(){["count","mode","aiLv","joinCode","soloBtn","createBtn","joinBtn"].forEach(id=>{let e=$(id);if(e)e.disabled=guestMode});if(guestMode)$("startBtn").classList.add("hidden")}
-function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false}];
- peer=new Peer(peerId(roomCode));peer.on("open",()=>{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden");showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(!d||!["join","quit","act"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
+function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false,ready:false}];
+ peer=new Peer(peerId(roomCode));peer.on("open",()=>{if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
+ peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
 if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
 if(seat>0){if(state&&(!state.players[seat]||state.players[seat].isAI||state.players[seat].left)){c.send({t:"full"});return}
 conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;
 if(state){state.players[seat].offline=false;log(state.players[seat].name+" 重連回原座");c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
-else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}return}
-if(state){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
-lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby})}
+else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
+if(state||bpState){c.send({t:"full"});return}if(SINGLE&&lobby.filter(p=>!p.isAI).length>=SINGLE.humans){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
+lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false,ready:false});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}
+  else if(d.t==="pick"){let actor=c._idx;if(actor!=null&&lobby[actor]&&!lobby[actor].isAI&&!state&&!bpState){if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[actor].heroId=d.heroId;lobby[actor].ready=!!d.ready;showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}}
+  else if(d.t==="bp"){bpAct(c._idx,d.heroId)}
   else if(d.t==="quit"){if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 中途退出，樂幣不領");sync();render()}}
   else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive"].includes(d.type)))doAct(d.type,d.data,actor)}})});
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
@@ -2456,22 +2468,105 @@ function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
  peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken()}));
   conn.on("close",()=>{if(intentionalLeave||reconnectTries>=20||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"/20）";setTimeout(()=>{if(!intentionalLeave)joinRoom(roomCode,true)},1500)});
-  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent="已加入房間 "+roomCode+"，等房主開始"}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}
-   else if(d.t==="full"){reconnectTries=99;guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
+  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent=SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
+   else if(d.t==="full"){reconnectTries=99;if(!SINGLE){guestMode=false;isHost=true;lockGuestControls()}$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
    else if(d.t==="state"){state=d.state;reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
    else if(d.t==="back"){markQuit();location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
-function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、")}
+function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、");singleUI()}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
 function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stringify(state))})}
-function hostStart(){if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
+function hostStart(){if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:"AI"+ps.length,heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
+
+/* ===== 單房間本體 ===== */
+function singleApplySettings(){if(!SINGLE)return;$("count").value=String(SINGLE.total);
+ $("mode").value=SINGLE.tourney?"tourney":(SINGLE.team||SINGLE.total>=5)?"team":"ffa";
+ $("aiLv").value=SINGLE.aidiff==="strong"?"2":"1";syncModeOptions();singleUI()}
+function singleMode(){return SINGLE.tourney?"ffa":(SINGLE.team||SINGLE.total>=5)?"team":"ffa"}
+function singleUI(){if(!SINGLE)return;
+ ["name","soloBtn","createBtn","joinCode","joinBtn","startBtn"].forEach(id=>{let e=$(id);if(e)e.style.display="none"});
+ ["count","mode","aiLv"].forEach(id=>{let e=$(id);if(e&&e.parentElement)e.parentElement.style.display="none"});
+ let humans=lobby.filter(p=>!p.isAI);
+ $("roomInfo").textContent="平台房設定：真人 "+humans.length+" / "+SINGLE.humans+"・總人數 "+SINGLE.total
+  +"・"+(SINGLE.tourney?"淘汰賽":singleMode()==="team"?"組隊":"混戰")+"・BP "+(SINGLE.bp?"開（先禁選再選角）":"關（直達選角）")
+  +"・AI 補位 "+Math.max(0,SINGLE.total-SINGLE.humans)+" 位（"+({weak:"弱",normal:"普通",strong:"強"}[SINGLE.aidiff])+"）";
+ let bar=$("singleBar");bar.classList.remove("hidden");
+ if(state){bar.innerHTML="<b>對局進行中</b>";return}
+ if(bpState){bar.innerHTML="<b>"+(bpState.stage==="ban"?"🚫 BP 禁角":"🎭 BP 選角")+"</b>　<span class='small'>每人禁 1 隻，反序選角，每步 30 秒逾時自動選</span>";return}
+ let list=lobby.map((p,i)=>escName(p.name)+"（"+HEROES[p.heroId].name+"）"+(p.ready?" ✅選好":" ⏳選角中")).join("、")||"連線中…";
+ bar.innerHTML="<b>選你的英雄</b>　<span class='small'>選好按「我選好了」，真人到齊且全員選好自動開始</span>"
+  +"<p class='small'>"+list+"</p><div class='row'>"
+  +"<button onclick='toggleSingleReady()'>"+(myReadyDice?"✅ 已選好（可再換）":"我選好了")+"</button>"
+  +(isHost&&humans.length<SINGLE.humans?"<button class='ghost' onclick='maybeSingleStart(true)'>不等了，直接開始</button>":"")
+  +"</div>"}
+function escName(n){return String(n==null?"":n).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function singlePickSync(){if(!SINGLE||state||bpState)return;
+ if(isHost){if(lobby[0]){lobby[0].heroId=selHero;broadcast({t:"lobby",lobby});showLobby()}}
+ else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice})}
+function toggleSingleReady(){if(!SINGLE||state||bpState)return;myReadyDice=!myReadyDice;
+ if(isHost){if(lobby[0]){lobby[0].heroId=selHero;lobby[0].ready=myReadyDice;broadcast({t:"lobby",lobby});showLobby();maybeSingleStart()}}
+ else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice});
+ singleUI()}
+function singleAddAI(){let ps=lobby.filter(p=>!p.isAI).map(p=>({name:p.name,heroId:p.heroId,isAI:false,ready:true}));
+ let used=new Set(ps.map(p=>p.heroId));
+ while(ps.length<SINGLE.total){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h)&&used.size<30);used.add(h);
+  ps.push({name:"AI"+ps.length,heroId:h,isAI:true,ready:true})}return ps}
+function maybeSingleStart(force){if(!SINGLE||!isHost||state||bpState||singleStarted)return;
+ let humans=lobby.filter(p=>!p.isAI);
+ if(!force&&(humans.length<SINGLE.humans||!humans.every(p=>p.ready)))return;
+ if(!humans.length)return;
+ lobby=singleAddAI();broadcast({t:"lobby",lobby});showLobby();
+ if(SINGLE.bp){startBP();return}
+ singleStarted=true;startGame(lobby.map(p=>({name:p.name,heroId:p.heroId,isAI:p.isAI})),singleMode())}
+/* BP 照刃與契：每人禁1隻、反序選角、每步30秒逾時自動、AI自動 */
+function bpAvailable(){let used=bpState.bans.concat(Object.values(bpState.picks));
+ return HEROES.map(h=>h.id).filter(id=>!used.includes(id))}
+function startBP(){bpState={stage:"ban",order:lobby.map((p,i)=>i),idx:0,bans:[],picks:{}};
+ broadcast({t:"bp",bp:bpState,lobby});renderBP();singleUI();bpArmTimer();bpMaybeAI()}
+function bpCurrent(){return bpState?bpState.order[bpState.idx]:null}
+function bpArmTimer(){clearTimeout(bpTimer);if(!isHost||!bpState)return;
+ bpTimer=setTimeout(()=>{if(!bpState)return;let av=bpAvailable();if(av.length)bpAct(bpCurrent(),av[Math.floor(Math.random()*av.length)])},30000)}
+function bpMaybeAI(){if(!isHost||!bpState)return;let cur=bpCurrent();
+ if(cur!=null&&lobby[cur]&&lobby[cur].isAI)setTimeout(()=>{if(!bpState||bpCurrent()!==cur)return;
+  let av=bpAvailable();if(av.length)bpAct(cur,av[Math.floor(Math.random()*av.length)])},650)}
+function bpPick(heroId){if(isHost)bpAct(myIdx,heroId);else if(conn&&conn.open)conn.send({t:"bp",heroId})}
+function bpAct(seat,heroId){if(!isHost||!bpState||seat!==bpCurrent())return;
+ if(!Number.isInteger(heroId)||heroId<0||heroId>=30||!bpAvailable().includes(heroId))return;
+ if(bpState.stage==="ban")bpState.bans.push(heroId);else bpState.picks[seat]=heroId;
+ bpState.idx++;
+ if(bpState.idx>=bpState.order.length){
+  if(bpState.stage==="ban"){bpState.stage="pick";bpState.order=bpState.order.slice().reverse();bpState.idx=0}
+  else{finishBP();return}}
+ broadcast({t:"bp",bp:bpState,lobby});renderBP();singleUI();bpArmTimer();bpMaybeAI()}
+function finishBP(){clearTimeout(bpTimer);let picks=bpState.picks;bpState=null;
+ lobby.forEach((p,i)=>{if(Number.isInteger(picks[i]))p.heroId=picks[i]});
+ broadcast({t:"bp",bp:null,lobby});renderBP();singleUI();
+ if(singleStarted)return;singleStarted=true;
+ startGame(lobby.map(p=>({name:p.name,heroId:p.heroId,isAI:p.isAI})),singleMode())}
+function renderBP(){let panel=$("bpPanel");if(!panel)return;
+ if(!bpState){panel.classList.add("hidden");panel.innerHTML="";return}
+ panel.classList.remove("hidden");
+ let cur=bpCurrent(),curP=lobby[cur],myTurn=cur===myIdx;
+ let banTxt=bpState.bans.map(id=>HEROES[id].name).join("、")||"無";
+ let pickTxt=Object.entries(bpState.picks).map(([seat,id])=>escName(lobby[seat]?lobby[seat].name:"")+"→"+HEROES[id].name).join("、")||"無";
+ panel.innerHTML="<h2>"+(bpState.stage==="ban"?"🚫 BP 禁角":"🎭 BP 選角")+"："
+  +(myTurn?"輪到你"+(bpState.stage==="ban"?"禁一隻":"選一隻"):"等 "+escName(curP?curP.name:"")+(bpState.stage==="ban"?" 禁角":" 選角"))+"</h2>"
+  +"<p class='small'>每人禁 1 隻，禁掉的這局不能選；反序選角，不重複。每步 30 秒，逾時自動選。<br>已禁："+banTxt+"<br>已選："+pickTxt+"</p>"
+  +"<div class='grid'>"+HEROES.map(h=>{let banned=bpState.bans.includes(h.id);
+    let owner=Object.entries(bpState.picks).find(([seat,id])=>id===h.id);
+    let dis=!myTurn||banned||!!owner;
+    return "<button class='pick' "+(dis?"disabled":"")+" onclick='bpPick("+h.id+")' style='"+(banned?"opacity:.35;filter:grayscale(1)":owner?"outline:3px solid #d9a441":"")+"'>"
+     +"<img src='"+h.img+"' onerror=\"this.onerror=null;this.src='dice-img/arena.jpg'\"><div><b>"+h.name+"</b> ❤️"+h.hp
+     +"<br><span class='small'>"+h.race+"・"+h.type+(banned?"・🚫已禁":owner?"・已選（"+escName(lobby[owner[0]]?lobby[owner[0]].name:"")+"）":"")+"</span></div></button>"}).join("")+"</div>"}
 function backRoom(){if(!roomCode)return;markQuit();if(isHost){broadcast({t:"back"});setTimeout(()=>location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=1",800)}
  else location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}
 (function(){let q=new URLSearchParams(location.search),room=q.get("room"),name=q.get("name"),host=q.get("host");
  if(name)$("name").value=name.slice(0,8);
- if(room&&/^\d{4}$/.test(room)){roomCode=room;if(host==="1")createRoom(room);else joinRoom(room)}})();
+ if(SINGLE)singleApplySettings();
+ if(room&&/^\d{4}$/.test(room)){roomCode=room;if(host==="1")createRoom(room);else joinRoom(room)}
+ else if(SINGLE&&host==="1")createRoom()})();
 </script><script src="rulebook.js"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
 html,body{overscroll-behavior:none!important}
 *{overscroll-behavior:contain}
