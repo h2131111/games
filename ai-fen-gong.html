@@ -354,12 +354,41 @@ $('#gprompt').addEventListener('input',syncCount);syncCount();
 function tokenAlive(tok){
 try{const p=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
 return !p.exp||p.exp*1000>Date.now()+30000}catch(e){return true}}
+const SESSION_KEY='sb-ymrephnutyrljqnpuutr-auth-token'; // 與平台共用同一個 key
+function storeSession(sess,email){
+if(!sess||!sess.access_token)return null;
+const now=Math.floor(Date.now()/1000);
+const expiresAt=sess.expires_at||(sess.expires_in?now+Number(sess.expires_in):0);
+const stored={access_token:sess.access_token,refresh_token:sess.refresh_token||'',token_type:sess.token_type||'bearer',expires_in:sess.expires_in||(expiresAt?Math.max(0,expiresAt-now):0),expires_at:expiresAt,user:sess.user||(email?{email:email}:{})};
+try{localStorage.setItem(SESSION_KEY,JSON.stringify(stored))}catch(e){}
+accessToken=stored.access_token;
+loginEmailShown=(stored.user&&stored.user.email)||email||loginEmailShown||'';
+return stored}
+function readStoredSession(){
+try{const v=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+if(!v)return null;
+const sess=v.currentSession||v;
+return sess&&sess.access_token?sess:null}catch(e){return null}}
+async function refreshSession(sess){
+const refreshToken=sess&&sess.refresh_token;
+if(!refreshToken)return null;
+try{
+const res=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{
+method:'POST',headers:{'Content-Type':'application/json',apikey:SB_PUB},
+body:JSON.stringify({refresh_token:refreshToken})});
+const data=await res.json().catch(()=>({}));
+if(!res.ok||!data.access_token)return null;
+return storeSession(data,(sess.user&&sess.user.email)||'');
+}catch(e){return null}}
 function clearSession(){
 accessToken=null;loginEmailShown='';
-try{localStorage.removeItem('sb-ymrephnutyrljqnpuutr-auth-token')}catch(e){}}
+try{localStorage.removeItem(SESSION_KEY)}catch(e){}}
 async function findPlatformToken(){
 if(accessToken&&tokenAlive(accessToken))return accessToken;
-if(accessToken)clearSession();
+if(accessToken){const cur=readStoredSession();accessToken=null;
+if(cur&&cur.refresh_token){const renewed=await refreshSession(cur);
+if(renewed)return renewed.access_token}
+clearSession()}
 // 1) 加進正式網站後：沿用平台共用 client 的已登入 session，不用再打密碼。
 try{
 if(window.__leyouSb&&window.__leyouSb.auth){
@@ -374,8 +403,11 @@ for(let i=0;i<localStorage.length;i++){
 const k=localStorage.key(i);
 if(k&&/^sb-.*-auth-token$/.test(k)){
 const v=JSON.parse(localStorage.getItem(k)||'null');
-const tok=v&&(v.access_token||(v.currentSession&&v.currentSession.access_token));
-if(tok&&tokenAlive(tok)){accessToken=tok;loginEmailShown=(v.user&&v.user.email)||'';return accessToken}
+const sess=v&&(v.currentSession||v);
+const tok=sess&&sess.access_token;
+if(tok&&tokenAlive(tok)){accessToken=tok;loginEmailShown=(sess.user&&sess.user.email)||'';return accessToken}
+if(sess&&sess.refresh_token){const renewed=await refreshSession(sess);
+if(renewed)return renewed.access_token}
 if(tok)try{localStorage.removeItem(k)}catch(e){}
 }}}catch(e){}
 return null;
@@ -404,8 +436,7 @@ try{const h=new URLSearchParams(location.hash.replace(/^#/,''));const tok=h.get(
 if(h.get('error')||h.get('error_description')){
 hashError='Google 登入沒成功：'+(h.get('error_description')||h.get('error'))+'。若寫存取被拒，多半是這個 Google 帳號還沒加入測試使用者；換已加入的帳號再登一次。';
 history.replaceState(null,'',location.pathname+location.search);return}
-if(tok){accessToken=tok;
-localStorage.setItem('sb-ymrephnutyrljqnpuutr-auth-token',JSON.stringify({access_token:tok,refresh_token:h.get('refresh_token')||'',token_type:'bearer',user:{email:''}}));
+if(tok){storeSession({access_token:tok,refresh_token:h.get('refresh_token')||'',token_type:h.get('token_type')||'bearer',expires_in:Number(h.get('expires_in')||0)||undefined,expires_at:Number(h.get('expires_at')||0)||undefined,user:{email:''}});
 history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 }
 async function fillLoginEmail(){
@@ -413,15 +444,14 @@ if(!accessToken||loginEmailShown)return;
 try{const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_PUB,Authorization:'Bearer '+accessToken}});
 const u=await r.json().catch(()=>({}));
 if(u&&u.email){loginEmailShown=u.email;
-try{const k='sb-ymrephnutyrljqnpuutr-auth-token';const v=JSON.parse(localStorage.getItem(k)||'null');
-if(v){v.user={email:u.email};localStorage.setItem(k,JSON.stringify(v))}}catch(e){}}}catch(e){}
+try{const v=readStoredSession();if(v){v.user=Object.assign({},v.user,{email:u.email});localStorage.setItem(SESSION_KEY,JSON.stringify(v))}}catch(e){}}}catch(e){}
 }
 takeHashSession();
 async function refreshLoginState(){
 const tok=await findPlatformToken();
 if(tok){
 await fillLoginEmail();
-$('#loginState').textContent='已登入'+(loginEmailShown?'：'+loginEmailShown:'')+'，可以直接送工作。';
+$('#loginState').textContent='已自動登入'+(loginEmailShown?'：'+loginEmailShown:'')+'，可以直接送工作，不用每次再登。';
 $('#loginForm').classList.add('hidden');
 }else{
 $('#loginState').textContent=hashError||'還沒登入。真 API 模式要先登入，後端才會放行（防別人盜用額度）。按下面「用 Google 登入」。';
@@ -440,7 +470,7 @@ method:'POST',headers:{'Content-Type':'application/json',apikey:pub},
 body:JSON.stringify({email:email,password:password})});
 const data=await res.json().catch(()=>({}));
 if(!res.ok||!data.access_token)throw new Error('登入失敗。Email 要填註冊平台的信箱，密碼是註冊平台時設的密碼，不是 Google 密碼。忘記密碼先去平台首頁登入區處理。');
-accessToken=data.access_token;loginEmailShown=email;
+storeSession(data,email);
 $('#loginPass').value='';
 await refreshLoginState();
 return accessToken;
