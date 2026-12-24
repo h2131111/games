@@ -5673,7 +5673,7 @@ function renderFarEar(s,me){
  const list=msgs.slice(-14).map(m=>{
   const mine=m.player===mySlot;
   return '<div class="farMsg'+(mine?" mine":m.kind==="ai"?" ai":"")+'">'+
-   '<span class="who">👂 '+esc(m.name)+(m.kind==="ai"?"（AI）":"")+"・第"+m.day+"天"+(m.phase==="night"?"夜":"")+
+   '<span class="who">👂 '+esc(m.name)+"・第"+m.day+"天"+(m.phase==="night"?"夜":"")+
    (m.place?"・"+esc(m.place):"")+'</span><br>'+esc(m.text)+'</div>'}).join("");
  box.innerHTML='<div class="farEarBox"><b>👂 遠耳</b> <button id="farEarHelpBtn">說明</button>'+
   '<span style="color:var(--mut)">女神贈送，聽得到夥伴說話；打字先預覽、確認才送出</span>'+
@@ -6484,6 +6484,7 @@ function updateRoomAiRow(){
    b.classList.toggle("btn-gold",n===cur);
    b.title=n>max?"隊伍上限 6 人，剩餘名額不足":"加入 "+n+" 位 AI 隊友";});
 }
+const AI_NICKS=["阿葵","小嵐","阿諾","小雪","阿墨","小羽"];function aiNickName(c){let i=CHARACTERS.findIndex(x=>x.id===c.id);return AI_NICKS[Math.max(0,i)%AI_NICKS.length]+"・"+c.name}
 function setRoomAi(n){
  n=Math.max(0,Math.min(maxAiInRoom(),n|0));
  if(role==="solo"){pendingAiN=n;renderLobby();return}
@@ -6491,7 +6492,7 @@ function setRoomAi(n){
  lobbyPlayers=lobbyPlayers.filter(p=>!p.ai);
  const used=new Set(lobbyPlayers.map(p=>p.charId));
  CHARACTERS.filter(c=>!used.has(c.id)).slice(0,n).forEach(c=>{
-   lobbyPlayers.push({name:c.name+"（AI）",charId:c.id,skin:0,ai:true,ready:true})});
+   lobbyPlayers.push({name:aiNickName(c),charId:c.id,skin:0,ai:true,ready:true})});
  pendingAiN=n;renderLobby();broadcast();
 }
 document.querySelectorAll("[data-room-ai]").forEach(b=>b.onclick=()=>{const n=parseInt(b.dataset.roomAi,10)||0;sfx("click");setRoomAi(n);toast(n?"已加入 "+n+" 位 AI 隊友":"不加 AI，照真人隊伍開始")});
@@ -6603,7 +6604,7 @@ $("startBtn").onclick=()=>{
  if(role==="solo"){
    const others=CHARACTERS.filter(c=>c.id!==selChar);
    const players=[{name:myName(),charId:selChar,skin:mySkin(selChar),ai:false}];
-   for(let i=0;i<pendingAiN;i++)players.push({name:others[i].name+"（AI）",charId:others[i].id,skin:0,ai:true});
+   for(let i=0;i<pendingAiN;i++)players.push({name:aiNickName(others[i]),charId:others[i].id,skin:0,ai:true});
    sfx("click");startGameWith(players);return}
  if(role!=="host")return;
  syncHostLobby();
