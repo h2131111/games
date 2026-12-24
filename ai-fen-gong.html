@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>多 AI 分工指揮台｜樂遊戲平台</title>
+<title>多 AI 分工｜樂遊戲平台</title>
 <!--
 樂遊戲平台隱藏頁（大廳/導覽不放入口，只有網址的人進得去）。
 1. 沿用平台既有登入：同網域平台 session 或 Google 登入回來的 session，
@@ -95,25 +95,82 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 .task{grid-template-columns:34px 1fr}.who{grid-column:2}.packet{grid-column:1/3}
 .btn{padding:12px 12px}
 }
+
+.wrap{max-width:760px;padding:14px 12px 40px}
+.step{background:linear-gradient(180deg,#171c29,#121622);border:1px solid #2a3248;border-radius:16px;padding:16px;margin-top:14px}
+.step h2{font-size:19px;margin:0 0 10px}.step h2 span{color:#f5c86b}
+.provbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.provbtn{padding:16px 10px;border-radius:14px;border:2px solid #39415a;background:#0e1220;color:#eef1f8;font:inherit;cursor:pointer;text-align:center}
+.provbtn b{display:block;font-size:17px}.provbtn small{color:#9aa5bb;font-size:12px}
+.provbtn.on{border-color:#f5c86b;background:#241b0c}
+.provbtn.wide{grid-column:1/3}
+details{margin-top:14px;border:1px solid #2a3248;border-radius:16px;background:#121622;padding:14px 16px}
+summary{font-weight:800;cursor:pointer;font-size:16px;padding:4px 0}
+#gprompt{min-height:130px;font-size:16px}
+.go{font-size:19px;padding:17px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+#loginState{font-size:15px}
 </style></head><body><div class="wrap">
-<header><div><h1>多 AI <span>分工指揮台</span></h1>
-<div class="sub">不同工作分給不同 AI 軟體，不把流量全壓在一個帳號。<br>卯咪當主控拆解、分配、彙整；其他 AI 各做擅長的那一塊。</div></div>
-<div class="badge">隱藏頁・大廳沒有入口</div></header>
+<header><div><h1>多 AI <span>分工</span></h1>
+<div class="sub">三步驟就好：登入 → 選 AI → 貼上送出。</div></div></header>
 
-<div class="status" id="workerStatus">
-<b>真 API 已連通，使用方式：</b><br>
-1. 到下方⑥，按「用 Google 登入」。<br>
-2. 確認是「真 API 模式」（預設就是；示範模式會標假回覆）。<br>
-3. 選供應商、填工作內容，送出即可。<br>
-・Gemini 後端（gemini-worker）已部署新程式；未登入送工作會被擋（401），這是正常的防盜用，<b>不是壞掉</b>。<br>
-・真 API 供應商共四家：Gemini／Groq／OpenRouter／Cloudflare，皆已實測真回覆成功。SambaNova 需綁付款方式，已停用。會用一點免費額度（Gemini 與遊戲 DM 共用）。
-<div class="row"><button class="btn btn2" id="probe" type="button">再查證一次後端（不花額度）</button></div>
-<div class="hint" id="probeResult"></div>
+<section class="step"><h2><span>步驟 1</span>　登入</h2>
+<p class="hint" id="loginState">檢查平台登入狀態中…</p>
+<div id="loginForm" class="hidden">
+<button id="googleLogin" type="button" class="btn" style="width:100%;padding:14px;font-size:16px">用 Google 登入</button>
+<p class="hint" id="googleHint">查證中：Google 登入是否已開啟…</p>
+<p class="hint">或用平台帳號：Email 是註冊平台的信箱，密碼是<b>註冊平台時設的密碼，不是 Google 密碼</b>。</p>
+<label for="loginEmail">平台帳號 Email</label>
+<input id="loginEmail" type="email" placeholder="你登入樂遊戲平台的 Email" autocomplete="username">
+<label for="loginPass">平台帳號密碼</label>
+<input id="loginPass" type="password" placeholder="只送到 Supabase 登入，不儲存" autocomplete="current-password">
+</div></section>
+
+<section class="step"><h2><span>步驟 2</span>　選哪一家 AI</h2>
+<div class="provbtns" id="provBtns">
+<button type="button" class="provbtn" data-prov="cloudflare"><b>Cloudflare</b><small>台灣 08:00 重置・快重置先用</small></button>
+<button type="button" class="provbtn" data-prov="openrouter"><b>OpenRouter</b><small>台灣 08:00 重置・快重置先用</small></button>
+<button type="button" class="provbtn" data-prov="gemini"><b>Gemini</b><small>台灣冬天 16:00 重置・長材料</small></button>
+<button type="button" class="provbtn" data-prov="groq"><b>Groq</b><small>滾動回補・隨時可用</small></button>
+<button type="button" class="provbtn wide" data-prov="auto"><b>自動切換</b><small>Gemini → Groq → Cloudflare → OpenRouter，滿了自動換</small></button>
 </div>
+<select id="gprovider" class="hidden" aria-hidden="true">
+<option value="auto" selected>自動切換</option>
+<option value="gemini">Gemini</option>
+<option value="groq">Groq</option>
+<option value="openrouter">OpenRouter</option>
+<option value="cloudflare">Cloudflare</option>
+</select>
+<p class="hint">額度快重置的先用掉不浪費；剛重置的排大包。</p>
+</section>
 
-<div class="grid">
-<section>
-<div class="card"><h2>① 下目標，自動分工</h2>
+<section class="step"><h2><span>步驟 3</span>　貼上任務，送出</h2>
+<label for="gtask">任務種類（預設自由，不套模板）</label>
+<select id="gtask">
+<option value="free" selected>自由（不套模板，照貼上的內容做）</option>
+<option value="ideas">模板：點子發想</option>
+<option value="long">模板：長資料整理</option>
+<option value="rules">模板：規則書初稿</option>
+<option value="check">模板：查證清單（只有選這個才會出查證清單）</option>
+</select>
+<label for="gprompt">要 AI 做的事（貼在這裡）</label>
+<textarea id="gprompt" maxlength="4000" placeholder="把任務包貼在這裡"></textarea>
+<div class="count"><span id="gcount">0</span> / 4000 字</div>
+<label>模式</label>
+<div class="seg" role="tablist">
+<button id="modeDemo" type="button">示範（假回覆）</button>
+<button id="modeReal" class="real on" type="button">真 API</button>
+</div>
+<p class="hint" id="modeHint"></p>
+<div id="realBox"><p class="hint"><b>不要把 API 金鑰貼到這頁。</b>真 API 會用一點免費額度。</p></div>
+<button class="go" id="go" type="button" disabled>送出</button>
+<div class="outwrap" id="outwrap"><span class="demobadge">示範回覆・不是 AI 回的</span>
+<div class="out empty" id="out">還沒送出。回覆會出現在這裡。</div></div>
+<div class="usage" id="usage"></div>
+<div class="row"><button class="btn btn2" id="copyOut" type="button" style="flex:1;padding:13px">複製結果</button></div>
+</section>
+
+<details><summary>自動分工工具（下目標、產生任務包）</summary>
 <label for="goal">目標</label>
 <textarea id="goal">把《刃與契》新造型一批做完：照原造型生圖、逐張檢查臉和身材一致，確認後才上線。</textarea>
 <label for="kind">工作種類</label>
@@ -126,86 +183,28 @@ h1{font-size:25px}.wrap{padding:16px 12px 36px}
 </select>
 <label class="check"><input type="checkbox" id="onlyMaomi">
 <span><b>這是《觀光路線規劃師》的工作</b>——只給卯咪，不分派其他 AI。</span></label>
-<div class="locknote hidden" id="lockNote">已鎖定：這件工作全部由卯咪做，不會分給 ChatGPT／Gemini／Claude／Perplexity／Manus／Grok／即夢AI 等其他 AI。</div>
+<div class="locknote hidden" id="lockNote">已鎖定：這件工作全部由卯咪做，不分給其他 AI。</div>
 <div class="row"><button class="btn" id="assign" type="button">自動分給不同 AI</button>
 <button class="btn btn2" id="resetLoad" type="button">流量歸零</button></div>
-<p class="muted">分配後，每件工作會產生一段「任務包」。按複製，貼到那個 AI 就能開工；做完把結果貼回卯咪彙整。Gemini 的工作也可以直接用下方真 API 模式送出，不用複製貼上。</p>
-<h2 style="margin-top:18px">② 分配邏輯</h2>
-<div class="formula"><b>適合度</b> ＝ 專長符合 55%<br>＋ 帳號還有流量 30% ＋ 已登入 15%<br>
-<span class="muted">某個 AI 流量用到 80% 以上，自動改派下一個適合的；沒登入的先排好並提醒登入，不把工作全壓回主控。《觀光路線規劃師》例外：一律只給卯咪。</span></div>
-<ul class="rules">
-<li>生圖不壓在卯咪帳號，分給 ChatGPT／Gemini／即夢AI（備援）。</li>
-<li>查證分給 Perplexity（附來源）；背景研究初稿丟 Manus 免費版，回來卯咪驗，不直接定版。</li>
-<li>長文、規則書分給 Claude；長資料、看圖分給 Gemini／AI Studio。</li>
-<li>專用工具只做專用事：Kling 生影片、Tripo 生 3D、ElevenLabs 配音、Mureka 生音樂、CapCut 剪宣傳影片，不搶一般分派。</li>
-<li>程式與上線留在卯咪，因為檔案和網站都在這裡。卯咪這個帳號流量還很多、額外流量充足，主控可多承擔整合與驗證；但生圖仍分出去，不全壓回卯咪。</li>
-<li>遠岸 Muse（另一個 Muse 帳號）只做《遠岸旅人》整合／上線，手動任務包、不能自動 API 連接；生圖不壓它（流量會爆），《觀光路線規劃師》不給它、只給卯咪。</li>
-<li>需要你拍板的，停下來等，不自行批量。</li>
-</ul></div>
+<div id="tasks"></div>
+</details>
 
-<div class="card"><h2>③ 登入安全</h2>
-<div class="safe">這頁<b>不收其他 AI 的密碼、不收任何 API 金鑰</b>。<br>
-按「去登入」會開該 AI 的官方網站，你在官方站登入就好。登入完回來按「我已登入」，這頁只記狀態，不記帳號密碼。</div>
-<p class="muted">狀態和流量只存在你這台裝置的瀏覽器裡，換裝置要重按一次。<br>
-唯一例外是下方 Gemini 真 API 模式：要用你自己的平台帳號登入送工作，密碼只送 Supabase 驗證、不儲存；加進正式網站後會直接沿用平台已登入的帳號，連密碼都不用再打。</p></div>
-</section>
+<details><summary>AI 名單・登入口・流量</summary>
+<p class="muted">ChatGPT／Claude／Perplexity 等人工 AI 在這裡登入、複製任務包。SambaNova 需綁付款方式，已停用。</p>
+<div class="providers" id="providers"></div>
+</details>
 
-<main>
-<section class="card"><h2>④ AI 軟體・登入口・流量</h2><div class="providers" id="providers"></div></section>
-<section class="card"><h2>⑤ 自動分工結果</h2><div id="tasks"></div></section>
+<details><summary>說明・後端查證・主控紀錄</summary>
+<div class="status" id="workerStatus">
+<b>真 API 四家：</b>Gemini／Groq／OpenRouter／Cloudflare，皆已實測真回覆。未登入送工作會被擋（401），是防盜用，不是壞掉。
+<div class="row"><button class="btn btn2" id="probe" type="button">查證後端（不花額度）</button></div>
+<div class="hint" id="probeResult"></div></div>
+<p class="muted">分配邏輯：適合度＝專長 55%＋流量餘裕 30%＋已登入 15%；流量 80% 以上自動改派。《觀光路線規劃師》只給卯咪。這頁不收其他 AI 密碼、不收 API 金鑰。</p>
+<div class="log" id="log"></div>
+</details>
 
-<section class="card"><h2>⑥ 直接送給 AI（真 API）</h2>
-<label for="gprovider">供應商</label>
-<select id="gprovider">
-<option value="auto" selected>自動切換（推薦）</option>
-<option value="gemini">Gemini（免費）</option>
-<option value="groq">Groq（免費）</option>
-<option value="openrouter">OpenRouter 免費模型</option>
-<option value="cloudflare">Cloudflare Workers AI（免費）</option>
-</select>
-<label for="gtask">工作種類</label>
-<select id="gtask">
-<option value="ideas">點子發想</option>
-<option value="long">長資料整理</option>
-<option value="rules">規則書初稿</option>
-<option value="check">查證清單</option>
-</select>
-<label for="gprompt">要 AI 做的事</label>
-<textarea id="gprompt" maxlength="4000">請只回覆：真回覆測試成功</textarea>
-<div class="count"><span id="gcount">0</span> / 4000 字</div>
-<label>模式</label>
-<div class="seg" role="tablist">
-<button id="modeDemo" type="button">示範模式（假回覆）</button>
-<button id="modeReal" class="real on" type="button">真 API 模式</button>
+<footer>真 API 經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次。自動切換依序 Gemini → Groq → Cloudflare → OpenRouter。人工 AI 用任務包複製貼上。</footer>
 </div>
-<p class="hint" id="modeHint"></p>
-<div id="realBox">
-<p class="hint" id="loginState">檢查平台登入狀態中…</p>
-<div id="loginForm" class="hidden">
-<button id="googleLogin" type="button" class="btn" style="width:100%;padding:12px;font-size:15px">用 Google 登入</button>
-<p class="hint" id="googleHint">查證中：Google 登入是否已開啟…</p>
-<p class="hint">或用平台帳號登入：Email 填你註冊平台用的信箱（可以是 Gmail），密碼是<b>註冊平台時自己設的密碼，不是 Google 密碼</b>。</p>
-<label for="loginEmail">平台帳號 Email</label>
-<input id="loginEmail" type="email" placeholder="你登入樂遊戲平台的 Email" autocomplete="username">
-<label for="loginPass">平台帳號密碼</label>
-<input id="loginPass" type="password" placeholder="只送到 Supabase 登入，不儲存" autocomplete="current-password">
-</div>
-<p class="hint"><b>不要把 Gemini API 金鑰貼到這頁。</b>金鑰只放在 Supabase 密鑰區，後端代理自己會讀。真 API 模式會用一點免費額度（與遊戲 DM 共用同一份）。</p>
-</div>
-<button class="go" id="go" type="button">自動切換送出（真 API）</button>
-<div class="outwrap" id="outwrap"><span class="demobadge">示範回覆・不是 Gemini 回的</span>
-<div class="out empty" id="out">還沒送出。</div></div>
-<div class="usage" id="usage"></div>
-<div class="row"><button class="btn btn2" id="copyOut" type="button">複製結果</button></div>
-</section>
-
-<section class="card"><h2>⑦ 主控紀錄</h2><div class="log" id="log"></div></section>
-</main></div>
-
-<footer>真 API 供應商共四家：Gemini／Groq／OpenRouter／Cloudflare，皆已接真 API 並實測真回覆成功（經 Supabase 後端代理，登入平台帳號才能送、每帳號每小時上限 30 次）。預設「自動切換」依序試 Gemini → Groq → Cloudflare → OpenRouter，額度滿或沒回覆自動換下一家，結果寫明實際回覆的供應商。SambaNova 需綁付款方式，已停用，自動切換不會試它。
-ChatGPT／Claude／Perplexity／Manus（免費版背景研究）／Grok／即夢AI／Kling AI／Tripo AI／ElevenLabs／Mureka／CapCut／遠岸 Muse 還沒有直接串接自動送出（遠岸 Muse 是另一個 Muse 帳號，只能手動任務包）自動送出，先用官方站登入＋任務包複製。Albo 是收藏用，不進專案名單。</footer>
-</div>
-
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -323,13 +322,16 @@ const SB_PUB=window.LEYOU_SB_PUBLISHABLE_KEY||'sb_publishable_5BczBPF0DKF0OEUzUc
 const WORKER_URL=SB_URL+'/functions/v1/gemini-worker';
 let mode='real',accessToken=null,loginEmailShown='';
 const DEMO={
+free:'示範回覆（未呼叫 AI、不花額度）\n自由模式：不套任何模板，照你貼的內容做。',
 ideas:'示範回覆（未呼叫 Gemini、不花額度）\n1.（示範）範例主題一。\n2.（示範）範例主題二。\n3.（示範）範例主題三。\n切到「真 API 模式」登入平台帳號送出，才會拿到 Gemini 真回覆。',
 long:'示範回覆（未呼叫 Gemini、不花額度）\n重點：（示範）\n待確認：（示範）\n建議下一步：（示範）',
 rules:'示範回覆（未呼叫 Gemini、不花額度）\n目標／準備／流程／計分／範例：（示範骨架）',
 check:'示範回覆（未呼叫 Gemini、不花額度）\n要查什麼／去哪查／查到什麼算數：（示範清單）'};
 const PROV={auto:'自動切換',gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',cloudflare:'Cloudflare'};
 function provName(p){return PROV[p||$('#gprovider').value]||'AI'}
-$('#gprovider').onchange=()=>setMode(mode);
+function syncProvBtns(){document.querySelectorAll('.provbtn').forEach(b=>b.classList.toggle('on',b.dataset.prov===$('#gprovider').value))}
+document.querySelectorAll('.provbtn').forEach(b=>b.onclick=()=>{$('#gprovider').value=b.dataset.prov;syncProvBtns();setMode(mode)});
+$('#gprovider').onchange=()=>{syncProvBtns();setMode(mode)};
 function setMode(m){
 mode=m;
 $('#modeDemo').classList.toggle('on',m==='demo');
@@ -346,7 +348,7 @@ $('#modeHint').innerHTML=m==='demo'
 }
 $('#modeDemo').onclick=()=>setMode('demo');
 $('#modeReal').onclick=()=>setMode('real');
-function syncCount(){$('#gcount').textContent=$('#gprompt').value.length}
+function syncCount(){$('#gcount').textContent=$('#gprompt').value.length;$('#go').disabled=!$('#gprompt').value.trim()}
 $('#gprompt').addEventListener('input',syncCount);syncCount();
 
 function tokenAlive(tok){
@@ -465,7 +467,7 @@ out.textContent='已送到後端代理，'+(provider==='auto'?'自動切換（Ge
 const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
 headers.apikey=SB_PUB;
 const res=await fetch(WORKER_URL,{method:'POST',headers:headers,
-body:JSON.stringify({task:task,prompt:prompt,provider:provider})});
+body:JSON.stringify({task:task,prompt:(task==='free'?'只照以下指示回答。不要套用任何預設角色、查證清單或固定格式模板；以下指示說什麼就做什麼。\n\n'+prompt:prompt),provider:provider})});
 const data=await res.json().catch(()=>({}));
 if(!res.ok){
 if(res.status===401){clearSession();refreshLoginState();
@@ -508,6 +510,6 @@ el.textContent='查證失敗：連不上後端（'+String(e.message||e)+'）。�
 }
 };
 
-render();assign();setMode('real');refreshLoginState();refreshGoogleHint();
+render();assign();syncProvBtns();syncCount();setMode('real');refreshLoginState();refreshGoogleHint();
 if(new URLSearchParams(location.search).get('demo')==='1'){setMode('demo');runGemini()}
 </script></body></html>
