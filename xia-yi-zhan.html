@@ -101,6 +101,17 @@ input,select{font:inherit;padding:9px 10px;border:1.5px solid #cbbd93;border-rad
 .modal.on{display:flex}
 .box{background:#fffdf6;border-radius:16px;max-width:620px;width:100%;max-height:90dvh;overflow:auto;padding:18px 20px;line-height:1.7}
 .box h2{margin:0 0 8px;color:#2e5f5a}.box h3{margin:14px 0 4px;color:#2e5f5a}
+body.single #btn-map-start{display:none}
+#btn-single-force{display:none}body.single #btn-single-force{display:block}
+#tutorialOpen{z-index:40}
+#tutorialOpen .box{max-width:520px}
+.tut-step{min-height:150px}
+.tut-step .tut-no{display:inline-block;background:#2e7a6e;color:#fff;border-radius:999px;padding:2px 12px;font-size:12.5px;font-weight:800;margin-bottom:8px}
+.tut-step h2{margin:0 0 8px}
+.tut-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.tut-dots i{width:9px;height:9px;border-radius:50%;background:#ddd0aa}
+.tut-dots i.on{background:#2e7a6e}
+.tut-btns{display:flex;gap:8px}.tut-btns button{flex:1;padding:12px}
 #btn-special-ok{position:sticky;bottom:0;width:100%;padding:13px;font-size:16px;margin-top:12px;box-shadow:0 -6px 14px rgba(60,45,15,.18)}
 .box table{width:100%;border-collapse:collapse}.box td,.box th{padding:4px 3px;border-bottom:1px dashed #e0d3ae;text-align:left}
 .goalcards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
@@ -176,9 +187,9 @@ button.goalchip:active{background:#fdf3d8}
  <div id="mapCtl">
   <div class="modes"><button id="btn-mode-vote">投票選圖</button><button id="btn-mode-host">房主選圖</button></div>
   <div class="modes"><button id="btn-game-standard">標準四回合</button><button id="btn-game-full">六線完整版</button></div>
-  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button></div>
+  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button><button id="btn-tutorial">教學</button></div>
   <div id="mapHint"></div>
-  <div class="row"><button id="btn-map-leave">離開</button><button class="primary grow" id="btn-map-start">開始</button></div>
+  <div class="row"><button id="btn-map-leave">離開</button><button class="primary grow" id="btn-map-start">開始</button><button class="grow" id="btn-single-force">不等了，用目前人數開始</button></div>
  </div>
 </section>
 
@@ -207,6 +218,12 @@ button.goalchip:active{background:#fdf3d8}
 <div class="goalcards" id="goalCards"></div>
 <div class="comboline" id="goalCombo">連達獎勵：完成 2 個 額外 +6　・　3 個全完成 額外 +15</div>
 <button class="primary" id="btn-goal-start">開始規劃</button></div></div>
+
+<div class="modal" id="tutorialOpen" role="dialog" aria-modal="true" aria-labelledby="tutTitle"><div class="box">
+<div class="tut-step"><span class="tut-no" id="tutNo">教學 1 / 5</span><h2 id="tutTitle"></h2><div id="tutBody"></div></div>
+<div class="tut-dots" id="tutDots"></div>
+<div class="tut-btns"><button id="btn-tut-skip">跳過教學</button><button id="btn-tut-prev">上一步</button><button class="primary" id="btn-tut-next">下一步</button></div>
+</div></div>
 
 <div class="modal" id="goalDetail" role="dialog" aria-modal="true" aria-labelledby="goalDetailTitle"><div class="box">
 <div class="gd-head"><div class="grow"><h2 id="goalDetailTitle">目標詳解</h2><div class="gd-sub" id="goalDetailSub"></div></div>
@@ -296,11 +313,20 @@ function makeDeck(mapId){const d=[];
  d.push({c:'wild',g:1},{c:'wild',g:1},{c:'switch',g:0});return shuffle(d)}
 /* ---------- 遊戲狀態（房主權威，全桌同目標、同牌組順序） ---------- */
 let G=null,view=null,mode="home",myId="host";
+/* 單房間：平台房開始帶 single=1&humans&ai&ain&aidiff，直達選圖、選完自動開局，無第二房間 */
+const SINGLE=(function(){try{const q=new URLSearchParams(location.search);if(q.get("single")!=="1")return null;
+ return{humans:Math.max(1,Math.min(6,parseInt(q.get("humans"),10)||1)),ai:q.get("ai")!=="0",
+ ain:Math.max(0,Math.min(5,parseInt(q.get("ain"),10)||0)),
+ aidiff:["weak","normal","strong"].indexOf(q.get("aidiff"))>=0?q.get("aidiff"):"normal"}}catch(e){return null}})();
+const AI_NAMES=["阿站","小圖","老路","阿線","小站","阿圖"];
+const AI_DIFF_LABEL={weak:"弱",normal:"中",strong:"強"};
+function aiNameFor(players){const taken=new Set((players||[]).map(x=>x.name));
+ return AI_NAMES.find(n=>!taken.has(n))||"阿站"}
 const SPEC_EFF=[{id:'branch',name:'分岔'},{id:'wild',name:'萬用雙軌'},{id:'extend',name:'延伸'},{id:'double',name:'雙倍站'}];
 function specPair(g){return g&&g.special?g.specPairs[Math.min(g.round,g.specPairs.length-1)]:null}
 function specAvail(g){const pr=specPair(g);return !!(pr&&g.card&&g.card.c===pr.sym)}
 function newPlayer(p,i,penCount,penOrder){const pen=penFor(i,0,penCount||4,penOrder),lines=[null,null,null,null,null,null];lines[pen]=[MAP.starts[pen]];
- return{id:p.id,name:p.name,isAI:!!p.isAI,host:!!p.host,colorIdx:pColorIdx(p,i),seatIdx:i,penIdx:pen,lines:lines,segs:[],used:[],ends:[MAP.starts[pen]],doubles:[],chainBreaks:[],noScore:[],restUsed:[],restPending:null}}
+ return{id:p.id,name:p.name,isAI:!!p.isAI,aiDiff:p.aiDiff||"normal",host:!!p.host,colorIdx:pColorIdx(p,i),seatIdx:i,penIdx:pen,lines:lines,segs:[],used:[],ends:[MAP.starts[pen]],doubles:[],chainBreaks:[],noScore:[],restUsed:[],restPending:null}}
 function newGame(players,mapId,special,gameMode){mapId=mapId||'wuhe';setMap(mapId);players=players.slice(0,6);
  const full=gameMode==='full',rounds=full?6:4,penCount=(full||players.length>4)?6:4;activePenCount=penCount;
  const penOrder=penCount===6?shuffle([0,1,2,3,4,5]).slice(0,players.length):players.map((_,i)=>i);
@@ -837,7 +863,7 @@ function applyMove(g,p,s,d,d2){const pen=penIdxOf(g,p);p.used.push(ekey(s,d));p.
  if(d2!==undefined){p.used.push(ekey(d,d2));p.segs.push([d,d2,pen]);p.lines[pen].push(d2);
   p.ends=p.ends.filter(x=>x!==d);if(!p.ends.includes(d2))p.ends.push(d2)}}
 /* AI：主分/橋/亭/必接/交會/目標（含進度）增益評分，不純隨機 */
-function aiValue(g,p,s,d,d2){
+function aiValue(g,p,s,d,d2,noise){
  const before=scoreOf(g,p);
  const pen=penIdxOf(g,p),snap=JSON.stringify({l:p.lines[pen],e:p.ends,u:p.used,s:p.segs});
  applyMove(g,p,s,d,d2);
@@ -860,13 +886,15 @@ function aiValue(g,p,s,d,d2){
  if(ringSet.has(d))v+=2;
  v+=Math.min(adj[d].length,6)*0.18; /* 留出路 */
  const o=JSON.parse(snap);p.lines[pen]=o.l;p.ends=o.e;p.used=o.u;p.segs=o.s;
- return v+(Math.random()-0.5)*0.8}
+ return v+(Math.random()-0.5)*(noise===undefined?0.8:noise)}
 function recordSkip(g,p){if(g.map==='shuixiang')(p.chainBreaks=p.chainBreaks||[]).push({r:penIdxOf(g,p),at:p.segs.length})}
 function aiAct(g,p){
  if(p.restPending){applyBacktrack(g,p);g.acted[p.id]=true;return}
  const useSpec=specAvail(g);
  const mv=legalMoves(g,p,useSpec);
- if(mv.length){mv.sort((a,b)=>aiValue(g,p,b[0],b[1],b[2]==='backtrack'?undefined:b[2])-aiValue(g,p,a[0],a[1],a[2]==='backtrack'?undefined:a[2]));
+ if(mv.length){const diff=p.aiDiff||"normal";
+  if(diff==="weak"){const m=mv[Math.floor(Math.random()*mv.length)];mv[0]=m}
+  else mv.sort((a,b)=>aiValue(g,p,b[0],b[1],b[2]==='backtrack'?undefined:b[2],diff==="strong"?0.1:0.8)-aiValue(g,p,a[0],a[1],a[2]==='backtrack'?undefined:a[2],diff==="strong"?0.1:0.8));
   applyMove(g,p,mv[0][0],mv[0][1],mv[0][2]==='backtrack'?undefined:mv[0][2]);
   if(useSpec&&specPair(g).eff==='double')(p.doubles=p.doubles||[]).push({r:penIdxOf(g,p),i:mv[0][1]})}
  else{const re=restEligible(g,p);
@@ -1833,6 +1861,7 @@ function render(){
   const sb2=$('btn-special-ok');sb2.disabled=false;
   sb2.setAttribute('aria-disabled',mode==="guest"?'true':'false');
   sb2.textContent=mode==="guest"?"等房主確認":"確認，進地圖"}
+ maybeShowTutorial(g);
  /* 目標彈窗 */
  $('goalOpen').classList.toggle('on',g.phase==="goals");
  if(g.phase==="goals"){
@@ -1923,14 +1952,23 @@ function render(){
    el('path',{d:`M${sp[0]-.17} ${sp[1]+sgn*.62} L${sp[0]+.17} ${sp[1]+sgn*.62} L${sp[0]} ${sp[1]+sgn*.34} Z`,fill:COLORS[myPen],stroke:'#fffdf6','stroke-width':.035},pin);
    const pt=el('text',{x:sp[0],y:sp[1]+sgn*(below?.92:.70),'font-size':.24,'text-anchor':'middle','font-weight':900,fill:COLORS[myPen],stroke:'#fffdf6','stroke-width':.06,'paint-order':'stroke'},pin);
    pt.textContent='你的起點'}}
- for(const[s,d,d2]of mv){const q=P[d2!==undefined&&d2!=='backtrack'?d2:d];
-  segEl(s,d,{stroke:'#fff','stroke-width':.34,'stroke-linecap':'round',opacity:.75,'pointer-events':'none'},dyn);
-  const hit=segEl(s,d,{stroke:COLORS[myPen],'stroke-width':.30,'stroke-linecap':'round',opacity:.65,class:'legal'},dyn);
-  segEl(s,d,{stroke:COLORS[myPen],'stroke-width':.11,'stroke-dasharray':'.12 .07','stroke-linecap':'round',class:'legal','pointer-events':'none'},dyn);
-  el('circle',{cx:q[0],cy:q[1],r:.22,fill:'none',stroke:COLORS[myPen],'stroke-width':.06,class:'legal','pointer-events':'none'},dyn);
-  hit.addEventListener('pointerdown',ev=>{ev.stopPropagation();sendAct({from:s,to:d,to2:d2==='backtrack'?undefined:d2,useSpec:specUse})});
-  if(d2!==undefined&&d2!=='backtrack'){segEl(d,d2,{stroke:COLORS[myPen],'stroke-width':.30,'stroke-linecap':'round',opacity:.45,class:'legal'},dyn)
-   .addEventListener('pointerdown',ev=>{ev.stopPropagation();sendAct({from:s,to:d,to2:d2,useSpec:specUse})});}}
+ {const pxPerUnit=($('board').clientWidth||390)/Math.max(1,vb.w);
+  const hitW=Math.min(.78,Math.max(.30,26/pxPerUnit)),hitR=Math.min(.38,Math.max(.22,13/pxPerUnit));
+  for(const[s,d,d2]of mv){const q=P[d2!==undefined&&d2!=='backtrack'?d2:d];
+   segEl(s,d,{stroke:'#fff','stroke-width':.34,'stroke-linecap':'round',opacity:.75,'pointer-events':'none'},dyn);
+   segEl(s,d,{stroke:COLORS[myPen],'stroke-width':.30,'stroke-linecap':'round',opacity:.65,class:'legal','pointer-events':'none'},dyn);
+   segEl(s,d,{stroke:COLORS[myPen],'stroke-width':.11,'stroke-dasharray':'.12 .07','stroke-linecap':'round',class:'legal','pointer-events':'none'},dyn);
+   el('circle',{cx:q[0],cy:q[1],r:.22,fill:'none',stroke:COLORS[myPen],'stroke-width':.06,class:'legal','pointer-events':'none'},dyn);
+   if(d2!==undefined&&d2!=='backtrack')segEl(d,d2,{stroke:COLORS[myPen],'stroke-width':.30,'stroke-linecap':'round',opacity:.45,class:'legal','pointer-events':'none'},dyn)}
+  /* 觸控熱區：透明粗段＋站點圓，手機上至少約 26px，視覺不變 */
+  for(const[s,d,d2]of mv){const q=P[d2!==undefined&&d2!=='backtrack'?d2:d];
+   const act=ev=>{ev.stopPropagation();sendAct({from:s,to:d,to2:d2==='backtrack'?undefined:d2,useSpec:specUse})};
+   const hit=segEl(s,d,{stroke:'#000','stroke-width':hitW,'stroke-linecap':'round',opacity:0,class:'legal hitseg','data-hit-px':Math.round(hitW*pxPerUnit)},dyn);
+   hit.addEventListener('pointerdown',act);
+   if(d2!==undefined&&d2!=='backtrack')segEl(d,d2,{stroke:'#000','stroke-width':hitW,'stroke-linecap':'round',opacity:0,class:'legal hitseg','data-hit-px':Math.round(hitW*pxPerUnit)},dyn)
+    .addEventListener('pointerdown',act);
+   const hc=el('circle',{cx:q[0],cy:q[1],r:hitR,fill:'#000',opacity:0,class:'legal hitdot','data-hit-px':Math.round(hitR*2*pxPerUnit)},dyn);
+   hc.addEventListener('pointerdown',act)}}
  if(g.phase==="over")showEnd(g);else $("endModal").classList.remove("on");
  window.__wuhe={g:g,me:me,moves:mv,specUse:()=>specUse,scoreOf:()=>scoreOf(g,me)};
 }
@@ -1987,10 +2025,11 @@ function chosenMap(pick,players){
  return best}
 function enterMapPick(players){
  const prev=pickState();
- const pick={mode:prev?prev.mode:"vote",gameMode:prev&&prev.gameMode==="full"?"full":"standard",votes:{},hostPick:"wuhe",special:prev?!!prev.special:false};
- if(lobby)lobby.mapPick=pick;else{soloPick=pick;pendingPlayers=players}
+ const pick={mode:prev?prev.mode:"vote",gameMode:prev&&prev.gameMode==="full"?"full":"standard",votes:{},hostPick:"wuhe",hostPicked:false,special:prev?!!prev.special:false};
+ if(lobby){if(SINGLE){lobby.players=lobby.players.filter(x=>!x.isAI);lobby.aiAdded=false;lobby.single=SINGLE}
+  lobby.mapPick=pick}else{soloPick=pick;pendingPlayers=players}
  G=null;view=null;$("endModal").classList.remove("on");
- show("scr-maps");renderMaps();broadcast()}
+ show("scr-maps");renderMaps();broadcast();maybeSingleAuto()}
 
 function mapPreviewSVG(id){
  const M={huandu:MAP_HUANDU,wuhe:MAP_WUHE,huadu:MAP_HUADU,baodao:MAP_BAODAO,gangwan:MAP_GANGWAN,shuixiang:MAP_SHUIXIANG,silu:MAP_SILU,xueyuan:MAP_XUEYUAN}[id];
@@ -2037,7 +2076,17 @@ function renderMaps(){
  $("btn-mode-vote").disabled=!iAmHost;$("btn-mode-host").disabled=!iAmHost;
  $("btn-game-standard").classList.toggle("on",pick.gameMode!=="full");$("btn-game-full").classList.toggle("on",pick.gameMode==="full");
  $("btn-game-standard").disabled=!iAmHost;$("btn-game-full").disabled=!iAmHost;
- $("mapHint").textContent=(pick.gameMode==="full"?"六線完整版・六回合六色":"標準四回合")+"｜"+(pick.mode==="vote"?"點地圖投票・平票房主投的優先":(iAmHost?"點地圖選圖":"等房主選圖"));
+ if(SINGLE){const humans=players.filter(x=>!x.isAI),ais=players.filter(x=>x.isAI);
+  const voted=humans.filter(x=>pick.votes[x.id]).length;
+  $("mapHint").textContent=(humans.length<SINGLE.humans?("等玩家進來 "+humans.length+" / "+SINGLE.humans+" 人・"):"")
+   +(pick.mode==="vote"?("點地圖投票 "+voted+" / "+humans.length+"，全員投完自動開始"):(iAmHost?"點地圖就直接開始":"等房主選圖，選完自動開始"))
+   +(iAmHost?"・先調模式／特殊站，最後點圖":"")
+   +(ais.length?"・已補 "+ais.map(x=>x.name).join("、")+"（AI・"+AI_DIFF_LABEL[SINGLE.aidiff]+"）":(SINGLE.ai&&SINGLE.ain?"・真人到齊自動補 "+SINGLE.ain+" 位 AI":""));
+  const fb=$("btn-single-force");
+  fb.style.display=(mode==="host"&&humans.length<SINGLE.humans)?"":"none";
+  fb.disabled=!(pick.mode==="vote"?pick.votes[myId]:pick.hostPicked);
+  fb.textContent=fb.disabled?"先點一張地圖，才能不等了開始":"不等了，用目前人數開始";
+ }else $("mapHint").textContent=(pick.gameMode==="full"?"六線完整版・六回合六色":"標準四回合")+"｜"+(pick.mode==="vote"?"點地圖投票・平票房主投的優先":(iAmHost?"點地圖選圖":"等房主選圖"));
  const sp=$("btn-special");
  sp.textContent="特殊站模組（環都）："+(pick.special?"開":"關")+(!iAmHost&&chosen.id==="huandu"?"・等房主切換":"");
  sp.classList.toggle("on",!!pick.special);
@@ -2045,21 +2094,39 @@ function renderMaps(){
  sp.title=chosen.id!=="huandu"?"只有選環都時可切換":(!iAmHost?"特殊站開關由房主切換":"");
  const b=$("btn-map-start");
  b.disabled=!iAmHost;b.textContent=iAmHost?("開始・"+chosen.name+"・"+(pick.gameMode==="full"?"六線完整版":"標準四回合")+(chosen.id==="huandu"&&pick.special?"・特殊站":"")):"等房主開始"}
+let pendingVote=null;
 function clickMap(id){
  const pick=pickState();if(!pick)return;
  const m=MAP_LIST.find(x=>x.id===id);if(!m||!m.playable)return;
- if(pick.mode==="host"){if(mode==="guest")return;pick.hostPick=id}
- else{if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"vote",map:id});return}
+ if(pick.mode==="host"){if(mode==="guest")return;pick.hostPick=id;pick.hostPicked=true}
+ else{if(mode==="guest"){pendingVote=id;pick.votes[myId]=id;
+   if(hostConn&&hostConn.open)hostConn.send({t:"vote",map:id});renderMaps();return}
   pick.votes[myId]=id}
- broadcast();renderMaps()}
+ broadcast();renderMaps();
+ if(SINGLE&&!lobby&&mode!=="guest"){startChosen();return}
+ maybeSingleAuto()}
 function toggleSpecial(){
  const pick=pickState();if(!pick||mode==="guest")return;
  if(chosenMap(pick,pickPlayers()).id!=="huandu")return;
  pick.special=!pick.special;broadcast();renderMaps()}
 function setPickMode(md){
  const pick=pickState();if(!pick||mode==="guest")return;
- pick.mode=md;broadcast();renderMaps()}
+ pick.mode=md;broadcast();renderMaps();maybeSingleAuto()}
 function setGameMode(md){const pick=pickState();if(!pick||mode==="guest")return;pick.gameMode=md==="full"?"full":"standard";broadcast();renderMaps()}
+function singleAddAI(){
+ if(!lobby||!SINGLE||lobby.aiAdded)return false;lobby.aiAdded=true;
+ const want=SINGLE.ai?SINGLE.ain:0;let added=false;
+ while(lobby.players.filter(x=>x.isAI).length<want&&lobby.players.length<6){
+  lobby.players.push({id:"ai-"+aiNameFor(lobby.players)+"-"+lobby.players.length,name:aiNameFor(lobby.players),
+   isAI:true,aiDiff:SINGLE.aidiff,host:false,colorIdx:nextColorIdx(lobby.players),ready:true});added=true}
+ return added}
+function maybeSingleAuto(force){
+ if(!SINGLE||mode!=="host"||!lobby||!lobby.mapPick||G)return;
+ const pick=lobby.mapPick,humans=lobby.players.filter(x=>!x.isAI);
+ const arrived=humans.length>=SINGLE.humans;
+ if(arrived||force){if(singleAddAI()){broadcast();renderMaps()}}
+ const selected=pick.mode==="vote"?humans.length>0&&humans.every(x=>pick.votes[x.id]):!!pick.hostPicked;
+ if(selected&&(arrived||force))startChosen()}
 function startChosen(){
  if(mode==="guest")return;
  const players=pickPlayers(),chosen=chosenMap(pickState(),players);
@@ -2071,7 +2138,7 @@ function startChosen(){
 function startSolo(){readName();mode="solo";myId="host";
  const players=[{id:"host",name:myName,isAI:false,host:true,colorIdx:0,ready:true}];
  const n=Math.min(5,+$("sel-ai").value);
- for(let i=0;i<n;i++)players.push({id:"ai"+i,name:"規劃師"+(i+1),isAI:true,colorIdx:i+1,ready:true});
+ for(let i=0;i<n;i++)players.push({id:"ai"+i,name:aiNameFor(players),isAI:true,colorIdx:i+1,ready:true});
  lobby=null;enterMapPick(players)}
 function renderLobby(){
  if(!lobby)return;$("lobbyCode").textContent=lobby.code;assignColors(lobby.players);
@@ -2084,51 +2151,58 @@ function renderLobby(){
 function broadcast(){if(mode!=="host")return;Object.values(conns).forEach(c=>{if(c.open)c.send({t:"state",lobby:lobby,view:G})})}
 function createRoom(){
  readName();mode="host";myId="host";roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));window.roomCode=roomCode;
- lobby={code:roomCode,players:[{id:"host",name:myName,isAI:false,host:true,colorIdx:0,ready:false}]};
- show("scr-lobby");renderLobby();
- if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";return}
+ if(!(SINGLE&&lobby&&lobby.mapPick&&lobby.code===roomCode)){
+  lobby={code:roomCode,single:SINGLE||null,players:[{id:"host",name:myName,isAI:false,host:true,colorIdx:0,ready:!!SINGLE}]};
+  if(SINGLE)enterMapPick(lobby.players);else{show("scr-lobby");renderLobby()}}
+ if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";if(SINGLE)toast("連線元件載入失敗");return}
  if(peer)try{peer.destroy()}catch(e){}
  peer=new Peer("le-nextstation-"+roomCode);
- peer.on("open",renderLobby);
- peer.on("error",e=>{if(e.type==="unavailable-id"&&window.__lobbyRoom)setTimeout(createRoom,2200);else $("lobbyMsg").textContent="連線錯誤："+e.type});
+ peer.on("open",()=>{if(SINGLE){broadcast();renderMaps()}else renderLobby()});
+ peer.on("error",e=>{if(e.type==="unavailable-id"&&window.__lobbyRoom)setTimeout(createRoom,2200);else{$("lobbyMsg").textContent="連線錯誤："+e.type;if(SINGLE)toast("連線錯誤："+e.type)}});
  peer.on("connection",conn=>{conn.on("data",msg=>hostMsg(conn,msg));conn.on("close",()=>{
    const p=lobby&&lobby.players.find(x=>x.id===conn._pid);
     if(p&&!G&&lobby.mapPick){lobby.players=lobby.players.filter(x=>x.id!==p.id);
-     delete lobby.mapPick.votes[p.id];broadcast();renderMaps();return}
+     delete lobby.mapPick.votes[p.id];broadcast();renderMaps();maybeSingleAuto();return}
     if(p&&G){p.isAI=true;const gp=G.players.find(x=>x.id===p.id);
     if(gp){gp.isAI=true;if(G.phase==="play"&&!G.acted[gp.id])aiAct(G,gp);checkAll(G)}broadcast();render()}})})}
 function joinRoom(code){
  readName();mode="guest";code=String(code||$("inp-code").value||"").trim();
  if(!/^\d{4}$/.test(code)){toast("輸入 4 位房號");return}
  roomCode=code;window.roomCode=code;myId="guest-"+Math.random().toString(36).slice(2,8);
- lobby={code:code,players:[]};show("scr-lobby");renderLobby();
- if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";return}
+ lobby={code:code,single:SINGLE||null,players:[],
+  mapPick:SINGLE?{mode:"vote",gameMode:"standard",votes:pendingVote?{[myId]:pendingVote}:{},hostPick:"wuhe",hostPicked:false,special:false}:null};
+ if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}
+ if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";if(SINGLE)toast("連線元件載入失敗");return}
  if(peer)try{peer.destroy()}catch(e){}
  peer=new Peer();
  peer.on("open",()=>{hostConn=peer.connect("le-nextstation-"+code,{reliable:true});
-  hostConn.on("open",()=>hostConn.send({t:"join",id:myId,name:myName}));
+  let joinSent=false;const sendJoin=()=>{if(joinSent)return;joinSent=true;hostConn.send({t:"join",id:myId,name:myName})};
+  hostConn.on("open",sendJoin);if(hostConn.open)sendJoin();
   hostConn.on("data",msg=>{
    if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;
-     if(lobby&&lobby.mapPick){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}}
+     if(pendingVote&&hostConn&&hostConn.open)hostConn.send({t:"vote",map:pendingVote});
+     if(lobby&&lobby.mapPick){show("scr-maps");renderMaps()}
+     else if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}}
    else if(msg.t==="state"){lobby=msg.lobby;
      if(msg.view){view=msg.view;G=view;show("scr-game");render()}
      else if(lobby&&lobby.mapPick){G=null;view=null;show("scr-maps");renderMaps()}
+     else if(SINGLE){show("scr-maps");renderMaps()}
      else{show("scr-lobby");renderLobby()}}
    else if(msg.t==="full")toast("房間滿了或已開始")});
   hostConn.on("close",()=>toast("與房主斷線"))});
-  peer.on("error",e=>{if(e.type==="peer-unavailable"&&(window.__joinRetry=(window.__joinRetry||0)+1)<=8){$("lobbyMsg").textContent="等房主開好遊戲房…";setTimeout(()=>joinRoom(code),1500)}else $("lobbyMsg").textContent="連線錯誤："+e.type})}
+  peer.on("error",e=>{if(e.type==="peer-unavailable"&&(window.__joinRetry=(window.__joinRetry||0)+1)<=8){$("lobbyMsg").textContent="等房主開好遊戲房…";if(SINGLE)$("mapHint").textContent="等玩家進來…";setTimeout(()=>joinRoom(code),1500)}else{$("lobbyMsg").textContent="連線錯誤："+e.type;if(SINGLE)toast("連線錯誤："+e.type)}})}
 function hostMsg(conn,msg){
  if(msg.t==="join"){
   if(G&&G.phase!=="over"||lobby.players.length>=6){conn.send({t:"full"});return}
   conn._pid=msg.id;conns[conn.peer]=conn;
   if(!lobby.players.some(p=>p.id===msg.id))lobby.players.push({id:msg.id,name:String(msg.name||"客人").slice(0,8),isAI:false,host:false,colorIdx:nextColorIdx(lobby.players),ready:false});
   conn.send({t:"welcome",id:msg.id,lobby:lobby});broadcast();
-  if(lobby.mapPick)renderMaps();else renderLobby()}
+  if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby()}
  else if(msg.t==="ready"&&lobby&&!G){const p=lobby.players.find(x=>x.id===conn._pid);if(p&&!p.isAI){p.ready=!!msg.ready;broadcast();renderLobby()}}
  else if(msg.t==="vote"&&lobby&&lobby.mapPick&&lobby.mapPick.mode==="vote"){
   const p=lobby.players.find(x=>x.id===conn._pid);
   const m=MAP_LIST.find(x=>x.id===msg.map&&x.playable);
-  if(p&&!p.isAI&&m){lobby.mapPick.votes[p.id]=m.id;broadcast();renderMaps()}}
+  if(p&&!p.isAI&&m){lobby.mapPick.votes[p.id]=m.id;broadcast();renderMaps();maybeSingleAuto()}}
  else if(msg.t==="act"&&G){
   const p=G.players.find(x=>x.id===conn._pid);
   if(p&&humanAct(G,p,msg.act)){broadcast();render()}}}
@@ -2136,11 +2210,39 @@ function sendAct(act){
  if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act});return}
  const p=G.players.find(x=>x.id===myId);
  if(p&&humanAct(G,p,act)){broadcast();render()}}
+/* ---------- 開局教學（5 步可跳過；第一次自動跳，之後選圖頁「教學」重看；目標/委託彈窗在教學後） ---------- */
+const TUT_STEPS=[
+ {t:"畫出你的觀光路線",b:"<p>每回合你拿一支筆色，從同色的<b>「起點」</b>出發畫一條路線；下一回合換色、換起點。</p><p>每條線主分＝<b>經過區數 × 單區最多站</b>：跨越多區、又在同一區多停幾站，分數才高。</p>"},
+ {t:"翻牌，連同符號的站",b:"<p>全桌翻同一張牌、同時行動。點地圖上<b>發光的路段</b>，從你路線的<b>頭或尾</b>連到同符號的站；接不到可以<b>跳過這張</b>。</p><p>★ 萬用連任一符號；⇄ 換筆讓下一段可從本線任一站分岔。</p>"},
+ {t:"這些站加分，漏接扣分",b:"<p>★ 主題點、休息站小屋加分；多條線在<b>熱鬧站</b>相遇有交會分；走金色<b>大道</b>每段 +1（每線最多 +4）。</p><p>紅旗<b>必接站</b>漏接每座 −3。環都另有觀光印章與綠環漏接 −3/站。</p>"},
+ {t:"先看目標，再開始規劃",b:"<p>教學關閉後會跳出本局<b>共同目標</b>（環都叫<b>委託</b>）：全桌一樣、各自追求，完成加分，點目標卡可看圖解詳解。</p><p>沒有建議路線——取捨自己判斷。</p>"},
+ {t:"手機操作",b:"<p>遊戲一屏顯示：上地圖、下控制。點發光段落筆（站點觸控範圍已加大），拖移平移、雙指縮放看細節，⌂ 回到全圖。</p><p>忘記規則按下方「規則」；全員放完才翻下一張，沒有計時器。</p>"}];
+let tutIdx=0,tutManual=false,tutShownSeed=null;
+function tutSeen(){try{return !!localStorage.getItem("leyou-planner-tutorial-seen")}catch(e){return false}}
+function renderTut(){
+ const st=TUT_STEPS[tutIdx];
+ $("tutNo").textContent="教學 "+(tutIdx+1)+" / "+TUT_STEPS.length;
+ $("tutTitle").textContent=st.t;$("tutBody").innerHTML=st.b;
+ $("tutDots").innerHTML=TUT_STEPS.map((_,i)=>'<i class="'+(i===tutIdx?"on":"")+'"></i>').join("");
+ $("btn-tut-prev").disabled=tutIdx===0;
+ $("btn-tut-next").textContent=tutIdx<TUT_STEPS.length-1?"下一步":(tutManual?"知道了":"看目標／委託")}
+function openTutorial(manual){tutManual=!!manual;tutIdx=0;renderTut();$("tutorialOpen").classList.add("on")}
+function closeTutorial(){
+ try{localStorage.setItem("leyou-planner-tutorial-seen","1")}catch(e){}
+ $("tutorialOpen").classList.remove("on")}
+function maybeShowTutorial(g){
+ if(!g||(g.phase!=="goals"&&g.phase!=="special"))return;
+ if(tutSeen()||tutShownSeed===g.seed||$("tutorialOpen").classList.contains("on"))return;
+ tutShownSeed=g.seed;openTutorial(false)}
+$("btn-tutorial").onclick=()=>openTutorial(true);
+$("btn-tut-skip").onclick=closeTutorial;
+$("btn-tut-prev").onclick=()=>{if(tutIdx>0){tutIdx--;renderTut()}};
+$("btn-tut-next").onclick=()=>{if(tutIdx<TUT_STEPS.length-1){tutIdx++;renderTut()}else closeTutorial()};
 /* ---------- 綁定 ---------- */
 $("btn-solo").onclick=startSolo;
 $("btn-create").onclick=createRoom;
 $("btn-join").onclick=()=>joinRoom();
-$("btn-addai").onclick=()=>{if(mode==="host"&&lobby.players.length<6){const n=lobby.players.filter(p=>p.isAI).length+1;lobby.players.push({id:"ai"+Date.now()+"-"+n,name:"規劃師"+n,isAI:true,host:false,colorIdx:nextColorIdx(lobby.players),ready:true});broadcast();renderLobby()}};
+$("btn-addai").onclick=()=>{if(mode==="host"&&lobby.players.length<6){lobby.players.push({id:"ai"+Date.now(),name:aiNameFor(lobby.players),isAI:true,host:false,colorIdx:nextColorIdx(lobby.players),ready:true});broadcast();renderLobby()}};
 $("btn-ready").onclick=()=>{if(!lobby||G)return;const me=lobby.players.find(p=>p.id===myId);if(!me||me.isAI)return;me.ready=!me.ready;if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"ready",ready:me.ready})}else broadcast();renderLobby()};
 $("btn-start").onclick=()=>{if(mode!=="host"||!lobby.players.every(p=>p.isAI||p.ready))return;enterMapPick(lobby.players)};
 $("btn-leave").onclick=()=>location.reload();
@@ -2158,6 +2260,7 @@ $("btn-mode-host").onclick=()=>setPickMode("host");
 $("btn-game-standard").onclick=()=>setGameMode("standard");
 $("btn-game-full").onclick=()=>setGameMode("full");
 $("btn-map-start").onclick=startChosen;
+$("btn-single-force").onclick=()=>maybeSingleAuto(true);
 $("btn-quit").onclick=()=>location.reload();
 $("btn-home").onclick=()=>location.reload();
 $("btn-again").onclick=()=>{if(mode==="guest"){toast("等房主重開");return}
@@ -2208,12 +2311,22 @@ $("rulesClose").onclick=()=>$("rulesModal").classList.remove("on");
 $("inp-name").value=myName;
 /* 房間殼參數：?room=&host=&name= 直接進遊戲房，不閃首頁、不重複建房 */
 (function(){const q=new URLSearchParams(location.search),room=q.get("room"),host=q.get("host"),name=(q.get("name")||"").slice(0,8);
- if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;window.roomCode=room;if(name){myName=name;$("inp-name").value=name}
- show("scr-lobby");$("lobbyCode").textContent=room;$("lobbyMsg").textContent=host==="1"?"沿用平台房號開遊戲房…":"進遊戲房中…";
+ if(name){myName=name;$("inp-name").value=name}
+ if(SINGLE)document.body.classList.add("single");
+ if(!/^\d{4}$/.test(room||"")){
+  if(SINGLE){mode="solo";myId="host";lobby=null;
+   const players=[{id:"host",name:myName||"玩家",isAI:false,host:true,colorIdx:0,ready:true}];
+   const want=SINGLE.ai?SINGLE.ain:0;
+   for(let i=0;i<want&&players.length<6;i++)players.push({id:"ai"+i,name:aiNameFor(players),isAI:true,aiDiff:SINGLE.aidiff,colorIdx:i+1,ready:true});
+   enterMapPick(players)}
+  return}
+ window.__lobbyRoom=room;window.roomCode=room;
+ if(SINGLE)show("scr-maps");
+ else{show("scr-lobby");$("lobbyCode").textContent=room;$("lobbyMsg").textContent=host==="1"?"沿用平台房號開遊戲房…":"進遊戲房中…"}
  if(host==="1")createRoom();else joinRoom(room)})();
 /* 自動試跑：?auto=1 全 AI 一局 */
 window.__wuheTest={newGame,doFlip,scoreOf,legalMoves,penFor,penIdxOf,COLORS,CNAMES,PCOLORS,GOAL_POOL,COMBO_PTS,HUANDU_GOALS,HUADU_GOALS,BAODAO_GOALS,GANGWAN_GOALS,SHUIXIANG_GOALS,SILU_GOALS,XUEYUAN_GOALS,genericStats,goalState,humanAct,restEligible,setMap,
- autoGame(n,mapId,special,gameMode){const g=newGame(Array.from({length:n||2},(_,i)=>({id:"ai"+i,name:"AI"+(i+1),isAI:true})),mapId||'wuhe',special,gameMode);
+ autoGame(n,mapId,special,gameMode){const g=newGame(Array.from({length:n||2},(_,i)=>({id:"ai"+i,name:AI_NAMES[i%AI_NAMES.length],isAI:true})),mapId||'wuhe',special,gameMode);
   g.phase="waitFlip";let guard=0;
   while(g.phase!=="over"&&guard++<600)doFlip(g);
   return{g,scores:g.players.map(p=>scoreOf(g,p))}}};

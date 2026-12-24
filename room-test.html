@@ -829,23 +829,26 @@ function renderModes(){
   try{renderMembers()}catch(e){}
   renderGameSettings();
 }
+var SINGLE_GAMES={card:1,chen:1,dice:1,escape:1,dnd:1,nextstation:1};
+var GAME_SET_LABEL={card:'《刃與契》',chen:'《沉鐘戰線》',dice:'《鍛骰之路》',escape:'《鐘樓公館》',dnd:'《異界冒險團》',nextstation:'《觀光路線規劃師》'};
 function renderGameSettings(){
   var el=$('gameSettings');if(!el)return;
   var gid=pickMode==='vote'?(leadingGame()||pickedGame):pickedGame;
-  if(gid!=='card'){el.innerHTML='';return} /* 逐款一個一個：先刃與契，其他款之後照此加 */
+  if(!SINGLE_GAMES[gid]){el.innerHTML='';return}
   var gs=gameSettings,dis=isHost?'':' disabled';
   function seg(label,opts,key){
     return '<div style="margin:8px 0 4px;font-weight:800;font-size:13px;color:#5a3d1e">'+label+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'
       +opts.map(function(o){var on=String(gs[key])===String(o[0]);
         return '<button data-gs="'+key+'" data-v="'+o[0]+'"'+dis+' style="flex:1;padding:9px 4px;border-radius:10px;border:1px solid #c9973f;font-weight:800;cursor:pointer;background:'+(on?'#c9973f':'#fff8ea')+';color:'+(on?'#fff':'#5a3d1e')+'">'+o[1]+'</button>'}).join('')+'</div>';
   }
+  var body='';
+  if(gid==='card')body+=seg('模式',[[false,'自由混戰'],[true,'2v2 組隊']],'team')+seg('BP 禁選',[[false,'關閉・直接選角'],[true,'開啟・先禁後選']],'bp');
+  if(gid!=='escape')body+=seg('AI',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
+    +(gs.aiOn?seg('AI 人數',[[1,'1 位'],[2,'2 位'],[3,'3 位']],'aiCount')+seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff'):'');
+  else body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">合作逃脫，真人一起進場，不加 AI。</div>';
   el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:10px 12px;margin:8px 0">'
-    +'<div style="font-weight:900;color:#5a3d1e">《刃與契》遊戲設定'+(isHost?'':'（房主設定）')+'</div>'
-    +seg('模式',[[false,'自由混戰'],[true,'2v2 組隊']],'team')
-    +seg('BP 禁選',[[false,'關閉・直接選角'],[true,'開啟・先禁後選']],'bp')
-    +seg('AI 對手',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
-    +(gs.aiOn?seg('AI 人數',[[1,'1 位'],[2,'2 位'],[3,'3 位']],'aiCount')+seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff'):'')
-    +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進 '+(gs.bp?'BP 禁選':'選角')+'，不會再跳第二個房間。</div></div>';
+    +'<div style="font-weight:900;color:#5a3d1e">'+GAME_SET_LABEL[gid]+'遊戲設定'+(isHost?'':'（房主設定）')+'</div>'+body
+    +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('[data-gs]'),function(b){
     b.onclick=function(){if(!isHost)return;var k=b.dataset.gs,v=b.dataset.v;
       gameSettings[k]=(v==='true')?true:(v==='false')?false:(k==='aiCount'?parseInt(v,10):v);
@@ -853,7 +856,7 @@ function renderGameSettings(){
   });
 }
 function settingsQS(gameId){
-  if(gameId!=='card'||!curSettings)return '';
+  if(!SINGLE_GAMES[gameId]||!curSettings)return '';
   var gs=curSettings;
   return '&single=1&humans='+Math.max(1,curHumans||1)+'&bp='+(gs.bp?1:0)+'&team='+(gs.team?1:0)
     +'&ai='+(gs.aiOn?1:0)+'&ain='+(gs.aiCount||1)+'&aidiff='+encodeURIComponent(gs.aiDiff||'normal');

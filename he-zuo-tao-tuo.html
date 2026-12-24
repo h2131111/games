@@ -437,6 +437,53 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 </style><style>/* 3B 規則書側頁籤不壓字：內容左內距加大，頁籤維持原大小（2026-12-18） */@media(max-width:900px){.wrap{padding-left:44px}}</style>
 </head>
 <body>
+<style id="single-room-escape-2026-12-24">
+/* 單房間選角：手機一屏，角色牆橫滑 */
+.singlepick .wrap{padding:10px 12px 14px;max-width:980px}
+.sp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sp-head h1{margin:0;font-size:23px;letter-spacing:.05em}
+.sp-status{color:var(--purple2);font-size:14px;font-weight:700}
+.sp-note{color:var(--muted);font-size:13px;line-height:1.55;margin:4px 0 8px}
+.diffrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.diffrow .dlab{color:var(--muted);font-size:13.5px;font-weight:700}
+.diffbtn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.diffbtn.on{border-color:#c9a45c;color:#f3e5c3;background:rgba(201,164,92,.16)}
+.diffbtn:disabled{opacity:.75;cursor:default}
+.singlepick .lm-wall{display:flex;overflow-x:auto;gap:11px;padding:2px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.singlepick .lm-card{flex:0 0 min(44vw,196px);scroll-snap-align:start}
+.singlepick .lm-card>img{height:min(30dvh,300px);aspect-ratio:auto}
+.singlepick .lm-meta{padding:8px 10px 10px}
+.sp-readybar{position:sticky;bottom:10px;display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.sp-readybar .btn{white-space:nowrap;padding:10px 9px;font-size:14px}
+.sp-readybar .btn.primary{flex:1.5}
+.tutmask{position:fixed;inset:0;z-index:65;background:rgba(6,5,10,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.tutbox{width:min(440px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(168deg,#1e2a4d,#121a33 70%);border:1.5px solid rgba(216,178,106,.75);border-radius:18px;padding:20px;box-shadow:0 22px 56px rgba(0,0,0,.65)}
+.tutbox h2{margin:0 0 4px;font-size:20px;color:#f3e5c3}
+.tutstep{color:#c9bdf0;font-size:13px;font-weight:800;letter-spacing:.08em}
+.tutbody{color:#e8e4f2;font-size:15.5px;line-height:1.75;margin:10px 0 14px;min-height:104px}
+.tutdots{display:flex;gap:7px;justify-content:center;margin:0 0 14px}
+.tutdots i{width:9px;height:9px;border-radius:50%;border:1px solid #c9a45c}
+.tutdots i.on{background:#e8c476}
+.tutbtns{display:flex;gap:8px}
+.tutbtns .btn{flex:1}
+.tutbtns .btn.primary{flex:1.4}
+@media(max-width:640px){
+ .scene{height:34dvh}
+ .gamewrap{padding:10px 12px 24px}
+ .gamewrap .players{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+ .gamewrap .pchip{flex:none}
+ .objective{font-size:14px;padding:9px 12px;margin:8px 0}
+ .singlepick .lm-tools{margin-bottom:8px}
+ .diffrow{flex-wrap:nowrap}
+ .diffbtn{padding:7px 9px;font-size:13px;white-space:nowrap}
+ .diffrow .dlab{white-space:nowrap;font-size:13px}
+ .sp-note{font-size:12.5px}
+ .topbar .in{padding:8px 10px;gap:7px;flex-wrap:nowrap}
+ .timer{font-size:22px}
+ .topmeta{font-size:12px;white-space:nowrap}
+ .iconbtn{padding:6px 9px;font-size:12.5px;white-space:nowrap}
+}
+</style>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
 <div class="skinmodal hidden" id="skinModal" role="dialog" aria-modal="true" aria-labelledby="skinModalName"></div>
@@ -695,10 +742,17 @@ function fmt(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%
 
 /* ================= 全域狀態 ================= */
 var me={name:"",role:"detective",id:null,isHost:false,solo:false,roomCode:""};
+/* 單房間（2026-12-24）：平台房開始帶 single=1&humans=N 直達選角/選難度，
+   無第二房間/大房號卡/隊員列表再開始，局內不顯示房號；真人到齊＋全員選好自動開場。
+   AI 隊友不適用：合作解謎的私人線索、同步機關都要真人分工，ai/ain/aidiff 參數忽略不加人。 */
+var SINGLE=(function(){try{var q=new URLSearchParams(location.search);if(q.get("single")!=="1")return null;
+ return{humans:Math.max(1,Math.min(8,parseInt(q.get("humans"),10)||1)),
+ ai:q.get("ai")==="1",ain:Math.max(0,Math.min(7,parseInt(q.get("ain"),10)||0)),
+ aidiff:q.get("aidiff")||"",diff:q.get("diff")||q.get("difficulty")||""};}catch(e){return null}})();
 var peer=null,hostConn=null,guestConns={}; /* host: id->conn */
 var G=null;          /* host 權威狀態（只有房主有完整版） */
 var S=null;          /* 我收到的 snapshot */
-var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:"normal",err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null,skinView:{},confirmAct:null,splitView:null,splitDraft:"",panoLoading:{},splitZoom:{s:1,x:0,y:0},poemDrafts:[],lateralDrafts:[]};
+var ui={screen:"home",room:"hall",tab:"bag",selItems:[],chatDraft:"",codeDraft:"",nameDraft:"",joinDraft:"",duration:60,difficulty:(SINGLE&&["easy","normal","expert"].indexOf(SINGLE.diff)>=0?SINGLE.diff:"normal"),err:"",joining:false,zoom:{s:1,x:0,y:0},coinGameId:null,coinAward:null,skinPreview:null,skinView:{},confirmAct:null,splitView:null,splitDraft:"",panoLoading:{},splitZoom:{s:1,x:0,y:0},poemDrafts:[],lateralDrafts:[]};
 var lastSfxSeq=0,toastTimer=null,remainLocal=null,remainAt=0;
 
 function confirmStep(key,label,fn){
@@ -1519,7 +1573,7 @@ function addPlayer(id,name,role,skin){
     if(free.length){role=free[0].id;skin=0;note="你選的角色已被隊友選走，改為「"+free[0].name+"」。";}
   }
   var p={id:id,acct:(arguments[4]||null),name:name||"玩家",role:role,skin:validSkin(skin),items:[],abilityLeft:roleById(role).uses,
-         privateNotes:[],connected:true};
+         privateNotes:[],connected:true,ready:false};
   G.players.push(p);
   return {player:p,note:note};
 }
@@ -1917,7 +1971,7 @@ function snapshotFor(pid){
     handles:{left:!!leftP,right:!!rightP,
              leftBy:leftP?leftP.name:"",rightBy:rightP?rightP.name:""},
     players:G.players.map(function(p){return{id:p.id,name:p.name,role:p.role,
-      itemCount:p.items.length,abilityLeft:p.abilityLeft,connected:p.connected,skin:p.skin||0,isYou:p.id===pid};}),
+      itemCount:p.items.length,abilityLeft:p.abilityLeft,connected:p.connected,ready:!!p.ready,skin:p.skin||0,isYou:p.id===pid};}),
     yourItems:meP?meP.items.slice():[],
 sharedBag:sharedBag().slice(),
 selLocks:Object.keys(selLocks()).filter(function(k){return selLocks()[k].until>Date.now();})
@@ -1936,31 +1990,9 @@ secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     split:(function(){var sp=splitState();return{cluePts:sp.cluePts,found:Object.keys(sp.found),dials:sp.dials.slice(),turns:sp.turns.slice(),mechOpen:sp.mechOpen,tries:sp.tries,fb:sp.fbBy[pid]||""};})()
   };
 }
-var slotSaveAt=0,slotSaveTimer=null;
-function escapeSlotSave(){
-  if(!window.LeSlots||!me.isHost||!G||G.phase!=="playing")return;
-  var now=Date.now();if(now-slotSaveAt<800){if(!slotSaveTimer)slotSaveTimer=setTimeout(function(){slotSaveTimer=null;slotSaveAt=0;escapeSlotSave()},820);return}slotSaveAt=now;
-  var n=LeSlots.active('escape'),story=G.story?Object.keys(G.story).length:0;
-  LeSlots.update('escape',n,{lastPlayed:now,
-    summary:'進行中 · 真相 '+story+'/9 · '+G.players.map(function(p){return p.name}).join('、'),
-    players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,char:p.role}}),
-    data:JSON.parse(JSON.stringify(G))});
-}
-function escapeSlotRestore(){
-  if(!window.LeSlots)return false;
-  var m=LeSlots.slot('escape',LeSlots.active('escape'));
-  if(!m.data||m.data.phase!=="playing")return false;
-  G=JSON.parse(JSON.stringify(m.data));
-  var myAcct=LeSlots.accountId(),hostP=null;
-  G.players.forEach(function(p){p.connected=false;if(myAcct&&p.acct===myAcct)hostP=p});
-  if(!hostP)hostP=G.players[0];
-  if(hostP){hostP.id=me.id;hostP.acct=myAcct||hostP.acct;hostP.name=me.name;hostP.connected=true;me.role=hostP.role}
-  /* 接續時把剩餘時間接回來（存檔當下剩多少就剩多少，不因離線扣光） */
-  if(m.lastPlayed&&G.endsAt)G.endsAt+=Math.max(0,Date.now()-m.lastPlayed);
-  ui.screen="game";startHostLoop();
-  logMsg("💾 接續第 "+LeSlots.active('escape')+" 格"+(m.teamName?"「"+esc(m.teamName)+"」":"")+"，朋友進房依帳號 ID 接回角色。","good");
-  broadcast();return true;
-}
+/* 鐘樓短局不存檔（2026-12-24）：存檔 UI 已拿掉，不再寫入/接續儲存格。 */
+function escapeSlotSave(){}
+function escapeSlotRestore(){return false;}
 function broadcast(){
   if(!G)return;
   escapeSlotSave();
@@ -2002,10 +2034,23 @@ function applyAction(pid,act){
   if(a==="setRole"&&G.phase==="lobby"){
     if(!ROLES.some(function(r){return r.id===act.role;}))return; /* 無效角色 id 不收 */
     if(G.players.some(function(q){return q.id!==pid&&q.role===act.role;})){deny(pid,"這個角色已被隊友選走");return;}
-    p.role=act.role;p.skin=guestSkinAllowed(act.role,act.skin,p.acct,p.name,act.skins);p.abilityLeft=roleById(act.role).uses;broadcast();return;
+    p.role=act.role;p.skin=guestSkinAllowed(act.role,act.skin,p.acct,p.name,act.skins);p.abilityLeft=roleById(act.role).uses;broadcast();maybeSingleStart();return;
   }
   if(a==="setSkin"&&G.phase==="lobby"){
     p.skin=guestSkinAllowed(p.role,act.skin,p.acct,p.name,act.skins);broadcast();return;
+  }
+  if(a==="setReady"&&G.phase==="lobby"){
+    p.ready=!!act.ready;broadcast();maybeSingleStart();return;
+  }
+  if(a==="setDifficulty"&&G.phase==="lobby"){
+    if(!SINGLE||pid!==me.id||!DIFFS[act.difficulty]||act.difficulty===G.difficulty)return;
+    var _players=G.players;
+    ui.difficulty=act.difficulty;
+    G=newGame(act.difficulty);
+    _players.forEach(function(pl){pl.items=[];pl.privateNotes=[];pl.ready=false;
+      pl.abilityLeft=roleById(pl.role).uses;});
+    G.players=_players;
+    broadcast();return;
   }
   if(a==="chat"){
     var text=String(act.text||"").slice(0,200).trim(); if(!text)return;
@@ -2569,6 +2614,12 @@ if(remain<=0){endGame(false);changed=true;}
 if(changed)broadcast();
 },1000);
 }
+function maybeSingleStart(){
+  if(!SINGLE||!me.isHost||!G||G.phase!=="lobby")return;
+  if(G.players.length<SINGLE.humans)return;
+  if(!G.players.every(function(p){return p.ready&&p.connected!==false;}))return;
+  startGame();
+}
 function startGame(){
   if(!G||G.phase!=="lobby")return;
   G.phase="playing";G.startedAt=Date.now();try{window.scrollTo(0,0)}catch(e){}
@@ -2669,7 +2720,7 @@ function setupPeerEvents(){
       if(window.__lobbyRoom){setTimeout(function(){createRoom(true)},2200)}else createRoom(true);return;
     }
     if(err&&err.type==="peer-unavailable"){
-      ui.joining=false;ui.err="找不到這個房號，確認房主已建房、號碼沒打錯。";render();
+      ui.joining=false;ui.err=SINGLE?"還在等房主準備，自動重試中…":"找不到這個房號，確認房主已建房、號碼沒打錯。";render();
     }
   });
 }
@@ -2691,21 +2742,20 @@ function createRoom(retry){
   peer.on("open",function(id){
     me.id=id;
     withGenLoading(function(){
-      if(escapeSlotRestore())return;
       G=newGame(ui.difficulty);
-      var _rc=window.LeSlots?LeSlots.charFor('escape',LeSlots.active('escape'),LeSlots.accountId(),me.name):null;
-      if(_rc&&ROLES.some(function(r){return r.id===_rc}))me.role=_rc;
       addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
-      ui.screen="lobby";broadcast();
+      ui.screen="lobby";broadcast();maybeSingleStart();
     });
   });
   peer.on("connection",function(conn){
     conn.on("data",function(msg){
       if(msg.type==="hello"){
         var _acct=msg.acct?String(msg.acct):null;
-        var _back=_acct?G.players.filter(function(p){return p.acct&&p.acct===_acct})[0]:null;
+        var _back=_acct?G.players.filter(function(p){return p.acct&&p.acct===_acct&&p.connected===false})[0]:null;
         if(G.phase!=="lobby"&&!_back){conn.send({type:"reject",text:"遊戲已經開始了，等下一局吧。"});return;}
         if(!_back&&G.players.length>=8){conn.send({type:"reject",text:"房間滿了（最多 8 人）。"});return;}
+        if(SINGLE&&!_back&&G.players.filter(function(p){return p.connected!==false;}).length>=SINGLE.humans){
+          conn.send({type:"reject",text:"這一局的人數已滿。"});return;}
         guestConns[conn.peer]=conn;
         var r;
         if(_back){_back.id=conn.peer;_back.name=String(msg.name||_back.name).slice(0,12);_back.connected=true;
@@ -2713,14 +2763,12 @@ function createRoom(retry){
           r={player:_back};logMsg("<b>"+esc(_back.name)+"</b> 回來了，接回上次的角色。");}
         else{
           var _role=msg.role;
-          if(window.LeSlots){var _cr=LeSlots.charFor('escape',LeSlots.active('escape'),_acct,String(msg.name||""));
-            if(_cr)_role=_cr;}
           r=addPlayer(conn.peer,String(msg.name||"玩家").slice(0,12),_role,guestSkinAllowed(_role,msg.skin,_acct,msg.name,msg.skins),_acct);
           logMsg("<b>"+esc(r.player.name)+"</b> 加入了房間。");
         }
         conn.send({type:"welcome",roomCode:me.roomCode});
         if(r.note)conn.send({type:"toast",text:r.note});
-        broadcast();
+        broadcast();maybeSingleStart();
       }else if(msg.type==="action"){
         applyAction(conn.peer,msg.act);
       }
@@ -2748,7 +2796,7 @@ function joinRoom(code){
     me.id=id;
     hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
     var timeout=setTimeout(function(){
-      if(ui.joining){ui.joining=false;ui.err="連線逾時，確認房號與網路後再試。";render();}
+      if(ui.joining){ui.joining=false;ui.err=SINGLE?"連線逾時，自動重試中…":"連線逾時，確認房號與網路後再試。";render();}
     },12000);
     hostConn.on("open",function(){
       hostConn.send({type:"hello",acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role),skins:unlockedSkins()});
@@ -2768,7 +2816,6 @@ function joinRoom(code){
 function startSolo(){
   me.isHost=true;me.solo=true;me.id="solo";me.roomCode="單人";
   withGenLoading(function(){
-    if(escapeSlotRestore())return;
     G=newGame(ui.difficulty);
     addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
     ui.screen="lobby";broadcast();
@@ -2969,7 +3016,7 @@ function renderHome(){
 Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'+(ui.difficulty===k?" selected":"")+'>'+d.name+'・'+d.desc+'</option>';}).join("")+
 '</select></div></div>'+roleGrid(me.role,null)+'</div>'+
 
-  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div id="slotBar" style="margin-bottom:12px"></div><div class="row">'+
+  '<div class="card"><h2>開始<span class="sub">🪙 樂幣 '+getCoins()+'（通關越快，獎勵越多）</span></h2><div class="row">'+
   '<button class="btn primary big" id="createBtn">建房（產生 4 位房號）</button>'+
   '<button class="btn big" id="soloBtn">單人試玩</button></div>'+
   '<div class="row" style="margin-top:14px"><div class="field"><label class="lab">加入朋友的房間：輸入 4 位房號</label>'+
@@ -2978,7 +3025,7 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
   '<div class="err">'+esc(ui.err)+'</div></div>'+
 
   '<details class="how"><summary>怎麼玩</summary><div>'+
-  '先選儲存格（5 格，不同團分開存，中途停同格接續，依帳號 ID 接回角色）。房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
+  '房主建房後把 4 位房號告訴朋友，朋友輸入房號加入，房主按開始。從平台房間開始則直達選角，全員選好自動開場。遊戲中四個房間自由探索：搜查拿物品、物品可以交給隊友、兩件物品能組合（在背包點選兩件再按組合）。<br>'+
   '難度有梯度：入門 45 分鐘（4 符號／4 線、子謎題簡化、假線索 1 條）、標準 60 分鐘（4–8 人自動 +5 分；6／6、每道主謎約 5–10 分鐘紙筆推理、假線索 2 條）、專家 70 分鐘（7／7、5 位密碼、子謎題加難、假線索 3 條、錯誤懲罰 ×1.5）。人少自動補時：1 人 +15 分、2 人 +10 分、3 人 +5 分。隊友離線時身上物品會掉進共享背包、私人紙條公開，不會卡死；共享謎題選取有鎖定與答錯冷卻，防誤觸/惡作劇扣光時間。<br>'+
   '謎題類型多元、探索分區、多題可同時分工：玄關找不同（眼力）與守則題（橫向思考）、溫室圖案規律（圖形）與對稱拼圖（形狀空間）、書房藏頭諧音字謎（文字）、地下室顏色轉輪。書架約束是圖騰密碼，三張密碼卡拼齊才能解碼；電箱約束是顏色暗語；保險箱是數學方程式。三道主謎的約束分散在各房間與各隊友紙條上，必須全部唸出來、列成表交叉排除才有唯一解——線索足夠，不用硬猜，但要動腦。公館會混入藍墨水假線索，真線索是黑墨、刻字或帶鐘形火漆。選滿才判定一次，不逐格告訴對錯。圖形題形狀、顏色、數量、旋轉四層規律同時變化且週期不同；眼力題要在豐富的公館全景圖裡找細微差異（顏色深淺、大小、傾斜、翻轉、角落記號）。每道謎題都和劇情綁在一起：解開就揭露一段真相，九段拼齊才知道公館的秘密，側欄「真相」頁可以隨時回看。<br>'+
   '場景圖可以雙指捏合放大、拖動平移、雙擊重置，橫放手機版面會自動展開。通關依剩餘時間發樂幣，越快逃出越多。<br>'+
@@ -2994,7 +3041,6 @@ Object.keys(DIFFS).map(function(k){var d=DIFFS[k];return '<option value="'+k+'"'
     me.name=(ui.nameDraft||"").trim()||"玩家"+Math.floor(10+Math.random()*90);
     ui.nameDraft=me.name;audio();
   }
-  if(window.LeSlots)LeSlots.mountBar(document.getElementById("slotBar"),"escape");
   document.getElementById("createBtn").addEventListener("click",function(){readyName();ui.err="";createRoom();});
   document.getElementById("soloBtn").addEventListener("click",function(){readyName();startSolo();});
   document.getElementById("joinBtn").addEventListener("click",function(){
@@ -3010,7 +3056,100 @@ function playerChips(){
       (S.phase==="playing"?"・背包 "+p.itemCount+" 件":"")+(p.connected?"":"・離線")+'</div></div></div>';
   }).join("")+"</div>";
 }
+
+/* ===== 開局教學彈窗（2026-12-24）：4-5 步可跳過，第一次在選角/大廳自動跳，
+   此時倒數還沒開始，教學不扣時間；局內提示仍照原規則扣時。 ===== */
+var TUT_STEPS=[
+ {t:"目標",b:"倒數歸零前，全員一起逃出公館。選好角色、按「我選好了」，真人到齊且全員選好就會自動開場。現在看教學還沒開始計時，不扣時間。"},
+ {t:"探索場景",b:"上方切換玄關、溫室、書房、地下室。場景圖可以左右滑看完整畫面、雙指放大、雙擊還原。點搜查按鈕找物品與線索，多個謎題可以同時分工進行。"},
+ {t:"背包與組合",b:"拿到的物品在背包頁，可以交給隊友，也可以選兩件組合（例如蠟燭＋打火機、齒輪＋潤滑油）。每位角色的能力都有代價，用之前先想清楚。"},
+ {t:"線索要說出來",b:"口袋裡的紙條只有你看得到，要唸給隊友聽，全部線索交叉推理才有唯一解。藍墨水寫的是假線索；黑墨、刻字、帶鐘形火漆的才可信。"},
+ {t:"同步與提示",b:"後段機關要不同隊友分守不同地點、在窗口內同時操作，先講好誰守哪一處。真的卡住可用三段提示（盤點→線索→一小部分解答），提示會扣時間，所以先自己推理看看。"}
+];
+var tutIdx=0,tutOpen=false;
+function tutSeen(){try{return localStorage.getItem("leyou-escape-tutorial-seen")==="1";}catch(e){return false;}}
+function tutMarkSeen(){try{localStorage.setItem("leyou-escape-tutorial-seen","1");}catch(e){}}
+function closeTutorial(){tutOpen=false;var m=document.getElementById("tutMask");if(m)m.remove();}
+function openTutorial(manual){
+  if(tutOpen)return;
+  if(!manual&&tutSeen())return;
+  tutOpen=true;tutIdx=0;
+  var m=document.createElement("div");m.id="tutMask";m.className="tutmask";
+  m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","開局教學");
+  document.body.appendChild(m);
+  function draw(){
+    var st=TUT_STEPS[tutIdx],last=tutIdx===TUT_STEPS.length-1;
+    m.innerHTML='<div class="tutbox"><div class="tutstep">教學 '+(tutIdx+1)+' / '+TUT_STEPS.length+'</div>'+
+      '<h2>'+st.t+'</h2><div class="tutbody">'+st.b+'</div>'+
+      '<div class="tutdots">'+TUT_STEPS.map(function(_,i){return '<i class="'+(i===tutIdx?"on":"")+'"></i>';}).join("")+'</div>'+
+      '<div class="tutbtns"><button class="btn" id="tutSkip">跳過</button>'+
+      (tutIdx>0?'<button class="btn" id="tutPrev">上一步</button>':"")+
+      '<button class="btn primary" id="tutNext">'+(last?"知道了":"下一步")+'</button></div></div>';
+    m.querySelector("#tutSkip").addEventListener("click",function(){tutMarkSeen();closeTutorial();});
+    var pv=m.querySelector("#tutPrev");
+    if(pv)pv.addEventListener("click",function(){tutIdx--;draw();});
+    m.querySelector("#tutNext").addEventListener("click",function(){
+      if(last){tutMarkSeen();closeTutorial();}else{tutIdx++;draw();}
+    });
+  }
+  draw();
+}
+function maybeAutoTutorial(){
+  if(S&&S.phase==="lobby"&&!tutSeen())openTutorial(false);
+}
+/* 單房間選角/選難度：無房號卡、無隊員列表、無再按開始 */
+function renderSinglePick(){
+  var taken={};S.players.forEach(function(p){taken[p.role]=p.isYou?"你":p.name;});
+  var meP=S.players.filter(function(p){return p.isYou;})[0];
+  var arrived=S.players.length,readyN=S.players.filter(function(p){return p.ready;}).length;
+  var status=arrived<SINGLE.humans?("等隊友進來（已到 "+arrived+" / "+SINGLE.humans+" 人），不用輸入房號")
+    :(meP&&meP.ready?"已選好，等全員選好就自動開場（已選好 "+readyN+" / "+arrived+"）"
+    :"選好角色按「我選好了」，全員選好自動開場（已選好 "+readyN+" / "+arrived+"）");
+  var diffHtml='<div class="diffrow"><span class="dlab">難度（房主）</span>'+
+    Object.keys(DIFFS).map(function(k){var d=DIFFS[k];
+      return '<button class="diffbtn'+(S.difficulty===k?" on":"")+'" data-diff="'+k+'"'+(me.isHost?"":" disabled")+'>'+d.name+d.minutes+'分</button>';
+    }).join("")+'</div>';
+  app.innerHTML='<div class="singlepick"><div class="wrap">'+
+  '<div class="sp-head"><h1>《鐘樓公館》</h1><span class="sp-status">選你的角色</span></div>'+
+  '<p class="sp-note">'+esc(status)+'。點角色進詳情，左右滑造型大圖，按「穿戴」套用；造型純外觀。'+
+  (SINGLE.ai&&SINGLE.ain>0?"合作解謎不加 AI 隊友，私人線索與同步機關都由真人分工。":"")+'</p>'+
+  diffHtml+roleGrid(S.yourRole,taken)+
+  '<div class="sp-readybar"><button class="btn primary big" id="readyBtn">'+
+  (meP&&meP.ready?"✓ 已選好（點可取消）":"我選好了")+'</button>'+
+  '<button class="btn" id="tutBtn">教學</button>'+
+  '<button class="btn" id="musicBtn" aria-label="音樂開關" title="音樂">'+(musicOn?"🔊":"🔇")+'</button>'+
+  '<button class="btn" id="voiceBtn" aria-label="語音開關" title="語音">'+(voiceOn?"🎙️開":"🎙️")+'</button>'+
+  '<button class="btn" id="leaveBtn">離開</button></div>'+
+  '</div></div>';
+  bindRoleGrid(true);
+  app.querySelectorAll("[data-diff]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var k=b.getAttribute("data-diff");
+      if(k===S.difficulty)return;
+      ui.difficulty=k;
+      withGenLoading(function(){dispatch({a:"setDifficulty",difficulty:k});});
+    });
+  });
+  document.getElementById("readyBtn").addEventListener("click",function(){
+    audio();dispatch({a:"setReady",ready:!(meP&&meP.ready)});
+  });
+  document.getElementById("tutBtn").addEventListener("click",function(){openTutorial(true);});
+  document.getElementById("musicBtn").addEventListener("click",function(){setMusic(!musicOn);});
+  document.getElementById("voiceBtn").addEventListener("click",toggleVoice);
+  document.getElementById("leaveBtn").addEventListener("click",leaveSingle);
+}
+
+function leaveSingle(){backHome();SINGLE=null;render();}
+function renderSingleWait(){
+  app.innerHTML='<div class="singlepick"><div class="wrap">'+
+  '<div class="sp-head"><h1>《鐘樓公館》</h1><span class="sp-status">正在進場…</span></div>'+
+  '<p class="sp-note">'+esc(ui.err||"等隊友到齊，馬上直達選角，不用輸入房號。")+'</p>'+
+  '<div class="sp-readybar"><button class="btn" id="leaveBtn">離開</button></div>'+
+  '</div></div>';
+  document.getElementById("leaveBtn").addEventListener("click",leaveSingle);
+}
 function renderLobby(){
+  if(SINGLE){renderSinglePick();return;}
   var taken={};S.players.forEach(function(p){taken[p.role]=p.isYou?"你":p.name;});
   app.innerHTML='<div class="wrap">'+
   '<div class="hero"><img src="__IMG37__" alt="鐘樓公館玄關"><div class="shade"></div>'+
@@ -3404,14 +3543,17 @@ function renderTop(){
   var el=document.getElementById("topbar");if(!el)return;
   var remain=remainLocal==null?(S?S.remaining:0):remainLocal;
   el.innerHTML='<div class="in"><div class="timer'+(remain<180&&S&&S.phase==="playing"?" warn":"")+'" id="timerEl">'+fmt(remain)+'</div>'+
-    '<div class="topmeta">'+(me.solo?"單人模式":"房號 "+esc(S.roomCode))+'・'+S.players.length+' 人・'+S.diffName+'難度</div>'+
+    '<div class="topmeta">'+(me.solo?"單人":SINGLE?"合作逃脫":"房號 "+esc(S.roomCode))+'・'+S.players.length+'人・'+S.diffName+'</div>'+
     '<div class="spacer"></div>'+
-    '<button class="iconbtn'+(musicOn?" on":"")+'" id="musicBtn2">'+(musicOn?"🔊 音樂":"🔇 音樂")+'</button>'+
-    (me.solo?"":'<button class="iconbtn'+(voiceOn?" on":"")+'" id="voiceBtn2">'+(voiceOn?"🎙️ 語音開":"🎙️ 語音")+'</button>')+
+    '<button class="iconbtn'+(musicOn?" on":"")+'" id="musicBtn2" aria-label="音樂開關" title="音樂">'+(musicOn?"🔊":"🔇")+'</button>'+
+    (me.solo?"":'<button class="iconbtn'+(voiceOn?" on":"")+'" id="voiceBtn2" aria-label="語音開關" title="語音">'+(voiceOn?"🎙️開":"🎙️")+'</button>')+
+    '<button class="iconbtn" id="tutBtn2">教學</button>'+
     '</div>';
   document.getElementById("musicBtn2").addEventListener("click",function(){setMusic(!musicOn);});
   var vb=document.getElementById("voiceBtn2");
   if(vb)vb.addEventListener("click",toggleVoice);
+  var tb=document.getElementById("tutBtn2");
+  if(tb)tb.addEventListener("click",function(){openTutorial(true);});
 }
 function panoSrc(id){
   if(window.__ESC_PANO&&window.__ESC_PANO[id])return window.__ESC_PANO[id];
@@ -3490,7 +3632,7 @@ function renderGame(){
     /* 停留在鎖住的房間時顯示鎖定畫面，仍可切換 */
   }
   var room=ROOMS[ui.room],locked=roomLocked(ui.room);
-  app.innerHTML='<div class="topbar" id="topbar"></div><div class="wrap">'+
+  app.innerHTML='<div class="topbar" id="topbar"></div><div class="wrap gamewrap">'+
     '<div class="objective"><button class="hintbtn" id="hintBtn" '+(S.nextHintCost==null?"disabled":"")+'>'+
     (S.nextHintCost==null?"提示已用完（"+S.stageLabel+"）":"💡 提示・"+S.stageLabel+"・"+["第一段盤點","第二段線索","第三段解答"][S.hintLevel]+"（−"+S.nextHintCost+" 秒）")+'</button>🎯 '+S.objective+
     (S.sedativeUntil&&Date.now()<S.sedativeUntil?' 鎮定劑副作用中：警報扣時 +50%。':"")+
@@ -3737,11 +3879,13 @@ function renderResult(){
 }
 function render(){
   leTrack();
-  if(ui.screen==="home")renderHome();
+  if(SINGLE&&!S)renderSingleWait();
+  else if(ui.screen==="home")renderHome();
   else if(!S)renderHome();
   else if(S.phase==="lobby")renderLobby();
   else if(S.phase==="playing")renderGame();
   else if(S.phase==="ended")renderResult();
+  maybeAutoTutorial();
 }
 /* 本地倒數顯示（房主 snapshot 校正） */
 setInterval(function(){

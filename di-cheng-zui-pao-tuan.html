@@ -1349,7 +1349,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <a href="index.html" title="回首頁" aria-label="回平台首頁" style="color:inherit;text-decoration:none;cursor:default;-webkit-tap-highlight-color:transparent" onpointerdown="this.style.opacity=.55" onpointerup="this.style.opacity=1" onpointerleave="this.style.opacity=1"><h1 style="cursor:pointer">🏰 異界冒險團</h1></a>
 <p class="small" style="margin:2px 0 0">1–8 人遠端連線 · DM 有夠北爛</p>
 </div>
-<div class="top-actions"><span class="badge"><span class="dot" id="connDot"></span><span id="connText">尚未連線</span></span><button class="iconbtn" id="btnSettings" aria-label="設定">⚙️ 設定</button></div>
+<div class="top-actions"><button class="iconbtn" id="btnTutorial" aria-label="玩法教學">？ 教學</button><span class="badge"><span class="dot" id="connDot"></span><span id="connText">尚未連線</span></span><button class="iconbtn" id="btnSettings" aria-label="設定">⚙️ 設定</button></div>
 </div>
 
 <!-- ============ 連線頁 ============ -->
@@ -1377,7 +1377,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <div class="deco-div" aria-hidden="true"><span>✦ ✧ ✦</span></div>
 <div class="card">
 <p class="small" style="margin-top:0">名字只負責定調，內容不透露。每個地點全員同時行動、路線選了就錯過另一條、結局看你們怎麼選。完成過的劇本可重玩，每次抽取都不同。</p>
+<div class="single-status hidden" id="singlePickStatus"></div>
 <div class="gchips" id="pickChips"></div>
+<p class="pick-swipe-hint" aria-hidden="true">← 左右滑看劇本 →</p>
 <div id="pickList"></div>
 <label class="flabel">冒險長度</label>
 <div class="seg" id="pickLenSeg">
@@ -1397,11 +1399,12 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 
 <!-- ============ 大廳 ============ -->
 <section id="scrLobby" class="hidden">
-<div class="banner tall"><img data-img="decor-lobby" alt="" decoding="async" loading="lazy"><span class="cap">🍺 冒險者酒館 · 等大家集合</span></div>
+<div class="banner tall"><img data-img="decor-lobby" alt="" decoding="async" loading="lazy"><span class="cap" id="lobbyCap">🍺 冒險者酒館 · 等大家集合</span></div>
+<div class="single-status hidden" id="singleStatus"></div>
 <div class="card">
-<h2>房號（傳給朋友）</h2>
-<div class="codebox"><div class="code" id="roomCodeBig">----</div><button class="copybtn" id="btnCopy">複製</button></div>
-<p class="small">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p><p class="small" id="slotInfo"></p>
+<h2 class="roomcode-only">房號（傳給朋友）</h2>
+<div class="codebox roomcode-only"><div class="code" id="roomCodeBig">----</div><button class="copybtn" id="btnCopy">複製</button></div>
+<p class="small roomcode-only">朋友打開同一個頁面 → 輸入名字和房號 → 直接進房。人數：<b id="pcount">1</b> / 8</p><p class="small" id="slotInfo"></p>
 <div class="err" id="lobbyErr"></div>
 <div id="lobbyPhaseBanner" class="phase-banner" aria-live="polite"></div><h3 style="margin-top:14px">玩家列表（即時）</h3>
 <div class="plist" id="playerList"></div>
@@ -1419,7 +1422,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <p class="small center hidden" id="guestWait">⏳ 房主選好劇本了，等大家選完英雄就開場。先選你的英雄吧！</p>
 </div>
 <div class="deco-div" aria-hidden="true"><span>✦ ✧ ✦</span></div>
-<div class="card">
+<div class="card" id="lobbyHeroCard">
 <div class="banner"><img data-img="decor-herohall" alt="" decoding="async" loading="lazy"><span class="cap">🦸 選你的英雄</span></div>
 <p class="small" style="margin-top:0" id="poolHint">先選劇本方向，點英雄滑造型</p>
 <div class="lm-tools"><input class="lm-search" id="heroSearch" type="search" placeholder="搜尋英雄（名字／職業）" aria-label="搜尋英雄"><button class="lm-toggle" id="heroOwnedToggle">◆ 已擁有造型</button><span class="lm-coin">◉ <span id="heroCoins">0</span> 樂幣</span></div><div class="lm-cats" id="heroCats"></div><div class="herogrid clean" id="heroGrid"></div>
@@ -2410,7 +2413,7 @@ if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
 var snap={v:1,slot:currentSlot(),teamName:(G.teamName||slotTeamName(currentSlot(),null)||""),savedAt:Date.now(),advId:G.advId||null,advName:G.advName,advIntro:G.advIntro,prologue:G.prologue,
 genre:G.genre,pick:G.pick,scenes:G.scenes,branchPool:G.branchPool||[],sceneTotal:G.scenes.length,resumeIdx:resumeIdx,story:G.story||null,storySeed:G.storySeed||"",
 log:(G.log||[]).slice(-20),
-players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,
+players:G.players.map(function(p){return{acct:p.acct||null,name:p.name,hero:p.hero,hp:p.hp,maxHp:p.maxHp,level:p.level,xp:p.xp,isAI:!!p.isAI,aiDiff:p.aiDiff||null,
 gold:p.gold,items:p.items,bag:p.bag,equip:p.equip,alloc:allocOf(p),wins:p.wins||0};})};
 storeCampaignSlot(snap.slot,snap);setSlotMeta(snap.slot,{lastPlayed:snap.savedAt,teamName:snap.teamName});
 }
@@ -2643,6 +2646,13 @@ document.addEventListener("visibilitychange",function(){
 });
 window.addEventListener("pagehide",function(){flushSaves();});
 var peer=null,conns={},isHost=false,myId=null,myName="",roomCode="",myHero=null;
+/* 單房間（2026-12-24）：平台房已選遊戲/存檔格/設定，開始帶 single=1&humans&ai&ain&aidiff 直達選劇本/選英雄，
+   無第二房間大房號、無再按開始；真人到齊補 AI 隊友，全員選好英雄自動出發。非 single 維持舊流程。 */
+var SINGLE=(function(){try{var q=new URLSearchParams(location.search);if(q.get("single")!=="1")return null;
+ return{humans:Math.max(1,Math.min(8,parseInt(q.get("humans"),10)||1)),ai:q.get("ai")!=="0",
+ ain:Math.max(0,Math.min(7,parseInt(q.get("ain"),10)||0)),
+ aidiff:["weak","normal","strong"].indexOf(q.get("aidiff"))>=0?q.get("aidiff"):"normal"};}catch(e){return null}})();
+var singlePickDone=false,singleStarted=false,_singleStartTimer=null,_singleBusy=false;
 var G=null; /* 遊戲狀態（房主權威，廣播給所有人） */
 var reconnectInfo=null;
 var pingTimer=null,lastGuestLatency={};
@@ -2727,6 +2737,7 @@ $("btnCreate").onclick=function(){ myName=$("nameInput").value.trim();showErr("h
  createArmSlot=0; try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();unlockAllAudio();sfx("pop");
 hostResume=null;pickState.repick=false;renderPick();showScreen("scrPick");
+if(SINGLE&&!peer)createRoom(); /* 單房間：先把房開好，朋友直接進來等選劇本，不用等房主選完才連得上 */
 };
 function destroyPeerQuietly(){clearJoinTimer();connToken++;try{if(peer)peer.destroy();}catch(e){}peer=null;}
 function createRoom(resumeSave,opts){
@@ -2736,7 +2747,9 @@ showErr("homeErr","");
 if(typeof Peer==="undefined"){hostResume=null;showScreen("scrHome");showErr("homeErr","連線工具還沒載入完成，請確認網路後重新整理頁面。");return;}
 intentionalLeave=false;
 hostResume=resumeSave||null;
+if(resumeSave||opts.restore)singlePickDone=true;
 pendingPick=(opts.restore&&opts.restore.G&&opts.restore.G.pick)?opts.restore.G.pick:(resumeSave?Object.assign({},resumeSave.pick,{name:resumeSave.advName}):currentPick());
+if(SINGLE&&!singlePickDone&&!resumeSave&&!opts.restore)pendingPick={advId:"pending",genre:"all",len:pickState.len,name:"等房主選劇本…",genreName:"",tag:"房主正在選劇本，選好大家一起選英雄。"};
 roomCode=opts.code||window.__lobbyRoom||genCode();
 setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…":"建立房間中…");
 var token=++connToken;
@@ -2757,8 +2770,8 @@ peer.on("open",function(id){
  if(opts.restore&&opts.restore.G&&opts.restore.G.players)restoreHostState(opts.restore);
  else initHostState();
  lastSessionSave=0;saveSessionSnapshot();
- setConn("on","房主 · 已連線");showScreen("scrLobby");renderAll();startHostPingWatcher();maybeAutoVoice();unlockAllAudio();
- toast(opts.restore?"房間已用同房號 "+roomCode+" 重建，朋友會自動接回來":"房間建立成功！房號 "+roomCode);
+ setConn("on","房主 · 已連線");showScreen(SINGLE&&!singlePickDone?"scrPick":"scrLobby");renderAll();if(SINGLE)maybeSingleStart(false);startHostPingWatcher();maybeAutoVoice();unlockAllAudio();
+  toast(opts.restore?"房間已用同房號 "+roomCode+" 重建，朋友會自動接回來":(SINGLE?(singlePickDone?"進來了，選你的英雄，全員選好自動出發":"先選劇本，朋友會自己進來"):"房間建立成功！房號 "+roomCode));
 });
 peer.on("connection",function(c){if(token===connToken)hostOnConn(c);});
 peer.on("error",function(err){
@@ -2783,10 +2796,12 @@ remapPlayerId(oldHostId,myId);
 var now=Date.now(),hostFound=false;
 G.players.forEach(function(pl){
  if(pl.id===oldHostId||pl.id===myId){pl.id=myId;pl.name=myName;pl.connected=true;pl.latency=0;pl.lastSeen=now;delete pl.offlineAt;delete pl.keepUntil;pl.voice=voice.enabled?voice.mode:"off";pl.muted=voice.muted;hostFound=true;}
- else{pl.connected=false;pl.latency=null;pl.voice="off";pl.muted=false;pl.offlineAt=now;pl.keepUntil=now+180000;}
+  else if(pl.isAI){pl.connected=true;pl.latency=0;pl.lastSeen=now;delete pl.offlineAt;delete pl.keepUntil;pl.voice="off";pl.muted=false;}
+  else{pl.connected=false;pl.latency=null;pl.voice="off";pl.muted=false;pl.offlineAt=now;pl.keepUntil=now+180000;}
 });
 if(!hostFound)G.players.unshift({id:myId,name:myName,hero:myHero,connected:true,latency:0,lastSeen:now,hp:10,maxHp:10,level:1,xp:0,gold:0,items:[],bag:[],equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:{vit:0,foc:0,luk:0}});
 dedupePlayers();
+ if(SINGLE&&!G.single)G.single={humans:SINGLE.humans,ai:SINGLE.ai,ain:SINGLE.ain,aidiff:SINGLE.aidiff,pickDone:true};
 log("🏰 房主 "+myName+" 回來了，房間用同房號重建，朋友重新加入即可接回角色與進度。");
 }
 function joinRoom(code,opts){
@@ -2924,7 +2939,7 @@ function dedupePlayers(){
 if(!G)return;
 var seen={},out=[];
 G.players.forEach(function(pl){
- var key=pl.id===G.hostId?"__host__":normName(pl.name);
+ var key=pl.id===G.hostId?"__host__":(pl.isAI?"__ai__"+pl.id:normName(pl.name));
  if(seen[key]){remapPlayerId(pl.id,seen[key].id);return;}
  seen[key]=pl;out.push(pl);
 });
@@ -2938,7 +2953,7 @@ function hostSweepOffline(){
 if(!G||G.phase!=="lobby")return false;
 var now=Date.now(),changed=false;
 G.players=G.players.filter(function(pl){
- if(pl.id===myId||pl.connected)return true;
+ if(pl.id===myId||pl.isAI||pl.connected)return true;
  if(pl.keepUntil&&now<pl.keepUntil)return true; /* 房主重建後等朋友接回 */
  if(pl.offlineAt&&now-pl.offlineAt>=10000){closeStaleConn(pl.id);changed=true;return false;}
  return true;
@@ -2961,7 +2976,7 @@ $("kickBack").classList.add("open");
 function closeKickConfirm(){kickTargetId=null;var b=$("kickBack");if(b)b.classList.remove("open");}
 function hostKickPlayer(pid){
 if(!isHost||!G||!pid||pid===myId)return false;
-var p=playerById(pid);if(!p)return false;
+var p=playerById(pid);if(!p||p.isAI)return false;
 var name=p.name;
 var c=conns[pid];
 if(c&&c.open){try{c.send({type:"kicked"});}catch(e){}}
@@ -3005,7 +3020,7 @@ function startHostPingWatcher(){
 if(hostPingTimer)return;
 hostPingTimer=setInterval(function(){
 if(!isHost||!G)return;var changed=false,now=Date.now();
-G.players.forEach(function(p){if(p.id!==myId&&p.connected&&p.lastSeen&&now-p.lastSeen>12000){p.connected=false;p.latency=null;p.offlineAt=now;p.voice="off";p.muted=false;changed=true;}});
+G.players.forEach(function(p){if(p.id!==myId&&!p.isAI&&p.connected&&p.lastSeen&&now-p.lastSeen>12000){p.connected=false;p.latency=null;p.offlineAt=now;p.voice="off";p.muted=false;changed=true;}});
 if(hostSweepOffline())changed=true;
 if(changed)broadcastState();
 },4000);
@@ -3024,9 +3039,9 @@ if(!G)initHostState();
 var name=normName(msg.name)||"無名冒險者";
 hostSweepOffline();
 var acct=msg.acct?String(msg.acct):null;
-var sameAcct=acct?G.players.filter(function(pl){return pl.acct&&pl.acct===acct;}):[];
-var sameName=G.players.filter(function(pl){return pl.id!==G.hostId&&normName(pl.name)===name&&(!acct||!pl.acct||pl.acct===acct);});
-var byId=playerById(c.peer);
+var sameAcct=acct?G.players.filter(function(pl){return !pl.isAI&&pl.acct&&pl.acct===acct;}):[];
+var sameName=G.players.filter(function(pl){return !pl.isAI&&pl.id!==G.hostId&&normName(pl.name)===name&&(!acct||!pl.acct||pl.acct===acct);});
+var byId=playerById(c.peer);if(byId&&byId.isAI)byId=null;
 var keeper=null;
 if(sameAcct.length&&sameAcct[0].id!==G.hostId)keeper=sameAcct[0];
 else if(byId&&byId.id!==G.hostId)keeper=byId;
@@ -3037,7 +3052,7 @@ else if(sameName.length){
 var replaced=false;
 if(keeper){
  replaced=keeper.id!==c.peer;
- G.players=G.players.filter(function(pl){return pl===keeper||pl.id===G.hostId||normName(pl.name)!==name;});
+ G.players=G.players.filter(function(pl){return pl===keeper||pl.isAI||pl.id===G.hostId||normName(pl.name)!==name;});
  sameName.forEach(function(pl){if(pl!==keeper){remapPlayerId(pl.id,c.peer);closeStaleConn(pl.id);}});
  if(replaced){remapPlayerId(keeper.id,c.peer);closeStaleConn(keeper.id);keeper.id=c.peer;}
  keeper.name=name;if(acct)keeper.acct=acct;keeper.connected=true;keeper.latency=null;keeper.lastSeen=Date.now();
@@ -3158,7 +3173,8 @@ if(msg.type==="kicked"){leaveRoom();showErr("homeErr","你已被房主移出房�
 /* ================= 遊戲狀態（房主） ================= */
 function initHostState(){
 G={phase:"lobby",saveSlot:(hostResume?normSlot(hostResume.slot||activeSlot()):activeSlot()),teamName:slotTeamName(hostResume?hostResume.slot:activeSlot(),hostResume),hostId:myId,players:[],log:[],advName:"",advId:null,runId:null,sceneIdx:0,sceneTotal:0,scene:null,proposals:[],votes:{},dice:null,result:null,combat:null,combatPicks:{},combatLog:[],endData:null,seed:Date.now(),pick:pendingPick,
-resumeInfo:hostResume?{advId:hostResume.advId||null,advName:hostResume.advName,resumeIdx:hostResume.resumeIdx,sceneTotal:hostResume.scenes.length,savedAt:hostResume.savedAt,players:(hostResume.players||[]).map(function(p){return{name:p.name,hero:p.hero};})}:null};
+resumeInfo:hostResume?{advId:hostResume.advId||null,advName:hostResume.advName,resumeIdx:hostResume.resumeIdx,sceneTotal:hostResume.scenes.length,savedAt:hostResume.savedAt,players:(hostResume.players||[]).map(function(p){return{name:p.name,hero:p.hero};})}:null,
+ single:SINGLE?{humans:SINGLE.humans,ai:SINGLE.ai,ain:SINGLE.ain,aidiff:SINGLE.aidiff,pickDone:!!hostResume||singlePickDone}:null};
 var pr=myHero?heroProgress(myHero):null;var h=myHero?heroById(myHero):null;
 G.players.push({id:myId,acct:accountId(),name:myName,hero:myHero,connected:true,latency:0,lastSeen:Date.now(),hp:h?h.hp:10,maxHp:h?h.hp:10,level:pr?pr.level:1,xp:pr?pr.xp:0,gold:pr?pr.gold:0,items:pr?pr.items.slice():[],bag:pr?pr.bag.slice():[],equip:pr?pr.equip:null,ready:false,voice:voice.enabled?voice.mode:"off",muted:voice.muted,alloc:pr?allocOf(pr):{vit:0,foc:0,luk:0}});
 if(myHero)recalcMaxHp(G.players[0]);
@@ -3202,7 +3218,8 @@ p.goldSeen=p.gold;
 }});
 G.goldSrc=null;
 }
-function broadcastState(){if(!isHost||!G)return;trackGoldLedger();Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send({type:"state",state:stateForPlayer(k)});});queueSaves();saveSessionSnapshot();renderAll();}
+function broadcastState(){if(!isHost||!G)return;trackGoldLedger();Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send({type:"state",state:stateForPlayer(k)});});queueSaves();saveSessionSnapshot();renderAll();
+ if(SINGLE&&!_singleBusy){if(G.phase==="lobby")maybeSingleStart(false);else scheduleSingleAI();}}
 function broadcast(msg){Object.keys(conns).forEach(function(k){var c=conns[k];if(c&&c.open)c.send(msg);});}
 
 /* 把自己的進度寫回 localStorage（房主與訪客都做） */
@@ -3477,7 +3494,7 @@ function phaseBannerHtml(){
  var title="",sub="";
  if(G.phase==="lobby"){
   var noHero=G.players.filter(function(p){return p.connected&&!p.hero;});
-  title="🪑 準備階段：選英雄";sub=noHero.length?("等 "+names(noHero)+" 選英雄"):"全員選好，等房主開始冒險";
+  title="🪑 準備階段：選英雄";sub=noHero.length?("等 "+names(noHero)+" 選英雄"):((typeof SINGLE!=="undefined"&&SINGLE)?"全員選好，自動出發":"全員選好，等房主開始冒險");
  }else if(G.phase==="propose"){
   var bp=beliefPending();if(bp.length){title="🧭 信念階段：抽 3 選 1";sub="等 "+names(bp)+" 選本場信念";}
   else{var acted={};(G.proposals||[]).forEach(function(x){acted[x.playerId]=1;});
@@ -4129,7 +4146,8 @@ return{id:adv.id,name:adv.name,intro:adv.intro,prologue:adv.prologue||"",genre:a
 }
 function pickRandom(a){return a[Math.floor(Math.random()*a.length)];}
 $("btnStart").onclick=function(){
-if(!isHost)return;
+if(!isHost||!G||G.phase!=="lobby")return;
+G.endData=null;
 hostSweepOffline();
 var noHero=G.players.filter(function(p){return p.connected&&!p.hero;});
 if(noHero.length){toast("還有 "+noHero.length+" 人沒選英雄："+noHero.map(function(p){return p.name;}).join("、"));return;}
@@ -5912,7 +5930,7 @@ else toast("代碼是 "+code+"，請手動記下來傳給朋友");
 var _renderQueued=false;
 function renderAll(){if(_renderQueued)return;_renderQueued=true;
  requestAnimationFrame(function(){_renderQueued=false;renderAllNow();});}
-function renderAllNow(){if(!G)return;if(G.phase==="lobby"){showScreenIfNot("scrLobby");renderLobby();renderHeroGrid();}
+function renderAllNow(){if(!G)return;if(G.phase==="lobby"){if(isHost&&curScreen==="scrPick"){renderLobby();updateSinglePickStatus();return;}if(curScreen==="scrHero"){renderLobby();return;}showScreenIfNot("scrLobby");renderLobby();renderHeroGrid();}
 else if(G.phase==="end"){renderEnd();showScreenIfNot("scrEnd");}
 else{showScreenIfNot("scrGame");renderGame();}
 queueSaves();onStateRendered();}
@@ -5926,7 +5944,7 @@ function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_la
 function renderLobby(){ if(!G)return; setHtml("lobbyPhaseBanner",phaseBannerHtml()); setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
-var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0].join("|");}).join(";")
+var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0,p.isAI?1:0].join("|");}).join(";")
  +"#"+(isHost?1:0)+"#"+myId+"#"+voice.enabled+"#"+voice.mode+"#"+(voice.muted?1:0);
 if(sig!==_lobbySig){
 _lobbySig=sig;
@@ -5936,8 +5954,8 @@ var h=p.hero?heroById(p.hero):null;
 html+='<div class="prow">'+(h?'<img class="thumb'+outfitClass(p.outfit)+'" style="'+outfitAuraStyle(p.hero)+'" src="'+heroThumb(p.hero,p.outfit)+'" alt="" decoding="async" loading="lazy">':'<span class="ava">❓</span>')+'<span class="pn">'+esc(p.name)+(p.id===myId?"（你）":"")+'<span class="sub">'+(h?h.name+" "+h.title+" · Lv."+num(p.level,1):"尚未選英雄")+'</span></span>'
 +voiceBadge(p)
 +(p.id===G.hostId?'<span class="pill host">房主</span>':"")
-+(p.connected?'<span class="pill" data-lat="'+esc(p.id)+'">'+(p.id===G.hostId?"本機":(p.latency!=null?num(p.latency)+" ms":"…"))+'</span>':"")
-+(isHost&&p.id!==myId?'<button class="kickbtn" data-kick="'+esc(p.id)+'" aria-label="剔除 '+esc(p.name)+'" title="把這位玩家移出房間">剔除</button>':"")
++(p.connected?'<span class="pill" data-lat="'+esc(p.id)+'">'+(p.isAI?"AI 隊友":(p.id===G.hostId?"本機":(p.latency!=null?num(p.latency)+" ms":"…")))+'</span>':"")
++(isHost&&p.id!==myId&&!p.isAI?'<button class="kickbtn" data-kick="'+esc(p.id)+'" aria-label="剔除 '+esc(p.name)+'" title="把這位玩家移出房間">剔除</button>':"")
 +"</div>";
 });
 $("playerList").innerHTML=html;
@@ -5960,6 +5978,7 @@ $("guestWait").classList.toggle("hidden",isHost);
 var noHero=G.players.filter(function(p){return p.connected&&!p.hero;}).length;
 var connN=G.players.filter(function(p){return p.connected;}).length;
 setText("startHint",connN<2?"目前只有你一人，單人也能直接開局。":(noHero?("還有 "+noHero+" 人沒選英雄，選好才能開始。"):"全員就緒，可以開始了！"));
+renderSingleLobby();
 renderMyInv();
 }
 var _heroGridSig="",_heroBatchToken=0,_heroImgObs=null;
@@ -6025,12 +6044,296 @@ function addBatch(){
 addBatch();
 }
 function selectHero(heroId){
+if(SINGLE&&G&&G.single&&!G.single.pickDone){toast("等房主選好劇本，再選英雄");return;}
 myHero=heroId;saveSession({hero:heroId});renderHeroGrid();
 var pr=heroProgress(heroId);
 if(isHost&&G){hostSetHero(myId,heroId,pr,false,selectedOutfit(heroId));broadcastState();}
 else sendToHost({type:"hero",hero:heroId,progress:pr,outfit:selectedOutfit(heroId),outfits:outfitState().unlocked});
 renderMyInv();toast("已選擇 "+heroById(heroId).name+"（Lv."+pr.level+"）");
 }
+
+/* ================= 單房間 + AI 隊友 + 開局教學（2026-12-24） =================
+   只改進房流程/教學/版面，不動劇本內容與 DM 邏輯：AI 隊友走跟真人同一套
+   hostAddProposal / 戰鬥選卡 / 投票 / 戰利品入口，結算全走真引擎。 */
+function singleCfg(){return (G&&G.single)||SINGLE;}
+function singleHumans(){return G?G.players.filter(function(p){return p.connected&&!p.isAI;}):[];}
+function singleAIPlayers(){return G?G.players.filter(function(p){return p.connected&&p.isAI;}):[];}
+function singlePickReady(){var c=singleCfg();return !!(c&&(c.pickDone||hostResume||singlePickDone));}
+function renderSingleLobby(){
+ var box=$("singleStatus");if(!box)return;
+ if(!SINGLE){box.classList.add("hidden");return;}
+ document.body.classList.add("single-room");
+ box.classList.remove("hidden");
+ var cfg=singleCfg()||SINGLE,humans=singleHumans(),ais=singleAIPlayers(),ready=singlePickReady();
+ var cap=$("lobbyCap");if(cap)cap.textContent=ready?"🦸 選你的英雄 · 全員選好自動出發":"📚 等房主選劇本";
+ var bs=$("btnStart");if(bs)bs.style.display="none";
+ var sh=$("startHint");if(sh)sh.style.display="none";
+ var gw=$("guestWait");if(gw)gw.textContent="⏳ 選好你的英雄，全員到齊就自動開始冒險，不用等房主再按開始。";
+ var heroCard=$("lobbyHeroCard");if(heroCard)heroCard.style.display=ready?"":"none";
+ var noHero=humans.filter(function(p){return !p.hero;});
+ var state;
+ if(!ready)state="等房主選劇本，選好大家一起選英雄。";
+ else if(G&&G.endData)state="上一場結束了。可以換英雄/換劇本，想再來一場房主按下面直接開始。";
+ else if(humans.length<cfg.humans)state="等其他玩家進來（還差 "+(cfg.humans-humans.length)+" 人）。先選英雄，真人到齊"+(cfg.ai&&cfg.ain?"、AI 隊友加入":"")+"後自動出發。";
+ else if(noHero.length)state="等 "+noHero.map(function(p){return p.name;}).join("、")+" 選英雄，全員選好自動出發。";
+ else state="全員選好，馬上出發…";
+ var aiTxt=cfg.ai&&cfg.ain?("AI 隊友 "+ais.length+" / "+cfg.ain+" 位（"+({weak:"弱",normal:"中",strong:"強"}[cfg.aidiff]||"中")+"）"):"不加 AI";
+ var html='<div class="single-status-main">👥 真人 '+humans.length+" / "+cfg.humans+" 已進來 · "+aiTxt+" · 💾 存檔第 "+normSlot((G&&G.saveSlot)||activeSlot())+" 格</div>"
+  +'<div class="single-status-sub">'+esc(state)+"</div>";
+ if(isHost&&ready&&G&&G.phase==="lobby")html+='<button class="btn" id="btnSingleForce" style="margin-top:10px">'+(G.endData?"▶ 再來一場，直接開始":"不等了，直接開始")+"</button>";
+ if(setHtml("singleStatus",html)){
+  var fb=$("btnSingleForce");if(fb)fb.onclick=function(){ensureAudio();sfx("success");maybeSingleStart(true);};
+ }
+}
+function updateSinglePickStatus(){
+ var box=$("singlePickStatus");if(!box)return;
+ if(!SINGLE){box.classList.add("hidden");return;}
+ document.body.classList.add("single-room");
+ box.classList.remove("hidden");
+ var cfg=singleCfg()||SINGLE,humans=G?singleHumans().length:1;
+ setHtml("singlePickStatus",'<div class="single-status-main">👥 真人 '+humans+" / "+cfg.humans+" 已進來"
+  +(cfg.ai&&cfg.ain?" · AI 隊友 "+cfg.ain+" 位（真人到齊後加入）":" · 不加 AI")
+  +" · 💾 存檔第 "+normSlot(activeSlot())+" 格</div>"
+  +'<div class="single-status-sub">選好劇本就直接選英雄，全員選好自動出發，不用再開第二個房間。</div>');
+}
+var SINGLE_AI_NAMES=["阿鍋","小滿","老薑","阿粿","小葵","阿炭","米漿","阿圓","小椒","阿麥"];
+function singlePoolHeroes(){
+ var genre=currentPoolGenre();
+ var pool=HEROES.filter(function(h){return heroGenre(h.id)===genre;});
+ return pool.length?pool:HEROES.slice();
+}
+function singleUnusedHero(){
+ var used={};G.players.forEach(function(p){if(p.hero)used[p.hero]=1;});
+ var pool=singlePoolHeroes().filter(function(h){return !used[h.id];});
+ if(!pool.length)pool=HEROES.filter(function(h){return !used[h.id];});
+ if(!pool.length)pool=singlePoolHeroes();
+ return pick(pool);
+}
+function singleFreshProgress(heroId){
+ var h=heroById(heroId),gd=gearDefault(heroId);
+ return{level:1,xp:0,gold:h.gold,items:[],bag:gd.bag,equip:gd.equip,alloc:{vit:0,foc:0,luk:0}};
+}
+function singleAssignHero(p){
+ var h=singleUnusedHero();if(!h)return;
+ if(p.id===myId){myHero=h.id;saveSession({hero:h.id});hostSetHero(p.id,h.id,heroProgress(h.id),false,selectedOutfit(h.id));}
+ else hostSetHero(p.id,h.id,singleFreshProgress(h.id),false,0);
+ log("🦸 "+p.name+" 還沒選英雄，DM 先幫他抽了 "+h.name+"，不服下場自己選。");
+}
+function singleAddAI(){
+ var cfg=singleCfg();if(!cfg||!cfg.ai||!cfg.ain||!G)return false;
+ var connected=G.players.filter(function(p){return p.connected;}).length;
+ var want=Math.min(cfg.ain,Math.max(0,8-connected+singleAIPlayers().length));
+ var need=want-singleAIPlayers().length;
+ if(need<=0)return false;
+ var humans=singleHumans();
+ var avgLv=humans.length?Math.round(humans.reduce(function(a,p){return a+num(p.level,1);},0)/humans.length):1;
+ var savedAI=(hostResume&&hostResume.players)?hostResume.players.filter(function(p){return p.isAI;}):[];
+ var usedNames={};G.players.forEach(function(p){usedNames[normName(p.name)]=1;});
+ var added=false;
+ for(var i=0;i<need;i++){
+  var sv=savedAI.filter(function(x){return !usedNames[normName(x.name)];})[0]||null;
+  var name=sv?sv.name:SINGLE_AI_NAMES.filter(function(n){return !usedNames[n];})[0];
+  if(!name)name="隊友"+pick(["阿青","小石","老貓","阿芽","小爐"]);
+  usedNames[normName(name)]=1;
+  var heroId=(sv&&sv.hero&&heroById(sv.hero).id===sv.hero&&!G.players.some(function(p){return p.hero===sv.hero;}))?sv.hero:singleUnusedHero().id;
+  var h=heroById(heroId),gd=gearDefault(heroId);
+  var level=sv?Math.max(1,num(sv.level,1)):Math.max(1,Math.min(9,avgLv+(cfg.aidiff==="strong"?1:0)));
+  var alloc=sv?allocOf(sv):{vit:Math.ceil((level-1)),foc:Math.floor((level-1)),luk:0};
+  var p={id:"ai-"+Date.now().toString(36)+"-"+i+"-"+Math.floor(Math.random()*1e6),acct:null,name:name,hero:heroId,outfit:0,
+   connected:true,latency:0,lastSeen:Date.now(),hp:h.hp,maxHp:h.hp,level:level,xp:sv?num(sv.xp,0):0,
+   gold:sv?num(sv.gold,h.gold):h.gold,items:sv?(sv.items||[]).slice():[],bag:sv?(sv.bag||[]).slice():gd.bag,
+   equip:sv?(sv.equip||gd.equip):gd.equip,ready:true,voice:"off",muted:false,alloc:alloc,
+   isAI:true,aiDiff:cfg.aidiff,hand:[],cooldowns:{},wins:sv?num(sv.wins,0):0};
+  normalizePlayerGear(p);recalcMaxHp(p);p.hp=sv?Math.max(1,Math.min(p.maxHp,num(sv.hp,p.maxHp))):p.maxHp;
+  G.players.push(p);added=true;
+  log("🤖 AI 隊友 "+name+"（"+h.name+"・Lv."+level+"）加入隊伍，會自己行動、出牌和投票。");
+ }
+ return added;
+}
+function maybeSingleStart(force){
+ if(!SINGLE||!isHost||!G||G.phase!=="lobby"||_singleBusy)return;
+ if(singleStarted&&!force)return;
+ if(!singlePickReady())return;
+ var cfg=singleCfg()||SINGLE,humans=singleHumans();
+ if(!force&&G.endData)return; /* 結局回大廳先停著換英雄/劇本，不自動重開 */
+ if(!force&&humans.length<cfg.humans)return; /* 真人到齊才補 AI */
+ _singleBusy=true;
+ var added=false;
+ try{added=singleAddAI();}finally{_singleBusy=false;}
+ if(added){broadcastState();if(G.phase!=="lobby")return;}
+ humans=singleHumans();
+ singleAIPlayers().forEach(function(ai){
+  if(ai.hero&&humans.some(function(p){return p.hero===ai.hero;})){
+   var nh=singleUnusedHero();
+   if(nh&&nh.id!==ai.hero){log("🤖 "+ai.name+" 把英雄讓給真人，改用 "+nh.name+"。");ai.hero=nh.id;recalcMaxHp(ai);ai.hp=ai.maxHp;}
+  }
+ });
+ var noHero=humans.filter(function(p){return !p.hero;});
+ if(noHero.length){
+  if(!force)return;
+  noHero.forEach(singleAssignHero);
+  broadcastState();
+  if(G.phase!=="lobby")return;
+ }
+ var startNow=function(){
+  _singleStartTimer=null;
+  if(!G||G.phase!=="lobby")return;
+  singleStarted=true;
+  toast(G.resumeInfo?"全員就緒，接續上次進度！":"全員就緒，冒險開始！");
+  $("btnStart").onclick();
+  if(G&&G.phase==="lobby")singleStarted=false; /* 沒開成（例如還有人沒英雄）就不鎖死 */
+ };
+ if(force){if(_singleStartTimer){clearTimeout(_singleStartTimer);_singleStartTimer=null;}singleStarted=false;startNow();}
+ else if(!_singleStartTimer){_singleStartTimer=setTimeout(startNow,900);}
+}
+/* ---- AI 隊友行動（房主端，跟真人同一套入口） ---- */
+var _singleAITimer=null;
+function scheduleSingleAI(){
+ if(!SINGLE||!isHost||!G||G.phase==="lobby"||G.phase==="end")return;
+ if(!singleAIPlayers().length||_singleAITimer)return;
+ _singleAITimer=setTimeout(function(){_singleAITimer=null;singleAIAct();},650);
+}
+function singleAIText(p){
+ var down=G.players.filter(function(q){return q.connected&&q.hp<=0&&q.id!==p.id;})[0];
+ if(down)return "治療倒下的隊友，把他拉起來";
+ if(p.hp<=Math.max(4,Math.floor(p.maxHp/4)))return "先包紮傷口，穩住再說";
+ var play=heroPlay(p.hero);
+ var points=(G.scene&&G.scene.points)?G.scene.points.filter(function(pt){return !pt.done&&pointUnlocked(pt);}):[];
+ var diff=p.aiDiff||"normal";
+ if(diff==="weak")return pick(["上前好好談談，問清楚來龍去脈","先仔細觀察四周，找找線索","跟著隊友一起上，幫忙搭把手","仔細搜查周圍，看看有什麼"]);
+ if(points.length&&(diff==="strong"||Math.random()<0.6))return ("仔細搜查"+points[0].label).slice(0,40);
+ if(play&&play.action&&Math.random()<0.7)return String(play.action).slice(0,40);
+ return pick(["上前好好談談，問清楚來龍去脈","先仔細觀察四周，找找線索","仔細搜查周圍，看看有什麼"]);
+}
+function singleAICard(p){
+ var hand=(p.hand&&p.hand.length)?p.hand:["hit"];
+ if((p.aiDiff||"normal")==="weak")return pick(hand);
+ var mon=G.combat,intent=mon&&mon.intent;
+ var lowMate=G.players.some(function(q){return q.connected&&q.hp>0&&q.hp<=Math.floor(q.maxHp/3);});
+ var downMate=G.players.some(function(q){return q.connected&&q.hp<=0&&q.id!==p.id;});
+ var best=hand[0],bestScore=-999;
+ hand.forEach(function(id){
+  var c=getCard(p,id,mon),score=Math.random()*2;
+  var kind=c.kind||"";
+  if(kind==="healAll")score+=(downMate?60:(lowMate?40:2));
+  else if(id==="potion")score+=(p.hp<=Math.floor(p.maxHp/3)?35:-5);
+  else if(id==="guard")score+=((intent&&intent.targetId===p.id&&p.hp<=Math.floor(p.maxHp/2))?30:0);
+  else if(id==="taunt")score+=((intent&&intent.targetId&&intent.targetId!==p.id&&p.hp>Math.floor(p.maxHp/2))?18:-2);
+  else if(id==="feign")score+=((intent&&intent.targetId===p.id&&p.hp<=Math.floor(p.maxHp/3))?16:-4);
+  else if(kind==="buff"||kind==="debuff")score+=14;
+  else score+=20; /* 攻擊類 */
+  if(c.heroCard)score+=6;
+  if(mon&&mon.trait&&mon.trait.weak&&c.tags&&c.tags.indexOf(mon.trait.weak)>=0)score+=18;
+  if(score>bestScore){bestScore=score;best=id;}
+ });
+ return best;
+}
+function singleAILootIdx(p){
+ var offers=(G.lootOffers&&G.lootOffers[p.id])||[];
+ var idxs=offers.map(function(o,i){return i;}).filter(function(i){return !offers[i].disabled;});
+ if(!idxs.length)return 0;
+ if((p.aiDiff||"normal")==="weak")return pick(idxs);
+ var want=p.hp<=Math.floor(p.maxHp*0.4)?["heal","bag"]:["equip","upgrade","goldxp","bag","collect","heal"];
+ for(var w=0;w<want.length;w++){
+  for(var k=0;k<idxs.length;k++){
+   var o=offers[idxs[k]];
+   if(o.kind===want[w]&&!o.cursed)return idxs[k];
+  }
+ }
+ return idxs[0];
+}
+function singleAIAct(){
+ if(!SINGLE||!isHost||!G)return;
+ var phase0=G.phase,round0=G.combat?G.combat.round:0,scene0=G.sceneIdx;
+ var ais=singleAIPlayers();
+ for(var ai=0;ai<ais.length;ai++){
+  var p=ais[ai];
+  if(!G||G.phase!==phase0||G.sceneIdx!==scene0)break;
+  if(phase0==="combat"&&G.combat&&G.combat.round!==round0)break;
+  /* 信念：先選好才能行動（跟真人一樣抽 3 選 1，AI 選第一張） */
+  ensureStoryActors();
+  var bel=storyState().v2.belief[actorKey(p)];
+  if(bel&&!bel.id&&bel.offers&&bel.offers.length)hostPickBelief(p.id,bel.offers[0]);
+  if(G.phase!==phase0)break;
+  if(phase0==="propose"){
+   if(p.hp<=0)continue;
+   /* 商店：缺藥水就補一瓶，強 AI 有錢買稀有裝備；買完照常行動，不擋流程 */
+   var offers=G.shopOffers&&G.shopOffers[p.id];
+   if(offers){
+    var hasHeal=(p.bag||[]).some(function(it){return it&&it.use==="heal";});
+    var buyIdx=-1;
+    offers.forEach(function(o,i){if(!o.sold&&o.kind==="bag"&&o.data&&o.data[1]==="heal"&&!hasHeal&&p.gold>=o.price)buyIdx=i;});
+    if(buyIdx<0&&(p.aiDiff==="strong"))offers.forEach(function(o,i){if(!o.sold&&o.kind==="equip"&&p.gold>=o.price+40)buyIdx=i;});
+    if(buyIdx>=0)hostShopBuy(p.id,buyIdx);
+    if(G.phase!==phase0)break;
+   }
+   if(!G.proposals.some(function(x){return x.playerId===p.id;}))hostAddProposal(p.id,singleAIText(p),null);
+  }else if(phase0==="combat"){
+   if(p.hp<=0||(G.combatPicks&&G.combatPicks[p.id]))continue;
+   if(!p.hand||!p.hand.length)dealHand(p,G.combat);
+   G.combatPicks[p.id]=singleAICard(p);
+   broadcastState();checkAutoCombat();
+  }else if(phase0==="route"){
+   if(p.hp<=0||(G.routeVotes&&G.routeVotes[p.id]!=null))continue;
+   var opts=G.routeOptions||[];if(!opts.length)continue;
+   var choice=opts[0];
+   if((p.aiDiff||"normal")==="weak")choice=pick(opts);
+   else{
+    var avgHp=G.players.filter(function(q){return q.connected;}).reduce(function(a,q){return a+(q.maxHp?q.hp/q.maxHp:1);},0)/Math.max(1,G.players.filter(function(q){return q.connected;}).length);
+    if(avgHp<0.45){var rest=opts.filter(function(o){return ["shop","rest","treasure"].indexOf(o.kind)>=0;})[0];if(rest)choice=rest;}
+   }
+   hostRouteVote(p.id,choice.idx);
+  }else if(phase0==="accuse"){
+   if(p.hp<=0||(G.accuseVotes&&G.accuseVotes[p.id]!=null))continue;
+   var suspects=(G.scene&&G.scene.suspects)||[];if(!suspects.length)continue;
+   G.accuseVotes=G.accuseVotes||{};
+   G.accuseVotes[p.id]=Math.floor(Math.random()*suspects.length); /* 不偷看答案，AI 跟大家一起猜 */
+   broadcastState();checkAutoAccuse();
+  }
+  if(G.lootOffers&&G.lootPicks&&G.lootPicks[p.id]==null&&["loot","roll","combatResult","accuseResult"].indexOf(G.phase)>=0){
+   hostPickLoot(p.id,singleAILootIdx(p));
+  }
+ }
+}
+/* ---- 開局教學彈窗：4-5 步可跳過，第一次自動跳 ---- */
+var TUT_KEY="dczpt_tutorial_v1";
+var TUT_STEPS=[
+ {t:"選劇本，選英雄",x:"房主選這次的劇本方向，大家各選一位英雄（點英雄卡看造型、穿戴就等於選好）。全員選好就自動出發，不用再開第二個房間。"},
+ {t:"看圖讀故事，自己打字",x:"每個地點全員同時行動：看場景圖、讀故事，自己想、自己打字（想查哪裡就打哪裡）。行動內容先保密，全員到齊一起揭曉結算。"},
+ {t:"擲骰判定與信念",x:"行動擲 d20 加屬性修正，跟難度 DC 比大小。開局還會抽 3 張信念選 1 張：照著做、或故意違背，都有經驗，選你想演的那種人。"},
+ {t:"戰鬥選一張牌",x:"先看怪物的意圖，再從手牌選一張：打、擋、嘴砲、治療都可以。弱點要自己對照卡牌屬性，DM 不標答案；隊友倒下記得拉他起來。"},
+ {t:"岔路、戰利品與存檔",x:"岔路選一條，另一條這場就錯過；戰利品每人三選一。進度會自動存在存檔格，中途離開下次從同一格接續，英雄等級金幣裝備都留著。"}];
+var _tutIdx=0;
+function tutSeen(){try{return localStorage.getItem(TUT_KEY)==="1";}catch(e){return false;}}
+function tutMarkSeen(){try{localStorage.setItem(TUT_KEY,"1");}catch(e){}}
+function tutRender(){
+ var box=$("tutBox");if(!box)return;
+ var st=TUT_STEPS[_tutIdx],last=_tutIdx>=TUT_STEPS.length-1;
+ box.innerHTML='<div class="tut-card" role="dialog" aria-label="玩法教學">'
+  +'<button class="tut-x" id="tutSkip" aria-label="跳過教學">✕</button>'
+  +'<div class="tut-step">玩法教學 '+(_tutIdx+1)+" / "+TUT_STEPS.length+"</div>"
+  +"<h2>"+esc(st.t)+"</h2><p>"+esc(st.x)+"</p>"
+  +'<div class="tut-dots">'+TUT_STEPS.map(function(_,i){return '<span class="'+(i===_tutIdx?"on":"")+'"></span>';}).join("")+"</div>"
+  +'<div class="tut-btns">'
+  +(_tutIdx>0?'<button class="btn secondary" id="tutPrev">上一步</button>':"")
+  +'<button class="btn secondary" id="tutSkip2">跳過</button>'
+  +'<button class="btn" id="tutNext">'+(last?"開始冒險":"下一步")+"</button></div></div>";
+ var close=function(){tutMarkSeen();box.classList.add("hidden");};
+ $("tutSkip").onclick=close;$("tutSkip2").onclick=close;
+ var prev=$("tutPrev");if(prev)prev.onclick=function(){_tutIdx--;tutRender();};
+ $("tutNext").onclick=function(){if(last)close();else{_tutIdx++;tutRender();}};
+}
+function openTutorial(){
+ var box=$("tutBox");
+ if(!box){box=document.createElement("div");box.id="tutBox";box.className="tut-back";document.body.appendChild(box);}
+ _tutIdx=0;box.classList.remove("hidden");tutRender();
+}
+(function initSingleRoom(){
+ if(SINGLE)document.body.classList.add("single-room");
+ var tb=$("btnTutorial");if(tb)tb.onclick=function(){ensureAudio();openTutorial();};
+ if(!tutSeen())setTimeout(function(){if(!tutSeen())openTutorial();},700);
+})();
+
 function renderMyInv(){
 var box=$("myInvBox");if(!box)return;
 if(!myHero){setHtml("myInvBox","");return;}
@@ -7682,6 +7985,7 @@ if(myId){
 if(music.duck!==anySpeaking){music.duck=anySpeaking;applyMusicGain();}
 },320);
 function voiceBadge(p){
+if(p.isAI)return '<span class="vbadge" data-vid="'+esc(p.id)+'">🤖 AI 隊友</span>';
 var vid=' data-vid="'+esc(p.id)+'"';
 if(!p.connected)return '<span class="vbadge disconnected"'+vid+'>📴 已斷線</span>';
 if(p.id===myId){
@@ -7826,7 +8130,10 @@ document.querySelectorAll("#pickLenSeg button").forEach(function(b){
  b.classList.toggle("sel",b.dataset.len===pickState.len);
  b.onclick=function(){pickState.len=b.dataset.len;sfx("pop");renderPick();};
 });
-$("btnPickConfirm").textContent=pickState.repick?"✅ 就換這個劇本":(window.__lobbyRoom?"✅ 就玩這個，進房間":"✅ 就玩這個，建立房間");
+$("btnPickConfirm").textContent=pickState.repick?"✅ 就換這個劇本":(SINGLE?"✅ 就玩這個，選英雄":(window.__lobbyRoom?"✅ 就玩這個，進房間":"✅ 就玩這個，建立房間"));
+$("btnPickBack").style.display=(SINGLE&&!pickState.repick)?"none":"";
+$("btnPickBack").textContent=pickState.repick?"↩ 回選英雄":"↩ 返回";
+updateSinglePickStatus();
 }
 function currentPick(){
 var adv=null;
@@ -7849,9 +8156,13 @@ $("btnPickBack").onclick=function(){
 $("btnPickConfirm").onclick=function(){
  ensureAudio();sfx("success");
  if(pickState.repick&&isHost&&G){
-  hostResume=null;G.resumeInfo=null;
+  hostResume=null;G.resumeInfo=null;G.endData=null;singlePickDone=true;if(G.single)G.single.pickDone=true;
   G.pick=currentPick();log("📚 房主換了劇本："+G.pick.name+"（"+G.pick.genreName+"）");
   broadcastState();showScreen("scrLobby");toast("劇本已換成 "+G.pick.name);
+ }else if(SINGLE){
+  singlePickDone=true;pendingPick=currentPick();
+  if(G){G.pick=pendingPick;if(G.single)G.single.pickDone=true;log("📚 劇本決定："+G.pick.name+"（"+G.pick.genreName+"），大家選英雄！");broadcastState();}
+  showScreen("scrLobby");renderAll();toast("劇本決定了，選你的英雄");
  }else{
   createRoom();
  }
@@ -9290,7 +9601,56 @@ img,video{max-width:100%}
  .wrap{padding-bottom:170px}
  #btnLatest{right:12px}
 }
-</style><script src="refresh-guard.js?v=1"></script></body>
+</style><script src="refresh-guard.js?v=1"></script><style id="single-room-dnd-20261224">
+/* 單房間：酒館大廳不再秀大房號（平台房已集合），只留玩家/劇本/選英雄 */
+body.single-room .roomcode-only{display:none!important}
+.single-status{margin:10px 0;padding:12px 14px;border:1.5px solid rgba(224,180,92,.65);border-radius:14px;
+ background:linear-gradient(180deg,rgba(74,50,30,.96),rgba(52,36,24,.97));color:#fdf3dd;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.single-status-main{font-weight:900;color:#ffe9b8}
+.single-status-sub{margin-top:4px;font-size:.92rem;line-height:1.55;color:#e6d3ae}
+.pick-swipe-hint{display:none}
+/* 開局教學彈窗 */
+.tut-back{position:fixed;inset:0;z-index:9000;background:rgba(16,10,6,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.tut-back.hidden{display:none}
+.tut-card{position:relative;width:min(440px,100%);max-height:88dvh;overflow:auto;padding:22px 20px 18px;border-radius:18px;
+ border:1.5px solid rgba(224,180,92,.75);background:linear-gradient(168deg,#3a2617,#241708 72%);color:#fdf3dd;
+ box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.tut-card h2{margin:6px 0 10px;color:#ffe9b8;font-size:1.35rem}
+.tut-card p{line-height:1.75;margin:0;color:#f3e5c8}
+.tut-step{font-size:.85rem;font-weight:900;letter-spacing:.08em;color:#e0b45c}
+.tut-x{position:absolute;top:10px;right:12px;background:transparent;border:none;box-shadow:none;color:#e8dcc0;font-size:1.1rem;cursor:pointer;padding:6px}
+.tut-dots{display:flex;gap:7px;justify-content:center;margin:16px 0 4px}
+.tut-dots span{width:9px;height:9px;border-radius:50%;background:rgba(224,180,92,.3)}
+.tut-dots span.on{background:#e0b45c}
+.tut-btns{display:flex;gap:8px;margin-top:12px}
+.tut-btns .btn{flex:1;margin:0}
+/* 手機選劇本：橫滑卡片，不上下拉好幾屏 */
+@media(max-width:640px){
+ .topbar{padding:8px 10px 10px}
+ .topbar h1{font-size:1.35rem;white-space:nowrap}
+ .topbar .small{font-size:.8rem}
+ .top-actions{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:172px;gap:6px}
+ .top-actions .iconbtn,.top-actions .badge{font-size:.85rem;padding:7px 10px}
+ .single-status{padding:9px 11px}
+ .single-status-main{font-size:.95rem}
+ .single-status-sub{font-size:.85rem}
+ #scrPick .banner.tall{height:68px;margin-bottom:8px}
+ #scrPick .card{padding:12px;margin:8px 0}
+ #scrPick .card>p.small{font-size:.82rem;line-height:1.5;margin-bottom:6px}
+ #pickChips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+ #pickChips::-webkit-scrollbar{display:none}
+ #pickChips .gchip{flex:0 0 auto;min-height:40px;padding:7px 13px}
+ .pick-swipe-hint{display:block;text-align:center;font-size:.8rem;color:#e6d3ae;margin:2px 0 0;opacity:.85}
+ #pickList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;padding:8px 2px 10px;scrollbar-width:none}
+ #pickList::-webkit-scrollbar{display:none}
+ #pickList .pick-item{flex:0 0 82%;scroll-snap-align:start;align-items:flex-start;min-height:96px;margin:0}
+ #singlePickStatus .single-status-sub{display:none}
+ #pickLenSeg button{min-height:44px;padding:6px}
+ #btnPickConfirm{position:sticky;bottom:10px;z-index:6;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+}
+</style>
+</body>
 </html>
 
 
