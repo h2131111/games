@@ -7536,7 +7536,9 @@ function hat(t,dest,vol){noiseHit(t,dest,vol,"highpass",7000,0.05);}
 function snare(t,dest,vol){noiseHit(t,dest,vol,"bandpass",1800,0.14);}
 /* 音效 */
 function sfx(name){
-if(!AC||document.hidden||SET.masterMute||!SET.sfxOn||SET.sfxVol<=0)return;
+if(document.hidden||SET.masterMute||!SET.sfxOn||SET.sfxVol<=0)return;
+if(window.LeSfx){LeSfx.play(name,SET.sfxVol);return;} /* 事件音走Kenney CC0樣本，不再振盪器 */
+if(!AC)return;
 if(AC.state==="suspended")AC.resume();
 var t=AC.currentTime+0.01,dest=sfxGain;
 function tone(midi,dt,dur,type,vol){var o=AC.createOscillator();o.type=type||"triangle";o.frequency.value=mf(midi);
@@ -9650,7 +9652,7 @@ body.single-room .roomcode-only{display:none!important}
  #btnPickConfirm{position:sticky;bottom:10px;z-index:6;box-shadow:0 10px 26px rgba(0,0,0,.5)}
 }
 </style>
-</body>
+<script src="sfx.js?v=2"></script></body>
 </html>
 
 
