@@ -1908,7 +1908,7 @@ function render(){
     :'<button type="button" class="goalchip" data-goal="combo" aria-label="看連達獎勵詳細說明">連達 2個<b>+6</b> 3個<b>+15</b> <span class="gi">ⓘ詳情</span></button>');
  $('playersRow').innerHTML=g.players.map((p,i)=>{
   const pen=penIdxOf(g,p),st=g.phase==="play"?(g.acted[p.id]?'✓ 已放':'… 未放'):'';
-  return `<span class="chip" title="${esc(p.name)} 本回合${CNAMES[pen]} ${st}" style="border:2px solid ${COLORS[pen]}"><span class="pn">${penDot(pen)} ${esc(p.name)}${p.isAI?'(AI)':''}</span>${CNAMES[pen]} ${scoreOf(g,p).total}分${g.map==='huandu'?'（含環未接扣分）':''} ${st}</span>`}).join('');
+  return `<span class="chip" title="${esc(p.name)} 本回合${CNAMES[pen]} ${st}" style="border:2px solid ${COLORS[pen]}"><span class="pn">${penDot(pen)} ${esc(p.name)}${p.isAI?'(AI)':''}</span>${CNAMES[pen]} ${p.segs.length?scoreOf(g,p).total:scoreOf(g,p).total-scoreOf(g,p).oblig}分${g.map==='huandu'&&p.segs.length?'（含環未接扣分）':''} ${st}</span>`}).join('');
  $('scorebar').innerHTML=(()=>{const rows=Array.from({length:g.penCount||4},(_,r)=>r);
   const left=`<div class="scorecard"><h4>區數 × 最多</h4>`+rows.map(r=>
    `<div class="srow"><span class="sbar" style="background:${COLORS[r]}"></span><span class="sbox">${sc.lmDetail[r].z}</span>×<span class="sbox">${sc.lmDetail[r].m}</span>=<span class="sbox pink">${sc.lm[r]}</span></div>`).join('')+`</div>`;
@@ -1918,10 +1918,10 @@ function render(){
      `<div class="srow">×${n}<span class="sbox pink">+${v}</span></div>`).join('')+
      `<div class="srow">目前<span class="sval">+${sc.inter}</span></div></div>`;
   const right=g.map==='huandu'
-   ?`<div class="scorecard"><h4>印章・委託</h4><div class="srow">印章 ${sc.stampCount}<span class="sval">+${sc.stamps}</span></div><div class="srow">環漏預估 ${sc.missed}<span class="sval">${sc.oblig}</span></div><div class="srow">委託<span class="sval">+${sc.goalPts}</span></div><div class="stotal">預估總分 ${sc.total}</div></div>`
+   ?`<div class="scorecard"><h4>印章・委託</h4><div class="srow">印章 ${sc.stampCount}<span class="sval">+${sc.stamps}</span></div><div class="srow">環漏預估 ${me.segs.length?sc.missed:'—'}<span class="sval">${me.segs.length?sc.oblig:'落筆後算'}</span></div><div class="srow">委託<span class="sval">+${sc.goalPts}</span></div><div class="stotal">預估總分 ${me.segs.length?sc.total:sc.total-sc.oblig}</div></div>`
    :`<div class="scorecard"><h4>大道・主題</h4><div class="srow">═ 大道 +1/段≤4<span class="sval">${sc.aveSegs}段 +${sc.avePts}</span></div><div class="srow">★ 主題/休息<span class="sval">+${sc.bonusPts}</span></div>`+
-     (MAP.must&&MAP.must.length?`<div class="srow">⚑ 必接漏預估 ${sc.missed}<span class="sval">${sc.oblig}</span></div>`:'')+
-     `<div class="srow">目標 +${sc.goalPts}・連達 +${sc.comboPts}</div><div class="stotal">預估總分 ${sc.total}</div></div>`;
+     (MAP.must&&MAP.must.length?`<div class="srow">⚑ 必接漏預估 ${me.segs.length?sc.missed:'—'}<span class="sval">${me.segs.length?sc.oblig:'落筆後算'}</span></div>`:'')+
+     `<div class="srow">目標 +${sc.goalPts}・連達 +${sc.comboPts}</div><div class="stotal">預估總分 ${me.segs.length?sc.total:sc.total-sc.oblig}</div></div>`;
   return left+mid+right})();
  /* 地圖動態層：我的線＋合法段 */
  dyn.innerHTML='';
@@ -2276,6 +2276,7 @@ $("btn-rest").onclick=()=>sendAct({rest:true});
 /* ---------- 規則書（詳細/簡潔） ---------- */
 function goalPoolText(pool){return['easy','mid','hard'].map(t=>({easy:'易',mid:'中',hard:'難'}[t])+'：'+pool.filter(g=>g.tier===t).map(g=>g.name+'（'+g.desc+'）').join('、')).join('；')}
 const RULES_COMMON=
+'<h3>怎麼進來</h3><p>平台房間：房主選《觀光路線規劃師》與設定（地圖／模式／AI），全員準備按開始直達選圖，不用再建第二間房；舊房號入口僅備用。</p>'+
 '<h3>人數、模式與換筆</h3><p>1–6 人，八張地圖都支援。標準四回合：1–4 人四色四起點，5–6 人加綠／橘兩色與兩個擴充起點、每人畫六色中的四色。六線完整版：六回合、六色六起點、每人全畫。六色模式隨機分配起筆色，每回合換色，從同色「起點」開始（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張。無搶快獎勵、無計時器；同總分先比單線最高分。</p>'+
 '<h3>選地圖</h3><p>投票選圖（最高票，平票房主投的優先）或房主選圖；模式由房主切換，成員看得到。AI 不投票。</p>'+
 '<h3>七圖共通流程</h3><p>霧河／花都／寶島／港灣／水鄉／絲路／雪原：每輪 19 張牌隨機洗牌（四符號各 4、萬用 2、換筆 1；10 張綠牌），翻到第 8 張綠牌畫完該段本輪結束。從路線<b>頭尾任一端</b>沿虛線連同符號站，可跳過；不可回本線已到站、同段不可重複。萬用連任一符號；換筆讓下一段可從本線任一站分岔（本輪可行動牌未滿兩張時翻到忽略）。</p>'+
@@ -2298,6 +2299,7 @@ const RULES_DETAIL=RULES_COMMON+
 '<h3>環都（照原版玩法）</h3><p>52 個觀景點、13 區、綠環 8 站、地標牌 11 張（四符號各 2、萬用 2、轉換 1；5 張綠牌），翻到第 5 張綠牌結束本輪。委託抽 2 張公開各 +10。起點固定，不可交叉、不可穿綠環，進出中央須經環線站。萬用可雙軌沿既有段平行畫；轉換立刻再翻一張分岔（本輪前兩次翻牌翻到忽略）。每線主分＝區數×單區最多站；印章外圍 5／角落 10；交會含綠環 3線5／4線15／5線30（2線0；六線完整版 3線4／4線10／5線18／6線28／含環7線40）；綠環漏接 −3/站。藍色起點在外西南區。</p>';
 const RULES_SPECIAL='<h3>環都特殊站模組（選用）</h3>'+specialHTML(null);
 const RULES_SIMPLE=
+'<h3>怎麼進來</h3><p>平台房間：房主選《觀光路線規劃師》與設定，全員準備按開始直達選圖，不用再建第二間房。</p>'+
 '<h3>怎麼玩</h3><p>1–6 人，八張地圖。標準四回合（5–6 人每人畫六色中的四色）；六線完整版六回合、每人全畫。每回合換筆色，從同色「起點」出發（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張；無計時器，同總分先比單線最高分。</p>'+
 '<p>七圖（霧河／花都／寶島／港灣／水鄉／絲路／雪原）：每輪 19 張牌（四符號各 4、萬用 2、換筆 1），翻到第 8 張綠牌本輪結束。從路線<b>頭尾任一端</b>沿虛線連同符號站，可跳過；不可回本線已到站、同段不可重複。萬用連任一符號；換筆讓下一段可從本線任一站分岔。</p>'+
 '<h3>計分（七圖）</h3><p>每線主分＝<b>經過區數 × 單區最多站</b>。主題點★每座 +2；休息站小屋 +3（花都城門 +2、廣場 +3；絲路驛站 +3、中驛 +4）；雪原／港灣山頂每站 +6。必接站（紅旗）漏接每座 −3（寶島無必接；雪原四座溫泉是必接）。</p>'+

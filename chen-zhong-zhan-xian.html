@@ -2088,20 +2088,20 @@ function cellClick(k,byAI){
  const a=S.actions[S.actIdx];
  const[c,r]=k.split(",").map(Number),u=S.cur;
  if(S.pendingCtrl){ctrlClick(k);return;}
- if(a.t==="move"){u.stats.moveDist+=dist(u,{c,r});u.c=c;u.r=r;log(u.name+" 移動到新位置。");trapCheck(u);
+ if(a.t==="move"){u.stats.moveDist+=dist(u,{c,r});u.c=c;u.r=r;try{window.LeSfx&&LeSfx.play("move")}catch(e){}log(u.name+" 移動到新位置。");trapCheck(u);
    if(!S.doorOpen&&dist(u,{c:5,r:4})<=1)openDoor();}
  if(a.t==="swap"){const t=unitAt(c,r);
   if(t&&t.side==="hero"&&!t.summon&&t!==u){const oc=u.c,or2=u.r;u.c=t.c;u.r=t.r;t.c=oc;t.r=or2;
-   log(u.name+" 與 "+t.name+" 換位。");trapCheck(u);trapCheck(t);
+   try{window.LeSfx&&LeSfx.play("move")}catch(e){}log(u.name+" 與 "+t.name+" 換位。");trapCheck(u);trapCheck(t);
    if(u.alive&&!S.doorOpen&&dist(u,{c:5,r:4})<=1)openDoor();
    if(t.alive&&!S.doorOpen&&dist(t,{c:5,r:4})<=1)openDoor();}}
  if(a.t==="atk"){const t=unitAt(c,r);
   if(t&&!byAI&&!isAI(u)){showDrawMod(u,t,a);return;}
   if(t)damage(u,t,a.n,a);}
- if(a.t==="shield"){const t=unitAt(c,r);if(t){const v=a.n;t.shield+=v;u.stats.shieldGiven+=v;log(u.name+" 給 "+t.name+" 護盾 "+v+"。");}}
+ if(a.t==="shield"){const t=unitAt(c,r);if(t){try{window.LeSfx&&LeSfx.play("shield")}catch(e){}const v=a.n;t.shield+=v;u.stats.shieldGiven+=v;log(u.name+" 給 "+t.name+" 護盾 "+v+"。");}}
  if(a.t==="mend"){const t=unitAt(c,r);if(t){const v=a.n;t.hp=Math.min(t.maxhp,t.hp+v);t.shield+=a.m;u.stats.healDone+=v;u.stats.shieldGiven+=a.m;log(u.name+" 治療 "+t.name+" "+v+" 並給盾 "+a.m+"。");}}
  if(a.t==="lampHeal"){const t=unitAt(c,r);if(t){const v=2+(u.lamp||0);t.hp=Math.min(t.maxhp,t.hp+v);u.stats.healDone+=v;log(u.name+" 耗盡燈火治療 "+t.name+" "+v+"。");u.lamp=0;addBlessCurse(t,"bless");}}
- if(a.t==="heal"){const t=unitAt(c,r);if(t){const v=a.n;t.hp=Math.min(t.maxhp,t.hp+v);u.stats.healDone+=v;
+ if(a.t==="heal"){const t=unitAt(c,r);if(t){try{window.LeSfx&&LeSfx.play("heal")}catch(e){}const v=a.n;t.hp=Math.min(t.maxhp,t.hp+v);u.stats.healDone+=v;
    log(u.name+" 治療 "+t.name+" "+v+"，血 "+t.hp+"。");}}
  finishAction();render();}
 function finishAction(){
@@ -2469,7 +2469,7 @@ if(new URLSearchParams(location.search).has("auto")){
 <script src="rulebook.js"></script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",
 detail:[
 {t:"目標",rows:[["🎯","選目標：救守鐘人（擊退所有敵人）／奪銅鑰匙（擊倒鐘衛長）"],["⏳","16 輪內完成，鐘聲落下前結束"],["🎁","每人一張個人目標，只有自己看得到內容，隊友只看到「目標進行中」；達成成長點 +1，沒達成不扣"]]},
-{t:"準備",rows:[["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後直接組牌（不選路線）"],["🤖","預設你只選自己的牌，AI 自動組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面只顯示敵人隻數與有無 Boss，並寫明開局就該知道的特殊機制（鐘聲每 3 輪全員隨機棄 1 張手牌、外室陷阱與積水、16 輪時限）；開門後才觸發的機制開門前不顯示，開門當下才以橫幅揭露"],["🃏","不選路線：每位牌池 14 張（基礎10＋招牌4，等級新牌另加），組牌點 4 張不帶、帶 10 張進場；打法靠帶哪幾張、每輪配哪兩張、用上半或下半形成"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"],["👥","十位英雄：磬守／鉚生／霧梭／燭芯／汐羽／滄瀾／砧心（破盾撞牆）／更漏（沙漏延敵換位，耗沙漏傷害+2）／牧潮（潮獸夥伴）／發條（蓄力炮擊，耗2點以上過熱自傷1）"]]},
+{t:"準備",rows:[["🏠","平台房間：房主選《沉鐘戰線》與設定（AI 隊友等），全員準備按開始直達選角，不用再建第二間房；舊房號入口僅備用"],["👥","開章前選隊伍：真人＋AI 隊友共 1–6 人，1 人可單打或帶 AI"],["🎭","選角：真人各選自己一隻（不重複），AI 隊友可指定角色或自動補；真人全選完才能選目標，之後直接組牌（不選路線）"],["🤖","預設你只選自己的牌，AI 自動組牌／選牌／行動；熟悉玩家可開「一人控全部」手控全隊"],["👹","敵人數量／血量／攻擊依總人數調整：人越多敵人越硬、精英越多（精英金圈標記，血+(人數+3)、攻+1，擊倒金幣/經驗+5），開章前畫面只顯示敵人隻數與有無 Boss，並寫明開局就該知道的特殊機制（鐘聲每 3 輪全員隨機棄 1 張手牌、外室陷阱與積水、16 輪時限）；開門後才觸發的機制開門前不顯示，開門當下才以橫幅揭露"],["🃏","不選路線：每位牌池 14 張（基礎10＋招牌4，等級新牌另加），組牌點 4 張不帶、帶 10 張進場；打法靠帶哪幾張、每輪配哪兩張、用上半或下半形成"],["🎒","進章前在工坊裝好裝備：武器／防具／飾品各 1 件"],["👥","十位英雄：磬守／鉚生／霧梭／燭芯／汐羽／滄瀾／砧心（破盾撞牆）／更漏（沙漏延敵換位，耗沙漏傷害+2）／牧潮（潮獸夥伴）／發條（蓄力炮擊，耗2點以上過熱自傷1）"]]},
 {t:"回合流程",rows:[["✋","每位選 2 張牌，先點的數字決定行動順序（小先動）；先攻同值時英雄先於敵人，英雄之間比第二張牌的數字，敵人之間精英先動"],["⬆️","一張用上半、另一張用下半，各選一個行動；任一上半可改基礎攻擊2、任一下半改基礎移動2（牌進棄牌，消耗牌改基礎行動不燒）"],["👹","全員確認選牌後，每種敵人從自己專屬 8 張能力牌翻一張：先攻、移動、攻擊與特殊效果照牌面，同種敵人本輪同一張"],["👹","敵人特殊能力常駐：鏽衛護盾1、骸鐘徒攻擊附緩速、鏽傀反擊1、鐘衛長護盾1＋反擊1。護盾每次受攻擊少1、不消耗；反擊是被近戰攻擊後攻擊者受1傷、不吃護盾；破盾攻擊無視護盾"],["🌊","屬性產生後，隊友攻擊可消耗對應屬性強化"],["🎒","戰鬥中點自己的裝備使用：消耗型整章一次、用完移除，橫置型長休刷新"],
 ["♾️","持續牌：用持續半邊後牌不進棄牌，改進持續區（棋子下圓點、持續區看剩幾次）；效果每次觸發消耗 1 次，次數用完該牌移除、本章不回手，短休／長休都不刷新次數。觸發時機：攻擊型每次攻擊觸發、移動型每次移動行動觸發、每輪型在之後每輪開始觸發（打出當輪不觸發）。七位英雄各一張：磬守「磬紋甲」每輪開始護盾+2（3 次）、鉚生「鉚甲」攻擊+1（3 次）、霧梭「霧衣」移動+1（3 次）、燭芯「燈罩」每輪開始燈火+1（2 次）、汐羽「獵標」攻擊附獵標（3 次）、砧心「鍛火甲」攻擊+1（4 次）、更漏「夜霧衣」移動+1（3 次）；滄瀾／牧潮／發條沒有持續牌（召喚牌另計）"],
 ["🌊","召喚：滄瀾「漩渦」召喚潮靈（血4攻2移2）、牧潮「喚潮獸」召喚潮獸（血5攻2移3），在主人回合前自動逼近攻擊，敵人也會打它；被打散召喚牌移除。治療／護盾可以給自己的召喚獸"],
