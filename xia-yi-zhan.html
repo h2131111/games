@@ -922,7 +922,7 @@ function checkAll(g){
  g.branch=false;
  if(g.greens>=greenTarget(g)){endRound(g);return}
  g.phase="waitFlip";g.log="全員行動完，按翻牌。"}
-function doFlip(g){
+function doFlip(g){try{window.LeSfx&&LeSfx.play("flip")}catch(e){}
  if(g.phase!=="waitFlip")return false;
  while(true){
   if(g.idx>=g.deck.length){endRound(g);return true}
@@ -1918,10 +1918,10 @@ function render(){
      `<div class="srow">×${n}<span class="sbox pink">+${v}</span></div>`).join('')+
      `<div class="srow">目前<span class="sval">+${sc.inter}</span></div></div>`;
   const right=g.map==='huandu'
-   ?`<div class="scorecard"><h4>印章・委託</h4><div class="srow">印章 ${sc.stampCount}<span class="sval">+${sc.stamps}</span></div><div class="srow">環漏 ${sc.missed}<span class="sval">${sc.oblig}</span></div><div class="srow">委託<span class="sval">+${sc.goalPts}</span></div><div class="stotal">總分 ${sc.total}</div></div>`
+   ?`<div class="scorecard"><h4>印章・委託</h4><div class="srow">印章 ${sc.stampCount}<span class="sval">+${sc.stamps}</span></div><div class="srow">環漏預估 ${sc.missed}<span class="sval">${sc.oblig}</span></div><div class="srow">委託<span class="sval">+${sc.goalPts}</span></div><div class="stotal">預估總分 ${sc.total}</div></div>`
    :`<div class="scorecard"><h4>大道・主題</h4><div class="srow">═ 大道 +1/段≤4<span class="sval">${sc.aveSegs}段 +${sc.avePts}</span></div><div class="srow">★ 主題/休息<span class="sval">+${sc.bonusPts}</span></div>`+
-     (MAP.must&&MAP.must.length?`<div class="srow">⚑ 必接漏 ${sc.missed}<span class="sval">${sc.oblig}</span></div>`:'')+
-     `<div class="srow">目標 +${sc.goalPts}・連達 +${sc.comboPts}</div><div class="stotal">總分 ${sc.total}</div></div>`;
+     (MAP.must&&MAP.must.length?`<div class="srow">⚑ 必接漏預估 ${sc.missed}<span class="sval">${sc.oblig}</span></div>`:'')+
+     `<div class="srow">目標 +${sc.goalPts}・連達 +${sc.comboPts}</div><div class="stotal">預估總分 ${sc.total}</div></div>`;
   return left+mid+right})();
  /* 地圖動態層：我的線＋合法段 */
  dyn.innerHTML='';
@@ -2336,4 +2336,4 @@ if(new URLSearchParams(location.search).get("auto")==="1"){
  mode="solo";myId="host";
  const r=window.__wuheTest.autoGame(2,new URLSearchParams(location.search).get("map")||"wuhe");G=r.g;view=G;show("scr-game");render();
  window.__autoResult=r.scores.map(s=>s.total)}
-</script><script src="refresh-guard.js?v=1"></script></body></html>
+</script><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script></body></html>
