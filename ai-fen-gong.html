@@ -496,8 +496,9 @@ const token=await ensureLogin();
 out.textContent='已送到後端代理，'+(provider==='auto'?'自動切換（Gemini → Groq → Cloudflare → OpenRouter）':provName())+' 處理中…';
 const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
 headers.apikey=SB_PUB;
-const res=await fetch(WORKER_URL,{method:'POST',headers:headers,
-body:JSON.stringify({task:task,prompt:(task==='free'?'只照以下指示回答。不要套用任何預設角色、查證清單或固定格式模板；以下指示說什麼就做什麼。\n\n'+prompt:prompt),provider:provider})});
+const t0=Date.now();const tick=setInterval(()=>{out.textContent='處理中…已等 '+Math.round((Date.now()-t0)/1000)+' 秒（大包最多等約2分鐘，不要關頁）'},1000);
+let res;try{res=await fetch(WORKER_URL,{method:'POST',headers:headers,signal:AbortSignal.timeout(145000),
+body:JSON.stringify({task:task,prompt:(task==='free'?'只照以下指示回答。不要套用任何預設角色、查證清單或固定格式模板；以下指示說什麼就做什麼。\n\n'+prompt:prompt)+'\n\n【輸出限制】回覆控制在800字內，先給結論，不要長篇推理。',provider:provider})})}catch(e){clearInterval(tick);throw new Error(e.name==='TimeoutError'?'等超過145秒逾時：包太大或供應商太慢，拆小包或換一家再送。':e.message)}clearInterval(tick);
 const data=await res.json().catch(()=>({}));
 if(!res.ok){
 if(res.status===401){clearSession();refreshLoginState();
