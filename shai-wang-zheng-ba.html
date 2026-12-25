@@ -60,7 +60,7 @@
 
 <section id="game" class="hidden"><div class="arena"><img class="bg" src="dice-img/arena.jpg" onerror="this.style.display='none'"><div class="fighters" id="fighters"></div></div>
 <div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="leaveGame()">離開</button></div>
-<div id="targetRow" class="row"></div><h3>骰子（全員都看得到）</h3><p class="small" id="diceInfo"></p><div class="dice" id="dice"></div><div id="defDiceView"></div><div class="row" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="burstBtn" class="ghost" onclick="previewBurst()">蓄勢第二用途</button><button id="giftBtn" class="ghost" onclick="previewGift()">輔助token</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
+<div id="targetRow" class="row"></div><h3>骰子（全員都看得到）</h3><p class="small" id="diceInfo"></p><div class="dice" id="dice"></div><div id="defDiceView"></div><div class="row" id="actionRow" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="burstBtn" class="ghost" onclick="previewBurst()">蓄勢第二用途</button><button id="giftBtn" class="ghost" onclick="previewGift()">輔助token</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
 <h3>英雄板招式（預覽，確認才打）</h3><div id="boardInfo"></div><div class="abil" id="abils"></div><div id="preview" class="card hidden"></div><div id="spectateCard" class="card hidden"></div>
 <h3>手牌（點牌放大預覽，確認才出）</h3><div class="hand" id="hand"></div><h3>紀錄</h3><div class="log" id="log"></div></div></section>
 </div>
@@ -2348,7 +2348,7 @@ function finishEndTurn(){let p=cur();
      checkOver();if(state.over){sync();render();return}
      if(!cur().alive){do{state.turn=(state.turn+1)%state.players.length}while(!cur().alive)}}
    startTurn()}
-function act(type,data){if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
+function act(type,data){if(type==="endTurn"&&state&&state.turn===myIdx&&state.phase==="main"&&!confirm("還沒擲骰就結束回合？這回合不會攻擊。"))return;if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
  if(!state)return;
  if(["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(type)){doAct(type,data,myIdx);return}
  if(cur().isAI)return;doAct(type,data,myIdx)}
@@ -2426,7 +2426,7 @@ function render(){if(!state)return;reportVoiceTeam();if(state.over&&!state.fatig
  $("defBtn").textContent=state.phase==="defense"&&state.pending?(dmgType(state.pending.ab,state.pending)==="normal"?"擲防禦骰（先出即時牌也可以）":"結算傷害（不擲防禦骰，先出即時牌也可以）"):"擲防禦骰";
  $("endBtn").disabled=!(mine&&!p.isAI&&!(state.pendingChoices&&state.pendingChoices.length)&&state.phase!=="defense");
  let bh=HEROES[p.heroId];curHeroRef=bh;
- $("boardInfo").innerHTML="";
+ $("boardInfo").innerHTML="<p class=\"small\">"+(state.over?"對局結束":!mine?"等 "+p.name+" 行動；可點自己的手牌看效果":state.phase==="main"?"你的回合：先出牌／升級／賣牌（點牌預覽），再按「擲骰」":state.phase==="roll"?"點骰子鎖定想留的，再重擲其餘；或按「選招式」":state.phase==="ability"?"點亮起的招式預覽，確認才打；沒亮是骰面或戰鬥點不夠":state.phase==="defense"?"先出即時牌（可選），再按「擲防禦骰」":"第二主階段：可再出牌，好了按「結束回合」")+"</p>";
  $("abils").innerHTML=`<div class="board" style="grid-template-columns:1fr"><div class="cells">`+
   bh.abilities.map((a,i)=>cellHTML(a,i,p,true,canUse(a,state.dice,p)&&p.cp>=abCost(p,a)&&!p.noAttack&&state.phase==="ability"&&mine&&!p.isAI)).join("")+
   `<div class="cell def"><span class="req">防禦骰 ×${defenseDiceCount(p)}</span><div class="cn">🛡️ 防禦・${bh.defense.n}</div><div class="fx">${defenseText(bh)}</div></div>
@@ -2497,7 +2497,7 @@ function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").c
 function peerId(code){return "diceking-"+code}
 function lockGuestControls(){["count","mode","aiLv","joinCode","soloBtn","createBtn","joinBtn"].forEach(id=>{let e=$(id);if(e)e.disabled=guestMode});if(guestMode)$("startBtn").classList.add("hidden")}
 function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false,ready:false}];
- peer=new Peer(peerId(roomCode));peer.on("open",()=>{if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
+ window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode));peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
  peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
 if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
@@ -2540,8 +2540,8 @@ function singleUI(){if(!SINGLE)return;
  ["count","mode","aiLv"].forEach(id=>{let e=$(id);if(e&&e.parentElement)e.parentElement.style.display="none"});
  let humans=lobby.filter(p=>!p.isAI);
  $("roomInfo").textContent="平台房設定：真人 "+humans.length+" / "+SINGLE.humans+"・總人數 "+SINGLE.total
-  +"・"+(SINGLE.tourney?"淘汰賽":singleMode()==="team"?"組隊":"混戰")+"・BP "+(SINGLE.bp?"開（先禁選再選角）":"關（直達選角）")
-  +"・AI 補位 "+Math.max(0,SINGLE.total-SINGLE.humans)+" 位（"+({weak:"弱",normal:"普通",strong:"強"}[SINGLE.aidiff])+"）";
+  +"・"+(SINGLE.tourney&&SINGLE.total<5?"淘汰賽":singleMode()==="team"?"組隊":"混戰")+"・BP "+(SINGLE.bp?"開（先禁選再選角）":"關（直達選角）")
+  +"・AI 補位 "+Math.max(0,SINGLE.total-SINGLE.humans)+" 位"+(SINGLE.ain>Math.max(0,SINGLE.total-SINGLE.humans)?"（設定 "+SINGLE.ain+" 位，總人數上限 6 只補 "+Math.max(0,SINGLE.total-SINGLE.humans)+" 位）":"")+"（"+({weak:"弱",normal:"普通",strong:"強"}[SINGLE.aidiff])+"）";
  let bar=$("singleBar");bar.classList.remove("hidden");
  if(state){bar.innerHTML="<b>對局進行中</b>";return}
  if(bpState){bar.innerHTML="<b>"+(bpState.stage==="ban"?"🚫 BP 禁角":"🎭 BP 選角")+"</b>　<span class='small'>每人禁 1 隻，反序選角，每步 30 秒逾時自動選</span>";return}
@@ -2710,6 +2710,31 @@ html,body{overscroll-behavior:none!important}
  #game .fighter{width:42%}#game .fighter img{height:118px}.tag{font-size:11px;padding:4px}
  #game>.card{margin:0}.die{width:46px;height:46px;font-size:18px}button{min-height:40px;padding:8px 10px}
  .hand{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.tcard{flex:none;width:138px}.log{max-height:82px}
+}
+</style>
+<style>/*e2e-20261225:平板/電腦grid對位修正(子元素已16個)+黏底+安全區*/
+#singleBar{position:sticky;top:6px;z-index:30}
+.req{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:1181px) and (min-height:601px){
+ #game>.card{grid-template-areas:"status status status" "target target target" "diceh boardh logh" "diceinfo boardinfo log" "dice board log" "def board log" "actions board log" "preview preview preview" "spectate spectate spectate" "handh handh handh" "hand hand hand"}
+ #game>.card>:nth-child(4){grid-area:diceinfo}#game>.card>:nth-child(5){grid-area:dice}#game>.card>:nth-child(6){grid-area:def}
+ #game>.card>:nth-child(7){grid-area:actions;display:flex}#game>.card>:nth-child(8){grid-area:boardh}#game>.card>:nth-child(9){grid-area:boardinfo}
+ #game>.card>:nth-child(10){grid-area:board}#game>.card>:nth-child(11){grid-area:preview}#game>.card>:nth-child(12){grid-area:spectate}
+ #game>.card>:nth-child(13){grid-area:handh}#game>.card>:nth-child(14){grid-area:hand}#game>.card>:nth-child(15){grid-area:logh}#game>.card>:nth-child(16){grid-area:log;max-height:430px}
+}
+@media(min-width:701px) and (max-width:1180px){
+ #game>.card{grid-template-areas:"status status" "target target" "diceh boardh" "diceinfo boardinfo" "dice board" "def board" "actions board" "preview preview" "spectate spectate" "handh handh" "hand hand" "logh logh" "log log"}
+ #game>.card>:nth-child(4){grid-area:diceinfo}#game>.card>:nth-child(5){grid-area:dice}#game>.card>:nth-child(6){grid-area:def}
+ #game>.card>:nth-child(7){grid-area:actions;display:flex}#game>.card>:nth-child(8){grid-area:boardh}#game>.card>:nth-child(9){grid-area:boardinfo}
+ #game>.card>:nth-child(10){grid-area:board}#game>.card>:nth-child(11){grid-area:preview}#game>.card>:nth-child(12){grid-area:spectate}
+ #game>.card>:nth-child(13){grid-area:handh}#game>.card>:nth-child(14){grid-area:hand}#game>.card>:nth-child(15){grid-area:logh}#game>.card>:nth-child(16){grid-area:log;max-height:120px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #actionRow{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:25;background:rgba(43,29,18,.96);padding:8px;border-radius:12px}
+ #rbBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+}
+@media(max-width:950px) and (max-height:600px) and (orientation:landscape){
+ #game .fighter img{height:88px}.tag{font-size:12px}
 }
 </style>
 </body></html>

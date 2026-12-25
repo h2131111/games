@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>遠岸旅人｜樂遊戲平台</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
@@ -6326,8 +6326,8 @@ function showEnd(){
 }
 $("againBtn").onclick=()=>{
  $("endOverlay").classList.remove("on");
- game=null;screen="lobby";rewardedChecked="";
- if(role==="host"){lobbyPlayers=lobbyPlayers.filter(p=>!p.ai);broadcast()}
+ game=null;screen="lobby";rewardedChecked="";myReady=false;singleSavePrompted=false;
+ if(role==="host"){lobbyPlayers=lobbyPlayers.filter(p=>!p.ai);lobbyPlayers.forEach(p=>{p.ready=false});broadcast();toast("再來一局：大家重新選好按準備，不會自動開始")}
  render();
 };
 /* 中途退出：詢問是否保存冒險（自動存檔保留，退出時再確認一次） */
@@ -6516,8 +6516,8 @@ $("createBtn").onclick=()=>{
  setLobbyStage("select");renderLobby();
  if(SINGLE){pendingAiN=SINGLE.ain;updateRoomAiRow()}else if(_keepAi!=null&&_keepAi>0)setRoomAi(_keepAi);else{pendingAiN=0;updateRoomAiRow()}
  if(peer)peer.destroy();
- peer=new Peer(PEER_PREFIX+roomCode);
- peer.on("open",()=>{
+ window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(PEER_PREFIX+roomCode);
+ peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;
    toast("房間已建立，房號 "+roomCode);renderLobby();
    $("charSection").scrollIntoView({behavior:"smooth",block:"start"});
  });
@@ -6575,7 +6575,7 @@ $("joinBtn").onclick=()=>{
    hostConn.on("data",msg=>{
      if(window.__backToRoom)window.__backToRoom(msg);
      if(msg.kind==="welcome"){mySlot=msg.slot;sendSelect()}
-     else if(msg.kind==="full"){toast("房間已滿（6 人）")}
+     else if(msg.kind==="full"){toast(SINGLE?("平台房真人已滿（"+SINGLE.humans+" 人），回平台房間等房主"):"房間已滿（6 人）")}
      else if(msg.kind==="snapshot"){
        const _snap=msg.snap;
        const _applySnap=()=>{
@@ -6601,6 +6601,7 @@ $("joinBtn").onclick=()=>{
 };
 $("readyBtn").onclick=()=>{if(takenBy(selChar,mySlot)){sendSelect();return}myReady=!myReady;sfx("click");sendSelect();renderLobbyPlayers()};
 $("startBtn").onclick=()=>{
+ if(SINGLE&&role==="solo"){toast("平台房間模式：請回平台房間，由房主開始");return}
  if(role==="solo"){
    const others=CHARACTERS.filter(c=>c.id!==selChar);
    const players=[{name:myName(),charId:selChar,skin:mySkin(selChar),ai:false}];
@@ -6798,6 +6799,20 @@ html,body{overscroll-behavior:none!important}
  #side{flex:0 0 380px;width:380px;max-height:none;overflow:auto}
  #locCard{min-height:0}
  .modal{max-width:640px}
+}
+</style>
+<style>/*e2e-20261225:手機行動欄/同格隊友/安全區*/
+#locActions{overflow-y:auto;scrollbar-width:none}
+.sceneParty{flex-wrap:wrap;max-width:62%}
+#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
+@media (orientation:portrait) and (max-width:760px){
+ #locActions{padding-top:64px;padding-bottom:28px}
+ .sceneParty img{width:44px;height:44px}
+ #roomCodeBig{font-size:32px;letter-spacing:4px}
+ .rowBtns{position:sticky;bottom:0;background:inherit;padding:8px 0}
+}
+@media (max-width:760px) and (orientation:landscape) and (min-height:541px){
+ #game{flex-direction:row}#locWrap{flex:1 1 58%}#side{flex:0 0 42%;width:auto;min-width:250px}
 }
 </style>
 </body>
