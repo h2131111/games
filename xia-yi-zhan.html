@@ -909,11 +909,11 @@ function humanAct(g,p,act){
   if(act&&act.from===p.restPending.from&&act.to===p.restPending.to){
    applyBacktrack(g,p);g.acted[p.id]=true;checkAll(g);return true}
   return false}
- if(act&&act.pass){recordSkip(g,p);g.acted[p.id]=true;checkAll(g);return true}
+ if(act&&act.pass){recordSkip(g,p);g.acted[p.id]=true;try{window.LeSfx&&LeSfx.play("click")}catch(e){}checkAll(g);return true}
  const useSpec=!!act.useSpec&&specAvail(g);
  const m=legalMoves(g,p,useSpec).find(x=>x[0]===act.from&&x[1]===act.to&&(act.to2===undefined?x[2]===undefined:x[2]===act.to2));
  if(!m)return false;
- applyMove(g,p,m[0],m[1],m[2]);
+ applyMove(g,p,m[0],m[1],m[2]);try{window.LeSfx&&LeSfx.play(m[2]!==undefined?"confirm":"connect")}catch(e){}
  if(useSpec&&specPair(g).eff==='double')(p.doubles=p.doubles||[]).push({r:penIdxOf(g,p),i:m[1]});
  g.acted[p.id]=true;checkAll(g);return true}
 function checkAll(g){
@@ -2029,7 +2029,7 @@ function enterMapPick(players){
  if(lobby){if(SINGLE){lobby.players=lobby.players.filter(x=>!x.isAI);lobby.aiAdded=false;lobby.single=SINGLE}
   lobby.mapPick=pick}else{soloPick=pick;pendingPlayers=players}
  G=null;view=null;$("endModal").classList.remove("on");
- show("scr-maps");renderMaps();broadcast();maybeSingleAuto()}
+ show("scr-maps");renderMaps();broadcast();maybeSingleAuto();if(!tutSeen()&&!$("tutorialOpen").classList.contains("on"))openTutorial(false)}
 
 function mapPreviewSVG(id){
  const M={huandu:MAP_HUANDU,wuhe:MAP_WUHE,huadu:MAP_HUADU,baodao:MAP_BAODAO,gangwan:MAP_GANGWAN,shuixiang:MAP_SHUIXIANG,silu:MAP_SILU,xueyuan:MAP_XUEYUAN}[id];
@@ -2231,7 +2231,7 @@ function closeTutorial(){
  try{localStorage.setItem("leyou-planner-tutorial-seen","1")}catch(e){}
  $("tutorialOpen").classList.remove("on")}
 function maybeShowTutorial(g){
- if(!g||(g.phase!=="goals"&&g.phase!=="special"))return;
+ if(!g||(g.phase!=="goals"&&g.phase!=="special"&&g.phase!=="waitFlip"))return;
  if(tutSeen()||tutShownSeed===g.seed||$("tutorialOpen").classList.contains("on"))return;
  tutShownSeed=g.seed;openTutorial(false)}
 $("btn-tutorial").onclick=()=>openTutorial(true);

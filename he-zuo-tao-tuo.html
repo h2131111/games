@@ -792,6 +792,7 @@ function tension(){ /* 0 平靜 ~ 1 危急 */
   var t=1-frac; if(r<180)t=Math.max(t,.8); if(r<60)t=1;
   return Math.min(1,Math.max(.1,t));
 }
+function ambNoise(dur,vol,freq){if(document.hidden||sndEff("music")<=0)return;var ac=audio();if(!ac)return;var len=ac.sampleRate*dur,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0),last=0;for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.2*(i<len*.15?i/(len*.15):i>len*.8?(len-i)/(len*.2):1);}var src=ac.createBufferSource();src.buffer=buf;var f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=freq;var g=ac.createGain();g.gain.value=vol*sndEff("music");src.connect(f);f.connect(g);g.connect(ac.destination);src.start();}
 function musicStep(){
   if(!musicOn||document.hidden)return;
   if(!(S&&S.phase==='playing')){musicTimer=setTimeout(musicStep,900);return;} /* 結局改播結算曲，不疊氛圍音 */
@@ -803,6 +804,10 @@ function musicStep(){
   if(t>.35&&beat%2===0)tone(chord[0]/2,.5,"sine",.09,0,"music");           /* 低音脈搏 */
   if(t>.65)tone(chord[0]/2,.3,"sine",.07,.22,"music");                      /* 心跳感 */
   if(t>.5&&beat%8===6)tone(chord[3]*2,.8,"sine",.02,0,"music");              /* 高音不安 */
+  /* 環境三層：時鐘滴答常駐、雨聲中段加入、木地板吱呀危急加入，愈接近時限疊愈多 */
+  tone(beat%2?1450:1150,.045,"square",.010+.018*t,0,"music");
+  if(t>.3&&beat%4===0)ambNoise(3.6,.018+.05*t,900);
+  if(t>.55&&beat%8===3){tone(82,.55,"triangle",.045,0,"music");tone(61,.7,"sine",.035,.18,"music");}
   var interval=950-t*480;
   musicTimer=setTimeout(musicStep,interval);
 }
