@@ -2141,22 +2141,27 @@ function previewGift(keepSel){if(!state)return;let actor=giftActor(),p=state.pla
 function confirmGive(){let data={targetIdx:giftSel.targetIdx};closeCard();act("giveToken",data)}
 function confirmGift(kind){let data={kind,dieIdx:giftSel.dieIdx};closeCard();act("giftToken",data)}
 
-function renderHeroes(){$("heroes").innerHTML=HEROES.map(h=>`<button class="pick ${h.id===selHero?'sel':''}" onclick="selHero=${h.id};renderHeroes();singlePickSync()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}</span></div></button>`).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
+function heroTakenBy(heroId,seat){let o=lobby.findIndex((q,i)=>i!==seat&&!q.isAI&&q.heroId===heroId);return o>=0?lobby[o]:null}
+function tourneyKey(){return "diceking-tourney-"+(roomCode||"solo")+"-"+myName()}
+function tourneyUsedMine(){try{return JSON.parse(localStorage.getItem(tourneyKey())||"[]")}catch(e){return[]}}
+function isTourney(){return (SINGLE&&SINGLE.tourney)||($("mode")&&$("mode").value==="tourney")}
+function renderHeroes(){let used=isTourney()?tourneyUsedMine():[];$("heroes").innerHTML=HEROES.map(h=>{let owner=(!state&&!bpState)?heroTakenBy(h.id,myIdx):null;let tu=used.includes(h.id);let dis=!!owner||tu;
+return `<button class="pick ${h.id===selHero?'sel':''}" ${dis?'disabled style="opacity:.45;filter:grayscale(.6)"':''} onclick="selHero=${h.id};renderHeroes();singlePickSync()"><img src="${h.img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div><b>${h.name}</b> ❤️${h.hp}<br><span class="small">${h.race}・${h.type}<br>骰面 ${h.faces.join(" ")}${owner?'<br>🔒 已被 '+escName(owner.name)+' 選走':''}${tu?'<br>🏆 錦標賽已用過，不能再選':''}</span></div></button>`}).join("");$("heroBoard").innerHTML=boardHTML(HEROES[selHero])}renderHeroes();
 const AI_NAMES=["阿鐵","小葵","阿嵐","小雪","阿墨","小羽","阿璃","小燼","阿霧","小汐","阿諾","小鈴"];
 function aiNameFor(ps,heroId){let used=new Set(ps.map(p=>p.name));for(let k=0;k<AI_NAMES.length;k++){let n=AI_NAMES[(heroId+k*5+ps.length)%AI_NAMES.length];if(!used.has(n))return n}return AI_NAMES[heroId%AI_NAMES.length]+"・"+HEROES[heroId].name}
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
 function soloStart(){if(guestMode)return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}startGame(ps,mode)}
 function syncModeOptions(){if(guestMode)return;let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
-function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins,diceView:null,defDiceView:null,cardView:null};
+function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);list=dcDedupeHeroes(list);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),hostIdx:0,players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);q.joinedAt=p.joinedAt||(Date.now()+i);q.wasHuman=!p.isAI;q.offline=false;q.offlineSince=null;q.takeover=false;q.left=false;q.seatHash=p.seatHash||null;q.rescueHash=null;q.rescueUsed=false;return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins,diceView:null,defDiceView:null,cardView:null};
  secondPlayerBonus(state.players);let smallTeam=applyOutnumberedBonus(state.players,mode);
- log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。${list.length===2?"後手+1戰鬥點補償先手優勢。":""}${smallTeam!=null?"5人2v3：2人隊補平衡——血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。":""}`);$("home").classList.add("hidden");$("game").classList.remove("hidden");sync();render();maybeAI()}
+ log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。${list.length===2?"後手+1戰鬥點補償先手優勢。":""}${smallTeam!=null?"5人2v3：2人隊補平衡——血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。":""}`);$("home").classList.add("hidden");$("game").classList.remove("hidden");if(isHost)dcIssueRescueCodes();dcRecordTourneyUsed();sync();render();maybeAI();dcStartWatch()}
 function log(s){state.log.unshift(s);state.log=state.log.slice(0,80)}
 function cur(){return state.players[state.turn]}
 function aliveTeams(){return [...new Set(state.players.filter(p=>p.alive).map(p=>p.team))]}
-function checkOver(){if((aliveTeams().length<=1||state.fatigueDraw)&&!state.over){state.over=true;let w=state.fatigueDraw?null:(state.players.find(p=>p.alive)||state.players.filter(p=>p.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);log(state.fatigueDraw?"🤝 和局":"🏆 勝者："+(w?w.name:"無"));award(w);if($("mode").value==="tourney"&&w&&!w.isAI){tourneyWins++;log("淘汰賽勝場 "+tourneyWins+"/3"+(tourneyWins>=3?"，奪冠！":"，按離開再開下一場"))}} }
-function award(w){if(!w)return;let me=state.players[myIdx];if(!me||me.isAI||me.left)return;let claim="diceking-award-"+(state.gameId||(roomCode+"-"+me.name));if(localStorage.getItem(claim))return;localStorage.setItem(claim,"1");let gain=me.team===w.team?90:40;localStorage.setItem("leyou-coins",coins()+gain);log("🪙 樂幣 +"+gain)}
-function markQuit(){intentionalLeave=true;if(!state||state.over)return;let me=state.players[myIdx];if(me)me.left=true;try{localStorage.setItem("diceking-award-"+(state.gameId||(roomCode+"-"+(me?me.name:""))),"quit")}catch(e){}if(!isHost&&conn){try{conn.send({t:"quit",idx:myIdx})}catch(e){}}}
+function checkOver(){if((aliveTeams().length<=1||state.fatigueDraw)&&!state.over){state.over=true;state.players.forEach(q=>{if(q.takeover)q.takeoverAtEnd=true});let w=state.fatigueDraw?null:(state.players.find(p=>p.alive)||state.players.filter(p=>p.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);log(state.fatigueDraw?"🤝 和局":"🏆 勝者："+(w?w.name:"無"));award(w);if($("mode").value==="tourney"&&w&&!w.isAI){tourneyWins++;if(tourneyWins>=3){try{localStorage.removeItem(tourneyKey())}catch(e){}}log("淘汰賽勝場 "+tourneyWins+"/3"+(tourneyWins>=3?"，奪冠！":"，按離開再開下一場，下一場不能選用過的英雄"))}} }
+function award(w){if(!w)return;let me=state.players[myIdx];if(!me||me.left||me.takeoverAtEnd||(me.isAI&&!me.wasHuman))return;let claim="diceking-award-"+(state.gameId||(roomCode+"-"+me.name));if(localStorage.getItem(claim))return;localStorage.setItem(claim,"1");let gain=me.team===w.team?90:40;localStorage.setItem("leyou-coins",coins()+gain);log("🪙 樂幣 +"+gain)}
+function markQuit(){intentionalLeave=true;try{localStorage.removeItem("diceking-session")}catch(e){}if(!state||state.over)return;let me=state.players[myIdx];if(me)me.left=true;try{localStorage.setItem("diceking-award-"+(state.gameId||(roomCode+"-"+(me?me.name:""))),"quit")}catch(e){}if(!isHost&&conn){try{conn.send({t:"quit",idx:myIdx})}catch(e){}}}
 function leaveGame(){markQuit();location.reload()}
 function startTurn(){let p=cur();startTurnCommon(p,log);checkOver();if(state.over)return;
  if(!(state.firstTurn&&state.turn===0))turnIncome(p,draw);
@@ -2361,10 +2366,17 @@ function aiDefenseStep(){let pend=state.pending;if(!pend||state.defChoice||state
  if(t.isAI){aiUseGiftTokens(ctxFor(state.pending.to));aiUseBurstSecond(ctxFor(state.pending.to));aiUseWeapon(ctxFor(state.pending.to));aiPlayCards(ctxFor(state.pending.to));
   setTimeout(()=>{if(state.phase==="defense"&&!state.defChoice&&!state.defHealChoice&&!(state.pendingChoices&&state.pendingChoices.length))doAct("defense",null,state.pending.to)},650)}}
 function maybeAI(){if(!isHost||!state||state.over)return;
+ if(dcResolveTakeoverChoices())return;
  if(state.pendingChoices&&state.pendingChoices.length)return;
  if(state.defHealChoice||state.defChoice)return;
  if(state.phase==="defense"){aiDefenseStep();return}
- let p=cur();if(!p.isAI)return;setTimeout(()=>{if(state.over||cur()!==p||state.phase==="defense")return;
+ let p=cur();if(!p.isAI)return;
+ if(p.takeover&&(state.phase==="roll"||state.phase==="ability")){setTimeout(()=>{if(state.over||cur()!==p)return;let me=state.turn;
+   if(state.phase==="roll")doAct("toAbility",null,me);
+   let ab=p.noAttack?null:aiChooseAbility(p,state.dice);
+   if(ab)doAct("ability",HEROES[p.heroId].abilities.indexOf(ab),me);
+   if(state.phase!=="defense"&&!state.over)setTimeout(()=>{if(cur()===p&&state.phase!=="defense")doAct("endTurn",null,me)},600)},700);return}
+ setTimeout(()=>{if(state.over||cur()!==p||state.phase==="defense")return;
   let me=state.turn;
   if(state.phase==="main2"){aiGiveSupportToken(ctxFor(me));aiUseBurstSecond(ctxFor(me));aiUseWeapon(ctxFor(me));aiPlayCards(ctxFor(me));if(cur()===p&&state.phase==="main2"&&!state.over)doAct("endTurn",null,me);return}
   if(state.phase!=="main")return;
@@ -2397,8 +2409,8 @@ function maybeAI(){if(!isHost||!state||state.over)return;
 let _voiceTeamSent='x';
 function reportVoiceTeam(){let team=null;if(state&&state.mode==="team"&&state.players&&state.players[myIdx]){let tm=state.players[myIdx].team;if(tm===0||tm===1)team=tm}
 if(team===_voiceTeamSent)return;_voiceTeamSent=team;try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'leyou-voice-team',team:team},'*')}catch(e){}}
-function render(){if(!state)return;reportVoiceTeam();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
- $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img alt="${HEROES[q.heroId].name}" src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}${HEROES[q.heroId].type==="爆發型"?" 蓄勢"+(q.burstToken||0)+"/2":""}${SUPPORT_GIFT[HEROES[q.heroId].name]?" "+SUPPORT_GIFT[HEROES[q.heroId].name].n+"蓄"+(q.supportToken||0)+"/2":""}${q.giftMoon?" 月夢"+q.giftMoon+"/2":""}${q.giftStar?" 星軌"+q.giftStar+"/2":""}${q.outnumberedDmg?" 以少打多招+2":""}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
+function render(){if(!state)return;reportVoiceTeam();dcSaveSession();dcUpdateBar();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
+ $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img alt="${HEROES[q.heroId].name}" src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}${HEROES[q.heroId].type==="爆發型"?" 蓄勢"+(q.burstToken||0)+"/2":""}${SUPPORT_GIFT[HEROES[q.heroId].name]?" "+SUPPORT_GIFT[HEROES[q.heroId].name].n+"蓄"+(q.supportToken||0)+"/2":""}${q.giftMoon?" 月夢"+q.giftMoon+"/2":""}${q.giftStar?" 星軌"+q.giftStar+"/2":""}${q.outnumberedDmg?" 以少打多招+2":""}${dcSeatLabel(q)}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
  $("turnInfo").textContent=(state.over?"結束":"第"+(state.round||1)+"回合・輪到："+p.name)+((state.round||1)>=16?"・疲勞 "+fatigueDamageForRound(state.round)+" 傷/回合":(state.round||1)===15?"・下回合起疲勞加傷":"");$("phaseInfo").textContent="階段："+({main:"主階段",roll:"擲骰 "+state.rolls+"/"+p.maxRolls,ability:"選招式",defense:"防禦",main2:"第二主階段"})[state.phase];
  $("cpInfo").textContent="戰鬥點 "+p.cp+"・升級："+(allUpgradeCards(p.heroId).map(({card:c,slot})=>c.n+" "+["未升級","Ⅰ級","Ⅱ級"][upLv(p,slot)]).join("、"));
  $("targetRow").innerHTML="<span>目標：</span>"+state.players.map((q,i)=>q.alive&&q.team!==p.team?`<button ${myIdx===state.turn?'':'disabled'} class="${state.target===i?'':'ghost'}" onclick="act('target',${i})">${q.name}</button>`:"").join("");
@@ -2496,34 +2508,41 @@ function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").c
  act("ability",{idx:pendingAbil,hellBlood:hellBlood==null?null:!!hellBlood,convertAmt:convertAmt==null?null:convertAmt,burstSpend:burstSpend==null?null:burstSpend,supportMode:supportMode||null})}
 function peerId(code){return "diceking-"+code}
 function lockGuestControls(){["count","mode","aiLv","joinCode","soloBtn","createBtn","joinBtn"].forEach(id=>{let e=$(id);if(e)e.disabled=guestMode});if(guestMode)$("startBtn").classList.add("hidden")}
-function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false,ready:false}];
+function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false,ready:false,joinedAt:Date.now(),seatHash:dcHash(seatToken())}];
  window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode));peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
- peer.on("connection",c=>{conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){state.players[c._idx].offline=true;log(state.players[c._idx].name+" 離線（可重連回原座）");sync();render()}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
+ peer.on("connection",c=>hostConnHandler(c));
+ peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
+function hostConnHandler(c){conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){dcMarkOffline(c._idx)}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
 if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
-if(seat>0){if(state&&(!state.players[seat]||state.players[seat].isAI||state.players[seat].left)){c.send({t:"full"});return}
-conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;
-if(state){state.players[seat].offline=false;log(state.players[seat].name+" 重連回原座");c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
-else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
+if(seat<0&&state&&tok)seat=state.players.findIndex(q=>q.wasHuman&&q.seatHash&&q.seatHash===dcHash(tok));
+if(seat<0&&state&&d.rescue)seat=state.players.findIndex(q=>q.wasHuman&&q.rescueHash&&!q.rescueUsed&&q.rescueHash===dcHash(String(d.rescue).trim().toUpperCase()));
+if(seat>=0&&(state||seat>0)){if(state&&(!state.players[seat]||!state.players[seat].wasHuman||state.players[seat].left)){c.send({t:"full"});return}
+conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;if(tok)seatTokens[seat]=tok;
+if(state){let q=state.players[seat];let wasTake=q.takeover;q.offline=false;q.offlineSince=null;q.takeover=false;q.isAI=false;if(tok)q.seatHash=dcHash(tok);
+ if(d.rescue&&q.rescueHash===dcHash(String(d.rescue).trim().toUpperCase())){q.rescueUsed=true;dcIssueRescueFor(seat,c)}
+ log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
+else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,seat))lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
 if(state||bpState){c.send({t:"full"});return}if(SINGLE&&lobby.filter(p=>!p.isAI).length>=SINGLE.humans){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
-lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0,isAI:false,ready:false});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}
-  else if(d.t==="pick"){let actor=c._idx;if(actor!=null&&lobby[actor]&&!lobby[actor].isAI&&!state&&!bpState){if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)lobby[actor].heroId=d.heroId;lobby[actor].ready=!!d.ready;showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}}
+let _hid=(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0;if(heroTakenBy(_hid,-1)||(isTourney()&&Array.isArray(d.tourneyUsed)&&d.tourneyUsed.includes(_hid)))_hid=dcFirstFreeHero(d.tourneyUsed);lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:_hid,isAI:false,ready:false,joinedAt:Date.now(),seatHash:tok?dcHash(tok):null,tourneyUsed:Array.isArray(d.tourneyUsed)?d.tourneyUsed:[]});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}
+  else if(d.t==="pick"){let actor=c._idx;if(actor!=null&&lobby[actor]&&!lobby[actor].isAI&&!state&&!bpState){if(Array.isArray(d.tourneyUsed))lobby[actor].tourneyUsed=d.tourneyUsed;
+ if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,actor)&&!(isTourney()&&(lobby[actor].tourneyUsed||[]).includes(d.heroId)))lobby[actor].heroId=d.heroId;
+ lobby[actor].ready=!!d.ready;showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}}
   else if(d.t==="bp"){bpAct(c._idx,d.heroId)}
   else if(d.t==="quit"){if(state&&c._idx!=null&&state.players[c._idx]&&!state.over){state.players[c._idx].left=true;log(state.players[c._idx].name+" 中途退出，樂幣不領");sync();render()}}
-  else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(d.type)))doAct(d.type,d.data,actor)}})});
- peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
+  else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(d.type)))doAct(d.type,d.data,actor)}})}
 function seatToken(){let k="diceking-seat-"+roomCode,v=null;try{v=localStorage.getItem(k)}catch(e){}
  if(!v){v="s"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);try{localStorage.setItem(k,v)}catch(e){}}return v}
 function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true;isHost=false;lockGuestControls();roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房號要4位數字";return}
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
- peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken()}));
-  conn.on("close",()=>{if(intentionalLeave||reconnectTries>=20||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"/20）";setTimeout(()=>{if(!intentionalLeave)joinRoom(roomCode,true)},1500)});
-  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent=SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
+ peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken(),rescue:dcMyRescue(),tourneyUsed:isTourney()?tourneyUsedMine():[]}));
+  conn.on("close",()=>{dcGuestHostLost();if(intentionalLeave||reconnectTries>=99||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"）";setTimeout(()=>{if(!intentionalLeave&&!isHost)joinRoom(roomCode,true)},1500)});
+  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent=SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
    else if(d.t==="full"){reconnectTries=99;if(!SINGLE){guestMode=false;isHost=true;lockGuestControls()}$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
-   else if(d.t==="state"){state=d.state;reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
+   else if(d.t==="rescue"){dcSaveMyRescue(d.code)}else if(d.t==="state"){state=d.state;dcStartWatch();dcRecordTourneyUsed();reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
    else if(d.t==="back"){markQuit();location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
-function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name).join("、");singleUI()}
+function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name+"（"+HEROES[p.heroId].name+"）").join("、");renderHeroes();singleUI()}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
 function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stringify(state))})}
 function hostStart(){if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
@@ -2552,12 +2571,13 @@ function singleUI(){if(!SINGLE)return;
   +(isHost&&humans.length<SINGLE.humans?"<button class='ghost' onclick='maybeSingleStart(true)'>不等了，直接開始</button>":"")
   +"</div>"}
 function escName(n){return String(n==null?"":n).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function singlePickSync(){if(!SINGLE||state||bpState)return;
- if(isHost){if(lobby[0]){lobby[0].heroId=selHero;broadcast({t:"lobby",lobby});showLobby()}}
- else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice})}
+function singlePickSync(){if(!state&&!bpState&&(heroTakenBy(selHero,myIdx)||(isTourney()&&tourneyUsedMine().includes(selHero)))){$("roomInfo").textContent="🔒 這位英雄已被選走或錦標賽已用過，換一位";selHero=dcFirstFreeHero(isTourney()?tourneyUsedMine():[]);renderHeroes()}
+ if(!SINGLE||state||bpState)return;
+ if(isHost){if(lobby[myIdx]){lobby[myIdx].heroId=selHero;broadcast({t:"lobby",lobby});showLobby()}}
+ else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]})}
 function toggleSingleReady(){if(!SINGLE||state||bpState)return;myReadyDice=!myReadyDice;
- if(isHost){if(lobby[0]){lobby[0].heroId=selHero;lobby[0].ready=myReadyDice;broadcast({t:"lobby",lobby});showLobby();maybeSingleStart()}}
- else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice});
+ if(isHost){if(lobby[myIdx]){lobby[myIdx].heroId=selHero;lobby[myIdx].ready=myReadyDice;broadcast({t:"lobby",lobby});showLobby();maybeSingleStart()}}
+ else if(conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]});
  singleUI()}
 function singleAddAI(){let ps=lobby.filter(p=>!p.isAI).map(p=>({name:p.name,heroId:p.heroId,isAI:false,ready:true}));
  let used=new Set(ps.map(p=>p.heroId));
@@ -2571,7 +2591,7 @@ function maybeSingleStart(force){if(!SINGLE||!isHost||state||bpState||singleStar
  if(SINGLE.bp){startBP();return}
  singleStarted=true;startGame(lobby.map(p=>({name:p.name,heroId:p.heroId,isAI:p.isAI})),singleMode())}
 /* BP 照刃與契：每人禁1隻、反序選角、每步30秒逾時自動、AI自動 */
-function bpAvailable(){let used=bpState.bans.concat(Object.values(bpState.picks));
+function bpAvailable(){let cur=bpCurrent();let tu=(isTourney()&&cur!=null&&lobby[cur])?(cur===myIdx?tourneyUsedMine():(lobby[cur].tourneyUsed||[])):[];let used=bpState.bans.concat(Object.values(bpState.picks)).concat(bpState.stage==="pick"?tu:[]);
  return HEROES.map(h=>h.id).filter(id=>!used.includes(id))}
 function startBP(){bpState={stage:"ban",order:lobby.map((p,i)=>i),idx:0,bans:[],picks:{}};
  broadcast({t:"bp",bp:bpState,lobby});renderBP();singleUI();bpArmTimer();bpMaybeAI()}
@@ -2617,6 +2637,82 @@ function backRoom(){if(!roomCode)return;markQuit();if(isHost){broadcast({t:"back
  if(SINGLE)singleApplySettings();
  if(room&&/^\d{4}$/.test(room)){roomCode=room;if(host==="1")createRoom(room);else joinRoom(room)}
  else if(SINGLE&&host==="1")createRoom()})();
+/* ===== 斷線30秒倒數自動接手＋房主轉移＋救援碼＋重整回原局（2026-12-27 Huaj 定案） ===== */
+const DC_WAIT=30000;let dcWatchTimer=null,dcHostLostAt=null,dcElectionTimer=null,dcMyRescueCode="";
+function dcHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;str=String(str||"");for(let i=0;i<str.length;i++){let ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16)+(h1>>>0).toString(16)}
+function dcFirstFreeHero(extraUsed){let used=new Set(lobby.map(p=>p.heroId).concat(extraUsed||[]));for(let i=0;i<30;i++)if(!used.has(i))return i;return 0}
+function dcDedupeHeroes(list){let used=new Set();return list.map(p=>{let h=p.heroId;if(used.has(h)){h=0;while(used.has(h))h++}used.add(h);return Object.assign({},p,{heroId:h})})}
+function dcRecordTourneyUsed(){if(!isTourney()||!state)return;let me=state.players[myIdx];if(!me||!me.wasHuman)return;
+ try{let u=tourneyUsedMine();if(!u.includes(me.heroId)){u.push(me.heroId);localStorage.setItem(tourneyKey(),JSON.stringify(u))}}catch(e){}}
+function dcGenRescue(){let c="";const cs="ABCDEFGHJKMNPQRSTUVWXYZ23456789";for(let i=0;i<6;i++)c+=cs[Math.floor(Math.random()*cs.length)];return c}
+function dcMyRescue(){if(dcMyRescueCode)return dcMyRescueCode;try{return localStorage.getItem("diceking-rescue-"+roomCode)||""}catch(e){return ""}}
+function dcSaveMyRescue(code){if(!code)return;dcMyRescueCode=code;try{localStorage.setItem("diceking-rescue-"+roomCode,code)}catch(e){}dcUpdateBar()}
+function dcIssueRescueFor(seat,connObj){if(!state||!state.players[seat])return;let code=dcGenRescue();state.players[seat].rescueHash=dcHash(code);state.players[seat].rescueUsed=false;
+ if(seat===myIdx)dcSaveMyRescue(code);else if(connObj&&connObj.open)connObj.send({t:"rescue",code});
+ else{let c=conns.find(o=>o._idx===seat&&o.open);if(c)c.send({t:"rescue",code})}}
+function dcIssueRescueCodes(){if(!state)return;state.players.forEach((q,i)=>{if(q.wasHuman)dcIssueRescueFor(i)})}
+function dcSeatLabel(q){if(q.left)return "・🚪已退出";if(q.takeover)return "・🤖AI接手中";if(q.offline&&q.offlineSince){let left=Math.max(0,Math.ceil((DC_WAIT-(Date.now()-q.offlineSince))/1000));return "・📴斷線 "+left+"秒後AI接手"}if(q.offline)return "・📴離線";return ""}
+function dcBarEl(){let el=document.getElementById("dcBar");if(!el){el=document.createElement("div");el.id="dcBar";el.style.cssText="position:fixed;top:0;left:0;right:0;z-index:999;background:rgba(58,36,3,.96);color:#ffe9b8;text-align:center;padding:7px 10px;font-size:14px;font-weight:700;display:none";document.body.appendChild(el)}return el}
+function dcUpdateBar(){let el=dcBarEl();if(!state||state.over){el.style.display="none";return}
+ let parts=state.players.filter(q=>q.wasHuman&&!q.left&&(q.takeover||(q.offline&&q.offlineSince))).map(q=>q.takeover?("🤖 "+q.name+" AI接手中（重連回原座）"):("📴 "+q.name+" 斷線，"+Math.max(0,Math.ceil((DC_WAIT-(Date.now()-q.offlineSince))/1000))+" 秒後AI接手"));
+ let rescue=dcMyRescue();if(rescue)parts.push("救援碼 "+rescue+"（換裝置回原座，一次性）");
+ if(!parts.length){el.style.display="none";return}el.textContent=parts.join("　・　");el.style.display="block"}
+function dcMarkOffline(seat){if(!state||!state.players[seat]||state.over)return;let q=state.players[seat];if(q.left||!q.wasHuman)return;
+ if(!q.offline){q.offline=true;q.offlineSince=Date.now();log(q.name+" 斷線，30 秒後 AI 自動接手（重連回原座）")}sync();render();dcStartWatch()}
+function dcTakeover(seat){let q=state.players[seat];if(!q||q.takeover||q.left||!q.wasHuman)return;
+ q.takeover=true;q.isAI=true;q.offline=true;log("🤖 "+q.name+" 斷線逾時，AI 普通難度自動接手（打完前重連才領樂幣）");sync();render();maybeAI();if(state.phase==="defense")aiDefenseStep()}
+function dcResolveTakeoverChoices(){if(!isHost||!state||state.over)return false;
+ if(state.pendingChoices&&state.pendingChoices.length){let q=state.pendingChoices[0],qp=state.players[q.player];
+  if(qp&&qp.takeover){let v=0;if(q.type==="discard"){let best=1e9;qp.hand.forEach((c,i)=>{let sc=cardScore(ctxFor(q.player),c);if(sc<best){best=sc;v=i}})}
+   else if(q.type==="cleanse")v=["stun","freeze","burn","poison"].find(k=>qp.status[k])||"burn";
+   else if(q.type==="healShield")v="shield";
+   log("🤖 "+qp.name+" 待選逾時代選最保守");doAct("choice",v,q.player);return true}}
+ if(state.defHealChoice){let dh=state.defHealChoice,qp=state.players[dh.chooser];
+  if(qp&&qp.takeover){log("🤖 "+qp.name+" 防禦待選代選：全減傷");doAct("defHealChoice",0,dh.chooser);return true}}
+ if(state.defChoice){let dc=state.defChoice,qp=state.players[dc.chooser];
+  if(qp&&qp.takeover){let t=state.players[state.pending.to],def=HEROES[t.heroId].defense,bestI=0,bestV=1e9;
+   dc.dice.forEach((d,i)=>{let v=(def.prevent&&def.prevent[d.sym])||0;if(v<bestV){bestV=v;bestI=i}});
+   log("🤖 "+qp.name+" 待選代選最保守：動防禦價值最低的骰");doAct("defChoice",bestI,dc.chooser);return true}}
+ return false}
+function dcStartWatch(){if(dcWatchTimer)return;dcWatchTimer=setInterval(()=>{dcUpdateBar();
+ if(!state||state.over)return;
+ if(isHost){state.players.forEach((q,i)=>{if(q.wasHuman&&q.offline&&!q.takeover&&!q.left&&q.offlineSince&&Date.now()-q.offlineSince>=DC_WAIT)dcTakeover(i)});
+  if(state.players.some(q=>q.offline&&!q.takeover))render()}
+},500)}
+function dcSuccessor(){if(!state)return null;let cands=state.players.map((q,i)=>({q,i})).filter(x=>x.i!==state.hostIdx&&x.q.wasHuman&&!x.q.left&&!x.q.offline&&!x.q.takeover);
+ cands.sort((a,b)=>(a.q.joinedAt||a.i)-(b.q.joinedAt||b.i));return cands.length?cands[0].i:null}
+function dcGuestHostLost(){if(isHost||!state||state.over||intentionalLeave)return;let h=state.hostIdx||0;
+ if(state.players[h]&&!state.players[h].offline){state.players[h].offline=true;state.players[h].offlineSince=Date.now()}
+ dcHostLostAt=Date.now();dcStartWatch();render();
+ clearTimeout(dcElectionTimer);dcElectionTimer=setTimeout(()=>{if(isHost||!state||state.over)return;
+  if(dcSuccessor()===myIdx)dcBecomeHost()},DC_WAIT)}
+function dcBecomeHost(){if(!state||state.over)return;let old=state.hostIdx||0;
+ isHost=true;guestMode=false;lockGuestControls();state.hostIdx=myIdx;conns=[];
+ let oq=state.players[old];if(oq&&oq.wasHuman&&!oq.left){oq.offline=true;oq.offlineSince=oq.offlineSince||Date.now();oq.takeover=true;oq.isAI=true}
+ log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手");
+ try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
+ let tryPeer=()=>{peer=new Peer(peerId(roomCode));
+  peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;$("roomInfo").textContent="你已接任房主，房號 "+roomCode;sync();render();maybeAI();if(state.phase==="defense")aiDefenseStep()});
+  peer.on("connection",c=>hostConnHandler(c));
+  peer.on("error",e=>{if(e.type==="unavailable-id")setTimeout(tryPeer,2000);else $("roomInfo").textContent="連線錯誤："+e.type})};
+ tryPeer();render();dcStartWatch()}
+let dcSaveAt=0;
+function dcSaveSession(){if(!roomCode||!state)return;let now=Date.now();if(now-dcSaveAt<800)return;dcSaveAt=now;
+ try{localStorage.setItem("diceking-session",JSON.stringify({roomCode,myIdx,isHost,at:now,over:!!state.over}));
+ if(isHost)localStorage.setItem("diceking-state-"+roomCode,JSON.stringify(state))}catch(e){}}
+function dcRestoreSession(){try{let s=JSON.parse(localStorage.getItem("diceking-session")||"null");
+ if(!s||!s.roomCode||s.over||Date.now()-s.at>6*3600*1000)return false;
+ if(new URLSearchParams(location.search).get("room"))return false;
+ roomCode=s.roomCode;
+ if(s.isHost){let st=JSON.parse(localStorage.getItem("diceking-state-"+roomCode)||"null");if(!st||st.over)return false;
+  createRoom(roomCode);state=st;myIdx=s.myIdx||0;state.hostIdx=myIdx;
+  lobby=state.players.map(q=>({name:q.name,heroId:q.heroId,isAI:q.isAI,ready:true,joinedAt:q.joinedAt,seatHash:q.seatHash}));
+  $("home").classList.add("hidden");$("game").classList.remove("hidden");
+  state.players.forEach((q,i)=>{if(i!==myIdx&&q.wasHuman&&!q.left){q.offline=true;q.offlineSince=Date.now()}});
+  log("🔄 房主重整回原局，等大家重連回原座");render();dcStartWatch();return true}
+ joinRoom(roomCode,true);return true}catch(e){return false}}
+setTimeout(()=>{if(!state)dcRestoreSession()},300);
+
 </script><script src="rulebook.js"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
 html,body{overscroll-behavior:none!important}
 *{overscroll-behavior:contain}
