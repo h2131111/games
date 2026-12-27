@@ -50,7 +50,7 @@
 </style></head><body><div class="wrap">
 <section id="home"><div class="hero"><img src="dice-img/cover.jpg" onerror="this.style.display='none'"><div class="t"><h1>骰王爭霸</h1><p>30位英雄（攻擊/爆發/輔助/回血/防禦/陷阱型）・每位27張牌組（專屬＋通用）・專屬骰面與招式・大招不可防</p><p>🪙 樂幣 <b id="coins">0</b></p></div></div>
 <div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count" onchange="syncModeOptions()"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode" onchange="syncModeOptions()"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
-<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button></div>
+<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button><input id="rescueInput" maxlength="1" placeholder="救援碼1位數字(換裝置才填)" inputmode="numeric" style="width:170px"></div>
 <p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
 <div id="singleBar" class="card hidden"></div><div id="bpPanel" class="card hidden"></div>
@@ -2516,11 +2516,11 @@ function hostConnHandler(c){conns.push(c);c.on("close",()=>{if(state&&c._idx!=nu
 if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
 if(seat<0&&state&&tok)seat=state.players.findIndex(q=>q.wasHuman&&q.seatHash&&q.seatHash===dcHash(tok));
-if(seat<0&&state&&d.rescue)seat=state.players.findIndex(q=>q.wasHuman&&q.rescueHash&&!q.rescueUsed&&q.rescueHash===dcHash(String(d.rescue).trim().toUpperCase()));
+if(seat<0&&state&&d.rescue)seat=state.players.findIndex(q=>q.wasHuman&&q.rescueHash&&!q.rescueUsed&&q.rescueHash===dcHash(dcNormRescue(d.rescue)));
 if(seat>=0&&(state||seat>0)){if(state&&(!state.players[seat]||!state.players[seat].wasHuman||state.players[seat].left)){c.send({t:"full"});return}
 conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;if(tok)seatTokens[seat]=tok;
 if(state){let q=state.players[seat];let wasTake=q.takeover;q.offline=false;q.offlineSince=null;q.takeover=false;q.isAI=false;if(tok)q.seatHash=dcHash(tok);
- if(d.rescue&&q.rescueHash===dcHash(String(d.rescue).trim().toUpperCase())){q.rescueUsed=true;dcIssueRescueFor(seat,c)}
+ if(d.rescue&&q.rescueHash===dcHash(dcNormRescue(d.rescue))){q.rescueUsed=true;dcIssueRescueFor(seat,c)}
  log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
 else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,seat))lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
 if(state||bpState){c.send({t:"full"});return}if(SINGLE&&lobby.filter(p=>!p.isAI).length>=SINGLE.humans){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
@@ -2644,10 +2644,52 @@ function dcFirstFreeHero(extraUsed){let used=new Set(lobby.map(p=>p.heroId).conc
 function dcDedupeHeroes(list){let used=new Set();return list.map(p=>{let h=p.heroId;if(used.has(h)){h=0;while(used.has(h))h++}used.add(h);return Object.assign({},p,{heroId:h})})}
 function dcRecordTourneyUsed(){if(!isTourney()||!state)return;let me=state.players[myIdx];if(!me||!me.wasHuman)return;
  try{let u=tourneyUsedMine();if(!u.includes(me.heroId)){u.push(me.heroId);localStorage.setItem(tourneyKey(),JSON.stringify(u))}}catch(e){}}
-function dcGenRescue(){let c="";const cs="ABCDEFGHJKMNPQRSTUVWXYZ23456789";for(let i=0;i<6;i++)c+=cs[Math.floor(Math.random()*cs.length)];return c}
-function dcMyRescue(){if(dcMyRescueCode)return dcMyRescueCode;try{return localStorage.getItem("diceking-rescue-"+roomCode)||""}catch(e){return ""}}
-function dcSaveMyRescue(code){if(!code)return;dcMyRescueCode=code;try{localStorage.setItem("diceking-rescue-"+roomCode,code)}catch(e){}dcUpdateBar()}
-function dcIssueRescueFor(seat,connObj){if(!state||!state.players[seat])return;let code=dcGenRescue();state.players[seat].rescueHash=dcHash(code);state.players[seat].rescueUsed=false;
+function dcGenRescue(seat){let used=new Set();if(state)state.players.forEach((q,i)=>{if(q.rescueHash)for(let d=0;d<=9;d++)if(q.rescueHash===dcHash(String(d)))used.add(d)});let pool=[0,1,2,3,4,5,6,7,8,9].filter(d=>!used.has(d));return String(pool[Math.floor(Math.random()*pool.length)])}
+
+/* ===== 玩家信箱＋救援碼暫存區＋房主重發（2026-12-27 Huaj 定案）跨遊戲共用 leyou-mailbox-v1 ===== */
+function dcNormRescue(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function dcFmtRescue(c){return dcNormRescue(c).slice(-1)}
+function dcMailAll(){try{return JSON.parse(localStorage.getItem("leyou-mailbox-v1")||"[]")}catch(e){return[]}}
+function dcMailSave(a){try{localStorage.setItem("leyou-mailbox-v1",JSON.stringify(a.slice(-50)))}catch(e){}}
+function dcMailAdd(m){let a=dcMailAll();if(a.some(x=>x.game===m.game&&x.room===m.room&&x.code===m.code))return;a.push(Object.assign({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),at:Date.now(),read:false,kind:"rescue"},m));dcMailSave(a);dcMailUI()}
+function dcEsc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dcMailUI(){
+ let btn=document.getElementById("dcMailBtn");
+ if(!btn){btn=document.createElement("button");btn.id="dcMailBtn";btn.style.cssText="position:fixed;right:10px;bottom:10px;z-index:10000;background:#3a2403;color:#ffe9b8;border:2px solid #d9a441;border-radius:999px;padding:10px 14px;font-size:16px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.4)";btn.onclick=dcMailOpen;document.body.appendChild(btn)}
+ let unread=dcMailAll().filter(x=>!x.read).length;
+ btn.innerHTML="📬 信箱"+(unread?' <span style="background:#e33;color:#fff;border-radius:999px;padding:0 7px">'+unread+"</span>":"");
+ let chip=document.getElementById("dcRescueChip");
+ if(!chip){chip=document.createElement("button");chip.id="dcRescueChip";chip.title="點一下複製救援碼";chip.style.cssText="position:fixed;right:10px;bottom:62px;z-index:10000;background:rgba(58,36,3,.96);color:#ffe9b8;border:2px solid #d9a441;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.4)";chip.onclick=dcCopyRescue;document.body.appendChild(chip)}
+ let code=dcNormRescue(dcMyRescue());
+ chip.style.display=code?"block":"none";
+ chip.textContent=code?("救援碼 "+dcFmtRescue(code)+" 📋點複製"):"";
+}
+function dcCopyRescue(){let code=dcFmtRescue(dcMyRescue());if(!code)return;
+ let done=()=>{let chip=document.getElementById("dcRescueChip");if(chip){chip.textContent="已複製 "+code;setTimeout(dcMailUI,1200)}};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done).catch(done);else done()}
+function dcMailOpen(){
+ let a=dcMailAll().slice().reverse();
+ let ov=document.getElementById("dcMailOv");if(ov)ov.remove();
+ ov=document.createElement("div");ov.id="dcMailOv";ov.style.cssText="position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px";
+ let rows=a.length?a.map(m=>'<div style="background:#fff8ea;color:#3a2403;border-radius:12px;padding:12px;margin:8px 0;text-align:left"><div style="font-weight:800">'+(m.read?"":"🔴 ")+dcEsc(m.game)+"・房號 "+dcEsc(m.room)+"・座位 "+(Number(m.seat)+1)+"・"+dcEsc(m.name)+(m.hero?"（"+dcEsc(m.hero)+"）":"")+'</div><div style="font-size:34px;font-weight:900;letter-spacing:3px;text-align:center;margin:6px 0">'+dcEsc(dcFmtRescue(m.code))+'</div><div style="font-size:13px">換裝置進房輸入這組救援碼回原座，一次性、用後換新。'+new Date(m.at).toLocaleString()+'</div></div>').join(""):'<p style="color:#3a2403">還沒有信。開局後救援碼會寄到這裡。</p>';
+ ov.innerHTML='<div style="background:#fff3d6;max-width:520px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;color:#3a2403">📬 我的信箱</h3><button id="dcMailClose" style="font-size:18px;padding:6px 14px">關閉</button></div>'+rows+'</div>';
+ document.body.appendChild(ov);
+ document.getElementById("dcMailClose").onclick=()=>ov.remove();
+ ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ let all=dcMailAll();all.forEach(x=>x.read=true);dcMailSave(all);dcMailUI();
+}
+function dcShowBigCode(name,code){
+ let ov=document.getElementById("dcBigOv");if(ov)ov.remove();
+ ov=document.createElement("div");ov.id="dcBigOv";ov.style.cssText="position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:14px";
+ ov.innerHTML='<div style="background:#fff3d6;color:#3a2403;max-width:520px;width:100%;border-radius:16px;padding:20px;text-align:center"><h3 style="margin:0">已重發救援碼給 '+dcEsc(name)+'</h3><div style="font-size:52px;font-weight:900;letter-spacing:4px;margin:14px 0">'+dcEsc(dcFmtRescue(code))+'</div><p>舊碼已作廢。把這組碼口頭或訊息告訴本人，換裝置進房輸入回原座，一次性。</p><button id="dcBigClose" style="font-size:18px;padding:10px 28px">知道了</button></div>';
+ document.body.appendChild(ov);
+ document.getElementById("dcBigClose").onclick=()=>ov.remove();
+}
+setTimeout(dcMailUI,600);
+
+function dcMyRescue(){let inp=document.getElementById("rescueInput");if(inp&&dcNormRescue(inp.value))return dcNormRescue(inp.value);if(dcMyRescueCode)return dcMyRescueCode;try{return localStorage.getItem("diceking-rescue-"+roomCode)||""}catch(e){return ""}}
+function dcSaveMyRescue(code){if(!code)return;dcMyRescueCode=code;try{localStorage.setItem("diceking-rescue-"+roomCode,code)}catch(e){}dcMailAdd({game:"骰王爭霸",room:roomCode||"",seat:myIdx,name:(state&&state.players[myIdx])?state.players[myIdx].name:"",hero:(state&&state.players[myIdx])?HEROES[state.players[myIdx].heroId].name:"",code:dcNormRescue(code)});dcMailUI();dcUpdateBar()}
+function dcIssueRescueFor(seat,connObj){if(!state||!state.players[seat])return;let code=dcGenRescue(seat);state.players[seat].rescueHash=dcHash(code);state.players[seat].rescueUsed=false;
  if(seat===myIdx)dcSaveMyRescue(code);else if(connObj&&connObj.open)connObj.send({t:"rescue",code});
  else{let c=conns.find(o=>o._idx===seat&&o.open);if(c)c.send({t:"rescue",code})}}
 function dcIssueRescueCodes(){if(!state)return;state.players.forEach((q,i)=>{if(q.wasHuman)dcIssueRescueFor(i)})}
@@ -2655,8 +2697,21 @@ function dcSeatLabel(q){if(q.left)return "・🚪已退出";if(q.takeover)return
 function dcBarEl(){let el=document.getElementById("dcBar");if(!el){el=document.createElement("div");el.id="dcBar";el.style.cssText="position:fixed;top:0;left:0;right:0;z-index:999;background:rgba(58,36,3,.96);color:#ffe9b8;text-align:center;padding:7px 10px;font-size:14px;font-weight:700;display:none";document.body.appendChild(el)}return el}
 function dcUpdateBar(){let el=dcBarEl();if(!state||state.over){el.style.display="none";return}
  let parts=state.players.filter(q=>q.wasHuman&&!q.left&&(q.takeover||(q.offline&&q.offlineSince))).map(q=>q.takeover?("🤖 "+q.name+" AI接手中（重連回原座）"):("📴 "+q.name+" 斷線，"+Math.max(0,Math.ceil((DC_WAIT-(Date.now()-q.offlineSince))/1000))+" 秒後AI接手"));
- let rescue=dcMyRescue();if(rescue)parts.push("救援碼 "+rescue+"（換裝置回原座，一次性）");
- if(!parts.length){el.style.display="none";return}el.textContent=parts.join("　・　");el.style.display="block"}
+ let rescue=dcMyRescue();if(rescue)parts.push("救援碼 "+dcFmtRescue(rescue)+"（換裝置回原座，一次性）");
+ if(!parts.length){el.style.display="none";return}let btns="";if(isHost&&state)btns=state.players.map((q,i)=>(q.wasHuman&&!q.left&&(q.takeover||q.offline)&&i!==myIdx)?' <button onclick="dcReissue('+i+')" style="margin-left:6px;padding:4px 10px;border-radius:999px;font-weight:800">重發救援碼給'+dcEsc(q.name)+'</button>':"").join("");
+ el.innerHTML=parts.map(dcEsc).join("　・　")+btns;el.style.display="block"}
+
+function dcReissue(seat){
+ if(!(isHost)||!state||!state.players[seat])return false;
+ let q=state.players[seat];
+ if(!q.wasHuman||q.left||seat===myIdx||!(q.takeover||q.offline))return false;
+ let now=Date.now();
+ if(q.rescueReissueAt&&now-q.rescueReissueAt<10000){log("重發太頻繁，等幾秒再試");return false}
+ q.rescueReissueAt=now;q.rescueReissueCount=(q.rescueReissueCount||0)+1;
+ let code=dcGenRescue(seat);q.rescueHash=dcHash(code);q.rescueUsed=false;
+ log("🔑 房主已重發救援碼給 "+q.name+"（第 "+q.rescueReissueCount+" 次，舊碼作廢）");
+ dcShowBigCode(q.name,code);sync();render();dcUpdateBar();return code;
+}
 function dcMarkOffline(seat){if(!state||!state.players[seat]||state.over)return;let q=state.players[seat];if(q.left||!q.wasHuman)return;
  if(!q.offline){q.offline=true;q.offlineSince=Date.now();log(q.name+" 斷線，30 秒後 AI 自動接手（重連回原座）")}sync();render();dcStartWatch()}
 function dcTakeover(seat){let q=state.players[seat];if(!q||q.takeover||q.left||!q.wasHuman)return;
@@ -2674,7 +2729,7 @@ function dcResolveTakeoverChoices(){if(!isHost||!state||state.over)return false;
    dc.dice.forEach((d,i)=>{let v=(def.prevent&&def.prevent[d.sym])||0;if(v<bestV){bestV=v;bestI=i}});
    log("🤖 "+qp.name+" 待選代選最保守：動防禦價值最低的骰");doAct("defChoice",bestI,dc.chooser);return true}}
  return false}
-function dcStartWatch(){if(dcWatchTimer)return;dcWatchTimer=setInterval(()=>{dcUpdateBar();
+function dcStartWatch(){if(dcWatchTimer)return;dcWatchTimer=setInterval(()=>{dcUpdateBar();dcMailUI();
  if(!state||state.over)return;
  if(isHost){state.players.forEach((q,i)=>{if(q.wasHuman&&q.offline&&!q.takeover&&!q.left&&q.offlineSince&&Date.now()-q.offlineSince>=DC_WAIT)dcTakeover(i)});
   if(state.players.some(q=>q.offline&&!q.takeover))render()}
