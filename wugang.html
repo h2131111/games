@@ -119,7 +119,7 @@ details.card{margin-bottom:0}
 <div class="card" id="collection"></div>
 
 <div class="players" id="players"></div>
-<details class="card"><summary>規則/紀錄</summary><div id="log">一晚10輪每輪兩件共20件。遺物分＋各流派成套分數不同、超上限算第二套＋剩行動每格換1分（最多換5分，超過不換）。所有人收藏流派、剩餘行動公開。</div></details>
+<details class="card"><summary>規則/紀錄</summary><div id="log">一晚10輪每輪兩件共20件。遺物分＋各流派成套分數不同、超上限算第二套＋剩行動每格換1分（最多換5分，超過不換）。所有人收藏流派、剩餘行動公開。<div style="font-size:11px;opacity:.75;margin-top:6px">音樂："Sneaky Snitch" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/</div></div></details>
 </div>
 
 <div class="modal" id="bigmodal"><div class="bigcard" id="bigcard"></div></div>
@@ -194,14 +194,14 @@ const tut=['這是同時出價拍賣：出價最高拿遺物，10輪每輪兩件
 const CAP=16;
 let ti=0;$('tutp').textContent=tut[0];
 
-let musicOn=false,musicTimer=null;
-function playLoop(){if(!musicOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-let chords=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]];
-let bar=0;function barPlay(){if(!musicOn)return;let t=AC.currentTime,ch=chords[bar%4];bar++;
-ch.forEach(f=>{let o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.4);g.gain.linearRampToValueAtTime(0,t+3.8);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+4)});
-let o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=ch[0]/2;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+3.5);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+4);
-musicTimer=setTimeout(barPlay,4000)}barPlay()}catch(e){}}
-$('musicbtn').onclick=()=>{musicOn=!musicOn;$('musicbtn').textContent='音樂：'+(musicOn?'開':'關');if(musicOn)playLoop();else clearTimeout(musicTimer)};
+let musicOn=false,wgAudio=null,wgLoading=false;
+function wgPlay(){if(!musicOn)return;
+ if(wgAudio){wgAudio.play().catch(()=>{});return}
+ if(window.WG_MUSIC){wgAudio=new Audio(window.WG_MUSIC);wgAudio.loop=true;wgAudio.volume=.45;wgAudio.play().catch(()=>{});return}
+ if(wgLoading)return;wgLoading=true;
+ let s=document.createElement('script');s.src='music-wugang.js?v=20261227';s.onload=()=>{wgLoading=false;wgPlay()};s.onerror=()=>{wgLoading=false};document.head.appendChild(s)}
+$('musicbtn').onclick=()=>{musicOn=!musicOn;$('musicbtn').textContent='音樂：'+(musicOn?'開':'關');if(musicOn)wgPlay();else if(wgAudio)wgAudio.pause()};
+document.addEventListener('visibilitychange',()=>{if(!wgAudio)return;if(document.hidden)wgAudio.pause();else if(musicOn)wgAudio.play().catch(()=>{})});
 const AUCTION_LINES=['拍賣師：霧起了，今晚的遺物……不保證乾淨。','拍賣師：封得越死，賭性越強。','拍賣師：低分有驚喜，高分……也有驚喜。','拍賣師：詛咒的代價，只有得標的人知道。','拍賣師：囤著不出手，看戲也是要付費的。','拍賣師：最後幾件了，行動留著換分，還是全押？'];
 function setBid(v){let b=$('bid');b.value=Math.max(0,Math.min(+b.max,v));$('bidv').textContent=b.value}
 $('bidminus').onclick=()=>setBid(+$('bid').value-1);
