@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
+<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p5 Claude必修5項: 開房不卡死/切換列不擋選角構築/別人動作不清選擇/單人副將2/2每席45秒/每場清上一場資料+觀戰預覽賽程版面; v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;background:radial-gradient(120% 90% at 50% 0%,#3a2c4a 0%,#241a33 45%,#140f1e 100%);min-height:100dvh}
-.wrap{max-width:560px;margin:0 auto;padding:12px 12px 24px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 96px} /* 底部切換列預留高度，捲到底按鈕完整露出 */
+.wrap:has(.buildpage),.wrap:has(#giftOk),.wrap:has(#selOk){padding-bottom:24px} /* 選角構築無切換列不預留 */
 h1{font-size:24px;letter-spacing:.3em;text-align:center;margin:8px 0 2px;color:#e8c87a}
 .sub{text-align:center;color:#b9a8cf;font-size:13px;margin-bottom:10px;line-height:1.6}
 .btn{display:block;width:100%;margin:12px 0 0;padding:14px;border:0;border-radius:14px;font-size:17px;font-weight:700;letter-spacing:.15em;background:linear-gradient(180deg,#e8c87a,#c49a45);color:#2a1e08;cursor:pointer}
@@ -140,17 +141,17 @@ h1{color:#f2e9d8}.btn.ghost{border-color:#6a5a8a;color:#d8cdb4}
 .duel .dside{border-radius:16px;padding:8px;text-align:center}
 .duel .dside.A{background:linear-gradient(180deg,rgba(58,143,213,.40),rgba(0,0,0,.25))}
 .duel .dside.B{background:linear-gradient(180deg,rgba(213,58,74,.40),rgba(0,0,0,.25))}
-.duel img{width:100%;height:36dvh;object-fit:cover;object-position:50% 30%;border-radius:12px}
+.duel img{width:100%;height:26dvh;object-fit:cover;object-position:50% 30%;border-radius:12px}
 .duel .cn{font-size:18px;font-weight:900;margin-top:5px}
 .resultbanner{background:linear-gradient(180deg,#e8c87a,#c49a45);color:#2a1e08;font-weight:900;text-align:center;padding:10px;border-radius:12px;font-size:16px;line-height:1.5}
-#previewOverlay{padding:8px 12px 70px;display:flex;flex-direction:column;overflow:hidden}
+#previewOverlay{padding:8px 12px 76px;display:flex;flex-direction:column;overflow:hidden}
 #previewOverlay .btn{padding:11px;margin-top:8px;flex:0 0 auto}
 #previewOverlay h1{font-size:19px;letter-spacing:.15em}
-.pv-hero{height:36dvh;position:relative;border-radius:16px;overflow:hidden;flex:0 0 auto}
+.pv-hero{height:30dvh;position:relative;border-radius:16px;overflow:hidden;flex:0 0 auto}
 .pv-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 26%}
 .pv-hero .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(transparent,rgba(0,0,0,.92));font-size:19px;font-weight:900}
-.pv-skills{height:17dvh;flex:0 0 auto;overflow:hidden;font-size:13.5px;line-height:1.5;padding:7px 2px}
-.pv-wall{height:27dvh;flex:0 0 auto;overflow-y:auto}
+.pv-skills{max-height:15dvh;flex:0 1 auto;overflow-y:auto;font-size:13.5px;line-height:1.5;padding:7px 2px}
+.pv-wall{flex:1 1 auto;min-height:0;overflow-y:auto}
 .pv-draw{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
 .pv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .pv-av{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;background:#241a33;text-align:center;font-size:11px;padding-bottom:3px}
@@ -159,7 +160,11 @@ h1{color:#f2e9d8}.btn.ghost{border-color:#6a5a8a;color:#d8cdb4}
 .pv-av.viewing{background:#e8c87a;color:#2a1e08;font-weight:800}
 .pv-av.taken img{filter:grayscale(1);opacity:.4}
 .pv-av .cover{position:absolute;inset:0;background:rgba(0,0,0,.45);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
-@media(max-height:700px){.pv-hero{height:27dvh}.pv-skills{height:15dvh}.pv-wall{height:23dvh}.duel img{height:28dvh}.nexthero{min-height:36dvh}}
+.nexthero .busts{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;margin-bottom:8px}
+.nexthero .busts img{width:100%;height:19dvh;object-fit:cover;object-position:50% 26%;border-radius:12px}
+.nexthero .silh{height:19dvh;border-radius:12px;background:radial-gradient(circle at 50% 34%,#0a0614 0 17%,transparent 18%),radial-gradient(ellipse 62% 44% at 50% 104%,#0a0614 0 62%,transparent 63%),rgba(255,255,255,.06)}
+.crowd .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:700px){.pv-hero{height:30dvh}.pv-skills{max-height:13dvh}.duel img{height:26dvh}.nexthero{min-height:36dvh}}
 </style></head><body><div class="wrap" id="app"></div>
 <script src="bust-thumbs.js?v=20261228h"></script><script src="peerjs.min.js"></script>
 <script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
@@ -504,6 +509,7 @@ const pcolor=p=>PCOLORS[p.team][teamPlayers(p.team).indexOf(p)];
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const cleanName=(v,fb)=>String(v||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8)||fb;
 const pname=p=>esc(p.name==='P'+(p.seat+1)?p.name:'P'+(p.seat+1)+' '+p.name);
+function seatRole(p){return p&&p.name.includes('副將')?'副將 2/2':p&&p.name.includes('主將')?'主將 1/2':'';}
 function leaveBtn(){return `<button class="leavebtn" onclick="leaveMatch()">離開對局</button>`;}
 function leaveMatch(){
  if(tourn&&tourn.current&&tourn.recorded){finishTournMatch(tourn.recorded);return;} // KO已記錄，離開=回賽程表，結果不丟
@@ -518,13 +524,20 @@ function resetMatch(){matchToken++;clearTimers();state=null;builds={};buildDraws
 function goMenu(){resetMatch();players=[0,1,2,3].map(i=>({seat:i,name:'P'+(i+1),team:i%2,fighter:null}));spectators=['觀眾甲','觀眾乙'];tourn=null;phase='team';renderTeam();}
 function bust(id){const T=window.TEMPLATE_ART||{};return (T[id]&&T[id].bust)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');}
 function previewBtn(){return `<button class="previewbtn" onclick="showPreview()">角色預覽</button>`;}
-function bottomNav(active){return `<nav class="bottomnav">
+function bottomNav(active){if(phase==='select'||phase==='build'||phase==='gift'||phase==='choose')return ''; // 選角構築中不顯示切換列，不擋按鈕不帶走玩家
+ return `<nav class="bottomnav">
  <button class="${active==='bracket'?'on':''}" onclick="navBracket()">賽程</button>
  <button class="${active==='battle'?'on':''}" onclick="navBattle()">觀戰</button>
  <button class="${active==='hero'?'on':''}" onclick="showPreview()">英雄</button></nav>`;}
 function navBracket(){closePreview();if(window.ONLINE&&O&&O.view){if(O.view.phase==='bracket')return;alert('打完這場回賽程表，先看結算。');return;}
  if(tourn)renderBracket();else goMenu();}
-function navBattle(){closePreview();if(state)renderBattle();else if(tourn)renderBracket();else goMenu();}
+function navBattle(){closePreview();
+ if(window.ONLINE&&O&&O.view){const v=O.view;
+  if(v.phase==='battle'&&state)renderBattle();
+  else if(v.phase==='bracket')renderOnlineBracket(v); // 第一場前按觀戰：留在賽程表，不拿本機賽程重畫
+  else if(v.phase==='result')renderResult(v.ko);
+  else alert('這場還沒開打，先留在目前畫面。');return;}
+ if(state)renderBattle();else if(tourn&&tourn.names)renderBracket();else goMenu();}
 function takenFighters(){const m={}; // 灰掉只限這一場
  players.forEach(p=>{if(p.fighter)m[p.fighter]='P'+(p.seat+1)+' '+p.name;});
  if(state)state.teams.forEach(t=>t.fighters.forEach(f=>{if(!m[f.id])m[f.id]=f.pname||'上場中';}));
@@ -546,7 +559,7 @@ function renderPreview(){const el=document.getElementById('previewOverlay');if(!
  const rest=C.FIGHTERS.filter(x=>!pvState.draw.includes(x.id));
  const canPick=pvState.mode&&pvState.draw.includes(f.id)&&!taken[f.id];
  el.innerHTML=`<h1>角色預覽（20 位）</h1>
- <div class="hint" style="text-align:center">剩下可選 ${free.length} 位${Object.keys(taken).length?'・已被選走（只限這一場）：'+Object.entries(taken).map(([id,who])=>esc(C.fighterDef(id).name)+'（'+esc(who)+'）').join('、'):''}${pvState.draw.length?'・第一排是你抽到的 3 位，點頭像只換大圖，按金色按鈕才選定':''}</div>
+ <div class="hint" style="text-align:center">剩下可選 ${free.length} 位・已選走 ${Object.keys(taken).length} 位（只限這一場）${pvState.draw.length?'・第一排是你抽到的 3 位，點頭像只換大圖，按金色按鈕才選定':''}</div>
  <div class="pv-hero"><img src="${bust(f.id)}" onerror="this.style.display='none'">
   <div class="cap">${esc(f.name)}　<span style="font-size:14px">${esc(f.race)}・${esc(f.route)}・血 ${f.hp}・力量 ${f.power}</span>
   ${taken[f.id]?`<span class="badge">已被 ${esc(taken[f.id])} 選走</span>`:''}</div></div>
@@ -557,7 +570,7 @@ function renderPreview(){const el=document.getElementById('previewOverlay');if(!
  <div class="pv-grid">${(pvState.draw.length?rest:C.FIGHTERS).map(x=>av(x)).join('')}</div></div>
  ${canPick?`<button class="btn" onclick="pvPick()">${pvState.mode==='gift'?(pvState.picked.includes(f.id)?'取消選這位':'選這位給隊友')+'（已選 '+pvState.picked.length+'/2）':'選這位'}</button>`:''}
  <button class="btn ${canPick?'ghost':''}" onclick="closePreview()">${canPick?'回去選角':'關閉預覽'}</button>
- ${bottomNav('hero')}`;}
+ ${pvState.mode?'':bottomNav('hero')}`;}
 function pvView(id){if(pvState){pvState.viewing=id;renderPreview();}}
 function pvPick(){const id=pvState.viewing;
  if(pvState.mode==='gift'){const i=pvState.picked.indexOf(id);
@@ -614,7 +627,7 @@ function toggleTeam(seat){players[seat].team=1-players[seat].team;renderTeam();}
 function randomTeams(){const s=C.shuffle([0,1,2,3],rng);players.forEach(p=>p.team=s.indexOf(p.seat)<2?0:1);renderTeam();}
 /* ---------- 選角：幫隊友抽3位選2位，隊友二選一（四人不可重複） ---------- */
 let charPool=[],charGifts={},selStage=1,curCharDraw=[],curCharPick=[];
-function startSelect(){matchToken++;clearTimers();selectLock=false;builds={};buildDraws={};pendingArm={};paused=false;koLocked=null;buildStartedFor=null;players.forEach(p=>p.fighter=null);
+function startSelect(){matchToken++;clearTimers();selectLock=false;builds={};buildDraws={};pendingArm={};paused=false;koLocked=null;buildStartedFor=null;state=null;logLines=[];stepIdx=0;players.forEach(p=>p.fighter=null); // 每場清空上一場已選走/結果文字
  charPool=C.shuffle(C.FIGHTERS.map(f=>f.id),rng);charGifts={};selStage=1;selTurn=0;
  advanceSelect();}
 function advanceSelect(){const p=players[selTurn];
@@ -637,11 +650,11 @@ function charCard(id,onclick){const f=C.fighterDef(id);
   <div class="fmeta">主動「${f.active.name}」：${f.active.desc}</div></div>`;}
 function renderCharGift(p){phase='select';const mate=teamPlayers(p.team)[1-teamPlayers(p.team).indexOf(p)];
  curCharDraw=charPool.splice(0,3);curCharPick=[];
- $('#app').innerHTML=`${leaveBtn()}${previewBtn()}<h1>幫隊友選角色</h1><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
+ $('#app').innerHTML=`${leaveBtn()}${previewBtn()}<h1>幫隊友選角色${seatRole(p)?'・'+seatRole(p):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
  抽到 3 位角色，選 2 位給隊友 ${pname(mate)}，他再二選一決定自己用的角色。<br>沒選的那位這場不會出現，四人角色不可重複。</div>
  <div class="grid" style="grid-template-columns:1fr">${curCharDraw.map(id=>charCard(id,`pickCharGift('${id}',this)`)).join('')}</div>
  <button class="btn ghost" onclick="showPreview({draw:curCharDraw,mode:'gift',picked:curCharPick})">看 20 位預覽選角</button>
- <button class="btn" id="giftOk" disabled onclick="confirmCharGift(${p.seat})">給隊友這 2 位</button>${bottomNav('hero')}`;}
+ <button class="btn" id="giftOk" disabled onclick="confirmCharGift(${p.seat})">${seatRole(p)?seatRole(p)+'：':''}給隊友這 2 位</button>`;}
 function pickCharGift(id,el){const i=curCharPick.indexOf(id);
  if(i>=0)curCharPick.splice(i,1);else if(curCharPick.length<2)curCharPick.push(id);
  document.querySelectorAll('.fcard').forEach(e=>e.classList.toggle('sel',curCharPick.includes(e.dataset.f)));
@@ -652,11 +665,11 @@ function confirmCharGift(seat){if(selectLock||!players[selTurn]||players[selTurn
  selStage=2;selTurn=0;advanceSelect();}
 function renderCharChoose(p){phase='select';const mate=teamPlayers(p.team)[1-teamPlayers(p.team).indexOf(p)];
  window._selF=null;
- $('#app').innerHTML=`${leaveBtn()}${previewBtn()}<h1>決定你的角色</h1><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
+ $('#app').innerHTML=`${leaveBtn()}${previewBtn()}<h1>決定你的角色${seatRole(p)?'・'+seatRole(p):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
  隊友 ${pname(mate)} 給你這 2 位，二選一決定你這場用的角色。</div>
  <div class="grid">${charGifts[p.seat].map(id=>charCard(id,`pickFighter('${id}',this)`)).join('')}</div>
  <button class="btn ghost" onclick="showPreview({draw:charGifts[${p.seat}]||[],mode:'choose'})">看 20 位預覽選角</button>
- <button class="btn" id="selOk" disabled onclick="confirmFighter(${p.seat})">就用這位</button>${bottomNav('hero')}`;}
+ <button class="btn" id="selOk" disabled onclick="confirmFighter(${p.seat})">${seatRole(p)?seatRole(p)+'：':''}就用這位</button>`;}
 function pickFighter(id,el){window._selF=id;document.querySelectorAll('.fcard').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');$('#selOk').disabled=false;}
 async function confirmFighter(seat){if(selectLock||!window._selF||!players[selTurn]||players[selTurn].seat!==seat)return;selectLock=true;const b=$('#selOk');if(b)b.disabled=true;players[selTurn].fighter=window._selF;selTurn++;
  if(selTurn<4){selectLock=false;advanceSelect();return;}
@@ -665,7 +678,8 @@ async function confirmFighter(seat){if(selectLock||!window._selF||!players[selTu
  if(tok!==matchToken||phase!=='select'||selTurn<4||players.some((x,i)=>x.fighter!==snap[i]||!x.fighter))return; // 載圖中離開/換局：取消開局
  startMatch();}
 function startMatch(){const ids=[0,1].map(t=>teamPlayers(t).map(p=>p.fighter));
- if(tourn&&tourn.current){tourn.used=tourn.used||{};players.forEach(p=>{if(p.fighter)tourn.used[p.fighter]=p.name;});}
+ if(tourn&&tourn.current){tourn.used=tourn.used||{};players.forEach(p=>{if(p.fighter)tourn.used[p.fighter]=p.name;});
+  tourn.lastFighters=tourn.lastFighters||{};tourn.lastFighters[tourn.current.a]=teamPlayers(0).map(p=>p.fighter);tourn.lastFighters[tourn.current.b]=teamPlayers(1).map(p=>p.fighter);}
  state=C.newMatch(ids[0],ids[1],Math.floor(rng()*3),rng);
  [0,1].forEach(t=>{state.teams[t].label=t===0?'藍隊':'紅隊';
   state.teams[t].fighters.forEach((f,i)=>{const p=teamPlayers(t)[i];f.pname=pname(p);f.seat=p.seat;});
@@ -693,17 +707,17 @@ function fighterBox(t){const team=state.teams[t];
  <div class="deck">${team.deck.map((c,i)=>{const p=players[c.seat]||teamPlayers(t)[0];return `<div class="dcard ${phase==='battle'&&i===stepIdx-1?'cur':''}" style="border-color:${pcolor(p)}"><img src="${cardImg(c)}" onerror="this.style.display='none'"><div class="who" style="color:${pcolor(p)}">P${(c.seat??0)+1}</div>${c.n}</div>`;}).join('')}</div></div>`;}
 function renderBattle(ca,cb){const si=Math.max(0,Math.min(stepIdx-1,state.teams[0].deck.length-1));
  const dc=[state.teams[0].deck[si],state.teams[1].deck[si]];
- const lastEv=logLines.filter(l=>!l.startsWith('—')).slice(-1)[0]||'開打';
+ const lastEvFull=logLines.filter(l=>!l.startsWith('—')).slice(-1)[0]||'開打';
+ const lastEv=lastEvFull.length>34?lastEvFull.slice(0,33)+'…':lastEvFull; // 結果短句
  $('#app').innerHTML=`<div class="battlepage">${leaveBtn()}<h1>雙星擂台</h1><div class="sub">第 ${state.round} 輪・第 ${si+1} 步・${state.arena.name}</div>
- <div class="resultbanner">${esc(lastEv)}</div>
+ <div class="resultbanner" title="${esc(lastEvFull)}">${esc(lastEv)}</div>
  <div class="duel"><div class="dside A">${dc[0]?`<img src="${cardImg(dc[0])}" onerror="this.style.display='none'"><div class="cn">${esc(dc[0].n)}</div><div class="hint">藍隊 P${(dc[0].seat??0)+1}</div>`:''}</div>
  <div class="vsmark">VS</div>
  <div class="dside B">${dc[1]?`<img src="${cardImg(dc[1])}" onerror="this.style.display='none'"><div class="cn">${esc(dc[1].n)}</div><div class="hint">紅隊 P${(dc[1].seat??1)+1}</div>`:''}</div></div>
- <div class="crowd" id="crowdBox"><div class="silhouette"></div><b>觀眾席</b>　${spectators.length?spectators.map(esc).join('、'):'（目前沒人，朋友可進來觀戰）'}<br><span id="cheer">現場加油聲不斷，秘密牌觀眾也看不到。</span> <button class="btn ghost small" onclick="showPreview()">看剩下英雄</button></div>
  ${fighterBox(1)}${fighterBox(0)}
- <div class="row">${['加油！','好打！','小心！','漂亮！'].map(c=>`<button class="btn ghost small" onclick="cheer('${c}')">${c}</button>`).join('')}</div>
- <div class="row"><button class="btn ghost small" onclick="togglePause()">${paused?'繼續':'暫停'}</button>
- <button class="btn ghost small" id="speedBtn" onclick="toggleSpeed()">${speedMs===650?'快轉中・按回正常':'正常速度・按快轉'}</button>
+ <div class="crowd" id="crowdBox"><b>觀眾席 ${spectators.length} 人</b><span class="names" title="${esc(spectators.join('、'))}">${spectators.length?spectators.map(esc).join('、'):'朋友可進來觀戰'}</span><span id="cheer">秘密牌觀眾也看不到。</span> <button class="btn ghost small" onclick="showPreview()">看剩下英雄</button></div>
+ <div class="row"><button class="btn ghost small" onclick="togglePause()">${paused?'繼續':'暫停'}</button>${['加油！','好打！','小心！','漂亮！'].map(c=>`<button class="btn ghost small" onclick="cheer('${c}')">${c}</button>`).join('')}</div>
+ <div class="row"><button class="btn ghost small" id="speedBtn" onclick="toggleSpeed()">${speedMs===650?'快轉中・按回正常':'正常速度・按快轉'}</button>
  <button class="btn ghost small" onclick="skipBattle()">跳到構築</button></div>
  <div id="log" style="margin-top:10px">${logLines.slice(-14).join('\n')}</div>${bottomNav('battle')}</div>`;
  const lg=$('#log');if(lg)lg.scrollTop=lg.scrollHeight;
@@ -795,7 +809,7 @@ function renderBuild(p){const t=p.team,team=state.teams[t],foeTeam=state.teams[1
  curDraw=buildDraws[p.seat];curPick=null;curSlot=null;curSwap=null;curArm=!!pendingArm[p.seat];
  const mate=teamPlayers(t)[1-i],mateBuild=builds[mate.seat];
  const intent=mateBuild?`隊友插第${mateBuild.slot+1}位${mateBuild.swap!==null&&mateBuild.swap!==undefined?'・標換'+(mateBuild.swap+1)+','+(mateBuild.swap+2):''}`:'隊友未選（他的牌插入後，你的牌可能往後一步）';
- $('#app').innerHTML=`<div class="buildpage">${leaveBtn()}<h1>構築</h1><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${t===0?'藍隊':'紅隊'}）・${f.name} 血${Math.max(0,f.hp)}/${f.maxhp} 力${C.effPower(f)} 怒${f.rage||0}/3・標記${pname(teamPlayers(t)[markers[t]])}・${intent}・抽3選1插任意位置</div>
+ $('#app').innerHTML=`<div class="buildpage">${leaveBtn()}<h1>構築${seatRole(p)?'・'+seatRole(p):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${t===0?'藍隊':'紅隊'}）・${f.name} 血${Math.max(0,f.hp)}/${f.maxhp} 力${C.effPower(f)} 怒${f.rage||0}/3・標記${pname(teamPlayers(t)[markers[t]])}・<span id="mateIntent">${intent}</span>・抽3選1插任意位置</div>
  <div class="compact">${compactBox(1-t)}${compactBox(t)}</div>
  <div class="hand">${curDraw.map((c,k)=>`<div class="hcard" data-k="${k}" onclick="pickCard(${k},this)">
    <img src="${cardImg(c)}" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join('')}</div>
@@ -805,7 +819,7 @@ function renderBuild(p){const t=p.team,team=state.teams[t],foeTeam=state.teams[1
  <div class="swaprow">${team.deck.slice(0,-1).map((c,k)=>`<button class="swapbtn" data-s="${k}" onclick="pickSwap(${k},this)">換 ${k+1}、${k+2}</button>`).join('')}</div>`:''}
  ${(f.rage||0)>=3&&!f.armed?`<button class="btn ghost small" id="armBtn" onclick="armMe(${t},${i})">${curArm?'已決定蓄勢（送出後公開）':'發動主動「'+C.fighterDef(f.id).active.name+'」'}</button>`:''}
  <div class="buildbar">${(f.rage||0)>=3&&!f.armed?`<div class="hint" id="armDesc">主動效果：${C.fighterDef(f.id).active.desc}</div>`:''}<div class="timer" id="timer">45</div>
- <button class="btn" id="buildOk" disabled onclick="confirmBuild(false,${p.seat})">送出構築</button></div></div>`;
+ <button class="btn" id="buildOk" disabled onclick="confirmBuild(false,${p.seat})">${seatRole(p)?seatRole(p)+'：':''}送出構築</button></div></div>`;
  renderSlots(p);startTimer(()=>confirmBuild(true,p.seat));}
 function renderSlots(p){const team=state.teams[p.team],foeTeam=state.teams[1-p.team];
  const preview=(curPick!==null&&curSlot!==null&&curDraw&&curDraw[curPick])?curDraw[curPick]:null;
@@ -924,9 +938,10 @@ function tournLabel(t){return tourn.solo?tourn.names[t]:'第 '+(t+1)+' 隊（'+t
 function bracketRow(label,a,b,res,key,locked){const isDraw=tourn.draws&&tourn.draws[key];
  if(res!==null)return `<div class="matchline"><span>${label}</span><span>${esc(tournLabel(a))} — ${esc(tournLabel(b))}・勝 ${esc(tournLabel(res))}</span></div>`;
  return `<div class="matchline"><span>${label}</span><span>${a===null?'待定':esc(tournLabel(a))} 對 ${b===null?'待定':esc(tournLabel(b))}${isDraw?'・平局加賽':locked?'・'+locked:''}</span></div>`;}
+function bracketBusts(ids){return `<div class="busts">${[0,1].map(i=>ids&&ids[i]?`<img src="${bust(ids[i])}" onerror="this.style.display='none'">`:'<div class="silh" title="還沒出賽"></div>').join('')}</div>`;}
 function nextHero(label,a,b,key){const isDraw=tourn.draws&&tourn.draws[key];
  return `<div class="hint" style="text-align:center;font-weight:800">下一場・${label}</div>
- <div class="nexthero"><div class="side sideA">${esc(tournLabel(a))}</div><div class="vs">VS</div><div class="side sideB">${esc(tournLabel(b))}</div></div>
+ <div class="nexthero"><div class="side sideA">${bracketBusts((tourn.lastFighters||{})[a])}${esc(tournLabel(a))}</div><div class="vs">VS</div><div class="side sideB">${bracketBusts((tourn.lastFighters||{})[b])}${esc(tournLabel(b))}</div></div>
  <button class="btn" onclick="playTournMatch('${key}',${a},${b})">${isDraw?'開始平局加賽':'開始這場'}</button>`;}
 function tournSfPairs(){return tourn.solo?[[tourn.qf[0],tourn.qf[1]],[tourn.qf[2],tourn.qf[3]]]:[[0,1],[2,3]];}
 function renderBracket(){phase='tourn';const sf=tourn.sf;const pairs=tournSfPairs();
@@ -948,7 +963,15 @@ function renderBracket(){phase='tourn';const sf=tourn.sf;const pairs=tournSfPair
  ${tourn.fin!==null?`<div class="resultbanner">冠軍：${esc(tournLabel(tourn.fin))}</div>`:''}
  <div class="banner">觀眾席（含先贏晉級等下一場的人）：${[...new Set([...spectators,...winners.flatMap(t=>tournTeam(t)),...losers.flatMap(t=>tournTeam(t))])].map(esc).join('、')||'（目前沒人）'}</div>
  <button class="btn ghost" onclick="goMenu()">結束淘汰賽，回模式選單</button>${bottomNav('bracket')}`;}
-function playTournMatch(key,a,b){const doneRes=key.startsWith('qf')?tourn.qf[+key[2]]:key==='sf0'?tourn.sf[0]:key==='sf1'?tourn.sf[1]:key==='fin'?tourn.fin:tourn.thirdRes;
+function playTournMatch(key,a,b){
+ if(tournTeam(a).every(n=>n.includes('(AI)'))&&tournTeam(b).every(n=>n.includes('(AI)'))){ // AI對AI直接看結果
+  let r;do{r=sim4pOnce(Math.floor(rng()*100000000));}while(r.winner==='draw');
+  tourn.current={key,a,b};tourn.recorded=null;tourn.lastFighters=tourn.lastFighters||{};
+  tourn.lastFighters[a]=r.ids.slice(0,2);tourn.lastFighters[b]=r.ids.slice(2,4);
+  recordTournResult(r.winner);tourn.current=null;tourn.recorded=null;
+  logLines=[`AI 對 AI：${tournLabel(a)} 對 ${tournLabel(b)}，${tournLabel(r.winner==='A'?a:b)} 獲勝（${r.rounds} 輪）`];
+  renderBracket();return;}
+ const doneRes=key.startsWith('qf')?tourn.qf[+key[2]]:key==='sf0'?tourn.sf[0]:key==='sf1'?tourn.sf[1]:key==='fin'?tourn.fin:tourn.thirdRes;
  if(doneRes!==null&&doneRes!==undefined)return; // 已記錄不能重打
  tourn.current={key,a,b};tourn.recorded=null;
  const names=tourn.solo?[tourn.names[a]+'・主將',tourn.names[a]+'・副將',tourn.names[b]+'・主將',tourn.names[b]+'・副將']:[...tournTeam(a),...tournTeam(b)];
@@ -1055,16 +1078,30 @@ function applyView(v,bk){if(!O)return;O.view=v;if(bk)O.backup=bk;
  tourn=v.tourn?Object.assign(v.tourn,{current:v.tourn.current||null}):null;
  if(v.state){state=v.state;state.teams.forEach((t,ti)=>{t.label=ti===0?'藍隊':'紅隊';
   t.fighters.forEach((f,i)=>{const p=players.filter(x=>x.team===ti)[i];if(p){f.pname=pname(p);f.seat=p.seat;}});});}
+ else state=null; // 每場清空上一場已選走
  phase=v.phase==='lobby'?'team':v.phase;
+ // 別人動作（送出/加油/觀眾進出）只更新誰已送出，不重畫我的選擇區
+ const activeBtn=document.querySelector('#giftOk,#selOk,#buildOk');
+ const doneMap0=v.phase==='gift'?v.giftDone:v.phase==='choose'?v.chooseDone:v.submitted;
+ const myActive=(v.mySeats||[]).find(s=>!doneMap0[s]);
+ if(activeBtn&&['gift','choose','build'].includes(v.phase)&&window._onlineSeat===myActive&&window._renderedPhase===v.phase){
+  const st=document.querySelector('#submitStatus');
+  if(st)st.textContent=v.players.map(p=>pname(p).replace(/<[^>]+>/g,'')+'：'+(doneMap0[p.seat]?'已送出':'進行中…')).join('　');
+  const ch=document.querySelector('#cheer');if(ch&&v.cheer)ch.textContent=v.cheer;
+  if(v.phase==='build'){const mi=(v.mateIntents||{})[myActive];
+   const mate=players.find(x=>x.seat!==myActive&&x.team===(players[myActive]||{}).team);
+   if(mate&&mi){builds[mate.seat]={slot:mi.slot,swap:mi.swap};
+    const el=document.querySelector('#mateIntent');if(el)el.textContent='隊友插第'+(mi.slot+1)+'位';}}
+  lastViewKey='';return;}
  const key=v.phase+'|'+v.stepIdx+'|'+v.log.length+'|'+JSON.stringify(v.submitted)+'|'+JSON.stringify(v.giftDone)+'|'+JSON.stringify(v.chooseDone)+'|'+v.players.map(p=>p.seat+p.team+p.fighter+p.connected).join(',')+'|'+v.spectators.join(',')+'|'+(v.ko||'')+'|'+v.paused+'|'+(v.tourn?JSON.stringify([v.tourn.sf,v.tourn.fin,v.tourn.thirdRes,v.tourn.current]):'');
  if(key===lastViewKey&&v.phase!=='build')return;lastViewKey=key;
  renderOnline(v);}
 function myP(v){return v.players.find(p=>p.seat===v.mySeat);}
-function specHTML(v){return `<div class="crowd"><div class="silhouette"></div><b>觀眾席</b> <button class="btn ghost small" onclick="showPreview()">看剩下英雄</button>　${v.spectators.length?v.spectators.map(esc).join('、'):'（目前沒人，朋友可進來觀戰）'}<br><span id="cheer">${esc(v.cheer||'現場加油聲不斷，未揭曉的秘密牌觀眾也看不到。')}</span></div>`;}
-function renderOnline(v){clearInterval(timerId);
+function specHTML(v){return `<div class="crowd"><b>觀眾席 ${v.spectators.length} 人</b> <button class="btn ghost small" onclick="showPreview()">看剩下英雄</button><span class="names" title="${esc(v.spectators.join('、'))}">${v.spectators.length?v.spectators.map(esc).join('、'):'朋友可進來觀戰'}</span><span id="cheer">${esc(v.cheer||'未揭曉的秘密牌觀眾也看不到。')}</span><div class="row">${['加油！','好打！','小心！','漂亮！'].map(c=>`<button class="btn ghost small" onclick="cheer('${c}')">${c}</button>`).join('')}</div></div>`;}
+function renderOnline(v){clearInterval(timerId);window._renderedPhase=v.phase;
  if(v.phase==='lobby')return renderOnlineLobby(v);
  if(v.phase==='bracket')return renderOnlineBracket(v);
- if(v.phase==='gift'||v.phase==='choose')return renderOnlineSelect(v);
+ if(v.phase==='gift'||v.phase==='choose'){renderOnlineSelect(v);startOnlineTimer(v);return;}
  if(v.phase==='vs'){showVS();return;}
  if(v.phase==='battle'){renderBattle();return;}
  if(v.phase==='build'){
@@ -1079,7 +1116,7 @@ function renderOnline(v){clearInterval(timerId);
  if(v.phase==='result'){renderResult(v.ko);return;}
 }
 function startOnlineTimer(v){clearInterval(timerId);
- const tick=()=>{const el=$('#timer');if(!el)return;const left=Math.max(0,Math.ceil((v.deadline-Date.now())/1000));el.textContent=left;el.classList.toggle('low',left<=10);};
+ const tick=()=>{const el=$('#timer');if(!el)return;const dl=(O&&O.view&&O.view.deadline)||v.deadline;const left=Math.max(0,Math.ceil((dl-Date.now())/1000));el.textContent=left;el.classList.toggle('low',left<=10);};
  tick();timerId=setInterval(tick,500);}
 function renderOnlineLobby(v){const isHost=O.role==='host';
  const entries=v.mode==='tourn'&&v.tourn?v.tourn.entries:null;
@@ -1111,15 +1148,15 @@ function renderOnlineSelect(v){const doneMap=v.phase==='gift'?v.giftDone:v.choos
  if(done){$('#app').innerHTML=`<h1>${v.phase==='gift'?'幫隊友選角色':'決定你的角色'}</h1><div class="banner">你送出了，等其他人…<br>${v.players.map(p=>`${pname(p)}：${(v.phase==='gift'?v.giftDone[p.seat]:v.chooseDone[p.seat])?'已送出':'選角中…'}`).join('　')}</div>${specHTML(v)}`;return;}
  const mate=v.players.find(x=>x.team===me.team&&x.seat!==me.seat);
  if(v.phase==='gift'){curCharDraw=(v.seatDraws||{})[me.seat]||v.myDraw||[];curCharPick=[];
-  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>幫隊友選角色</h1><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>抽到 3 位，選 2 位給隊友 ${pname(mate)}，他再二選一。四人不可重複。</div>
+  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>幫隊友選角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>抽到 3 位，選 2 位給隊友 ${pname(mate)}，他再二選一。四人不可重複。</div>
   <div class="grid" style="grid-template-columns:1fr">${curCharDraw.map(id=>charCard(id,`pickCharGift('${id}',this)`)).join('')}</div>
   <button class="btn ghost" onclick="showPreview({draw:curCharDraw,mode:'gift',picked:curCharPick})">看 20 位預覽選角</button>
-  <button class="btn" id="giftOk" disabled onclick="onlineGift()">給隊友這 2 位</button>${bottomNav('hero')}`;}
+  <button class="btn" id="giftOk" disabled onclick="onlineGift()">${seatRole(me)?seatRole(me)+'：':''}給隊友這 2 位</button>`;}
  else{window._selF=null;
-  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色</h1><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
+  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
   <div class="grid">${((v.seatGifts||{})[me.seat]||v.myGift||[]).map(id=>charCard(id,`pickFighter('${id}',this)`)).join('')}</div>
   <button class="btn ghost" onclick="showPreview({draw:((O.view.seatGifts||{})[window._onlineSeat]||O.view.myGift||[]),mode:'choose'})">看 20 位預覽選角</button>
-  <button class="btn" id="selOk" disabled onclick="onlineChoose()">就用這位</button>${bottomNav('hero')}`;}}
+  <button class="btn" id="selOk" disabled onclick="onlineChoose()">${seatRole(me)?seatRole(me)+'：':''}就用這位</button>`;}}
 function renderOnlineBracket(v){const t=v.tourn;if(!t)return;
  const isHost=O.role==='host';
  const tn=x=>t.solo?t.entries[x].name:'第 '+(x+1)+' 隊（'+t.entries[x*2].name+'、'+t.entries[x*2+1].name+'）';
@@ -1139,7 +1176,7 @@ function renderOnlineBracket(v){const t=v.tourn;if(!t)return;
  $('#app').innerHTML=`<h1>淘汰賽賽程表${t.solo?'・單人八強':''}</h1>
  <div class="sub">先贏的進觀眾席看別場狀況與剩下英雄</div>
  ${next?`<div class="hint" style="text-align:center;font-weight:800">下一場・${next.label}</div>
- <div class="nexthero"><div class="side sideA">${esc(tn(next.a))}</div><div class="vs">VS</div><div class="side sideB">${esc(tn(next.b))}</div></div>
+ <div class="nexthero"><div class="side sideA">${bracketBusts((t.lastFighters||{})[next.a])}${esc(tn(next.a))}</div><div class="vs">VS</div><div class="side sideB">${bracketBusts((t.lastFighters||{})[next.b])}${esc(tn(next.b))}</div></div>
  ${isHost?`<button class="btn" onclick="hostPlayTourn('${next.key}',${next.a},${next.b})">${t.draws&&t.draws[next.key]?'開始平局加賽':'開始這場'}</button>`
   :`<div class="banner">等房主開始這場…</div>`}`:''}
  ${matches.filter(m=>m!==next).map(line).join('')}
@@ -1180,23 +1217,26 @@ function hostStart(){const G=O.G;if(G.phase!=='lobby')return;hostFillAI();
  if(G.mode==='tourn'){G.tourn.entries=C.shuffle(G.tourn.entries,rng);G.phase='bracket';broadcast();return;} // 隨機抽籤組合
  if(G.players.filter(p=>p.team===0).length!==2||G.players.filter(p=>p.team===1).length!==2){alert('要 2 對 2 才能開始，先分隊。');return;}
  G.started=true;hostStartSelect();}
-function hostStartSelect(){const G=O.G;const pool=C.shuffle(C.FIGHTERS.map(f=>f.id),rng);
+function hostStartSelect(){const G=O.G;G.state=null;G.log=[];G.ko=null;G.stepIdx=0;G.cheer='';G.paused=false; // 每場清空上一場已選走與觀戰結果文字
+ const pool=C.shuffle(C.FIGHTERS.map(f=>f.id),rng);
  G.players.forEach(p=>{p.fighter=null;G.giftDraws[p.seat]=pool.splice(0,3);});
  G.gifts={};G.giftDone={};G.chooseDone={};G.phase='gift';G.deadline=Date.now()+45000;
  G.players.filter(p=>p.ai).forEach(p=>hostGift(p,G.giftDraws[p.seat].slice(0,2)));
  armPhaseTimer(45000,()=>{G.players.filter(p=>!G.giftDone[p.seat]).forEach(p=>hostGift(p,G.giftDraws[p.seat].slice(0,2)));});
  broadcast();}
 function hostGift(p,pick){const G=O.G;if(G.phase!=='gift'||G.giftDone[p.seat])return;
- const mate=mateOf(G,p);G.gifts[mate.seat]=pick.slice();G.giftDone[p.seat]=true;
+ const mate=mateOf(G,p);G.gifts[mate.seat]=pick.slice();G.giftDone[p.seat]=true;extendDeadlineForNextSeat(p);
  if(G.players.every(x=>G.giftDone[x.seat])){G.phase='choose';G.deadline=Date.now()+45000;
   G.players.filter(x=>x.ai).forEach(x=>hostChoose(x,G.gifts[x.seat][0]));
   armPhaseTimer(45000,()=>{G.players.filter(x=>!G.chooseDone[x.seat]).forEach(x=>hostChoose(x,G.gifts[x.seat][0]));});}}
 function hostChoose(p,fid){const G=O.G;if(G.phase!=='choose'||G.chooseDone[p.seat])return;
  if(!(G.gifts[p.seat]||[]).includes(fid))return;
- p.fighter=fid;G.chooseDone[p.seat]=true;
+ p.fighter=fid;G.chooseDone[p.seat]=true;extendDeadlineForNextSeat(p);
  if(G.players.every(x=>G.chooseDone[x.seat]))hostStartMatch();}
 function hostStartMatch(){const G=O.G;clearTimeout(O.phaseTimer);
- if(G.tourn&&G.tourn.current){G.tourn.used=G.tourn.used||{};G.players.forEach(p=>{if(p.fighter)G.tourn.used[p.fighter]=p.name;});}
+ if(G.tourn&&G.tourn.current){G.tourn.used=G.tourn.used||{};G.players.forEach(p=>{if(p.fighter)G.tourn.used[p.fighter]=p.name;});
+  G.tourn.lastFighters=G.tourn.lastFighters||{};G.tourn.lastFighters[G.tourn.current.a]=G.players.filter(p=>p.team===0).map(p=>p.fighter);G.tourn.lastFighters[G.tourn.current.b]=G.players.filter(p=>p.team===1).map(p=>p.fighter);}
+ G.cheer='';
  const ids=[0,1].map(t=>G.players.filter(p=>p.team===t).map(p=>p.fighter));
  G.state=C.newMatch(ids[0],ids[1],Math.floor(rng()*3),rng);
  [0,1].forEach(t=>{G.state.teams[t].label=t===0?'藍隊':'紅隊';
@@ -1254,7 +1294,13 @@ function hostMaybeApply(){const G=O.G;if(G.phase!=='build')return;
  G.pendingArm={};G.buildDraws={};G.builds={};G.state.round++;G.stepIdx=0;G.phase='battle';G.paused=false;
  C.startRound(G.state);G.log.push(`— 第 ${G.state.round} 輪戰鬥開始 —`);
  broadcast();hostScheduleStep();}
-function armPhaseTimer(ms,fn){clearTimeout(O.phaseTimer);O.phaseTimer=setTimeout(()=>{if(O&&O.role==='host')fn();},ms);}
+function armPhaseTimer(ms,fn){clearTimeout(O.phaseTimer);O.phaseTimerFn=fn;O.phaseTimer=setTimeout(()=>{if(O&&O.role==='host')fn();},ms);}
+function extendDeadlineForNextSeat(p){const G=O.G; // 單人第二席各有45秒：同人還有未送出席位就把期限延到現在+45秒
+ const pending=G.players.filter(x=>x.clientId===p.clientId&&x.seat!==p.seat&&
+  (G.phase==='gift'?!G.giftDone[x.seat]:G.phase==='choose'?!G.chooseDone[x.seat]:G.phase==='build'?!G.builds[x.seat]:false));
+ if(!pending.length)return;
+ const until=Date.now()+45000;if(until<=G.deadline)return;G.deadline=until;
+ if(O.phaseTimerFn)armPhaseTimer(until-Date.now(),O.phaseTimerFn);}
 function hostRecordTourn(w){const G=O.G,t=G.tourn;if(!t||!t.current||t.recorded)return;t.recorded=w;
  if(w==='draw'){t.draws[t.current.key]=true;return;}
  delete t.draws[t.current.key];
@@ -1265,6 +1311,17 @@ function hostRecordTourn(w){const G=O.G,t=G.tourn;if(!t||!t.current||t.recorded)
  else if(t.current.key==='third'&&t.thirdRes===null)t.thirdRes=winner;
  else if(t.current.key==='fin'&&t.fin===null)t.fin=winner;}
 function hostPlayTourn(key,a,b){const G=O.G,t=G.tourn;if(!t||G.phase!=='bracket'||a===null||b===null||a===undefined||b===undefined)return;
+ const ea0=t.solo?[t.entries[a]]:[t.entries[a*2],t.entries[a*2+1]],eb0=t.solo?[t.entries[b]]:[t.entries[b*2],t.entries[b*2+1]];
+ if(ea0.every(e=>e.ai)&&eb0.every(e=>e.ai)){ // AI對AI直接看結果，不進選角構築
+  const done0=key.startsWith('qf')?t.qf[+key[2]]:key==='sf0'?t.sf[0]:key==='sf1'?t.sf[1]:key==='fin'?t.fin:t.thirdRes;
+  if(done0!==null&&done0!==undefined)return;
+  let r;do{r=sim4pOnce(Math.floor(rng()*100000000));}while(r.winner==='draw');
+  t.current={key,a,b};t.recorded=null;t.lastFighters=t.lastFighters||{};
+  t.lastFighters[a]=r.ids.slice(0,2);t.lastFighters[b]=r.ids.slice(2,4);
+  t.used=t.used||{};r.ids.forEach(id=>t.used[id]='AI');
+  hostRecordTourn(r.winner);t.current=null;t.recorded=null;
+  G.cheer='AI 對 AI 直接出結果：'+(r.winner==='A'?ea0[0].name:eb0[0].name)+' 獲勝（'+r.rounds+' 輪）';
+  broadcast();return;}
  const doneRes=key.startsWith('qf')?t.qf[+key[2]]:key==='sf0'?t.sf[0]:key==='sf1'?t.sf[1]:key==='fin'?t.fin:t.thirdRes;
  if(doneRes!==null&&doneRes!==undefined)return; // KO已記錄不能重打
  t.current={key,a,b};t.recorded=null;
@@ -1277,9 +1334,9 @@ function hostPlayTourn(key,a,b){const G=O.G,t=G.tourn;if(!t||G.phase!=='bracket'
  G.spectators=G.spectators.filter(s=>!playing.has(s.id));
  t.entries.forEach(e=>{if(!playing.has(e.clientId)&&!G.spectators.some(s=>s.id===e.clientId))G.spectators.push({id:e.clientId,name:e.name});});
  G.started=true;hostStartSelect();}
-function hostBackToBracket(){const G=O.G;if(!G.tourn)return;G.tourn.current=null;G.tourn.recorded=null;G.phase='bracket';G.state=null;G.ko=null;broadcast();}
+function hostBackToBracket(){const G=O.G;if(!G.tourn)return;G.tourn.current=null;G.tourn.recorded=null;G.phase='bracket';G.state=null;G.ko=null;G.cheer='';G.log=[];G.players.forEach(p=>p.fighter=null);broadcast();}
 function hostRematch(){const G=O.G;if(G.tourn&&G.tourn.current){hostBackToBracket();return;}
- G.phase='lobby';G.state=null;G.ko=null;G.started=false;broadcast();}
+ G.phase='lobby';G.state=null;G.ko=null;G.cheer='';G.log=[];G.players.forEach(p=>p.fighter=null);G.started=false;broadcast();}
 function hostOnIntent(id,m){const G=O.G;if(!m||!m.t)return;
  const p=G.players.find(x=>x.clientId===id&&(m.seat===undefined||x.seat===m.seat));
  if(m.t==='gift'&&p&&G.phase==='gift'){const pick=(m.pick||[]).filter(x=>(G.giftDraws[p.seat]||[]).includes(x));
@@ -1290,7 +1347,7 @@ function hostOnIntent(id,m){const G=O.G;if(!m||!m.t)return;
   const k=Math.max(0,Math.min(2,Math.floor(m.pick)||0));
   const slot=Math.max(0,Math.min(G.state.teams[p.team].deck.length,Math.floor(m.slot)||0));
   const swap=(m.swap===null||m.swap===undefined)?null:Math.max(0,Math.min(G.state.teams[p.team].deck.length-2,Math.floor(m.swap)||0));
-  G.builds[p.seat]={card:draw[k],slot,swap,drawn:draw,pick:k};
+  G.builds[p.seat]={card:draw[k],slot,swap,drawn:draw,pick:k};extendDeadlineForNextSeat(p);
   if(m.arm)G.pendingArm[p.seat]=true;
   // AI 隊友跟標
   const mate=mateOf(G,p);
@@ -1383,12 +1440,12 @@ function promoteToHost(){if(!O||!O.backup)return;const b=O.backup;
 /* ---------- 入口 ---------- */
 function enterOnline(role,room,mode){window.ONLINE=true;lastViewKey='';
  O={role,room:String(room),conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null};
+ $('#app').innerHTML='<h1>雙星擂台連線</h1><div class="banner">連線進房中…房號 '+esc(room)+'</div>'; // 先放進房中，房主 broadcast 畫房間蓋掉它（不可放最後蓋房間）
  if(role==='host'){O.G=newG(mode&&mode.startsWith('tourn')?'tourn':(mode||'team'));
   if(O.G.mode==='tourn')O.G.tourn={solo:mode==='tourn-solo',entries:[{name:oName(),ai:false,clientId:myClientId,connected:true,joinSeq:0}],qf:[null,null,null,null],sf:[null,null],fin:null,thirdRes:null,current:null,draws:{},used:{}};
   else O.G.players=[{seat:0,name:oName(),team:0,ai:false,clientId:myClientId,connected:true,joinSeq:0,fighter:null}];
   createHostPeer();broadcast();}
- else connectGuest();
- $('#app').innerHTML='<h1>雙星擂台連線</h1><div class="banner">連線進房中…房號 '+esc(room)+'</div>';}
+ else connectGuest();}
 function renderOnlineEntry(mode){resetMatch();phase='team';
  const code=String(Math.floor(1000+Math.random()*9000));
  $('#app').innerHTML=`<h1>雙星擂台・${mode==='tourn-solo'?'淘汰賽・單人制':mode==='tourn'?'淘汰賽・組隊制':'四人組隊'}連線</h1>
@@ -1458,8 +1515,9 @@ confirmBuild=function(timeout,seat){if(!window.ONLINE)return _confirmBuild(timeo
   const b=aiPickFor(players[window._onlineSeat],curPick,curSlot);
   if(curPick===null)curPick=b.k;if(curSlot===null)curSlot=b.s;}
  buildLock=true;clearInterval(timerId);
- sendIntent({t:'build',seat:window._onlineSeat,pick:curPick,slot:curSlot,swap:curSwap,arm:curArm});
- const b=$('#buildOk');if(b){b.disabled=true;b.textContent='已送出，等其他人…';}};
+ const b=$('#buildOk'),seatSent=window._onlineSeat; // 先抓舊按鈕：房主同步重畫副將畫面後不可把新按鈕標已送出
+ sendIntent({t:'build',seat:seatSent,pick:curPick,slot:curSlot,swap:curSwap,arm:curArm});
+ if(b&&window._onlineSeat===seatSent){b.disabled=true;b.textContent='已送出，等其他人…';}};
 /* 結算按鈕連線版 */
 const _renderResult=renderResult;
 renderResult=function(w){_renderResult(w);if(!window.ONLINE)return;
