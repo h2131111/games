@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-28-online10-local（未上传：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online11-local（觀戰席/遺物圖鑑/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
 <style>
 body{margin:0;font-family:sans-serif;color:#f3ead8;background:#0d1620}
 .wrap{max-width:480px;margin:auto;min-height:100dvh;background:linear-gradient(rgba(10,18,28,.55),rgba(10,18,28,.9)),radial-gradient(ellipse at 50% 18%,#24384e,#0d1620 70%);padding:14px;box-sizing:border-box}
@@ -166,7 +166,7 @@ details.card{flex:none;padding:6px 10px}
 #reveal .say{font-size:11px;color:#cbb;line-height:1.3}
 </style></head>
 <body><div class="wrap">
-<h1>霧港拍賣夜</h1><span style="float:right"><button class="btn" id="musicbtn" style="float:none">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
+<h1>霧港拍賣夜</h1><span style="float:right"><button class="btn" id="dexbtn" style="float:none">遺物圖鑑</button><button class="btn" id="rulesbtn" style="float:none">規則書</button><button class="btn" id="musicbtn" style="float:none">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
 <div id="spot" style="position:fixed;inset:auto 12px 35vh 12px;background:#162636;border:1px solid #c9a45c;border-radius:16px;padding:16px;z-index:50"><b id="spott">目標：10輪總分最高贏</b><br><button class="btn" id="spotb">好</button><button class="btn" id="spots">跳過教學</button></div>
 <div id="auctioneer"></div>
 <div id="statusStrip"></div>
@@ -240,7 +240,7 @@ const $=id=>document.getElementById(id);
 const CAP=16, ROUNDS=10;
 const Q=new URLSearchParams(location.search);
 const ROOM=(Q.get('room')||'').replace(/\D/g,'').slice(0,4);
-const IS_HOST=Q.get('host')==='1';
+const IS_HOST=Q.get('host')==='1';const IS_SPEC=Q.get('spectate')==='1';
 let SINGLE=Q.get('single')==='1'?{humans:Math.max(1,Math.min(8,parseInt(Q.get('humans'))||1)),ai:Q.get('ai')!=='0',ain:Math.max(0,Math.min(7,parseInt(Q.get('ain'))||0)),aidiff:['weak','normal','strong'].includes(Q.get('aidiff'))?Q.get('aidiff'):'normal'}:null;
 const MYNAME=(Q.get('name')||'你').slice(0,8)||'你';
 let clientId=sessionStorage.getItem('wugang-cid');if(!clientId){clientId='c'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('wugang-cid',clientId)}
@@ -339,7 +339,7 @@ function sanitizePair(r,viewer){let seal=viewer?effSeal(viewer,r):r.seal;
  return{seal:'open',di:r.di,school:r.school,name:r.name,icon:r.icon,pts:r.pts,cond:r.cond,fx:r.curse?'未知':r.fx}}
 function sanitizeResult(res,viewerId){return{k:res.k,winnerId:res.winnerId,winnerName:res.winnerName,bids:res.bids,item:sanitizeOwned(res.item,res.winnerId===viewerId)}}
 function makeView(S,viewerId){let viewer=S.players.find(p=>p.id===viewerId);
- return{phase:S.phase,round:S.round,myId:viewerId,gameId:S.gameId||null,bidDeadline:S.bidDeadline||null,
+ return{phase:S.phase,round:S.round,myId:viewerId,spectators:(typeof spectators!=='undefined'?spectators.map(x=>x.name):[]),cheer:(typeof specCheer!=='undefined'?specCheer:''),gameId:S.gameId||null,bidDeadline:S.bidDeadline||null,
   players:S.players.map(p=>({id:p.id,name:p.name,type:p.type,a:p.a,lock:p.lock,locked:p.locked,submitted:!!p.submitted,connected:p.connected!==false,aiTakeover:!!p.aiTakeover,joinSeq:p.joinSeq,own:p.own.map(r=>sanitizeOwned(r,p.id===viewerId)),score:liveScore(p),final:(p.id===viewerId||S.phase==='over')?finalScore(p):liveScore(p),relicPts:relicPts(p),setBonus:setBonus(p),wreck:S.phase==='over'?wreckBonus(p):0,echo:S.phase==='over'?echoBonus(p):0,cross:S.phase==='over'?([0,1,2,3,4,5].every(x=>schoolCount(p,x)>=1)?5:0):0,conv:S.phase==='over'?actionConv(p):0,salt:S.phase==='over'?saltBonus(p):0,debt:S.phase==='over'?curseDebt(p):0})),
   pair:(S.pair||[]).map(r=>sanitizePair(r,viewer)),
   results:S.results?S.results.map(r=>sanitizeResult(r,viewerId)):null,
@@ -362,13 +362,14 @@ function restoreBackup(b){let S=b.S;
 let mode='solo'; // solo|host|guest
 let S=null,bids={},acks=new Set(),view=null,myBids=[0,0],viewRound=-1,shownRevealRound=-1,modalQueue=[],ackSent=false;
 let peer=null,hostConn=null,guestConns={},joinedHumans=[],expectedHumans=SINGLE?SINGLE.humans:1,manualAI=-1,started=false;
-let disconnectTimers={},revealTimer=null,bidTimer=null,lastBackup=null,migrating=false,coinAwardFor=null,coinAwardInfo=null,againSent=false,lastLiftAt=0;
+let spectators=[],specCheer='',disconnectTimers={},revealTimer=null,bidTimer=null,lastBackup=null,migrating=false,coinAwardFor=null,coinAwardInfo=null,againSent=false,lastLiftAt=0;
 function meView(){return view?view.players.find(p=>p.id===view.myId):null}
 function imgOf(r){return IMGS[r.school+'-'+r.di]||''}
 let armedDeadline=0;
 function broadcastState(){if(mode==='guest')return;if(S&&S.phase==='bid'&&S.bidDeadline&&armedDeadline!==S.bidDeadline){armedDeadline=S.bidDeadline;armBidTimer()}
  joinedHumans.forEach(h=>{if(h.id===clientId)return;let c=guestConns[h.id];if(c&&c.open)c.send({t:'state',view:makeView(S,h.id),backup:S&&S.phase!=='wait'?backupOf(S,bids,acks,h.id):null})});
- view=makeView(S,clientId);render()}
+ spectators.forEach(sp=>{let c=guestConns[sp.id];if(c&&c.open)c.send({t:'state',view:makeView(S,sp.id),backup:null})}); // 觀眾不拿備份，未揭曉出價/遺物真值不外洩
+ view=makeView(S,IS_SPEC?'spec-'+clientId:clientId);render()}
 function armBidTimer(){clearTimeout(bidTimer);if(mode==='guest'||!S||S.phase!=='bid')return;
  if(!S.bidDeadline)S.bidDeadline=Date.now()+90000;
  bidTimer=setTimeout(()=>{if(!S||S.phase!=='bid')return;
@@ -412,6 +413,7 @@ function waitState(){S={phase:'wait',round:0,players:joinedHumans.map((h,i)=>({i
 // ---- PeerJS ----
 function hostOnJoin(conn,msg){let id=String(msg.clientId||conn.peer);let name=String(msg.name||'玩家').slice(0,8);
  guestConns[id]=conn;conn.__cid=id;
+ if(msg.spectator){if(!spectators.some(x=>x.id===id))spectators.push({id,name});if(S)conn.send({t:'state',view:makeView(S,id),backup:null});broadcastState();return}
  let exist=joinedHumans.find(h=>h.id===id);
  if(!exist){if(started){conn.send({t:'err',msg:'這局已經開始，無法中途加入'});return}
   if(joinedHumans.length>=8){conn.send({t:'err',msg:'房間已滿（最多8人）'});return}
@@ -425,8 +427,9 @@ function hostOnData(conn,msg){if(!msg||!msg.t)return;let id=conn.__cid;
  else if(msg.t==='bid'&&S&&S.phase==='bid'){let p=S.players.find(x=>x.id===id);if(!p||p.submitted)return;let b=[Math.max(0,Math.floor(msg.bids?.[0])||0),Math.max(0,Math.floor(msg.bids?.[1])||0)];if(b[0]+b[1]>p.a){conn.send({t:'bidreject'});return}bids[id]=b;p.submitted=true;broadcastState();hostCheckAll()}
  else if(msg.t==='ack'&&S&&S.phase==='reveal')hostAck(id);
  else if(msg.t==='lift'){let p=S&&S.players.find(x=>x.id===id);hostLift(p)}
- else if(msg.t==='again'&&S&&S.phase==='over')restartGame()}
-function hostOnClose(conn){let id=conn.__cid;if(!id)return;delete guestConns[id];if(!S||!started)return;let p=S.players.find(x=>x.id===id);if(!p)return;p.connected=false;broadcastState();
+ else if(msg.t==='again'&&S&&S.phase==='over')restartGame();
+ else if(msg.t==='cheer'){specCheer='觀眾席：'+String(msg.c||'').slice(0,12);broadcastState()}}
+function hostOnClose(conn){let id=conn.__cid;if(!id)return;delete guestConns[id];spectators=spectators.filter(x=>x.id!==id);if(!S||!started)return;let p=S.players.find(x=>x.id===id);if(!p)return;p.connected=false;broadcastState();
  clearTimeout(disconnectTimers[id]);disconnectTimers[id]=setTimeout(()=>{if(p.connected)return;p.aiTakeover=true;
   if(S.phase==='bid'&&!p.submitted){bids[p.id]=aiBidPair(S,p);p.submitted=true}
   if(S.phase==='reveal')acks.add(p.id);
@@ -437,7 +440,7 @@ function createHostPeer(retries=0){peer=new Peer('le-wugang-'+ROOM,PEER_OPTS);wi
  peer.on('error',e=>{if(e.type==='unavailable-id'&&retries<15)setTimeout(()=>createHostPeer(retries+1),2000);else $('auctioneer').textContent='連線錯誤：'+e.type})}
 function connectGuest(attempt=0){peer=new Peer(undefined,PEER_OPTS);
  peer.on('open',()=>{let conn=peer.connect('le-wugang-'+ROOM,{reliable:true});hostConn=conn;let got=false;
-  conn.on('open',()=>conn.send({t:'join',clientId,name:MYNAME}));
+  conn.on('open',()=>conn.send({t:'join',clientId,name:MYNAME,spectator:IS_SPEC}));
   conn.on('data',m=>{if(!m)return;if(m.t==='state'){got=true;migrating=false;view=m.view;lastBackup=m.backup||lastBackup;render();maybeRevealModal()}else if(m.t==='err'){$('auctioneer').textContent=m.msg}else if(m.t==='bidreject'){let me=meView();if(me)me.submitted=false;render();$('auctioneer').textContent='出價超過行動上限被退回，請調整後再送出。'}});
   conn.on('close',()=>{if(view&&view.phase!=='over')guestLostHost()});
   setTimeout(()=>{if(!got&&attempt<8&&mode==='guest'&&!migrating){try{peer.destroy()}catch(e){}connectGuest(attempt+1)}},3500)});
@@ -449,7 +452,7 @@ function guestLostHost(){if(migrating||!lastBackup)return;migrating=true;
   // 先試連新房主
   let probe=new Peer(undefined,PEER_OPTS);let done=false;
   probe.on('open',()=>{let c=probe.connect('le-wugang-'+ROOM,{reliable:true});
-   c.on('open',()=>{c.send({t:'join',clientId,name:MYNAME})});
+   c.on('open',()=>{c.send({t:'join',clientId,name:MYNAME,spectator:IS_SPEC})});
    c.on('data',m=>{if(m&&m.t==='bidreject'){let me=meView();if(me)me.submitted=false;render()}else if(m&&m.t==='state'&&!done){done=true;peer=probe;hostConn=c;migrating=false;view=m.view;lastBackup=m.backup||lastBackup;
      c.on('close',()=>{if(view&&view.phase!=='over')guestLostHost()});render();maybeRevealModal()}});
    setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}promoteToHost()}},3000)});
@@ -482,7 +485,7 @@ function awardWugangCoins(){if(!view||view.phase!=='over'||!view.gameId||coinAwa
  try{let bal=parseInt(localStorage.getItem('leyou-coins')||'300',10);if(isNaN(bal))bal=300;
   localStorage.setItem('leyou-coins',String(bal+amount));rec.count++;rec.keys.push(view.gameId);
   localStorage.setItem(key,JSON.stringify(rec));coinAwardInfo={amount,note:(won?'獲勝':'完成一局')+(rec.count>6?'・今日已領多局，保底':''),balance:bal+amount}}catch(e){coinAwardInfo={amount:0,note:'（樂幣存入失敗）'}}}
-function render(){if(!view)return;let me=meView();if(view.phase!=='over')againSent=false;awardWugangCoins();
+function render(){if(!view)return;let me=meView();if(IS_SPEC){$('spot').style.display='none';$('bidbox').style.display='none';$('collection').innerHTML='<b>觀眾席</b> '+(view.spectators||[]).map(esc).join('、')+'<br><small>看不到未揭曉出價與遺物真值，防報牌。'+esc(view.cheer||'')+'</small><div>'+['加油！','好眼光！','小心詛咒！'].map(c=>'<button class="btn" onclick="specCheerSend(\''+c+'\')">'+c+'</button>').join('')+'</div>'}if(view.phase!=='over')againSent=false;awardWugangCoins();
  if(view.round!==viewRound){viewRound=view.round;myBids=[0,0]}
  let phaseTxt=view.phase==='wait'?'等待玩家':view.phase==='over'?'拍賣結束':'第 '+(view.round+1)+' / 10 輪';
  $('topbar').textContent=phaseTxt+'　｜　'+view.players.length+'人局'+(ROOM?'　｜　房間連線':'　｜　單機')+(me?'　｜　行動 '+me.a+'/'+CAP+(me.lock?'（下一輪再扣 '+me.lock+'）':'')+'　｜　'+me.score+' 分':'');
@@ -493,9 +496,9 @@ function render(){if(!view)return;let me=meView();if(view.phase!=='over')againSe
   let list=view.players.map(p=>esc(p.name)).join('、');
   if(mode==='host')wp.innerHTML='<b>房間等待中</b>（'+view.players.length+' 人：'+list+'）<br><small>'+(SINGLE?'平台房間設定：真人 '+expectedHumans+' 人、AI '+(SINGLE.ai?SINGLE.ain+' 位（'+({weak:'弱',normal:'中',strong:'強'}[SINGLE.aidiff])+'）':'不加')+'。人到齊自動開始。':'選 AI 補位後按開始。')+'</small>'
    +(SINGLE?'':'<div style="margin:8px 0">AI補位 <select id="aiSel"><option value="-1">補到4人</option><option value="0">不加AI</option>'+[1,2,3,4,5,6,7].map(n=>'<option value="'+n+'">+'+n+'位AI</option>').join('')+'</select></div>')
-   +'<button class="btn" id="startBtn">開始拍賣</button>';
+   +'<button class="btn" id="startBtn">開始拍賣</button>'+(ROOM?'<button class="btn" id="specLink">複製觀眾席連結</button>':'');
   else wp.innerHTML='<b>已進房</b>（'+view.players.length+' 人：'+list+'）<br><small>等房主開始…</small>';
-  let sb=$('startBtn');if(sb)sb.onclick=()=>{let sel=$('aiSel');if(sel)manualAI=parseInt(sel.value);startGame()};
+  let sl=$('specLink');if(sl)sl.onclick=()=>{let u=location.origin+location.pathname+'?room='+ROOM+'&spectate=1';if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>alert('已複製：'+u));else prompt('複製連結',u)};let sb=$('startBtn');if(sb)sb.onclick=()=>{let sel=$('aiSel');if(sel)manualAI=parseInt(sel.value);startGame()};
  }else wp.style.display='none';
  if(view.phase==='over')$('spot').style.display='none';
  $('pair').innerHTML=view.phase==='over'?(()=>{let best=Math.max(...view.players.map(p=>p.final));let champs=view.players.filter(p=>p.final>=best);return '<div class="pcard" style="grid-column:1/-1"><div class="icon" style="font-size:52px">🏆</div><div class="nm">冠軍 '+champs.map(p=>esc(p.name)).join('、')+(champs.length>1?'（同分並列）':'')+'　'+best+' 分</div><button class="btn" id="againBtn" '+(againSent?'disabled':'')+' onclick="restartGame()">'+(againSent?'已送出，等開新局…':'再來一局（同房間同設定）')+'</button></div>'})():(view.pair||[]).map((r,k)=>cardHTML(r,k)).join('');
@@ -550,6 +553,10 @@ window.__simN=(nPlayers=4,n=1000,seed=20261228)=>{let s0=seed>>>0;const rng=()=>
  return{nPlayers,n,seed,winRate:wins.map(w=>+(100*w/n).toFixed(1)),avgScore:scoreSum.map(x=>+(x/n).toFixed(1)),avgOwn:ownSum.map(x=>+(x/n).toFixed(2)),avgLeftoverAction:+(leftSum/(n*nPlayers)).toFixed(2),avgFeePerPlayer:+(feeSum/(n*nPlayers)).toFixed(2),avgWinBid:+(winBidSum/Math.max(1,winBidN)).toFixed(2)}};
 window.__wg={get view(){return view},get mode(){return mode},submit:submitBids,start:()=>startGame(),clientId};
 
+function specCheerSend(c){if(hostConn&&hostConn.open)hostConn.send({t:'cheer',c})}
+function showOverlay(html){if($('bigmodal').classList.contains('show'))return;let bc=$('bigcard');bc.className='bigcard';bc.innerHTML=html+'<button class="btn" id="bigok">關閉</button>';$('bigmodal').classList.add('show');$('bigok').onclick=()=>$('bigmodal').classList.remove('show')}
+$('dexbtn').onclick=()=>showOverlay('<div class="nm">遺物圖鑑（120 件）</div><small>每局每件分數/效果/詛咒重抽，圖鑑只看流派身分，不洩本局真值。</small>'+schools.map((n,si)=>'<div style="text-align:left;margin:8px 0"><b>'+icons[si]+n+'流派</b>：'+DEFS[si].map(d=>esc(d[0])).join('、')+'</div>').join(''));
+$('rulesbtn').onclick=()=>showOverlay('<div class="nm">規則書</div><div style="text-align:left;line-height:1.7;font-size:14px">一晚 10 輪、每輪 2 件同時出價共 20 件，1–8 人（AI 可補位）。同分最高隨機一位得標付自己標金；全員出 0 流標。得標付一半現在扣、下一輪再扣一半；整輪都出 0 付看戲費 1 格，有出價沒得標不付。行動上限 16、每輪回 2（7–8 人回 1、開局 5）。詛咒解除 3 格（燈塔成套 2 格），未解除輪數結算扣分。出價時限 90 秒逾時 0/0。斷線 30 秒回原座位，逾時 AI 接手；房主斷線最久在線客人接手。觀眾看不到未揭曉出價。結算發樂幣同局只領一次。</div>');
 // ---- 啟動 ----
 if(!ROOM){mode='solo';joinedHumans=[{id:clientId,name:'你',joinSeq:0}];SINGLE=null;manualAI=3;startGame()}
 else if(IS_HOST){mode='host';joinedHumans=[{id:clientId,name:MYNAME,joinSeq:0}];waitState();createHostPeer()}
