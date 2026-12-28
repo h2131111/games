@@ -53,9 +53,9 @@ function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;l
 function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeTeam(fighterIds, orderFirst, rng){
   const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power,rage:0,ragePool:0,armed:false,armorUsed:false};});
-  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
+  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
   if(orderFirst===1) startCards.reverse();
-  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'}));});
+  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'}));});
   return {fighters, deck:startCards, pool:shuffle(pool,rng), bond:0, lastHitOwner:null};
 }
 function activeOf(team, card, idx){
