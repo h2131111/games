@@ -369,6 +369,20 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
 .card .c-body{padding:3px 8px 7px;position:relative}
 .card .c-name{font-weight:900;font-size:14.5px;line-height:1.3}
 .card .c-type{font-size:10.5px;font-weight:800;color:var(--vio2);margin:1px 0 3px}
+/* 卡框類型視覺區分（2026-12-29 Tier0）：左邊條+類型字色，稀有度邊框色不動；陷阱左邊虛線表蓋放 */
+.card.t-atk{border-left:5px solid #e04a4a}.card.t-atk .c-type{color:#ff9a9a}
+.card.t-def{border-left:5px solid #5b8fd6}.card.t-def .c-type{color:#9fc4f2}
+.card.t-spell{border-left:5px solid #9a6bff}.card.t-spell .c-type{color:#cdb2ff}
+.card.t-trap{border-left:5px dashed #e0a83c}.card.t-trap .c-type{color:#f2cd7e}
+.card.t-summon{border-left:5px solid #3fae7c}.card.t-summon .c-type{color:#8fe0b8}
+.card.t-field{border-left:5px solid #a79fc0}.card.t-field .c-type{color:#cfc8e4}
+.c-artwrap{position:relative;display:block;line-height:0}
+.c-artwrap img.c-art{width:100%}
+.c-badge{position:absolute;bottom:4px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,7,20,.82);border:1.5px solid #fff3;z-index:2;pointer-events:none}
+.c-badge svg{width:13px;height:13px;display:block}
+.c-badge.b-heal{left:4px;border-color:rgba(127,214,168,.9)}
+.c-badge.b-drain{left:4px;border-color:rgba(255,138,138,.9)}
+.c-badge.b-type{right:4px}
 .card .c-desc{font-size:10.5px;line-height:1.48;color:#cfc8e4}
 .card .c-cap{color:var(--shield);font-weight:800}
 .card.playable{cursor:pointer}
@@ -1686,6 +1700,7 @@ function deckOf(charId){
    原本跨英雄共用的核心牌，逐英雄拆成專屬版本：名字、風味、效果細節都依該英雄調整，
    強度與原牌相當（小幅等價交換）。同副牌組內的複數張保留。 */
 var CARD_OWNER={};
+var CARD_BASE={}; /* 變體卡(*u*) -> 母卡ID，卡圖繼承母卡 IMG_ART/MOTIFS（2026-12-29 Tier1） */
 var HERO_THEME={
  cat:{words:["月影","夜爪","黑桃","霧巷","尾尖","異瞳","軟墊","屋簷","銀鈴","影縫","九命","夜市"],flavor:"妮亞的爪痕，總比聲音先到。"},
  ghost:{words:["霧裡","冰藍","迴聲","夜霧","幽光","呢喃","霧紗","寒窗","漂浮","殘響","半透明","小啞"],flavor:"小啞飄過的地方，霧會先替她開口。"},
@@ -1799,6 +1814,7 @@ var HERO_DECKS=(function(){
       var newId=SIG_PREFIX[hid]+"u"+(slot+1);
       CARDS[newId]=c;
       CARD_OWNER[newId]=hid;
+      CARD_BASE[newId]=baseId;
       return [newId,count];
     });
   });
@@ -4355,22 +4371,104 @@ Object.keys(SIG_OWNER).forEach(function(id){
   else if(c.t==="trap")MOTIFS[id]='<path d="M14 92 L70 92 L92 70 L128 96 L156 72 L226 92" fill="none" stroke="'+acc+'" stroke-width="4"/>'+ring+'<path d="M120 38 l12 20-12 20-12-20Z" fill="'+acc+'"/>';
   else MOTIFS[id]=ring+'<circle cx="120" cy="60" r="24" fill="'+acc+'"/><circle cx="120" cy="60" r="12" fill="#efe4ff"/><g stroke="'+acc+'" stroke-width="5" stroke-linecap="round"><path d="M36 60 h30 M174 60 h30 M120 10 v20 M120 90 v20"/></g>';
 });
+/* ===== 卡圖 Tier0+Tier1（2026-12-29）：變體卡繼承母卡圖案＋類型圖騰/底色＋回復徽章，不再共用劍 fallback ===== */
+var TYPE_ART={
+ atk:{bg:["#3a1220","#1a0a12"],acc:"#ff8a8a",edge:"#e04a4a"},
+ def:{bg:["#16283f","#0d1626"],acc:"#9fc4f2",edge:"#5b8fd6"},
+ spell:{bg:["#2b1a4d","#130b28"],acc:"#cdb2ff",edge:"#9a6bff"},
+ trap:{bg:["#3a2a10","#1c1408"],acc:"#f2cd7e",edge:"#e0a83c"},
+ summon:{bg:["#12332b","#0a1f1a"],acc:"#8fe0b8",edge:"#3fae7c"},
+ field:{bg:["#262040","#100e20"],acc:"#cfc8e4",edge:"#a79fc0"}
+};
+function cardBaseId(cardId){return CARD_BASE[cardId]||cardId}
+function cardTypeOf(cardId){var c=CARDS[cardId];return (c&&TYPE_ART[c.t])?c.t:"spell"}
+function heroAccOf(cardId){var h=CARD_OWNER[cardId]||SIG_OWNER[cardId];return (h&&CHARS[h]&&CHARS[h].acc)||"#9a6bff"}
+/* 類型主圖騰（粗輪廓，置中安全區 x70-170/y28-92）：無母卡圖案時用，永不 fallback 共用劍 */
+function typeMotif(cardId){
+  var c=CARDS[cardId]||{},t=cardTypeOf(cardId),acc=heroAccOf(cardId),ta=TYPE_ART[t];
+  var ring='<circle cx="120" cy="60" r="42" fill="none" stroke="'+ta.acc+'" stroke-width="3.5" stroke-dasharray="8 6" opacity=".9"/>';
+  if(t==="atk")return ring+'<path d="M52 96 Q120 6 196 74" fill="none" stroke="'+acc+'" stroke-width="9" stroke-linecap="round" opacity=".9"/>'
+    +((c.hits>1)?'<path d="M44 108 Q116 26 188 90" fill="none" stroke="'+ta.acc+'" stroke-width="6" stroke-linecap="round" opacity=".8"/>':"")
+    +'<g transform="rotate(-14 120 60)">'+M_DAGGER+'</g><path d="M172 30 l4 13 13 4-13 4-4 13-4-13-13-4 13-4Z" fill="#fff1f1"/>';
+  if(t==="def")return '<path d="M120 16 L164 32 V62 C164 90 146 106 120 116 C94 106 76 90 76 62 V32 Z" fill="none" stroke="'+ta.acc+'" stroke-width="3" stroke-dasharray="7 6"/>'+M_SHIELD;
+  if(t==="trap")return '<rect x="26" y="16" width="188" height="88" rx="10" fill="none" stroke="'+ta.acc+'" stroke-width="3" stroke-dasharray="9 7" opacity=".85"/>'
+    +'<path d="M22 92 L74 92 L96 68 L130 96 L158 70 L218 92" fill="none" stroke="'+acc+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<path d="M120 30 l15 24-15 24-15-24Z" fill="'+ta.acc+'" stroke="#fff6dd" stroke-width="2.5"/>';
+  if(t==="summon")return '<ellipse cx="120" cy="100" rx="62" ry="13" fill="none" stroke="'+ta.acc+'" stroke-width="4"/>'
+    +'<ellipse cx="120" cy="100" rx="40" ry="8" fill="none" stroke="'+acc+'" stroke-width="3" stroke-dasharray="6 5"/>'
+    +ring+'<circle cx="120" cy="56" r="29" fill="'+acc+'" opacity=".9"/><path d="M94 38 l-9-22 24 13 M146 38 l9-22-24 13" fill="'+acc+'"/>'
+    +'<circle cx="108" cy="52" r="5.5" fill="#101a14"/><circle cx="132" cy="52" r="5.5" fill="#101a14"/><path d="M108 68 q12 10 24 0" fill="none" stroke="#101a14" stroke-width="4" stroke-linecap="round"/>'
+    +(c.summon&&c.summon.taunt?'<path d="M166 66 l14 5 v12 c0 10-6 16-14 20 c-8-4-14-10-14-20 V71Z" fill="#5b8fd6" stroke="#dbeafe" stroke-width="2.5"/>':"");
+  /* spell / field */
+  return ring+'<circle cx="120" cy="60" r="25" fill="'+acc+'"/><circle cx="120" cy="60" r="12" fill="#efe4ff"/>'
+    +'<g stroke="'+ta.acc+'" stroke-width="5" stroke-linecap="round"><path d="M38 60 h28 M174 60 h28 M120 10 v18 M120 92 v18"/></g>'
+    +((c.dmgAll||c.dmgOthers)?'<circle cx="120" cy="60" r="54" fill="none" stroke="'+ta.acc+'" stroke-width="3" opacity=".65"/>':"")
+    +'<g fill="#f2e9ff"><circle cx="76" cy="34" r="3.5"/><circle cx="164" cy="30" r="3"/><circle cx="172" cy="86" r="3.5"/></g>';
+}
+/* oc7 狼群號令專屬圖騰（第157種劍圖，法術）：滿月＋狼首剪影＋號令聲波 */
+MOTIFS.oc7='<circle cx="176" cy="32" r="23" fill="#f2e9ff" opacity=".92"/><circle cx="166" cy="26" r="20" fill="#2b1a4d" opacity=".35"/>'
+ +'<path d="M58 104 L66 58 L52 34 L80 48 L104 30 L112 56 L142 66 L118 78 L122 104Z" fill="#241a3d" stroke="#cdb2ff" stroke-width="3.5" stroke-linejoin="round"/>'
+ +'<circle cx="92" cy="62" r="5" fill="#f2cd7e"/><path d="M112 78 l22 4-20 8Z" fill="#efe4ff"/>'
+ +'<g fill="none" stroke="#fb923c" stroke-width="5" stroke-linecap="round"><path d="M150 44 q16 14 0 30"/><path d="M166 34 q24 24 0 50"/></g>'
+ +'<path d="M30 108 Q120 88 214 108" fill="none" stroke="#8fe0b8" stroke-width="4" opacity=".7"/>';
+/* 小徽章：類型（右下）＋回復/吸血（左下），SVG 內座標版 */
+function typeGlyphSVG(t,x,y,scale){
+  var g={
+   atk:'<path d="M-7 7 L6 -6 M2 -8 h6 v6" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+   def:'<path d="M0 -9 L8 -6 V1 C8 6 4 9 0 11 C-4 9-8 6-8 1 V-6Z" fill="none" stroke-width="2.8" stroke-linejoin="round"/>',
+   spell:'<circle r="5.5" fill="none" stroke-width="2.8"/><circle r="1.8" fill="currentColor" stroke="none"/><path d="M0 -11 v4 M0 7 v4 M-11 0 h4 M7 0 h4" stroke-width="2.6" stroke-linecap="round"/>',
+   trap:'<path d="M0 -10 L8 0 L0 10 L-8 0Z" fill="none" stroke-width="2.8" stroke-linejoin="round"/><path d="M-11 11 h22" stroke-width="2.6" stroke-linecap="round"/>',
+   summon:'<circle cx="0" cy="-2" r="6" fill="none" stroke-width="2.8"/><path d="M-5 -7 l-3-5 M5 -7 l3-5 M-10 10 q10-5 20 0" fill="none" stroke-width="2.6" stroke-linecap="round"/>',
+   field:'<path d="M-6 10 V-10 M-6 -10 q8-4 14 0 q-6 5-14 3" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
+  }[t]||"";
+  return '<g transform="translate('+x+' '+y+') scale('+(scale||1)+')" color="'+TYPE_ART[t].acc+'" stroke="'+TYPE_ART[t].acc+'">'+g+'</g>';
+}
+function artBadgesSVG(cardId){
+  var c=CARDS[cardId]||{},t=cardTypeOf(cardId),out="";
+  if(c.heal||c.drain){
+    out+='<ellipse cx="120" cy="112" rx="96" ry="26" fill="#7fd6a8" opacity=".18"/>'
+      +'<circle cx="30" cy="88" r="15" fill="rgba(10,24,18,.88)" stroke="'+(c.drain?"#ff8a8a":"#7fd6a8")+'" stroke-width="2.5"/>';
+    if(c.drain)out+='<path d="M30 97 c-9-7-12-11-12-16 a6.5 6.5 0 0 1 12-3 a6.5 6.5 0 0 1 12 3 c0 5-3 9-12 16Z" fill="#ff8a8a"/><path d="M30 82 v9 M25.5 86.5 h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
+    else out+='<path d="M26 78 h8 v6 h6 v8 h-6 v6 h-8 v-6 h-6 v-8 h6Z" fill="#a8ecc4"/>';
+  }
+  out+='<circle cx="210" cy="88" r="15" fill="rgba(10,7,20,.88)" stroke="'+TYPE_ART[t].edge+'" stroke-width="2.5"/>'+typeGlyphSVG(t,210,88,.95);
+  return out;
+}
+/* HTML 版徽章（插畫卡用，疊在圖上，不擋費用/稀有度） */
+function artBadgesHTML(cardId){
+  var c=CARDS[cardId]||{},t=cardTypeOf(cardId),out="";
+  if(c.heal||c.drain)out+='<span class="c-badge '+(c.drain?"b-drain":"b-heal")+'" title="'+(c.drain?"吸血回復":"回復")+'"><svg viewBox="-14 -14 28 28" aria-hidden="true">'
+    +(c.drain?'<path d="M0 10 c-9-7-12-11-12-16 a6.5 6.5 0 0 1 12-3 a6.5 6.5 0 0 1 12 3 c0 5-3 9-12 16Z" fill="#ff8a8a"/><path d="M0 -7 v9 M-4.5 -2.5 h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+             :'<path d="M-4 -10 h8 v6 h6 v8 h-6 v6 h-8 v-6 h-6 v-8 h6Z" fill="#a8ecc4"/>')+'</svg></span>';
+  out+='<span class="c-badge b-type" style="border-color:'+TYPE_ART[t].edge+'" title="'+TYPE_NAME[t]+'"><svg viewBox="-14 -14 28 28" aria-hidden="true">'+typeGlyphSVG(t,0,0,1)+'</svg></span>';
+  return out;
+}
+var __artSeq=0;
 function svgArt(cardId,cls){
-  var bg=ART_BG[artProf(cardId)]||ART_BG.shadow;
-  var gid="ag-"+cardId;
-  var rich=cls==="s-art"; /* 召喚物站場圖：全彩精細，不灰化 */
+  var t=cardTypeOf(cardId),ta=TYPE_ART[t],bg=ta.bg;
+  var gid="ag-"+cardId+"-"+(++__artSeq);
+  var rich=cls==="s-art"; /* 召喚物站場圖：召喚陣＋生物圖騰，不再鋪英雄圖 */
+  var motif=MOTIFS[cardId]||MOTIFS[cardBaseId(cardId)]||typeMotif(cardId);
+  var owner=CARD_OWNER[cardId]||SIG_OWNER[cardId];
   return '<svg class="'+(cls||"c-art")+'" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
   +'<defs><radialGradient id="'+gid+'" cx="50%" cy="38%" r="85%"><stop offset="0%" stop-color="'+bg[0]+'"/><stop offset="100%" stop-color="'+bg[1]+'"/></radialGradient>'
   +'<linearGradient id="'+gid+'-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="52%" stop-color="#0a0616" stop-opacity="0"/><stop offset="100%" stop-color="#0a0616" stop-opacity=".72"/></linearGradient></defs>'
   +'<rect width="240" height="120" fill="url(#'+gid+')"/>'
-  +'<image href="'+((CARD_OWNER[cardId]||SIG_OWNER[cardId])?charImg(CHARS[CARD_OWNER[cardId]||SIG_OWNER[cardId]],mySkinFor(CARD_OWNER[cardId]||SIG_OWNER[cardId])):PROFS[artProf(cardId)].img)+'" x="0" y="-30" width="240" height="180" preserveAspectRatio="xMidYMid slice" opacity="'+(rich?".95":".52")+'"/>'
+  +(rich
+    ? '<ellipse cx="120" cy="102" rx="72" ry="14" fill="none" stroke="'+ta.acc+'" stroke-width="3.5" opacity=".9"/><ellipse cx="120" cy="102" rx="48" ry="9" fill="none" stroke="'+heroAccOf(cardId)+'" stroke-width="2.5" stroke-dasharray="6 5"/>'
+    : '<image href="'+(owner?charImg(CHARS[owner],mySkinFor(owner)):PROFS[artProf(cardId)].img)+'" x="0" y="-30" width="240" height="180" preserveAspectRatio="xMidYMid slice" opacity=".52"/>'
+      +'<rect width="240" height="120" fill="'+ta.edge+'" opacity=".14"/>')
   +(rich?'<rect width="240" height="120" fill="url(#'+gid+'-sh)"/>':'<rect width="240" height="120" fill="#120a24" opacity=".28"/>')
   +'<circle cx="204" cy="22" r="15" fill="#c4a8ff" opacity=".5"/>'
   +'<g fill="#e8e4f2" opacity=".16"><rect x="14" y="14" width="17" height="25" rx="3" transform="rotate(-16 22 26)"/><rect x="208" y="76" width="17" height="25" rx="3" transform="rotate(14 216 88)"/></g>'
-  +'<g style="filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))">'+(MOTIFS[cardId]||M_SWORD)+'</g>'+M_FOG+M_SPARK+'</svg>';
+  +(t==="trap"?'<rect x="8" y="8" width="224" height="104" rx="10" fill="none" stroke="'+ta.acc+'" stroke-width="2.5" stroke-dasharray="9 7" opacity=".8"/>':"")
+  +'<g style="filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))">'+motif+'</g>'+M_FOG+M_SPARK
+  +(rich?"":artBadgesSVG(cardId))
+  +'</svg>';
 }
 function cardArtHTML(cardId,prof){
-  if(IMG_ART[cardId])return '<img class="c-art" src="'+((window.__CARD_ART&&__CARD_ART[cardId])||('assets/cards/'+cardId+'.webp'))+'" alt="" onerror="cardArtFallback(this,\''+cardId+'\')">';
+  var base=cardBaseId(cardId);
+  if(IMG_ART[base])return '<span class="c-artwrap"><img class="c-art" src="'+((window.__CARD_ART&&__CARD_ART[base])||('assets/cards/'+base+'.webp'))+'" alt="" onerror="cardArtFallback(this,\''+cardId+'\')">'+artBadgesHTML(cardId)+'</span>';
   return svgArt(cardId,"c-art");
 }
 /* 卡圖載入失敗時換上同色系手繪 SVG，保證每張牌都有圖、不破圖 */
@@ -4384,7 +4482,7 @@ function preloadArt(){
 function cardHTML(cardId,prof,opts){
 opts=opts||{};
 var c=CARDS[cardId];
-var cls="card r-"+c.r+(opts.playable?" playable":"")+(opts.sel?" sel":"")+(opts.dim?" dim":"");
+var cls="card r-"+c.r+" t-"+c.t+(opts.playable?" playable":"")+(opts.sel?" sel":"")+(opts.dim?" dim":"");
 var chainNote=(c.chainBonus||c.chainDmg?' <span class="c-chain">連鎖</span>':"")+(SIG_OWNER[cardId]?' <span class="c-chain">招牌・'+CHARS[SIG_OWNER[cardId]].name+'</span>':"");
 return '<button class="'+cls+'" '+(opts.attrs||"")+' aria-label="'+esc(c.n)+'">'
 +cardArtHTML(cardId,prof)
@@ -4428,9 +4526,13 @@ var c1=can?"#fde68a":"#6b6478",c2=can?"#d97706":"#3f3a4d";
 return '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 L11 13 l-2.2-2.2 L18.3 1.3 a2.4 2.4 0 0 1 2.2 2.2Z" fill="'+c1+'" stroke="'+c2+'" stroke-width="1.1" stroke-linejoin="round"/><path d="M8.6 13.2 l2.2 2.2-1.8 1.8-2.2-2.2Z" fill="'+c2+'"/><path d="M6.4 15.4 l2.2 2.2-3.4 3.4 a1.6 1.6 0 0 1-2.2-2.2Z" fill="'+c2+'"/></svg>';
 }
 function summonArtHTML(s){
-return (s.art&&IMG_ART[s.art])?'<img src="'+((window.__CARD_ART&&__CARD_ART[s.art])||('assets/cards/'+s.art+'.webp'))+'" alt="" onerror="summonArtFallback(this,\''+s.art+'\')">'
-:(s.art&&MOTIFS[s.art])?svgArt(s.art,"s-art")
-:'<img src="'+(CHARS[s.char]?charImg(CHARS[s.char],s.skin):PROFS[s.prof].img)+'" alt="" style="object-position:50% 30%" onerror="this.style.display=\'none\'">';
+/* 變體召喚站場圖繼承母卡插畫/motif（2026-12-29）：有 art 就永遠不 fallback 英雄圖 */
+if(s.art&&CARDS[s.art]){
+  var base=cardBaseId(s.art);
+  if(IMG_ART[base])return '<img src="'+((window.__CARD_ART&&__CARD_ART[base])||('assets/cards/'+base+'.webp'))+'" alt="" onerror="summonArtFallback(this,\''+s.art+'\')">';
+  return svgArt(s.art,"s-art");
+}
+return '<img src="'+(CHARS[s.char]?charImg(CHARS[s.char],s.skin):PROFS[s.prof].img)+'" alt="" style="object-position:50% 30%" onerror="this.style.display=\'none\'">';
 }
 function summonAtkState(s,ownerIsMe,myTurn){
 if(s.ready)return {can:true,label:"可攻擊"};
