@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout1: 選角一屏20大頭網格/戰鬥390x844一屏四板/支援卡補圖（底 v2026-12-28-fix1，圖片 games-shuangxing） -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout2: 第二輪看圖5項（力量斷行/這一步精簡/20格臉部大頭裁切/傷害左右歸屬/構築頂部精簡）+VS卡角色小圖（底 layout1，圖片 games-shuangxing） -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -182,6 +182,35 @@ body.compact .btn.ghost{padding:8px;margin-top:6px;font-size:13.5px}
 .dmgrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
 .dmgchip{background:#e05a4e;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
 .healchip{background:#3aa66a;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
+
+/* layout2 第二輪看圖修正 */
+.stat,.sel-slot .meta,.teamhead,.fighter .nm{white-space:nowrap}
+.fighter .nm{overflow:hidden;text-overflow:ellipsis}
+.headcell .hcrop{height:60px;overflow:hidden}
+.headcell img{height:100%;object-fit:cover;transform:scale(var(--z,2));transform-origin:var(--ox,50%) var(--oy,20%)}
+body.compact .fighter .facewrap{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
+body.compact .fighter img.face{width:100%;height:100%;object-fit:cover;transform:scale(var(--z,2));transform-origin:var(--ox,50%) var(--oy,20%)}
+body.compact .passive{white-space:nowrap;overflow:hidden}
+body.compact .log{max-height:36px}
+body.compact .playcard img.cardart{height:76px!important}
+body.compact .arena-banner{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compact .stage{margin:4px 0}
+.fighters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fighter{min-width:0;overflow:hidden}
+body.compact .fxbox{padding:5px 10px}
+.dmgrow{justify-content:space-between;align-items:center}
+.dmgcol{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.dmgcol.right{justify-content:flex-end;margin-left:auto}
+.dmgchip{display:inline-flex;align-items:center;gap:4px}
+.dmgchip img{width:18px;height:18px;border-radius:50%;object-fit:cover;transform:scale(1.9);transform-origin:var(--ox,50%) var(--oy,20%)}
+.dmgchip.foe{background:#e05a4e}.dmgchip.mine{background:#3a7bd5}
+.vsfacewrap{display:inline-block;width:34px;height:34px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:5px;border:2px solid rgba(255,255,255,.5)}
+.vsface{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(1.6);transform-origin:var(--ox,50%) var(--oy,20%)}
+.fighter>div:last-child{flex:1;min-width:0;overflow:hidden}
+.hpbar{width:100%}
+.dmgchip .chipface{display:inline-block;width:18px;height:18px;border-radius:50%;overflow:hidden;flex:none}
+.dmgchip img{width:100%;height:100%}
+body.compact .playcard .who{white-space:nowrap;overflow:hidden}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
@@ -475,8 +504,10 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
  document.body.appendChild(m); };
 
 const SUPPORT_IMG={'支援・遞水':'https://h2131111.github.io/games-shuangxing/cards/guide/06.png','支援・喊聲':'https://h2131111.github.io/games-shuangxing/cards/drum/01.png','支援・絆倒':'https://h2131111.github.io/games-shuangxing/cards/crow/04.png'};
-function cardImg(c){return c.img||SUPPORT_IMG[c.n]||'';}
+function cardImg(c){return c.img||SUPPORT_IMG[c.n]||(c.owner?'https://h2131111.github.io/games-shuangxing/splash/'+c.owner+'.webp':'');}
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
+const FACE_CROP={goro:[55,18,2],rin:[52,20,2],zero:[46,22,2.1],yuu:[58,18,2.1],wave:[62,16,2],light:[38,32,2.3],market:[50,30,2],crow:[52,30,2.3],bell:[42,32,2.6],dice:[55,32,2.1],guide:[42,34,2.1],detective:[50,28,2.3],cat:[52,30,2],traveler:[52,42,2.6],auction:[62,34,2.1],shadow:[38,48,2.4],star:[50,30,2.2],drum:[52,34,2],druid:[50,38,2.2],chef:[58,18,2]};
+const faceVars=id=>{const c=FACE_CROP[id]||[50,20,2];return `--ox:${c[0]}%;--oy:${c[1]}%;--z:${c[2]}`};
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
 function portrait(id){return `<img src="https://h2131111.github.io/games-shuangxing/splash/${id}.webp" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
@@ -511,19 +542,19 @@ function scrollStripsToCurrent(){
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
 function renderSelect(){
- phase='select'; document.body.classList.remove('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
+ phase='select'; document.body.classList.add('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
  const slot=i=>{const id=sel[i]; if(!id)return `<div class="sel-slot"><div class="sel-empty">第 ${i+1} 位<br>點下方大頭選鬥士</div></div>`;
   const f=C.FIGHTERS.find(x=>x.id===id);
   return `<div class="sel-slot filled" onclick="toggleSel('${f.id}')"><img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'">
-  <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
+  <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・命 ${f.hp}・力 ${f.power}</div>
   <div class="sk">被動「${f.passive.name}」${f.passive.desc}<br>主動「${f.active.name}」</div></div></div>`;};
  $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）</div>
  <div class="sel-top">${slot(0)}${slot(1)}</div>
  <div class="headgrid">${C.FIGHTERS.map(f=>`
   <div class="headcell${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">
-  <img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'">
+  <div class="hcrop"><img style="${faceVars(f.id)}" src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'"></div>
   <div class="hn">${f.name.split('・').pop()}</div></div>`).join('')}</div>
- <div class="sel-note">新卡只能放牌序最前（頭）或最後（尾）；羈絆靠格擋累積，滿 3 可相鄰換位</div>
+ <div class="sel-note">新卡只放頭或尾；格擋累羈絆，滿 3 可換位</div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
 }
 window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
@@ -540,12 +571,11 @@ function teamBox(side,title){
  const bond=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
  const fs=t.fighters.map(f=>{const d=C.fighterDef(f.id);const pct=Math.max(0,Math.round(f.hp/f.maxhp*100));
   const rage=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
-  return `<div class="fighter side${side}"><img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" class="face" onerror="this.style.display='none'">
+  return `<div class="fighter side${side}"><div class="facewrap"><img style="${faceVars(f.id)}" src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" class="face" onerror="this.style.display='none'"></div>
   <div style="min-width:0"><div class="nm">${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
   <div class="hpbar"><i style="width:${pct}%"></i></div>
-  <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${C.effPower(f)}</div>
-  <div class="passive">被動「${d.passive.name}」</div>
-  <div class="rage">怒氣 ${rage} ${f.rage||0}/3</div></div></div>`;}).join('');
+  <div class="stat">命 ${Math.max(0,f.hp)}/${f.maxhp}・力 ${C.effPower(f)}</div>
+  <div class="passive">被動「${d.passive.name}」・怒氣 ${f.rage||0}/3</div></div></div>`;}).join('');
  return `<div class="teambox side${side}" style="border:2px solid;border-radius:14px;padding:10px;margin:10px 0;background:linear-gradient(180deg,${side===0?'rgba(58,123,213,.16)':'rgba(224,90,78,.16)'},rgba(0,0,0,.25))">
  <div class="teamhead"><span><span class="factag">${lab}</span> ${title}</span><span class="bond">羈絆 ${bond} ${t.bond}/3</span></div>
  <div class="fighters">${fs}</div></div>`;
@@ -585,17 +615,32 @@ function startBattle(){
  renderBattle(null,null);
  scheduleNext(700);
 }
+function fxBoxHtml(){
+ const hits={foe:[],mine:[]};
+ const short=n=>n.split('・').pop();
+ const chip=(side,name,txt,cls)=>{const f=C.FIGHTERS.find(x=>x.name===name);return `<span class="dmgchip ${cls}">${f?`<span class="chipface"><img style="${faceVars(f.id)}" src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'"></span>`:''}${side}${short(name)} ${txt}</span>`;};
+ lastEvents.forEach(ev=>{
+  let m=ev.match(/ (我方|對方)的([^ ]+?)，造成 (\d+) 傷害/);
+  if(m&&+m[3]>0)hits[m[1]==='對方'?'foe':'mine'].push(chip(m[1],m[2],'-'+m[3],m[1]==='對方'?'foe':'mine'));
+  m=ev.match(/(我方|對方)的([^ ]+?) 回復 (\d+)/);
+  if(m)hits[m[1]==='對方'?'foe':'mine'].push(chip(m[1],m[2],'+'+m[3],'healchip'));
+ });
+ const other=lastEvents.filter(ev=>!/^第\d+步|造成 \d+ 傷害|回復 \d+|受傷累積怒氣/.test(ev))
+   .map(ev=>ev.replace(/（[^）]*）/g,'').replace(/我方的/g,'我方').replace(/對方的/g,'對方')).slice(0,2).join('；');
+ if(!hits.foe.length&&!hits.mine.length&&!other)return `<div class="fxbox"><b>這一步</b> 雙方都沒有動作</div>`;
+ return `<div class="fxbox"><div class="dmgrow"><div class="dmgcol">${hits.foe.join('')}</div><div class="dmgcol right">${hits.mine.join('')}</div></div>${other?`<div>${other}</div>`:''}</div>`;
+}
 function renderBattle(ca,cb){
  document.body.classList.add('compact');
  lastCards=[ca,cb];
  const cardHtml=(c,side)=>c?`<div class="playcard side${side}" onclick="showDetail('${regCard(c)}')">
    <div class="facbanner">${side===0?'我 方':'對 方'}</div>
-   <div class="who" style="margin-top:16px">${side===0?'我方':'對方'}・${fname(c.owner)}（點牌看說明）</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
+   <div class="who" style="margin-top:16px">${c.owner?`<span class="vsfacewrap"><img class="vsface" style="${faceVars(c.owner)}" src="https://h2131111.github.io/games-shuangxing/splash/${c.owner}.webp" onerror="this.style.display='none'"></span>`:''}${side===0?'我方':'對方'}・${fname(c.owner)}</div><img class="cardart" src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
   :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
  ${teamBox(1,'對手隊伍')}
  <div class="stage">${cardHtml(cb,1)}<div class="vs">VS</div>${cardHtml(ca,0)}</div>
- ${lastEvents.length?`<div class="fxbox"><b>這一步</b> ${lastEvents.slice(1).join('；')||'雙方都沒有動作'}<div class="dmgrow">${[...lastEvents.join(' ').matchAll(/造成 (\d+) 傷害/g)].map(m=>`<span class="dmgchip">-${m[1]}</span>`).join('')}${[...lastEvents.join(' ').matchAll(/回復 (\d+)/g)].map(m=>`<span class="healchip">+${m[1]}</span>`).join('')}</div></div>`:''}
+ ${lastEvents.length?fxBoxHtml():''}
  ${teamBox(0,'我的隊伍')}
  <div class="speedrow">
   <button class="${speedMode==='slow'?'on':''}" onclick="setSpeed('slow')">慢</button>
@@ -640,7 +685,7 @@ function renderBuild(){
  document.body.classList.add('compact');
  const t=state.teams[0];
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
- ${teamBox(1,'對手隊伍（看他的頭尾牌預測）')}
+ ${teamBox(1,'對手隊伍')}
  <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
    <div class="who">我方・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
    <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
