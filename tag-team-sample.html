@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-fix1: tagBgm guard, select render bug -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout1: 選角一屏20大頭網格/戰鬥390x844一屏四板/支援卡補圖（底 v2026-12-28-fix1，圖片 games-shuangxing） -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -135,6 +135,53 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 .teambox.p3,.playcard.p3{border-color:#9a6ae0}.teambox.p4,.playcard.p4{border-color:#e0a23a}
 .p1 .factag,.playcard.p1 .facbanner{background:#3a7bd5}.p2 .factag,.playcard.p2 .facbanner{background:#e05a4e}
 .p3 .factag,.playcard.p3 .facbanner{background:#9a6ae0}.p4 .factag,.playcard.p4 .facbanner{background:#e0a23a}
+
+/* === 版面樣品 2026-12-28：選角一屏 / 戰鬥一屏 / 頭像裁切 === */
+.wrap{padding:8px 12px 16px}
+h1{font-size:21px;margin:2px 0 0}.sub{font-size:11.5px;margin-bottom:6px}
+.sel-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.sel-slot{border:2px solid #4a3a63;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.3);min-height:196px}
+.sel-slot.filled{border-color:#e8c87a}
+.sel-slot img{width:100%;height:118px;object-fit:cover;object-position:center 18%;display:block}
+.sel-slot .info{padding:5px 8px 7px}
+.sel-slot .nm{font-size:15px;font-weight:800}
+.sel-slot .meta{font-size:11px;color:#cbb8e6}
+.sel-slot .sk{font-size:11px;line-height:1.45;color:#e8dcc0}
+.sel-empty{display:flex;align-items:center;justify-content:center;height:196px;color:#b9a8cf;font-size:13px;text-align:center;padding:10px}
+.headgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.headcell{border:2px solid #4a3a63;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(0,0,0,.3);text-align:center;padding:0}
+.headcell img{width:100%;height:56px;object-fit:cover;object-position:center 15%;display:block}
+.headcell .hn{font-size:10.5px;font-weight:700;padding:2px 0 3px;white-space:nowrap;overflow:hidden}
+.headcell.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.4)}
+.headcell .ord{position:absolute}
+.sel-note{font-size:11.5px;color:#b9a8cf;text-align:center;line-height:1.5}
+.btn{padding:11px;margin-top:8px;font-size:15.5px}
+body.compact h1,body.compact .sub{display:none}
+body.compact .wrap{padding:6px 10px 10px}
+body.compact .arena-banner{padding:4px 8px;margin:4px 0;font-size:12.5px}
+body.compact .teambox{padding:6px 8px!important;margin:6px 0!important}
+body.compact .teamhead{margin-bottom:4px;font-size:12px}
+body.compact .fighters{gap:6px}
+body.compact .fighter{padding:4px 6px;gap:6px}
+body.compact .fighter img.face{width:56px;height:56px;object-fit:cover;object-position:center 12%;border-radius:10px;flex:none}
+body.compact .fighter .nm{font-size:13.5px;white-space:nowrap}
+body.compact .stat{font-size:11px}
+body.compact .passive,body.compact .rage{font-size:10.5px}
+body.compact .stage{margin:6px 0;min-height:0}
+body.compact .playcard{min-height:0;padding:18px 8px 8px}
+body.compact .playcard img{height:86px!important;object-fit:cover!important;object-position:center 20%}
+body.compact .playcard .cn{font-size:16px;margin:3px 0}
+body.compact .playcard .fx{font-size:11.5px;line-height:1.4}
+body.compact .fxbox{margin:6px 0;padding:6px 10px;font-size:12.5px;min-height:0;line-height:1.5}
+body.compact .speedrow{margin:6px 0;gap:6px}
+body.compact .speedrow button{padding:7px 2px;font-size:12.5px}
+body.compact .log{max-height:58px;font-size:11.5px;padding:6px 10px;line-height:1.5}
+body.compact .deckzone{margin:6px -10px -10px;padding:4px 10px 8px}
+body.compact .deckhandle{min-height:40px;padding:6px 10px;font-size:14px}
+body.compact .btn.ghost{padding:8px;margin-top:6px;font-size:13.5px}
+.dmgrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.dmgchip{background:#e05a4e;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
+.healchip{background:#3aa66a;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
@@ -421,11 +468,14 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
  const old=document.querySelector('.modal'); if(old)old.remove();
  const m=document.createElement('div'); m.className='modal'; m.id='cardModal';
  m.innerHTML=`<div class="modalbox"><div class="who">${fname(c.owner)}的牌</div>
- <img src="${c.img||''}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+ <img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
  <div class="ex">${KIND_EXAMPLE[c.k]||''}</div>
  <button class="btn" onclick="document.querySelector('.modal').remove()">知道了</button></div>`;
  m.onclick=e=>{ if(e.target===m)m.remove(); };
  document.body.appendChild(m); };
+
+const SUPPORT_IMG={'支援・遞水':'https://h2131111.github.io/games-shuangxing/cards/guide/06.png','支援・喊聲':'https://h2131111.github.io/games-shuangxing/cards/drum/01.png','支援・絆倒':'https://h2131111.github.io/games-shuangxing/cards/crow/04.png'};
+function cardImg(c){return c.img||SUPPORT_IMG[c.n]||'';}
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
 function portrait(id){return `<img src="https://h2131111.github.io/games-shuangxing/splash/${id}.webp" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
@@ -438,7 +488,7 @@ function deckStrip(side){
   const swapBtn=(side===0&&phase==='build'&&swapMode&&t.bond>=3&&i<t.deck.length-1)
     ?`<button class="stripswap" onclick="doBondSwap(${i})" title="相鄰換位">⇄</button>`:'';
   return `<div class="minicard${cls}" data-strip="${side}" data-i="${i}" style="border-color:${fac}" onclick="showDetail('${regCard(c)}')">
-   ${ht}<div class="no">${lab} 第${i+1}張・${fname(c.owner)}</div><img src="${c.img||''}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
+   ${ht}<div class="no">${lab} 第${i+1}張・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
  }).join('');
  return `<div class="dzlabel"><span><span class="factag" style="background:${fac}">${lab}牌序</span> 左右滑看・點牌看說明</span>
  <span>${phase==='battle'&&stepIdx>0?`進行到第 ${Math.min(stepIdx,t.deck.length)} 張`:''}</span></div>
@@ -461,19 +511,23 @@ function scrollStripsToCurrent(){
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
 function renderSelect(){
- phase='select'; typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
- $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。每位鬥士有被動（常駐）和主動技：自己受傷累積<b>怒氣</b>（每受 3 點 +1，滿 3），構築階段可發動蓄勢，下一輪戰鬥觸發。</div>
- <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
-  <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
-  <div class="fname">${f.name}</div><div class="fmeta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
-  <div class="fdesc">${f.desc}</div>
-  <div class="passive">被動「${f.passive.name}」：${f.passive.desc}</div>
-  <div class="rage">主動「${f.active.name}」：${f.active.desc}</div>
-  <div class="fmeta">打法：${{goro:'放頭搶快攻，力量越打越高',rin:'把格擋對準對手攻擊步，擋了就反擊',zero:'先蓄力放頭、重擊放尾，一拳定勝負',yuu:'取消和削力量弄亂對手，穿透慢慢磨'}[f.id]||f.desc}</div></div>`).join('')}</div>
- <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台</button>`;
+ phase='select'; document.body.classList.remove('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
+ const slot=i=>{const id=sel[i]; if(!id)return `<div class="sel-slot"><div class="sel-empty">第 ${i+1} 位<br>點下方大頭選鬥士</div></div>`;
+  const f=C.FIGHTERS.find(x=>x.id===id);
+  return `<div class="sel-slot filled" onclick="toggleSel('${f.id}')"><img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'">
+  <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・生命 ${f.hp}・力量 ${f.power}</div>
+  <div class="sk">被動「${f.passive.name}」${f.passive.desc}<br>主動「${f.active.name}」</div></div></div>`;};
+ $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）</div>
+ <div class="sel-top">${slot(0)}${slot(1)}</div>
+ <div class="headgrid">${C.FIGHTERS.map(f=>`
+  <div class="headcell${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">
+  <img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" onerror="this.style.display='none'">
+  <div class="hn">${f.name.split('・').pop()}</div></div>`).join('')}</div>
+ <div class="sel-note">新卡只能放牌序最前（頭）或最後（尾）；羈絆靠格擋累積，滿 3 可相鄰換位</div>
+ <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
 }
-window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{LeSfx.play('card');showFighter(id); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
-window.confirmSel=()=>{LeSfx.play('confirm'); if(sel.length!==2)return; const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" onclick="document.querySelector('.modal').remove();startMatch()">確認，就這兩位</button><button class="btn ghost" onclick="document.querySelector('.modal').remove()">返回重選</button></div>`;document.body.appendChild(m); };
+window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.confirmSel=()=>{window.LeSfx&&LeSfx.play('confirm'); if(sel.length!==2)return; const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" onclick="document.querySelector('.modal').remove();startMatch()">確認，就這兩位</button><button class="btn ghost" onclick="document.querySelector('.modal').remove()">返回重選</button></div>`;document.body.appendChild(m); };
 window.startMatch=()=>{
  const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id),rng).slice(0,2);
  state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
@@ -486,8 +540,8 @@ function teamBox(side,title){
  const bond=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
  const fs=t.fighters.map(f=>{const d=C.fighterDef(f.id);const pct=Math.max(0,Math.round(f.hp/f.maxhp*100));
   const rage=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
-  return `<div class="fighter side${side}"><img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" style="width:40px;height:48px;object-fit:cover;object-position:center 20%;border-radius:8px;flex:none" onerror="this.style.display='none'">
-  <div style="min-width:0"><div class="nm"><span class="factag">${lab}</span> ${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
+  return `<div class="fighter side${side}"><img src="https://h2131111.github.io/games-shuangxing/splash/${f.id}.webp" class="face" onerror="this.style.display='none'">
+  <div style="min-width:0"><div class="nm">${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
   <div class="hpbar"><i style="width:${pct}%"></i></div>
   <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${C.effPower(f)}</div>
   <div class="passive">被動「${d.passive.name}」</div>
@@ -510,7 +564,7 @@ function renderOrder(){
 }
 window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  $('#orderGrid').innerHTML=s.map((c,i)=>`<div class="dcard" style="border-color:${fcolor(c.owner)}">
- <div class="who">第 ${i+1} 張・${fname(c.owner)}</div><img src="${c.img||''}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
+ <div class="who">第 ${i+1} 張・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
 window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
 function stepDelay(ev){ let ms=SPEED_MS[speedMode];
@@ -532,15 +586,16 @@ function startBattle(){
  scheduleNext(700);
 }
 function renderBattle(ca,cb){
+ document.body.classList.add('compact');
  lastCards=[ca,cb];
  const cardHtml=(c,side)=>c?`<div class="playcard side${side}" onclick="showDetail('${regCard(c)}')">
    <div class="facbanner">${side===0?'我 方':'對 方'}</div>
-   <div class="who" style="margin-top:16px">${side===0?'我方':'對方'}・${fname(c.owner)}（點牌看說明）</div><img src="${c.img||''}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
+   <div class="who" style="margin-top:16px">${side===0?'我方':'對方'}・${fname(c.owner)}（點牌看說明）</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
   :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
  ${teamBox(1,'對手隊伍')}
  <div class="stage">${cardHtml(cb,1)}<div class="vs">VS</div>${cardHtml(ca,0)}</div>
- ${lastEvents.length?`<div class="fxbox"><b>這一步發生了什麼</b><br>${lastEvents.slice(1).join('<br>')||'雙方都沒有動作'}</div>`:''}
+ ${lastEvents.length?`<div class="fxbox"><b>這一步</b> ${lastEvents.slice(1).join('；')||'雙方都沒有動作'}<div class="dmgrow">${[...lastEvents.join(' ').matchAll(/造成 (\d+) 傷害/g)].map(m=>`<span class="dmgchip">-${m[1]}</span>`).join('')}${[...lastEvents.join(' ').matchAll(/回復 (\d+)/g)].map(m=>`<span class="healchip">+${m[1]}</span>`).join('')}</div></div>`:''}
  ${teamBox(0,'我的隊伍')}
  <div class="speedrow">
   <button class="${speedMode==='slow'?'on':''}" onclick="setSpeed('slow')">慢</button>
@@ -559,7 +614,7 @@ function nextStep(){
  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
  if(stepIdx>=len){endBattle();return;}
  const ca=state.teams[0].deck[stepIdx], cb=state.teams[1].deck[stepIdx];
- const ev=C.resolveStep(state,stepIdx); stepIdx++; {const t=ev.join(''); LeSfx.play(/格擋成功/.test(t)?'shield':/回復/.test(t)&&!/傷害/.test(t)?'heal':/取消/.test(t)?'magic':/傷害/.test(t)?'hit':'card');}
+ const ev=C.resolveStep(state,stepIdx); stepIdx++; {const t=ev.join(''); window.LeSfx&&LeSfx.play(/格擋成功/.test(t)?'shield':/回復/.test(t)&&!/傷害/.test(t)?'heal':/取消/.test(t)?'magic':/傷害/.test(t)?'hit':'card');}
  lastEvents=ev;
  logLines.push(...ev);
  renderBattle(ca,cb);
@@ -582,11 +637,12 @@ function endBattle(){
  renderBuild();
 }
 function renderBuild(){
+ document.body.classList.add('compact');
  const t=state.teams[0];
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
  ${teamBox(1,'對手隊伍（看他的頭尾牌預測）')}
  <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
-   <div class="who">我方・${fname(c.owner)}</div><img src="${c.img||''}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+   <div class="who">我方・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
    <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
  ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！可發動主動蓄勢（也可以先留著，之後再發）</div>
   ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>${C.fighterDef(f.id).active.desc}</small></button>`:'').join('')}</div>`:''}
@@ -608,7 +664,7 @@ window.armFighter=i=>{ const f=state.teams[0].fighters[i];
 window.doBondSwap=idx=>{ const d=state.teams[0].deck;
  if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
   logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
-window.insertCard=headTail=>{LeSfx.play('connect');
+window.insertCard=headTail=>{window.LeSfx&&LeSfx.play('connect');
  const card=drawn[chosen];
  const pos=headTail===0?0:state.teams[0].deck.length;
  state.teams[0].deck.splice(pos,0,card);
@@ -625,7 +681,7 @@ window.insertCard=headTail=>{LeSfx.play('connect');
  logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
  state.round++; startBattle();
 };
-function renderResult(w){ LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
+function renderResult(w){ document.body.classList.remove('compact'); window.LeSfx&&LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
  phase='result'; clearTimeout(battleTimer);
  const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
  $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
@@ -757,9 +813,9 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
  state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
  if(shot==='battle'){phase='battle';stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
- else if(shot==='build'){phase='build';deckOpen=qs.get('deck')==='1';drawn=C.drawBuild(state.teams[0],C.mulberry(9));aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
+ else if(shot==='build'){phase='build';deckOpen=qs.get('deck')==='1';drawn=[{n:'支援・絆倒',k:'direct',v:2,support:1},...C.drawBuild(state.teams[0],C.mulberry(9)).slice(0,2)];aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
  else {state.teams[1].fighters[0].hp=0;renderResult('A');}
-} else renderSelect();
+} else if(shot==='select'){sel=['goro','rin'];renderSelect();} else renderSelect();
 </script><script>/* 共用操作音效：Kenney Interface Sounds pluck_001/glass_001 CC0 kenney.nl，變調分事件 */
 (function(){var A=["data:audio/mpeg;base64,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", "data:audio/mpeg;base64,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"];
 function off(){try{return localStorage.getItem('leyou-sfx-off')==='1'}catch(e){return false}}
