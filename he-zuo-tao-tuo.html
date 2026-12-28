@@ -603,12 +603,12 @@ var ITEMS={
  shears:{name:"園藝剪",icon:"✂️",desc:"刃口有綠色汁液痕。"},
  lighter:{name:"打火機",icon:"🔥",desc:"還能點火。"},
  gear:{name:"鐵齒輪",icon:"⚙️",desc:"沉甸甸的鐵輪，齒縫有鏽。"},
- oiledGear:{name:"潤滑齒輪",icon:"⚙️",desc:"齒縫裡的鏽被油泡鬆了。"},
+ oiledGear:{name:"潤滑齒輪",icon:"⚙️💧",desc:"齒縫裡的鏽被油泡鬆了。"},
  diary:{name:"日記殘頁",icon:"📜",desc:"幾頁殘紙，字跡潦草，邊角有燒痕。"},
  flashlight:{name:"手電筒",icon:"🔦",desc:"光很弱，照不遠。"},
  lens:{name:"紫色玻璃",icon:"🔮",desc:"邊緣磨得很光滑，不像裝飾品。"},
- uvLight:{name:"紫光手電筒",icon:"🔦",desc:"光是紫色的，照在牆上怪怪的。"},
- litCandle:{name:"燃燒的蠟燭",icon:"🕯️",desc:"火苗晃著，蠟油一滴滴往下流。"},
+ uvLight:{name:"紫光手電筒",icon:"🔦🟣",desc:"光是紫色的，照在牆上怪怪的。"},
+ litCandle:{name:"燃燒的蠟燭",icon:"🕯️🔥",desc:"火苗晃著，蠟油一滴滴往下流。"},
  mainKey:{name:"大門鑰匙",icon:"🔑",desc:"沉甸甸的大鑰匙，握把刻成鐘形。"},
  fuse:{name:"小玻璃管",icon:"🧯",desc:"裡面一根細絲，兩頭金屬帽。"},
  watchChain:{name:"斷掉的懷錶鏈",icon:"⛓️",desc:"鏈節磨得發亮，斷口很新。"},
@@ -617,12 +617,12 @@ var ITEMS={
  copperBell:{name:"小銅鈴",icon:"🔔",desc:"搖了沒聲，裡面塞了棉花。"},
  quillTip:{name:"羽毛筆尖",icon:"🪶",desc:"尖端沾著藍墨，早就乾了。"},
  dryFlowers:{name:"乾枯小花束",icon:"💐",desc:"綁得很仔細，花瓣一碰就碎。"},
- deadKey1:{name:"生鏽的鑰匙",icon:"🔑",desc:"疑似某個房間的鑰匙，齒都鏽住了。"},
- deadKey2:{name:"彎掉的小鑰匙",icon:"🗝️",desc:"鑰身彎了一截，不知道還插不插得進去。"},
- deadKey3:{name:"沒齒的鑰匙",icon:"🔑",desc:"只剩一個圓圈和一根棒子。"},
+ deadKey1:{name:"生鏽的鑰匙",icon:"🔑🟤",desc:"疑似某個房間的鑰匙，齒都鏽住了。"},
+ deadKey2:{name:"彎掉的小鑰匙",icon:"🗝️➰",desc:"鑰身彎了一截，不知道還插不插得進去。"},
+ deadKey3:{name:"沒齒的鑰匙",icon:"🔑⚪",desc:"只剩一個圓圈和一根棒子。"},
  oldPaper:{name:"舊報紙",icon:"📰",desc:"1925 年，星期四的報紙。頭版被剪掉一角。"},
  singleGlove:{name:"單隻手套",icon:"🧤",desc:"左手的，另一隻不在這裡。"},
- copperKey:{name:"小銅鑰匙",icon:"🗝️",desc:"疑似某個房間的鑰匙，齒很小。"}
+ copperKey:{name:"小銅鑰匙",icon:"🗝️🟠",desc:"疑似某個房間的鑰匙，齒很小。"}
 };
 var ROOMS={
  hall:{name:"玄關大廳",img:"__IMG8__",desc:"大門被鐵鍊鎖死，兩側各有一支拉桿。衣帽架與傘架還留著前住客的東西，牆上掛著一幅褪色的畫。"},
@@ -2078,10 +2078,17 @@ function applyAction(pid,act){
       ["cat",/貓/,/毛|爪|腳印|來過|進過|進來|痕|影|叫聲/,/沒有貓|貓沒來|貓從不/],
       ["clock",/鐘|時間/,/停|十一|11|不走|沒走|指/,/沒停|還在走|走著/]];
     var plain=t.replace(/[\s，。！？；：、,.!?;:「」『』（）()]/g,"");
+     /* 拆詞防灌水：「茶。還。熱。著。呢。」單字拆段、「茶熱，貓毛，鑰匙少」短詞堆疊、
+        「茶熱啊啊啊啊」重複字湊長度，都不是完整一句，不給分。 */
+     var segs=t.split(/[\s，。！？；：、,.!?;:「」『』（）()]+/).filter(Boolean);
+     var singleSegs=segs.filter(function(s){return s.length<=1;}).length;
+     var shortSegs=segs.filter(function(s){return s.length<=3;}).length;
+     var distinct={};plain.split("").forEach(function(ch){distinct[ch]=1;});
+     var chaiCi=(segs.length>=3&&singleSegs>=3)||(segs.length>=3&&shortSegs===segs.length)||Object.keys(distinct).length<4;
     var fresh=0,hit=0,partial=0,extra=0,hitGroups=[];
     groups.forEach(function(g){
       var obj=g[1].test(t),state=g[2].test(t),neg=g[3].test(t);
-      if(obj&&state&&!neg&&plain.length>=6)hitGroups.push(g[0]);
+      if(obj&&state&&!neg&&plain.length>=6&&!chaiCi)hitGroups.push(g[0]);
       else if(obj||state)partial++;
     });
     /* 關鍵字堆疊：一次命中多處卻沒有標點、也沒有關係詞（的／還／有／在…），
@@ -3069,6 +3076,7 @@ var TUT_STEPS=[
  {t:"探索場景",b:"上方切換玄關、溫室、書房、地下室。場景圖可以左右滑看完整畫面、雙指放大、雙擊還原。點搜查按鈕找物品與線索，多個謎題可以同時分工進行。"},
  {t:"背包與組合",b:"拿到的物品在背包頁，可以交給隊友，也可以選兩件組合（例如蠟燭＋打火機、齒輪＋小鐵罐）。每位角色的能力都有代價，用之前先想清楚。"},
  {t:"線索要說出來",b:"口袋裡的紙條只有你看得到，要唸給隊友聽，全部線索交叉推理才有唯一解。藍墨水寫的是假線索；黑墨、刻字、帶鐘形火漆的才可信。"},
+ {t:"分隊探索・書房與鐘塔",b:"中段會分隊：A 隊在書房、B 隊在鐘塔，兩邊看到的畫面不一樣，要靠語音／聊天互相講。A 隊把發現打成完整一句送出（一次一處：看到什麼、哪裡跟管家說法對不起來），湊滿線索分，B 隊的齒輪盤才轉得動；B 隊照 A 隊講的線索排齒輪盤，再拉繩。單人玩可以自己切換 A／B 兩邊。"},
  {t:"同步與提示",b:"後段機關要不同隊友分守不同地點、在窗口內同時操作，先講好誰守哪一處。真的卡住可用三段提示（盤點→線索→一小部分解答），提示會扣時間，所以先自己推理看看。"}
 ];
 var tutIdx=0,tutOpen=false;
