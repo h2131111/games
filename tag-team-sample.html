@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-cards200: 200張新卡圖（640px webp card-art-<id>.js x20，owner+卡序）支援卡搭檔胸像，rin不再特例 -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-cardsfix: 構築/VS卡圖加高+逐卡data-focus焦點；戰鬥紀錄與中央VS同一步；效果文防拆詞（穿透改無視格擋） -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -289,13 +289,34 @@ body.battle-mode .hit-chip{font-size:16px;padding:1px 9px;bottom:auto;top:2px;le
 body.battle-mode .hpbar i{transition:width .45s ease}
 .playcard.flip .cardart{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){body.battle-mode *{animation:none!important}}
+
+/* layout9 cardsfix 2026-12-28：卡圖加高（構築56->84、VS76->108）+焦點由inline object-position(data-focus)決定；省回 fx/log/間距維持一屏 */
+body.compact .dcard{height:232px}
+body.compact .dcard img.cardart{height:84px!important;width:100%;object-fit:cover!important;border-radius:8px;display:block}
+body.compact .dcard .fx{-webkit-line-clamp:3;min-height:44px;margin-bottom:5px;overflow-wrap:break-word;line-break:strict}
+body.compact .wrap{padding-top:6px}
+body.compact .arena-banner{margin:2px 0}
+body.compact .teambox{margin:2px 0!important;padding:5px 8px!important}
+body.compact .activepanel{margin:3px 0;padding:5px 10px}
+body.compact .btn{padding:8px}
+body.compact .playcard img.cardart{height:108px!important;width:100%;object-fit:cover!important;border-radius:8px;display:block}
+body.compact .playcard .fx{overflow-wrap:break-word;line-break:strict}
+body.compact .playcard .who{margin-top:14px!important}
+body.compact .log{height:76px;max-height:76px;line-height:16px}
+body.compact .wrap{padding-bottom:6px}
+body.compact .speedrow button{padding:6px 2px}
+body.compact .drawgrid{margin:4px 0}
+body.compact .headtail{margin-top:6px}
+body.compact .headtail button{padding:7px 6px}
+.fx .nowrap{white-space:nowrap}
+.minicard img.cardart{width:100%;height:84px;object-fit:cover;border-radius:8px;display:block}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
 <div id="autotest-result" class="note"></div>
 </div>
 
-<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script src="card-art-goro.js?v=20261228c"></script><script src="card-art-rin.js?v=20261228c"></script><script src="card-art-yuu.js?v=20261228c"></script><script src="card-art-zero.js?v=20261228c"></script><script src="card-art-crow.js?v=20261228c"></script><script src="card-art-light.js?v=20261228c"></script><script src="card-art-market.js?v=20261228c"></script><script src="card-art-wave.js?v=20261228c"></script><script src="card-art-bell.js?v=20261228c"></script><script src="card-art-detective.js?v=20261228c"></script><script src="card-art-dice.js?v=20261228c"></script><script src="card-art-guide.js?v=20261228c"></script><script src="card-art-auction.js?v=20261228c"></script><script src="card-art-cat.js?v=20261228c"></script><script src="card-art-shadow.js?v=20261228c"></script><script src="card-art-traveler.js?v=20261228c"></script><script src="card-art-chef.js?v=20261228c"></script><script src="card-art-druid.js?v=20261228c"></script><script src="card-art-drum.js?v=20261228c"></script><script src="card-art-star.js?v=20261228c"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script src="card-art-goro.js?v=20261228d"></script><script src="card-art-rin.js?v=20261228d"></script><script src="card-art-yuu.js?v=20261228d"></script><script src="card-art-zero.js?v=20261228d"></script><script src="card-art-crow.js?v=20261228d"></script><script src="card-art-light.js?v=20261228d"></script><script src="card-art-market.js?v=20261228d"></script><script src="card-art-wave.js?v=20261228d"></script><script src="card-art-bell.js?v=20261228d"></script><script src="card-art-detective.js?v=20261228d"></script><script src="card-art-dice.js?v=20261228d"></script><script src="card-art-guide.js?v=20261228d"></script><script src="card-art-auction.js?v=20261228d"></script><script src="card-art-cat.js?v=20261228d"></script><script src="card-art-shadow.js?v=20261228d"></script><script src="card-art-traveler.js?v=20261228d"></script><script src="card-art-chef.js?v=20261228d"></script><script src="card-art-druid.js?v=20261228d"></script><script src="card-art-drum.js?v=20261228d"></script><script src="card-art-star.js?v=20261228d"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -441,7 +462,7 @@ function resolveStep(state, idx){
         if(f.id==='rin'&&f.armed&&foeF){ f.armed=false;
           dealt+=dealDamage(state,team,f,foe,foeF,effPower(foeF)+2,'counter',ev,'主動「燕返・極」反擊'); }
       } else ev.push(`${nm(team,f)} 防禦落空`);
-    } else if(card.k==='power'){ let v=card.v+(arena==='heat'?1:0)+(f.id==='dice'?1:0)+(f.id==='star'&&team.bond>=1?1:0); f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）`); if(f.id==='market'){f.hp=Math.min(f.maxhp,f.hp+1);f.coin=(f.coin||0)+1;ev.push('被動「算盤」回復 1，金幣 '+f.coin+'/3'); if(f.coin>=3&&foeF){f.coin=0;dealt+=dealDamage(state,team,f,foe,foeF,3,'direct',ev,'金幣滿3清倉穿透');}} 
+    } else if(card.k==='power'){ let v=card.v+(arena==='heat'?1:0)+(f.id==='dice'?1:0)+(f.id==='star'&&team.bond>=1?1:0); f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪擂台 +1）':''}`); if(f.id==='market'){f.hp=Math.min(f.maxhp,f.hp+1);f.coin=(f.coin||0)+1;ev.push('被動「算盤」回復 1，金幣 '+f.coin+'/3'); if(f.coin>=3&&foeF){f.coin=0;dealt+=dealDamage(state,team,f,foe,foeF,3,'direct',ev,'金幣滿3清倉穿透');}} 
     } else if(card.k==='heal'){ const hv=card.v+(f.id==='traveler'?2:0); f.hp=Math.min(f.maxhp,f.hp+hv); ev.push(`${nm(team,f)} 回復 ${hv} 生命（${f.hp}）`); if(f.id==='guide'||f.id==='druid'){const pt=team.fighters.find(x=>x!==f); if(pt){pt.hp=Math.min(pt.maxhp,pt.hp+2);ev.push('被動搭檔回復 2');}} if(f.id==='chef'){f.power+=1;ev.push('被動「鍋氣」力量 +1');} 
     } else if(card.k==='drain'&&foeF){ const dv=Math.min(card.v,foeF.power); foeF.power-=dv; if(f.id==='auction')f.power+=dv; if(f.id==='detective'){team.bond=Math.min(3,team.bond+1);f.scheme=true;} ev.push(`${nm(foe,foeF)} 力量 -${dv}（${foeF.power}）${f.id==='auction'?'，被動「落槌」偷到力量':''}${f.id==='detective'?'，被動「線索」羈絆 +1':''}`); 
     }
@@ -550,23 +571,23 @@ let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
 try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
 const _detailReg={}; let _detailSeq=0;
 function regCard(c){ const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
-const BONUS_TXT={direct2:'反擊對手 2 傷害',power1:'自己力量 +1',power2:'自己力量 +2',heal2:'自己回復 2 生命',drain1:'對手力量 -1'};
+const BONUS_TXT={direct2:'反擊對手 <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'對手<span class=nowrap>力量 -1</span>'};
 function fxTxt(c){
  switch(c.k){
-  case 'atk': return '攻擊：造成等於目前力量的傷害（打對面上場的人）';
-  case 'heavy': return `重擊：造成目前力量 +${c.v} 的傷害`;
-  case 'direct': return `穿透：直接造成 ${c.v} 傷害，格擋擋不住`;
-  case 'block': return `格擋：擋下這一步的攻擊，羈絆 +1；擋成功後${BONUS_TXT[c.b]||''}`;
-  case 'power': return `蓄力：力量 +${c.v}，之後每次攻擊都更痛`;
-  case 'heal': return `回復自己 ${c.v} 生命`;
-  case 'drain': return `對手力量 -${c.v}，之後攻擊變弱`;
-  case 'cancel': return '取消對手這一步的牌，效果不發動';
+  case 'atk': return '<span class=nowrap>攻擊</span>：造成等於<span class=nowrap>目前力量</span>的<span class=nowrap>傷害</span>，打對面上場的人';
+  case 'heavy': return `<span class=nowrap>重擊</span>：<span class=nowrap>目前力量 +${c.v}</span> <span class=nowrap>點傷害</span>`;
+  case 'direct': return `<span class=nowrap>穿透</span>：直接造成 <span class=nowrap>${c.v} 點傷害</span>，<span class=nowrap>無視格擋</span>`;
+  case 'block': return `<span class=nowrap>格擋</span>：擋下這一步<span class=nowrap>攻擊</span>，<span class=nowrap>羈絆 +1</span>；成功後${BONUS_TXT[c.b]||''}`;
+  case 'power': return `<span class=nowrap>蓄力</span>：<span class=nowrap>力量 +${c.v}</span>，之後<span class=nowrap>攻擊</span>更痛`;
+  case 'heal': return `<span class=nowrap>回復</span>自己 <span class=nowrap>${c.v} 點生命</span>`;
+  case 'drain': return `對手<span class=nowrap>力量 -${c.v}</span>，之後<span class=nowrap>攻擊</span>變弱`;
+  case 'cancel': return '<span class=nowrap>取消</span>對手這一步牌，效果不發動';
   default: return '';
  }
 }
 const KIND_EXAMPLE={atk:'例：你力量 3，這張就打 3 傷害；先蓄力再打更痛。',
  heavy:'例：你力量 3、重擊 +2，這張打 5 傷害。',
- direct:'例：對手這一步格擋也沒用，照樣扣血。',
+ direct:'例：對手這一步格擋也沒用，無視格擋照樣扣血。',
  block:'例：對手這一步攻擊，你擋下不受傷，羈絆 +1 還觸發獎勵；對手沒攻擊就落空。',
  power:'例：力量從 2 變 4，之後每張攻擊牌都多打 2。',
  heal:'例：生命快見底時放尾巴，撐過這一輪再回血。',
@@ -576,7 +597,7 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
  const old=document.querySelector('.modal'); if(old)old.remove();
  const m=document.createElement('div'); m.className='modal'; m.id='cardModal';
  m.innerHTML=`<div class="modalbox"><div class="who">${fname(c.owner)}的牌</div>
- <img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+ <img class="cardart-full" data-focus="${cardKey(c)}" src="${cardImg(c)}" style="width:100%;height:190px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
  <div class="ex">${KIND_EXAMPLE[c.k]||''}</div>
  <button class="btn" onclick="document.querySelector('.modal').remove()">知道了</button></div>`;
  m.onclick=e=>{ if(e.target===m)m.remove(); };
@@ -585,11 +606,22 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
 /* 支援卡不用舊卡圖：維持搭檔胸像特寫（cardImg 依 supportOwner/第二位鬥士） */
 const TART=()=>window.TEMPLATE_ART||{};
 const splashSrc=id=>(TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');
-const bustSrc=id=>(TART()[id]&&TART()[id].bust)||splashSrc(id);
+const bustSrc=id=>(TART()[id]&&TART()[id].bust)||((window.CARD_ART||{})[id]&&(window.CARD_ART||{})[id][0])||splashSrc(id);
 function cardImg(c){if(!c)return '';if(c.support||!c.owner)return bustSrc(c.supportOwner||sel[1]||sel[0]||'rin');let idx=(typeof c.idx==='number')?c.idx:-1;if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}const a=(window.CARD_ART||{})[c.owner];return (a&&idx>=0&&a[idx])||splashSrc(c.owner);}
+/* 逐卡焦點 data-focus：key=<owner><卡序01-10>（rin01=起手式・燕返）。預設偏上 50% 30%；
+   owner 層依構圖（臉上、道具中下）微調，特殊卡再覆寫：rin01 劍在下半要入框、drum 鼓/chef 鍋盤在下方不可消失。 */
+const CARD_FOCUS_OWNER={goro:'50% 38%',rin:'50% 40%',zero:'50% 40%',yuu:'50% 35%',wave:'50% 35%',light:'50% 38%',market:'50% 42%',crow:'50% 38%',bell:'50% 45%',dice:'50% 45%',guide:'50% 40%',detective:'50% 38%',cat:'50% 38%',traveler:'50% 38%',auction:'50% 40%',shadow:'50% 42%',star:'50% 35%',drum:'50% 58%',druid:'50% 42%',chef:'50% 52%'};
+const CARD_FOCUS={rin01:'55% 45%',rin02:'50% 38%',rin03:'50% 35%',rin04:'50% 35%',rin05:'55% 42%',
+ drum04:'50% 45%',drum06:'50% 50%',chef06:'45% 45%',chef07:'50% 50%',chef09:'50% 55%',chef10:'50% 50%',
+ bell03:'50% 38%',bell09:'50% 40%',dice03:'50% 38%',dice04:'50% 38%',dice09:'50% 38%',dice10:'50% 50%'};
+function cardKey(c){ if(!c||c.support||!c.owner)return 'support'; let idx=(typeof c.idx==='number')?c.idx:-1;
+ if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}
+ return idx>=0?c.owner+String(idx+1).padStart(2,'0'):c.owner; }
+function cardFocus(c){ const k=cardKey(c); return CARD_FOCUS[k]||CARD_FOCUS_OWNER[c&&c.owner]||'50% 30%'; }
+function cardArtImg(c,src){ const s=src||cardImg(c); return `<img class="cardart" data-focus="${cardKey(c)}" src="${s}" style="object-position:${cardFocus(c)}" onerror="this.style.display='none'">`; }
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
-const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
+const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';if((window.CARD_ART||{})[id])return 'object-position:50% 32%;--ox:50%;--oy:32%;--z:1.25;--tx:50%;--ty:32%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
 function portrait(id){return `<img src="${splashSrc(id)}" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
@@ -601,7 +633,7 @@ function deckStrip(side){
   const swapBtn=(side===0&&phase==='build'&&swapMode&&t.bond>=3&&i<t.deck.length-1)
     ?`<button class="stripswap" onclick="doBondSwap(${i})" title="相鄰換位">⇄</button>`:'';
   return `<div class="minicard${cls}" data-strip="${side}" data-i="${i}" style="border-color:${fac}" onclick="showDetail('${regCard(c)}')">
-   ${ht}<div class="no">${lab} 第${i+1}張・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
+   ${ht}<div class="no">${lab} 第${i+1}張・${fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
  }).join('');
  return `<div class="dzlabel"><span><span class="factag" style="background:${fac}">${lab}牌序</span> 左右滑看・點牌看說明</span>
  <span>${phase==='battle'&&stepIdx>0?`進行到第 ${Math.min(stepIdx,t.deck.length)} 張`:''}</span></div>
@@ -689,7 +721,7 @@ function renderOrder(){
 }
 window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  $('#orderGrid').innerHTML=s.map((c,i)=>`<div class="dcard" style="border-color:${fcolor(c.owner)}">
- <div class="who">第 ${i+1} 張・${fname(c.owner)}</div><img src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
+ <div class="who">第 ${i+1} 張・${fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
 window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
 function stepDelay(ev){ let ms=SPEED_MS[speedMode];
@@ -715,12 +747,20 @@ function fxBoxHtml(){
    .map(ev=>ev.replace(/（[^）]*）/g,'').replace(/我方的/g,'我方').replace(/對方的/g,'對方')).slice(0,2).join('；');
  return other?`<div class="fxbox">${other}</div>`:'';
 }
+/* 戰鬥紀錄顯示：永遠以「當前步」為準——第一行固定是 lastEvents 的第N步標頭（與中央VS兩張卡同一步），
+   再接該步最後一行結果。舊版 slice(-2) 在事件>2行時會把標頭擠掉、只剩傷害行，看起來像紀錄跟中央卡對不上。 */
+function battleLogLines(ca,cb){
+ if(ca||cb){ const head=lastEvents.find(ev=>/^第\d+步：/.test(ev));
+  if(head){const rest=lastEvents.filter(ev=>ev!==head);return rest.length?[head,rest[rest.length-1]]:[head];}
+  return [`第${Math.max(1,stepIdx)}步：${ca?fname(ca.owner)+'「'+ca.n+'」':'（無牌）'} 對 ${cb?fname(cb.owner)+'「'+cb.n+'」':'（無牌）'}`]; }
+ return logLines.slice(-2);
+}
 function renderBattle(ca,cb){
  document.body.classList.add('compact','battle-mode');
  lastCards=[ca,cb];
  const cardHtml=(c,side)=>c?`<div class="playcard side${side}${side===1&&ca&&cb&&ca.n===cb.n?' flip':''}" onclick="showDetail('${regCard(c)}')">
    <div class="facbanner">${side===0?'我 方':'對 方'}</div>
-   <div class="who" style="margin-top:16px">${c.owner?`<span class="vsfacewrap"><img class="vsface" style="${faceVars(c.owner)}" src="${bustSrc(c.owner)}" onerror="this.style.display='none'"></span>`:''}${fname(c.owner)}</div><img class="cardart" src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
+   <div class="who" style="margin-top:16px">${c.owner?`<span class="vsfacewrap"><img class="vsface" style="${faceVars(c.owner)}" src="${bustSrc(c.owner)}" onerror="this.style.display='none'"></span>`:''}${fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
   :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
  ${teamBox(1,'對手隊伍')}
@@ -734,10 +774,10 @@ function renderBattle(ca,cb){
   <button onclick="togglePause()">${paused?'▶ 繼續':'⏸ 暫停'}</button>
   <button onclick="advanceNow()">下一步</button>
  </div>
- <div class="log" id="log">${logLines.slice(-2).join('\n')}</div>
+ <div class="log" id="log">${battleLogLines(ca,cb).join('\n')}</div>
  <button class="btn ghost" onclick="skipBattle()">快轉到本輪結束</button>
  ${deckZone()}`;
- const lg=$('#log'); if(lg)lg.scrollTop=lg.scrollHeight;
+ const lg=$('#log'); if(lg)lg.scrollTop=0; // 當前步標頭在第一行，不可捲到底把標頭捲出框外
  scrollStripsToCurrent();
 }
 function nextStep(){
@@ -755,8 +795,9 @@ function nextStep(){
 }
 window.skipBattle=()=>{ clearTimeout(battleTimer); paused=false;
  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
- while(stepIdx<len){ logLines.push(...C.resolveStep(state,stepIdx)); stepIdx++;
-   const w=C.koCheck(state); if(w){renderBattle(null,null);setTimeout(()=>renderResult(w),400);return;} }
+ while(stepIdx<len){ const ca=state.teams[0].deck[stepIdx],cb=state.teams[1].deck[stepIdx];
+   lastEvents=C.resolveStep(state,stepIdx); logLines.push(...lastEvents); stepIdx++;
+   const w=C.koCheck(state); if(w){renderBattle(ca,cb);setTimeout(()=>renderResult(w),400);return;} }
  endBattle(); };
 function endBattle(){
  if(C.koCheck(state)){renderResult(C.koCheck(state));return;}
@@ -773,7 +814,7 @@ function renderBuild(){
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
  ${teamBox(1,'對手隊伍')}
  <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
-   <div class="who">${c.support?fname(sel[1]).split('・').pop()+'・支援':fname(c.owner)}</div><img src="${c.support&&sel[1]?bustSrc(sel[1]):cardImg(c)}" style="width:100%;height:110px;object-fit:cover;object-position:center 22%;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
+   <div class="who">${c.support?fname(sel[1]).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c,c.support&&sel[1]?bustSrc(sel[1]):cardImg(c))}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
    <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
  ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！可發動主動蓄勢（也可以先留著，之後再發）</div>
   ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>${C.fighterDef(f.id).active.desc}</small></button>`:'').join('')}</div>`:''}
@@ -863,7 +904,7 @@ function autotest(){
  st4.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
  st4.teams[1].deck=[{n:'霧中現身',k:'direct',v:2,owner:'yuu'}];
  C.startRound(st4); const ev4=C.resolveStep(st4,0).join(' ');
- ok('血怒+狂亂連拳兩拳',ev4.includes('血怒')&&ev4.includes('狂亂連拳')&&st4.teams[1].fighters[0].hp===23-5-5);
+ ok('血怒+狂亂連拳兩拳',ev4.includes('血怒')&&ev4.includes('狂亂連拳')&&st4.teams[1].fighters[0].hp===26-5-5);
  // 完整一場 AI 對 AI 到 KO
  const r=C.simMatch(['goro','rin'],['zero','yuu'],1,C.mulberry(42));
  ok('完整一場到結局 winner='+r.winner+' rounds='+r.rounds,!!r.winner);
@@ -890,6 +931,12 @@ if(qs.get('playtest')){
  const _ev=C.resolveStep(_same,0).join(' ');
  ok('同角色紀錄分我方/對方',_ev.includes('我方的獠牙・格羅 攻擊 對方的獠牙・格羅'));
  advanceNow(); clearTimeout(battleTimer);
+ const _cn=[...document.querySelectorAll('.playcard .cn')].map(e=>e.textContent);
+ const _log=document.getElementById('log').textContent;
+ ok('中央VS卡與戰鬥紀錄同一步（'+_cn.join('/')+'）',_cn.length===2&&_cn.every(n=>_log.includes('「'+n+'」'))&&/^第\d+步：/m.test(_log));
+ ok('VS卡圖加高+data-focus',[...document.querySelectorAll('.playcard img.cardart')].every(i=>i.getBoundingClientRect().height>=100&&i.dataset.focus));
+ ok('逐卡焦點 rin01劍/drum鼓/chef鍋/預設',cardFocus({owner:'rin',idx:0})==='55% 45%'&&cardFocus({owner:'drum',idx:0})==='50% 58%'&&cardFocus({owner:'chef',idx:0})==='50% 52%'&&cardFocus({support:1})==='50% 30%');
+ ok('穿透效果文=無視格擋',fxTxt({k:'direct',v:2}).replace(/<[^>]+>/g,'')==='穿透：直接造成 2 點傷害，無視格擋');
  ok('牌序區預設收合（戰鬥結算不自動展開）',deckOpen===false&&document.getElementById('deckBody').classList.contains('hidden')&&!!document.getElementById('deckHandle'));
  ok('箭頭可展開/收合牌序',toggleDeck()===true&&!document.getElementById('deckBody').classList.contains('hidden')&&toggleDeck()===false&&document.getElementById('deckBody').classList.contains('hidden'));
  ok('牌序條目前位置標記',!!document.querySelector('.minicard.now'));
@@ -899,6 +946,7 @@ if(qs.get('playtest')){
    else if(phase==='build'){
      if(!window._didActive){ window._didActive=true;
        state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; renderBuild();
+       ok('構築卡圖加高+data-focus',[...document.querySelectorAll('.dcard img.cardart')].length===3&&[...document.querySelectorAll('.dcard img.cardart')].every(i=>i.getBoundingClientRect().height>=80&&i.dataset.focus&&i.style.objectPosition));
        ok('怒氣滿出現主動按鈕',document.body.innerHTML.includes('發動我方')&&document.body.innerHTML.includes('狂亂連拳'));
        ok('被動小字顯示',document.body.innerHTML.includes('被動「血怒」'));
        armFighter(0);
@@ -941,8 +989,9 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(5));
  state.teams[0].deck.push({n:'連環直拳',k:'atk',owner:'goro'},{n:'支援・喊聲',k:'power',v:2,support:1});
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
- state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2; logLines=['擂台：觀眾起鬨——連段傷害 +1','第1步：獠牙・格羅「開場重拳」 對 鐵心・零式「系統啟動」'];
- if(shot==='battle'){phase='battle';stepIdx=1;renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
+ state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2;
+ logLines=['擂台：觀眾起鬨——連段傷害 +1'];
+ if(shot==='battle'){phase='battle';C.startRound(state);lastEvents=C.resolveStep(state,0);stepIdx=1;logLines.push(...lastEvents);renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
  else if(shot==='build'){phase='build';deckOpen=qs.get('deck')==='1';drawn=[{n:'支援・絆倒',k:'direct',v:2,support:1},...C.drawBuild(state.teams[0],C.mulberry(9)).slice(0,2)];aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
  else {state.teams[1].fighters[0].hp=0;renderResult('A');}
 } else if(shot==='select'){sel=['goro','rin'];renderSelect();} else renderSelect();
