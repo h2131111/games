@@ -739,9 +739,9 @@ function renderMask(p,what,next){clearInterval(timerId);
  <div class="hint">其他人先不要看畫面；同機版請觀眾不要看構築畫面</div>
  <button class="btn" id="maskGo">我是 ${pname(p)}，開始</button></div>`;
  $('#maskGo').onclick=()=>next(p);}
-function charCard(id,onclick){const f=C.fighterDef(id);
- return `<div class="fcard" data-f="${id}" onclick="${onclick}">
-  <img src="${bust(id)}" onerror="this.style.display='none'"><div class="fname">${f.name}</div>
+function charCard(id,onclick,takenBy){const f=C.fighterDef(id);
+ return `<div class="fcard${takenBy?' taken':''}" data-f="${id}" onclick="${onclick}">
+  <img src="${bust(id)}" onerror="this.style.display='none'"><div class="fname">${f.name}</div>${takenBy?`<div class="warn">已被 ${esc(takenBy)} 選走，請改選</div>`:''}
   <div class="fmeta">${f.race}・${f.route}・血 ${f.hp}・力量 ${f.power}</div>
   ${f.hp<=20?'<div class="warn">血量低，需要隊友保護</div>':''}
   <div class="fmeta">${f.passive.name}：${f.passive.desc}</div>
@@ -765,10 +765,10 @@ function renderCharChoose(p){phase='select';const mate=teamPlayers(p.team)[1-tea
  window._selF=null;
  $('#app').innerHTML=`${leaveBtn()}${previewBtn()}<h1>決定你的角色${seatRole(p)?'・'+seatRole(p):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
  隊友 ${pname(mate)} 給你這 2 位，二選一決定你這場用的角色。</div>
- <div class="grid">${charGifts[p.seat].map(id=>charCard(id,`pickFighter('${id}',this)`)).join('')}</div>
+ <div class="grid">${charGifts[p.seat].map(id=>{const tb=players.find(x=>x.seat!==p.seat&&x.fighter===id);return charCard(id,tb?`alert('已被 ${esc(tb.name)} 選走，請改選')`:`pickFighter('${id}',this)`,tb?tb.name:null);}).join('')}</div>
  <button class="btn ghost" onclick="showPreview({draw:charGifts[${p.seat}]||[],mode:'choose'})">看 20 位預覽選角</button>
  <button class="btn" id="selOk" disabled onclick="confirmFighter(${p.seat})">${seatRole(p)?seatRole(p)+'：':''}就用這位</button>`;}
-function pickFighter(id,el){window._selF=id;document.querySelectorAll('.fcard').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');$('#selOk').disabled=false;}
+function pickFighter(id,el){if(el&&el.classList.contains('taken'))return;window._selF=id;document.querySelectorAll('.fcard').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');$('#selOk').disabled=false;}
 async function confirmFighter(seat){if(selectLock||!window._selF||!players[selTurn]||players[selTurn].seat!==seat)return;selectLock=true;const b=$('#selOk');if(b)b.disabled=true;players[selTurn].fighter=window._selF;selTurn++;
  if(selTurn<4){selectLock=false;advanceSelect();return;}
  const tok=matchToken,snap=players.map(x=>x.fighter);
@@ -1318,7 +1318,7 @@ function makeView(G,viewerId){
  const v={phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,room:O?O.room:'',mySeat:me?me.seat:-1,myId:viewerId,paused:G.paused,deadline:G.deadline,
   mySeats,takeoverRank:takeoverRank(G,viewerId),players:G.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:!!p.ai,connected:p.connected!==false,fighter:p.fighter||null,joinSeq:p.joinSeq,clientId:p.clientId})),
   spectators:G.spectators.map(s=>s.name),markers:G.markers.slice(),log:G.log.slice(),stepIdx:G.stepIdx,ko:G.ko,cheer:G.cheer||'',
-  tourn:G.tourn?clone(G.tourn):null,submitted:{},giftDone:{},chooseDone:{}};
+  tourn:G.tourn?clone(G.tourn):null,submitted:{},giftDone:{},chooseDone:{},chooseReject:clone(G.chooseReject||{})};
  G.players.forEach(p=>{v.submitted[p.seat]=!!G.builds[p.seat];v.giftDone[p.seat]=!!G.giftDone[p.seat];v.chooseDone[p.seat]=!!G.chooseDone[p.seat];});
  if(G.state){const st=clone(G.state);st.teams.forEach(t=>{t.pool=[];t.pools=t.pools.map(()=>[]);});v.state=st;}
  if(me){v.seatDraws={};v.seatGifts={};v.mateIntents={};
@@ -1335,7 +1335,10 @@ function makeView(G,viewerId){
 function backupOf(G){const b=clone({phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,players:G.players,spectators:G.spectators,state:G.state,markers:G.markers,log:G.log,stepIdx:G.stepIdx,ko:G.ko,tourn:G.tourn,started:G.started});
  if(b.state)b.state.teams.forEach(t=>{t.pool=C.shuffle(t.pool,rng);t.pools=t.pools.map(p=>C.shuffle(p,rng));}); // 備份不洩抽牌順序
  return b;} // 不含 giftDraws/gifts/buildDraws/builds：換房主重做該階段，秘密不外洩
-function broadcast(){if(!O||O.role!=='host')return;const G=O.G,bk=backupOf(G);
+function broadcast(){if(!O||O.role!=='host')return;const G=O.G;
+ G.players.filter(p=>p.clientId===myClientId).forEach(p=>{p.connected=true;p.aiTakeover=false;}); // 房主自己不顯示斷線
+ if(G.tourn)G.tourn.entries.filter(e=>e.clientId===myClientId).forEach(e=>e.connected=true);
+ const bk=backupOf(G);
  Object.entries(O.conns).forEach(([id,c])=>{if(c.open)try{c.send({t:'state',view:makeView(G,id),backup:bk});}catch(e){}});
  applyView(makeView(G,myClientId),bk);}
 /* 心跳：房主每3秒發訊號，客人10秒沒收到就換房主；客人每3秒回訊號，房主10秒沒收到標斷線 */
@@ -1345,7 +1348,8 @@ function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();
   const gap=Date.now()-(O.lastTick||Date.now());O.lastTick=Date.now();
   if(gap>8000&&!O.migrating&&!O.checkingVer){ // 頁面停>8秒回來（切背景/卡住）：先查有沒有新版房主
    if(O.role==='host')checkNewerHost();else resumeGuest();return;}
-  if(O.role==='host'){Object.values(O.conns).forEach(c=>{if(c.open)try{c.send({t:'ping'});}catch(e){}});
+  if(O.role==='host'){if(O.G){let reset=false;O.G.players.filter(p=>p.clientId===myClientId).forEach(p=>{if(p.connected===false||p.aiTakeover){p.connected=true;p.aiTakeover=false;reset=true;}});if(reset)broadcast();} // 房主重設自己連線狀態
+   Object.values(O.conns).forEach(c=>{if(c.open)try{c.send({t:'ping'});}catch(e){}});
    const now=Date.now();Object.entries(O.conns).forEach(([id,c])=>{
     if(c.__lastSeen&&now-c.__lastSeen>10000&&!c.__dead){c.__dead=true;hostOnClose(c);}});}
   else if(O.hostConn&&O.hostConn.open&&!O.migrating){try{O.hostConn.send({t:'ping'});}catch(e){}
@@ -1368,7 +1372,8 @@ function applyView(v,bk){if(!O)return;
  const activeBtn=document.querySelector('#giftOk,#selOk,#buildOk');
  const doneMap0=v.phase==='gift'?v.giftDone:v.phase==='choose'?v.chooseDone:v.submitted;
  const myActive=(v.mySeats||[]).find(s=>!doneMap0[s]);
- if(activeBtn&&['gift','choose','build'].includes(v.phase)&&window._onlineSeat===myActive&&window._renderedPhase===v.phase){
+ const takenInGift=v.phase==='choose'&&myActive!==undefined&&((v.seatGifts||{})[myActive]||[]).some(id=>v.players.some(p=>p.seat!==myActive&&p.fighter===id));
+ if(activeBtn&&['gift','choose','build'].includes(v.phase)&&window._onlineSeat===myActive&&window._renderedPhase===v.phase&&!(v.chooseReject&&v.chooseReject[myActive])&&!takenInGift){
   const st=document.querySelector('#submitStatus');
   if(st)st.textContent=v.players.map(p=>pname(p).replace(/<[^>]+>/g,'')+'：'+(doneMap0[p.seat]?'已送出':'進行中…')).join('　');
   const ch=document.querySelector('#cheer');if(ch&&v.cheer)ch.textContent=v.cheer;
@@ -1409,9 +1414,9 @@ function renderOnlineLobby(v){const isHost=O.role==='host'&&O.hostClaimed;
  const entries=v.mode==='tourn'&&v.tourn?v.tourn.entries:null;
  const solo=entries&&v.tourn.solo;
  const list=entries?entries.map((e,i)=>`<div class="pcard ${(solo?i:Math.floor(i/2))%2?'teamB':'teamA'}" ${isHost?`onclick="hostSwapTourn(${i})"`:''}>
-   <span class="ptag">${solo?'選手 '+(i+1)+'・控 2 位鬥士':'第 '+(Math.floor(i/2)+1)+' 隊'}</span> ${esc(e.name)}${e.ai?'':e.connected?'':'（斷線）'}<div class="hint">${isHost?'點卡跟下一位換位':'等房主抽籤'}</div></div>`).join('')
+   <span class="ptag">${solo?'選手 '+(i+1)+'・控 2 位鬥士':'第 '+(Math.floor(i/2)+1)+' 隊'}</span> ${esc(e.name)}${e.ai||e.clientId===v.myId?'':e.connected?'':'（斷線）'}<div class="hint">${isHost?'點卡跟下一位換位':'等房主抽籤'}</div></div>`).join('')
   :v.players.map(p=>`<div class="pcard ${p.team===0?'teamA':'teamB'}" ${isHost?`onclick="hostToggleTeam(${p.seat})"`:''}>
-   <span class="ptag">P${p.seat+1}</span> ${pname(p)} <span class="teamlab">${p.team===0?'藍隊':'紅隊'}</span>${p.ai?'':p.connected?'':'（斷線）'}
+   <span class="ptag">P${p.seat+1}</span> ${pname(p)} <span class="teamlab">${p.team===0?'藍隊':'紅隊'}</span>${p.ai||p.seat===v.mySeat?'':p.connected?'':'（斷線）'}
    <div class="hint">${isHost?'點這張卡換隊':'等房主分隊'}${p.seat===v.mySeat?'・這是你':''}</div></div>`).join('');
  $('#app').innerHTML=`<h1>雙星之契・${v.mode==='tourn'?'淘汰賽'+(v.tourn&&v.tourn.solo?'・單人制':'・組隊制'):'四人組隊'}連線</h1>
  <div class="sub">房號 <b style="font-size:22px">${esc(v.room)}</b>・每人自己手機・任一人倒下全隊輸<br>
@@ -1440,8 +1445,9 @@ function renderOnlineSelect(v){const doneMap=v.phase==='gift'?v.giftDone:v.choos
   <button class="btn ghost" onclick="showPreview({draw:curCharDraw,mode:'gift',picked:curCharPick})">看 20 位預覽選角</button>
   <div class="submitbar"><div class="timer" id="timer">45</div><button class="btn" id="giftOk" disabled onclick="onlineGift()">${seatRole(me)?seatRole(me)+'：':''}給隊友這 2 位</button></div>`;}
  else{window._selF=null;
-  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
-  <div class="grid">${((v.seatGifts||{})[me.seat]||v.myGift||[]).map(id=>charCard(id,`pickFighter('${id}',this)`)).join('')}</div>
+  const rej=(v.chooseReject||{})[me.seat];
+  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div>${rej?`<div class="banner">${esc(C.fighterDef(rej.fighter).name)} 已被 ${esc(rej.by)} 選走，請改選另一位。</div>`:''}<div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
+  <div class="grid">${((v.seatGifts||{})[me.seat]||v.myGift||[]).map(id=>{const tb=v.players.find(p=>p.seat!==me.seat&&p.fighter===id);return charCard(id,tb?`alert('已被 ${esc(tb.name)} 選走，請改選')`:`pickFighter('${id}',this)`,tb?tb.name:null);}).join('')}</div>
   <button class="btn ghost" onclick="showPreview({draw:((O.view.seatGifts||{})[window._onlineSeat]||O.view.myGift||[]),mode:'choose'})">看 20 位預覽選角</button>
   <div class="submitbar"><div class="timer" id="timer">45</div><button class="btn" id="selOk" disabled onclick="onlineChoose()">${seatRole(me)?seatRole(me)+'：':''}就用這位</button></div>`;}}
 function renderOnlineBracket(v){const t=v.tourn;if(!t)return;
@@ -1507,21 +1513,25 @@ function hostStartSelect(){const G=O.G;G.state=null;G.log=[];G.ko=null;G.stepIdx
  G.players.forEach(p=>{p.fighter=null;const mate=mateOf(G,p);
   const pool=mate.ai?C.FIGHTERS.map(f=>f.id):(mate.unlocked&&mate.unlocked.length?mate.unlocked:STARTER);
   G.giftDraws[p.seat]=C.shuffle(pool.slice(),rng).slice(0,3);}); // 從隊友解鎖池抽3
- G.gifts={};G.giftDone={};G.chooseDone={};G.phase='gift';G.deadline=Date.now()+45000;
- G.players.filter(p=>p.ai).forEach(p=>hostGift(p,G.giftDraws[p.seat].slice(0,2)));
+ G.gifts={};G.giftDone={};G.chooseDone={};G.chooseReject={};G.phase='gift';G.deadline=Date.now()+45000;
+ G.players.forEach(p=>{if(!p.ai&&p.connected===false)p.aiTakeover=true;}); // 離線選手開場直接AI代打，回來還給他
+ G.players.filter(p=>p.ai||p.aiTakeover).forEach(p=>hostGift(p,G.giftDraws[p.seat].slice(0,2)));
  armPhaseTimer(45000,()=>{G.players.filter(p=>!G.giftDone[p.seat]).forEach(p=>hostGift(p,G.giftDraws[p.seat].slice(0,2)));});
  broadcast();}
 function hostGift(p,pick){const G=O.G;if(G.phase!=='gift'||G.giftDone[p.seat])return;
  const mate=mateOf(G,p);G.gifts[mate.seat]=pick.slice();G.giftDone[p.seat]=true;extendDeadlineForNextSeat(p);
  if(G.players.every(x=>G.giftDone[x.seat])){G.phase='choose';G.deadline=Date.now()+45000;
-  G.players.filter(x=>x.ai).forEach(x=>hostChoose(x,G.gifts[x.seat][0]));
-  armPhaseTimer(45000,()=>{G.players.filter(x=>!G.chooseDone[x.seat]).forEach(x=>hostChoose(x,G.gifts[x.seat][0]));});}}
-function hostChoose(p,fid){const G=O.G;if(G.phase!=='choose'||G.chooseDone[p.seat])return;
- if(!(G.gifts[p.seat]||[]).includes(fid))return;
- if(G.players.some(x=>x!==p&&x.fighter===fid)){const taken=G.players.map(x=>x.fighter).filter(Boolean);
-  const pool=p.ai?C.FIGHTERS.map(f=>f.id):(p.unlocked&&p.unlocked.length?p.unlocked:STARTER);
-  const alt=(G.gifts[p.seat]||[]).find(id=>!taken.includes(id))||pool.find(id=>!taken.includes(id));
-  if(!alt)return;fid=alt;} // 同池撞角：換未被選走的
+  G.players.filter(x=>x.ai||x.aiTakeover).forEach(x=>hostChoose(x,(G.gifts[x.seat]||[]).find(id=>!G.players.some(y=>y.fighter===id))||G.gifts[x.seat][0],true));
+  armPhaseTimer(45000,()=>{G.players.filter(x=>!G.chooseDone[x.seat]).forEach(x=>hostChoose(x,(G.gifts[x.seat]||[]).find(id=>!G.players.some(y=>y.fighter===id))||G.gifts[x.seat][0],true));});}}
+function hostChoose(p,fid,auto){const G=O.G;if(G.phase!=='choose'||G.chooseDone[p.seat])return;
+ if(!(G.gifts[p.seat]||[]).includes(fid)&&!auto)return;
+ const taker=G.players.find(x=>x!==p&&x.fighter===fid);
+ if(taker){if(auto||p.ai||p.aiTakeover){const taken=G.players.map(x=>x.fighter).filter(Boolean);
+   const pool=p.ai?C.FIGHTERS.map(f=>f.id):(p.unlocked&&p.unlocked.length?p.unlocked:STARTER);
+   const alt=(G.gifts[p.seat]||[]).find(id=>!taken.includes(id))||pool.find(id=>!taken.includes(id));
+   if(!alt)return;fid=alt;}
+  else{G.chooseReject=G.chooseReject||{};G.chooseReject[p.seat]={fighter:fid,by:taker.name};return;}} // 撞角不偷換：變灰顯示已被誰選走，請改選
+ if(G.chooseReject)delete G.chooseReject[p.seat];
  p.fighter=fid;G.chooseDone[p.seat]=true;extendDeadlineForNextSeat(p);
  if(G.players.every(x=>G.chooseDone[x.seat]))hostStartMatch();}
 function hostStartMatch(){const G=O.G;clearTimeout(O.phaseTimer);
@@ -1608,7 +1618,8 @@ function hostRecordTourn(w){const G=O.G,t=G.tourn;if(!t||!t.current||t.recorded)
  else if(t.current.key==='fin'&&t.fin===null)t.fin=winner;}
 function hostPlayTourn(key,a,b){const G=O.G,t=G.tourn;if(!t||G.phase!=='bracket'||a===null||b===null||a===undefined||b===undefined)return;
  const ea0=t.solo?[t.entries[a]]:[t.entries[a*2],t.entries[a*2+1]],eb0=t.solo?[t.entries[b]]:[t.entries[b*2],t.entries[b*2+1]];
- if(ea0.every(e=>e.ai)&&eb0.every(e=>e.ai)){ // AI對AI直接看結果，不進選角構築
+ const humanOnline=es=>es.some(e=>!e.ai&&e.connected!==false);
+ if(!humanOnline(ea0)&&!humanOnline(eb0)){ // 雙方無真人在線（全AI或離線）直接出結果，不進選角構築
   const done0=key.startsWith('qf')?t.qf[+key[2]]:key==='sf0'?t.sf[0]:key==='sf1'?t.sf[1]:key==='fin'?t.fin:t.thirdRes;
   if(done0!==null&&done0!==undefined)return;
   let r;do{r=sim4pOnce(Math.floor(rng()*100000000));}while(r.winner==='draw');
@@ -1616,7 +1627,7 @@ function hostPlayTourn(key,a,b){const G=O.G,t=G.tourn;if(!t||G.phase!=='bracket'
   t.lastFighters[a]=r.ids.slice(0,2);t.lastFighters[b]=r.ids.slice(2,4);
   t.used=t.used||{};r.ids.forEach(id=>t.used[id]='AI');
   hostRecordTourn(r.winner);t.current=null;t.recorded=null;
-  G.cheer='AI 對 AI 直接出結果：'+(r.winner==='A'?ea0[0].name:eb0[0].name)+' 獲勝（'+r.rounds+' 輪）';
+  G.cheer='雙方無真人在線，直接出結果：'+(r.winner==='A'?ea0[0].name:eb0[0].name)+' 獲勝（'+r.rounds+' 輪）';
   broadcast();return;}
  const doneRes=key.startsWith('qf')?t.qf[+key[2]]:key==='sf0'?t.sf[0]:key==='sf1'?t.sf[1]:key==='fin'?t.fin:t.thirdRes;
  if(doneRes!==null&&doneRes!==undefined)return; // KO已記錄不能重打
@@ -1687,7 +1698,7 @@ function hostOnClose(conn){if(!O||O.role!=='host'||!O.G)return;const id=conn.__c
   clearTimeout(O.discTimers[id]);const Gd=G;O.discTimers[id]=setTimeout(()=>{if(!O||O.role!=='host'||O.G!==Gd||p.connected)return;
    G.players.filter(x=>x.clientId===id).forEach(mp=>{mp.aiTakeover=true;
     if(G.phase==='gift'&&!G.giftDone[mp.seat])hostGift(mp,G.giftDraws[mp.seat].slice(0,2));
-    if(G.phase==='choose'&&!G.chooseDone[mp.seat])hostChoose(mp,G.gifts[mp.seat][0]);
+    if(G.phase==='choose'&&!G.chooseDone[mp.seat])hostChoose(mp,(G.gifts[mp.seat]||[]).find(id=>!G.players.some(y=>y.fighter===id))||G.gifts[mp.seat][0],true);
     if(G.phase==='build'&&!G.builds[mp.seat])hostAIBuild(mp);});
    if(G.phase==='build')hostMaybeApply();
    broadcast();},30000);}
@@ -1781,8 +1792,8 @@ function promoteToHost(){if(!O||O.role==='host'||!O.backup)return;const b=O.back
  const G=newG(b.mode);Object.assign(G,{phase:b.phase,players:b.players,spectators:b.spectators,state:b.state,markers:b.markers,log:b.log,stepIdx:b.stepIdx,ko:b.ko,tourn:b.tourn,started:b.started});
  G.hostVer=(b.hostVer||O.hostVer||1)+1;O.hostVer=G.hostVer; // 換房主版本號+1，新連線名 房號-2
  O.G=G;
- G.players.forEach(p=>{if(p.clientId!==myClientId&&!p.ai)p.connected=false;});
- if(G.tourn)G.tourn.entries.forEach(e=>{if(e.clientId!==myClientId&&!e.ai)e.connected=false;});
+ G.players.forEach(p=>{if(p.clientId!==myClientId&&!p.ai)p.connected=false;else if(p.clientId===myClientId){p.connected=true;p.aiTakeover=false;}});
+ if(G.tourn)G.tourn.entries.forEach(e=>{if(e.clientId!==myClientId&&!e.ai)e.connected=false;else if(e.clientId===myClientId)e.connected=true;});
  // 秘密階段重做：選角重抽、構築重抽（已送出的不洩漏也不沿用）
  if(G.phase==='gift'||G.phase==='choose'){hostStartSelect();}
  else if(G.phase==='build'){hostStartBuild();}
