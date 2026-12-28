@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout3: 兩家第二輪合併（構築一屏最長狀態/傷害貼受擊板/臉部大頭六成/去重複標籤/卡面統一藍框勾號/選角主動說明放大格子，底 layout2） -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout4-facefix: 兩家第二輪合併（構築一屏最長狀態/傷害貼受擊板/臉部大頭六成/去重複標籤/卡面統一藍框勾號/選角主動說明放大格子，底 layout2） -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -187,9 +187,9 @@ body.compact .btn.ghost{padding:8px;margin-top:6px;font-size:13.5px}
 .stat,.sel-slot .meta,.teamhead,.fighter .nm{white-space:nowrap}
 .fighter .nm{overflow:hidden;text-overflow:ellipsis}
 .headcell .hcrop{height:60px;overflow:hidden}
-.headcell img{height:100%;object-fit:cover;transform:scale(var(--z,2));transform-origin:var(--ox,50%) var(--oy,20%)}
+.headcell img{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
 body.compact .fighter .facewrap{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
-body.compact .fighter img.face{width:100%;height:100%;object-fit:cover;transform:scale(var(--z,2));transform-origin:var(--ox,50%) var(--oy,20%)}
+body.compact .fighter img.face{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
 body.compact .passive{white-space:nowrap;overflow:hidden}
 body.compact .log{max-height:36px}
 body.compact .playcard img.cardart{height:76px!important}
@@ -202,10 +202,10 @@ body.compact .fxbox{padding:5px 10px}
 .dmgcol{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .dmgcol.right{justify-content:flex-end;margin-left:auto}
 .dmgchip{display:inline-flex;align-items:center;gap:4px}
-.dmgchip img{width:18px;height:18px;border-radius:50%;object-fit:cover;transform:scale(1.9);transform-origin:var(--ox,50%) var(--oy,20%)}
+.dmgchip img{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
 .dmgchip.foe{background:#e05a4e}.dmgchip.mine{background:#3a7bd5}
-.vsfacewrap{display:inline-block;width:34px;height:34px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:5px;border:2px solid rgba(255,255,255,.5)}
-.vsface{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(2.2);transform-origin:var(--ox,50%) calc(var(--oy,20%) + 12%)}
+.vsfacewrap{position:relative;display:inline-block;width:34px;height:34px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:5px;border:2px solid rgba(255,255,255,.5)}
+body.compact .playcard img.vsface{position:absolute;inset:0;display:block;width:34px!important;height:34px!important;object-fit:cover!important;object-position:var(--ox,50%) var(--oy,20%)!important;transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
 .fighter>div:last-child{flex:1;min-width:0;overflow:hidden}
 .hpbar{width:100%}
 .dmgchip .chipface{display:inline-block;width:18px;height:18px;border-radius:50%;overflow:hidden;flex:none}
@@ -528,8 +528,8 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
 const SUPPORT_IMG={'支援・遞水':'https://h2131111.github.io/games-shuangxing/cards/guide/06.png','支援・喊聲':'https://h2131111.github.io/games-shuangxing/cards/drum/01.png','支援・絆倒':'https://h2131111.github.io/games-shuangxing/cards/crow/04.png'};
 function cardImg(c){return c.img||SUPPORT_IMG[c.n]||(c.owner?'https://h2131111.github.io/games-shuangxing/splash/'+c.owner+'.webp':'');}
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
-const FACE_CROP={goro:[55,18,2],rin:[52,20,2],zero:[46,22,2.1],yuu:[58,18,2.1],wave:[62,16,2],light:[38,32,2.3],market:[50,30,2],crow:[52,30,2.3],bell:[42,32,2.6],dice:[55,32,2.1],guide:[42,34,2.1],detective:[50,28,2.3],cat:[52,30,2],traveler:[52,42,2.6],auction:[62,34,2.1],shadow:[38,48,2.4],star:[50,30,2.2],drum:[52,34,2],druid:[50,38,2.2],chef:[58,18,2]};
-const faceVars=id=>{const c=FACE_CROP[id]||[50,20,2];return `--ox:${c[0]}%;--oy:${c[1]}%;--z:${c[2]+0.5}`};
+const FACE_CROP={goro:[48,24,2.2],rin:[50,15,2.2],zero:[48,20,2.2],yuu:[50,13,2.3],wave:[55,12,2],light:[45,30,2.4],market:[42,27,2],crow:[52,27,2.3],bell:[45,30,2.3],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,24,2.1],traveler:[50,38,2.4],auction:[58,30,2.4],shadow:[38,42,2.4],star:[50,27,2.4],drum:[50,28,2],druid:[52,34,2.2],chef:[58,15,2]};
+const faceVars=id=>{const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell')?';filter:brightness(1.35)':'')};
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
 function portrait(id){return `<img src="https://h2131111.github.io/games-shuangxing/splash/${id}.webp" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
