@@ -417,7 +417,14 @@ function fxTxt(c){switch(c.k){
 function renderTeam(){phase='team';clearInterval(timerId);
  const a=teamPlayers(0).length,b=teamPlayers(1).length;
  $('#app').innerHTML=`<h1>雙星擂台</h1><div class="sub">四人同機版・同一支手機輪流操作<br>任一人倒下，全隊輸。支援牌幫隊友。<br>選角新玩法：幫隊友抽3位角色選2位，隊友二選一決定自己角色。<br>構築：自己抽3選1，插任意位置。</div>
- <div class="banner">先分隊：點玩家卡換隊，或按隨機分隊。之後連線版在房間裡分隊，規則相同。</div>
+ <div class="banner"><b>模式選單</b>（觀眾席全模式共用）<br>
+ <div class="row" style="margin-top:8px"><a class="btn ghost small" style="text-decoration:none;text-align:center" href="tag-team-sample.html">1 雙人對打</a>
+ <button class="btn ghost small" onclick="document.querySelector('.pcard').scrollIntoView()">2 四人組隊</button></div>
+ <div class="row"><button class="btn ghost small" onclick="renderTournSetup()">3 淘汰賽</button>
+ <button class="btn ghost small" onclick="renderMatchmaking()">4 隨機匹配</button></div>
+ <div class="row"><button class="btn ghost small" onclick="renderOneVsTwo()">5 一對二</button></div>
+ <div class="hint">雙人對打是現行頭尾限定版；四人組隊可插任意位置。隨機匹配目前是同機 AI 補位雛形，連線匹配後端還沒做。</div></div>
+ <div class="banner">四人組隊先分隊：點玩家卡換隊，或按隨機分隊。之後連線版在房間裡分隊，規則相同。</div>
  ${players.map(p=>`<div class="pcard ${p.team===0?'teamA':'teamB'}" onclick="toggleTeam(${p.seat})">
    <span class="ptag">P${p.seat+1}</span> <input value="${esc(p.name)}" maxlength="6" onclick="event.stopPropagation()" onchange="players[${p.seat}].name=this.value.trim()||'P${p.seat+1}'">
    <span class="teamlab">${p.team===0?'藍隊':'紅隊'}</span>
@@ -427,14 +434,19 @@ function renderTeam(){phase='team';clearInterval(timerId);
  <div class="hint" style="text-align:center;margin-top:8px">目前藍隊 ${a} 人・紅隊 ${b} 人（要 2 對 2）</div>
  <div class="pcard"><span class="ptag">觀眾席</span><div class="hint">沒進房間的朋友也可進觀眾席看戰鬥與紀錄；未揭曉的秘密牌觀眾也看不到，防報牌。對局玩家看得到觀眾席有誰。</div>
  <input id="specIn" style="width:100%" value="${esc(spectators.join('、'))}" onchange="spectators=this.value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean)"></div>
- <button class="btn ghost" onclick="renderTournSetup()">淘汰賽模式（4 隊單淘汰）</button>`;}
+ `;}
 function toggleTeam(seat){players[seat].team=1-players[seat].team;renderTeam();}
 function randomTeams(){const s=C.shuffle([0,1,2,3],rng);players.forEach(p=>p.team=s.indexOf(p.seat)<2?0:1);renderTeam();}
 /* ---------- 選角：幫隊友抽3位選2位，隊友二選一（四人不可重複） ---------- */
 let charPool=[],charGifts={},selStage=1,curCharDraw=[],curCharPick=[];
 function startSelect(){players.forEach(p=>p.fighter=null);
  charPool=C.shuffle(C.FIGHTERS.map(f=>f.id),rng);charGifts={};selStage=1;selTurn=0;
- renderMask(players[0],'選角・幫隊友選角色',renderCharGift);}
+ advanceSelect();}
+function advanceSelect(){const p=players[selTurn];
+ if(selStage===1){if(p.ai){curCharDraw=charPool.splice(0,3);curCharPick=curCharDraw.slice(0,2);confirmCharGift();return;}
+  renderMask(p,'選角・幫隊友選角色',renderCharGift);}
+ else{if(p.ai){window._selF=charGifts[p.seat][0];confirmFighter();return;}
+  renderMask(p,'選角・二選一決定角色',renderCharChoose);}}
 function renderMask(p,what,next){clearInterval(timerId);
  $('#app').innerHTML=`<div class="mask"><div class="sub">${what}</div>
  <div class="big" style="color:${pcolor(p)}">請把手機交給<br>${pname(p)}（${p.team===0?'藍隊':'紅隊'}）</div>
@@ -460,8 +472,8 @@ function pickCharGift(id,el){const i=curCharPick.indexOf(id);
  $('#giftOk').disabled=curCharPick.length!==2;}
 function confirmCharGift(){const p=players[selTurn],mate=teamPlayers(p.team)[1-teamPlayers(p.team).indexOf(p)];
  charGifts[mate.seat]=curCharPick.slice();selTurn++;
- if(selTurn<4){renderMask(players[selTurn],'選角・幫隊友選角色',renderCharGift);return;}
- selStage=2;selTurn=0;renderMask(players[0],'選角・二選一決定角色',renderCharChoose);}
+ if(selTurn<4){advanceSelect();return;}
+ selStage=2;selTurn=0;advanceSelect();}
 function renderCharChoose(p){phase='select';const mate=teamPlayers(p.team)[1-teamPlayers(p.team).indexOf(p)];
  window._selF=null;
  $('#app').innerHTML=`<h1>決定你的角色</h1><div class="sub" style="color:${pcolor(p)}">${pname(p)}（${p.team===0?'藍隊':'紅隊'}）<br>
@@ -470,7 +482,7 @@ function renderCharChoose(p){phase='select';const mate=teamPlayers(p.team)[1-tea
  <button class="btn" id="selOk" disabled onclick="confirmFighter()">就用這位</button>`;}
 function pickFighter(id,el){window._selF=id;document.querySelectorAll('.fcard').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');$('#selOk').disabled=false;}
 async function confirmFighter(){players[selTurn].fighter=window._selF;selTurn++;
- if(selTurn<4){renderMask(players[selTurn],'選角・二選一決定角色',renderCharChoose);return;}
+ if(selTurn<4){advanceSelect();return;}
  await loadCardArt(players.map(x=>x.fighter));startMatch();}
 function startMatch(){const ids=[0,1].map(t=>teamPlayers(t).map(p=>p.fighter));
  state=C.newMatch(ids[0],ids[1],Math.floor(rng()*3),rng);
@@ -514,7 +526,12 @@ function renderResult(w){phase='result';clearInterval(timerId);
  <button class="btn ghost" onclick="renderTeam()">重新分隊</button>`;}
 /* ---------- 構築（傳手機，45秒）：自己抽3選1，插任意位置 ---------- */
 function startBuild(){if(koLocked)return;phase='build';builds={};
- buildOrder=[...teamPlayers(0),...teamPlayers(1)];buildIdx=0;
+ // AI 玩家先自動構築（人數不足補位）
+ [...teamPlayers(0),...teamPlayers(1)].filter(p=>p.ai).forEach(p=>{
+   const draw=drawOwn(p);curDraw=draw;const b=aiPickFor(p);
+   builds[p.seat]={card:draw[b.k],slot:b.s,swap:null,drawn:draw,pick:b.k};});
+ buildOrder=[...teamPlayers(0),...teamPlayers(1)].filter(p=>!p.ai);buildIdx=0;
+ if(!buildOrder.length){applyBuilds();return;}
  logLines.push(`— 第 ${state.round} 輪戰鬥結束，進入構築（每人抽3選1，插任意位置）—`);
  renderMask(buildOrder[0],'構築',renderBuild);}
 function drawOwn(p){const t=p.team,i=teamPlayers(t).indexOf(p),pool=state.teams[t].pools[i],out=[];
@@ -578,6 +595,33 @@ function applyBuilds(){[0,1].forEach(t=>{const team=state.teams[t],ps=teamPlayer
   markers[t]=1-markers[t];});
  state.round++;stepIdx=0;phase='battle';C.startRound(state);
  logLines.push(`— 第 ${state.round} 輪戰鬥開始 —`);renderBattle();scheduleStep();}
+/* ---------- 一對二 / 隨機匹配雛形（同機，連線後端未做） ---------- */
+function renderOneVsTwo(){phase='team';
+ $('#app').innerHTML=`<h1>一對二</h1><div class="sub">1 位真人控制 2 位鬥士，對 2 位對手。<br>對手可由 AI 補位，或第二位真人傳手機操作。</div>
+ <div class="pcard teamA"><span class="ptag">你（藍隊，控 2 位）</span><br><input id="ovtName" value="P1" maxlength="6"></div>
+ <div class="row"><button class="btn" onclick="startOneVsTwo(true)">對手 AI 補位，開始</button>
+ <button class="btn ghost" onclick="startOneVsTwo(false)">對手真人，開始</button></div>
+ <button class="btn ghost" onclick="renderTeam()">回模式選單</button>`;}
+function startOneVsTwo(aiFoe){const nm=($('#ovtName')?.value||'P1').trim()||'P1';
+ players=[{seat:0,name:nm,team:0,fighter:null},
+  {seat:1,name:aiFoe?'阿電(AI)':'P2',team:1,fighter:null,ai:aiFoe},
+  {seat:2,name:nm,team:0,fighter:null},
+  {seat:3,name:aiFoe?'小晶(AI)':'P2',team:1,fighter:null,ai:aiFoe}];
+ startSelect();}
+function renderMatchmaking(){phase='team';
+ $('#app').innerHTML=`<h1>隨機匹配</h1><div class="sub">同機雛形：系統湊人分隊，人數不足 AI 補位，自動開局。<br><b>連線匹配後端還沒做</b>，現在是本機模擬匹配流程。</div>
+ <div class="mask"><div class="big" id="mmTxt">匹配中…</div>
+ <button class="btn" id="mmGo" onclick="startMatchmaking()">開始匹配</button>
+ <button class="btn ghost" onclick="renderTeam()">回模式選單</button></div>`;}
+function startMatchmaking(){$('#mmGo').disabled=true;let n=0;
+ const iv=setInterval(()=>{n++;const e=$('#mmTxt');if(e)e.textContent='匹配中…已找到 '+Math.min(3,n)+' 人';
+  if(n>=3){clearInterval(iv);
+   players=[{seat:0,name:'P1',team:0,fighter:null},
+    {seat:1,name:'路人甲(AI)',team:1,fighter:null,ai:true},
+    {seat:2,name:'隊友乙(AI)',team:0,fighter:null,ai:true},
+    {seat:3,name:'路人丙(AI)',team:1,fighter:null,ai:true}];
+   if(e)e.textContent='匹配完成，分隊完成，開局！';
+   setTimeout(startSelect,700);}},600);}
 /* ---------- 淘汰賽雛形：4隊單淘汰，輸隊進觀眾席 ---------- */
 function renderTournSetup(){phase='tourn';
  if(!tourn||tourn.done)tourn={names:['阿明','小華','小美','阿強','阿珍','小豪','阿芬','小傑'],third:true,sf:[null,null],fin:null,thirdRes:null,current:null,done:false};
