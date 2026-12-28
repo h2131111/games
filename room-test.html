@@ -703,7 +703,7 @@ function gameMaxPlayers(){try{if(pickMode==='vote')return 8;var gid=pickedGame;v
     var hue=slotHue(m.name||'');
     var kick=(isHost&&!m.host)?'<button class="kickBtn" data-kick="'+escapeHtml(m.id)+'" title="剔除">✕</button>':'';
     html+='<div class="slot'+(m.host?' host':'')+(_dim?' dimSeat':'')+'" data-id="'+escapeHtml(m.id)+'" data-profile="'+escapeHtml(m.id)+'" title="點看個人資料" style="cursor:pointer">'+
-      '<div class="sname">'+escapeHtml(m.name)+(m.id===myId?'（你）':'')+'</div>'+kick+
+      '<div class="sname">'+escapeHtml(m.name)+((m.id===myId&&String(m.name).length<=6)?'（你）':'')+'</div>'+kick+
       (m.host?'<div class="crown"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;display:block" fill="none" stroke="#d8b36a" stroke-width="2" stroke-linejoin="round"><path d="M4 18h16M4 18L3 8l6 4 3-7 3 7 6-4-1 10z"/></svg></div>':'')+rcheck+
       '<div class="sava">'+ava+'<span class="profHint" aria-hidden="true">ⓘ</span><span class="svoice"><span class="smic'+(m.mic?'':' off')+'" title="麥克風'+(m.mic?'開':'關')+'">'+MIC_SVG+'</span><span class="smic'+(m.hear===false?' off':'')+'" title="耳機'+(m.hear===false?'關':'開')+'">'+HEADSET_SVG+'</span></span></div>'+stat+'</div>';
   }
@@ -873,6 +873,7 @@ function renderModes(){
 }
 var SINGLE_GAMES={card:1,chen:1,dice:1,escape:1,dnd:1,nextstation:1,diceking:1,yuanan:1};
 var GAME_SET_LABEL={card:'《刃與契》',chen:'《沉鐘戰線》',dice:'《鍛骰之路》',escape:'《鐘樓公館》',dnd:'《異界冒險團》',nextstation:'《觀光路線規劃師》',diceking:'《骰王爭霸》',yuanan:'《遠岸旅人》'};
+var gsOpen=false; /* 2026-12-28 遊戲設定預設收起，點設定鈕才展開 */
 function renderGameSettings(){
   var el=$('gameSettings');if(!el)return;
   var gid=pickMode==='vote'?(myVote||pickedGame):pickedGame;
@@ -888,13 +889,17 @@ function renderGameSettings(){
   if(gid==='diceking')body+=seg('模式',[[false,'混戰'],[true,'組隊'],['2','淘汰賽（先贏 3 場）']],'team')+seg('BP 禁選',[[false,'關閉・直接選角'],[true,'開啟・先禁後選']],'bp')
     +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">總人數＝真人＋AI 補位（上限 6）；5–6 人自動組隊。AI 難度尚未接進邏輯，不在面板假裝可選。</div>';
   if(gid==='yuanan')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">存檔在遊戲內由房主選，不放平台面板；客人跟隨。</div>';
-  if(gid!=='escape')body+=seg('AI',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
-    +(gs.aiOn?seg('AI 人數',(gid==='diceking'||gid==='yuanan')?[[1,'1 位'],[2,'2 位'],[3,'3 位'],[4,'4 位'],[5,'5 位']]:[[1,'1 位'],[2,'2 位'],[3,'3 位']],'aiCount')
-      +((gid==='diceking'||gid==='yuanan')?'':seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff')):'');
+  if(gid!=='escape'){var _gm=GAMES.filter(function(x){return x.id===gid})[0],_mm=/–(\d+) 人/.exec((_gm&&_gm.info)||''),_maxAi=Math.max(1,(_mm?parseInt(_mm[1],10):8)-1),_aiOpts=[]; /* AI 人數照遊戲上限補滿（異界8人→7位） */
+    for(var _ai=1;_ai<=_maxAi;_ai++)_aiOpts.push([_ai,_ai+' 位']);
+    body+=seg('AI',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
+    +(gs.aiOn?seg('AI 人數',_aiOpts,'aiCount')
+      +((gid==='diceking'||gid==='yuanan')?'':seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff')):'');}
   else body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">合作逃脫，真人一起進場，不加 AI。</div>';
-  el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:10px 12px;margin:8px 0">'
-    +'<div style="font-weight:900;color:#5a3d1e">'+(pickMode==='vote'?'遊戲設定（揭曉後套用）':GAME_SET_LABEL[gid]+'遊戲設定')+(isHost?'':'（房主設定）')+'</div>'+body
-    +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>';
+  var _sum=gid==='escape'?'真人合作':(gs.aiOn?('加 AI '+Math.min(gs.aiCount||1,7)+' 位'+((gid==='diceking'||gid==='yuanan')?'':'・'+({weak:'弱',normal:'中',strong:'強'}[gs.aiDiff]||'中'))):'不加 AI');
+  el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:8px 12px;margin:8px 0">'
+    +'<button id="gsToggle" aria-expanded="'+gsOpen+'" style="width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;padding:6px 0;cursor:pointer;text-align:left;color:#5a3d1e;font:inherit"><span style="font-weight:900">'+(pickMode==='vote'?'遊戲設定（揭曉後套用）':GAME_SET_LABEL[gid]+'遊戲設定')+(isHost?'':'（房主設定）')+'</span><span style="flex:1;font-size:12.5px;font-weight:700;color:#8a6a3a">'+_sum+'</span><span style="font-size:15px;font-weight:900">'+(gsOpen?'▾ 收起':'▸ 設定')+'</span></button>'
+    +(gsOpen?('<div class="gsBody">'+body+'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>'):'')+'</div>';
+  var _gt=$('gsToggle');if(_gt)_gt.onclick=function(){gsOpen=!gsOpen;renderGameSettings()};
   Array.prototype.forEach.call(el.querySelectorAll('[data-gs]'),function(b){
     b.onclick=function(){if(!isHost)return;var k=b.dataset.gs,v=b.dataset.v;
       gameSettings[k]=(v==='true')?true:(v==='false')?false:(k==='aiCount'?parseInt(v,10):v);
@@ -1364,6 +1369,7 @@ function pickGameWithSlot(gameId,thenStart){
 function startPickedGame(){
   var g=GAMES.filter(function(x){return x.id===pickedGame})[0];if(!g)return;
   lastGame=g.id;lastPickMode=pickMode;
+  var _sm=/–(\d+) 人/.exec(g.info||'');if(_sm)gameSettings.aiCount=Math.max(1,Math.min(gameSettings.aiCount||1,parseInt(_sm[1],10)-1)); /* AI 不超過遊戲上限 */
   log('房主開始《'+g.name+'》'+slotLabel(g.id)+'，全員進遊戲');
   curSettings=gameSettings;curHumans=roster.length||1;
   broadcast({type:'game',game:g.id,settings:gameSettings,humans:curHumans,slot:window.LeSlots?LeSlots.active(g.id):1,
@@ -1690,7 +1696,7 @@ window.__roomTest=function(){return{isHost:isHost,roomCode:roomCode,myId:myId,ro
 <script src="sound.js?v=3"></script><script src="music.js?v=7"></script><script>if(window.LeMusic&&new URLSearchParams(location.search).get('embed')!=='1')LeMusic.play('jazz2');/* embed 進房：大廳母頁爵士不斷續播，殼不重播避免疊音/解鎖失敗；獨立開房間頁才自己播 */</script>
 <script src="save-sync.js"></script><script src="lobby-rooms.js"></script>
 <script src="fullscreen.js"></script>
-<script src="friends.js" defer></script><script src="private-chat.js" defer></script><script src="bottomnav.js?v=6" defer></script>
+<script src="friends.js" defer></script><script src="private-chat.js" defer></script><script src="bottomnav.js?v=7" defer></script>
 
 <!-- ===== v5 room layout + luxury lobby art (2026-12-18) ===== -->
 <style id="v5-room">
@@ -2035,6 +2041,46 @@ html body::before{
  #gameSettings button{padding:5px 4px!important}
  .startBtn{padding:11px!important;font-size:17px!important}
  #voiceLine{margin:2px 0 4px!important}
+}
+</style>
+<style id="room-fix-20261228">
+/* 2026-12-28 使用者截圖修：頭像不擠、開始鈕下不留大段空白、設定收起後版面填滿一屏 */
+@media(max-width:699px){
+ .wrap{display:flex!important;flex-direction:column!important}
+ #scrRoom{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+ #scrRoom.hidden{display:none!important}
+ .roomCols{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+ .roomRight{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;scrollbar-width:none}
+ .roomRight::-webkit-scrollbar{display:none}
+ .modes{flex:1 1 auto!important;min-height:110px!important;align-items:stretch!important}
+ .mode{height:auto!important;min-height:110px!important}
+ .startBtn{flex:none!important;margin-bottom:2px!important}
+ .slot{height:86px!important;min-height:86px!important}
+ .slot .sname{bottom:21px!important;font-size:11.5px!important;line-height:1.25!important;padding:12px 3px 2px!important}
+ .slot .sstat{font-size:11px!important;line-height:1.3!important;padding:3px 2px!important}
+ .slot .svoice{transform:none!important;left:4px!important;top:4px!important;gap:3px!important}
+ .slot:not(.empty) .smic{width:18px!important;height:18px!important;flex:none!important}
+ .slot .smic svg{width:11px!important;height:11px!important}
+ .slot:not(.empty) .crown{left:auto!important;right:24px!important;top:4px!important}
+ .slot .profHint{right:5px!important;top:4px!important;font-size:13px!important}
+ .slot:not(.empty) .sava img.avaImg{object-position:center 18%!important}
+ .wrap{min-height:0!important}
+ #scrRoom{height:100%!important}
+ #gameSettings>div{display:block!important}
+ #gameSettings>div>div.gsBody{display:grid!important;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;row-gap:5px}
+ #gameSettings .gsBody>div:last-child{display:block!important;grid-column:1/-1}
+ #gsToggle{width:100%!important;background:transparent!important;box-shadow:none!important;border:none!important;border-radius:0!important;padding:6px 0!important}
+ .slot .profHint{display:none!important}
+ .slot:not(.empty) .crown{right:6px!important;top:5px!important}
+ .slot .sname{font-size:10.5px!important}
+ body:has(#scrRoom:not(.hidden)){padding-bottom:56px!important}
+ body.leNavCollapsed:has(#scrRoom:not(.hidden)){padding-bottom:0!important}
+ body:has(#scrRoom:not(.hidden)) .wrap{padding-bottom:8px!important}
+}
+@media(max-width:699px) and (max-height:760px){
+ .slot{height:72px!important;min-height:72px!important}
+ .slot:not(.empty) .crown{display:block!important}
+ .modes{min-height:92px!important}.mode{min-height:92px!important}
 }
 </style>
 </body>

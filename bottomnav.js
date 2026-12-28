@@ -14,7 +14,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 +'#leNavArrow:active{opacity:.4}'
 +'body.leNavCollapsed #leNavArrow{bottom:calc(10px + env(safe-area-inset-bottom))}'
 +'body.leNavOn{padding-bottom:calc(62px + env(safe-area-inset-bottom))}'
-+'body.leNavOn #frBtn,body.leNavOn #fbBtn,body.leNavOn #shopBtn,body.leNavOn #chatFab{display:none!important}'
++'body.leNavOn #frBtn,body.leNavOn #fbBtn,body.leNavOn #shopBtn,body.leNavOn #chatFab,body.leNavCollapsed #frBtn,body.leNavCollapsed #fbBtn,body.leNavCollapsed #shopBtn,body.leNavCollapsed #chatFab{display:none!important}' /* 2026-12-28 箭頭收起時右邊浮動鈕也全藏，不重現 */
 +'body.leInGame #frBtn{display:none!important}'
 +'#leNavSheet{position:fixed;inset:0;z-index:9993;background:rgba(8,6,14,.6);display:none;align-items:flex-end;justify-content:center}'
 +'#leNavSheet .sheet{background:#241a10;color:#fdf6e3;width:min(94vw,430px);border-radius:18px 18px 0 0;padding:18px;margin-bottom:calc(58px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:calc(100dvh - 76px - env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:none}'
