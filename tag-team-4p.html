@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p6 Claude必修5項: 八強AI賽程不卡/同時跳構築不死局/預覽隊友晚送重畫/房主關頁心跳接手/選角倒數暫停跳構築移血條上方結果句數字先; v2026-12-28-4p5 Claude必修5項: 開房不卡死/切換列不擋選角構築/別人動作不清選擇/單人副將2/2每席45秒/每場清上一場資料+觀戰預覽賽程版面; v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
+<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p7 Claude必修4項: 接手後每次state更新/房主版本號雙房主降玩家/結果句角色名+數字/選角倒數固定底部送出鍵旁/冠軍後不顯示已晉級; v2026-12-28-4p6 Claude必修5項: 八強AI賽程不卡/同時跳構築不死局/預覽隊友晚送重畫/房主關頁心跳接手/選角倒數暫停跳構築移血條上方結果句數字先; v2026-12-28-4p5 Claude必修5項: 開房不卡死/切換列不擋選角構築/別人動作不清選擇/單人副將2/2每席45秒/每場清上一場資料+觀戰預覽賽程版面; v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;background:radial-gradient(120% 90% at 50% 0%,#3a2c4a 0%,#241a33 45%,#140f1e 100%);min-height:100dvh}
 .wrap{max-width:560px;margin:0 auto;padding:12px 12px 96px} /* 底部切換列預留高度，捲到底按鈕完整露出 */
-.wrap:has(.buildpage),.wrap:has(#giftOk),.wrap:has(#selOk){padding-bottom:24px} /* 選角構築無切換列不預留 */
+.wrap:has(.buildpage){padding-bottom:24px}.wrap:has(.submitbar){padding-bottom:100px} /* 選角倒數+送出鍵固定底部預留 */ /* 選角構築無切換列不預留 */
 h1{font-size:24px;letter-spacing:.3em;text-align:center;margin:8px 0 2px;color:#e8c87a}
 .sub{text-align:center;color:#b9a8cf;font-size:13px;margin-bottom:10px;line-height:1.6}
 .btn{display:block;width:100%;margin:12px 0 0;padding:14px;border:0;border-radius:14px;font-size:17px;font-weight:700;letter-spacing:.15em;background:linear-gradient(180deg,#e8c87a,#c49a45);color:#2a1e08;cursor:pointer}
@@ -127,7 +127,7 @@ h1{color:#f2e9d8}.btn.ghost{border-color:#6a5a8a;color:#d8cdb4}
 .pcard.teamA,.teambox.A,.compact .cb.A{background:linear-gradient(90deg,rgba(58,143,213,.34),rgba(46,213,197,.10))}
 .pcard.teamB,.teambox.B,.compact .cb.B{background:linear-gradient(90deg,rgba(213,58,74,.34),rgba(255,122,176,.10))}
 .mode b{color:#f2e9d8}.crowd b{color:#d8cdb4}.hero{border:0}.hero .cap b{color:#fff}
-.previewbtn{background:#241a33;border:1px solid #6a5a8a;color:#d8cdb4;bottom:64px}
+.previewbtn{background:#241a33;border:1px solid #6a5a8a;color:#d8cdb4;bottom:104px}
 .bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:1fr 1fr 1fr;background:rgba(16,12,26,.97);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 .bottomnav button{background:transparent;border:0;color:#b9a8cf;font-size:15px;font-weight:700;padding:8px;cursor:pointer}
 .bottomnav button.on{color:#fff;background:rgba(255,255,255,.10);border-radius:10px}
@@ -164,6 +164,8 @@ h1{color:#f2e9d8}.btn.ghost{border-color:#6a5a8a;color:#d8cdb4}
 .nexthero .busts img{width:100%;height:19dvh;object-fit:cover;object-position:50% 26%;border-radius:12px}
 .nexthero .silh{height:19dvh;border-radius:12px;background:radial-gradient(circle at 50% 34%,#0a0614 0 17%,transparent 18%),radial-gradient(ellipse 62% 44% at 50% 104%,#0a0614 0 62%,transparent 63%),rgba(255,255,255,.06)}
 .crowd .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.submitbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);display:flex;gap:10px;align-items:stretch;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(16,12,26,.97);z-index:46}
+.submitbar .btn{flex:1;margin:0}.submitbar .timer{min-width:56px;display:flex;align-items:center;justify-content:center;background:rgba(232,200,122,.14);border-radius:14px;font-size:24px}
 @media(max-height:700px){.pv-hero{height:30dvh}.pv-skills{max-height:13dvh}.duel img{height:26dvh}.nexthero{min-height:36dvh}}
 </style></head><body><div class="wrap" id="app"></div>
 <script src="bust-thumbs.js?v=20261228h"></script><script src="peerjs.min.js"></script>
@@ -705,12 +707,31 @@ function fighterBox(t){const team=state.teams[t];
   <div class="nm">${f.name}</div><div class="st">血 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${C.effPower(f)}・怒氣 ${f.rage||0}/3${f.armed?'・蓄勢中':''}</div>
   <div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div></div></div>`;}).join('')}</div>
  <div class="deck">${team.deck.map((c,i)=>{const p=players[c.seat]||teamPlayers(t)[0];return `<div class="dcard ${phase==='battle'&&i===stepIdx-1?'cur':''}" style="border-color:${pcolor(p)}"><img src="${cardImg(c)}" onerror="this.style.display='none'"><div class="who" style="color:${pcolor(p)}">P${(c.seat??0)+1}</div>${c.n}</div>`;}).join('')}</div></div>`;}
+function formatResult(line){ // 結果句固定格式 角色名+數字（拍賣師+4血），全文在 title/紀錄
+ if(!state||!line||line==='開打')return line||'開打';
+ const names=state.teams.flatMap(t=>t.fighters.map(f=>f.name));
+ const out=[];
+ for(const m of line.matchAll(/(血量|力量)\s*(-?\d+)→(-?\d+)/g)){
+  let nm=null,at=-1;for(const n of names){const i=line.lastIndexOf(n,m.index);if(i>at){at=i;nm=n;}} // 數字歸最近的前一位角色
+  if(!nm)continue;const d=(+m[3])-(+m[2]);
+  const item=nm+(d>0?'+':'')+d+(m[1]==='血量'?'血':'力量');
+  if(!out.includes(item))out.push(item);}
+ if(out.length)return out.slice(0,3).join('、');
+ const bond=line.match(/羈絆\s*(-?\d+)→(-?\d+)/);
+ if(bond){const nm=names.find(n=>line.includes(n));const d=(+bond[2])-(+bond[1]);
+  if(nm)return nm+(d>0?'+':'')+d+'羈絆';}
+ let nm=names.find(n=>line.includes(n));
+ const seatM=line.match(/P([1-4])\b/);
+ if(!nm&&seatM){const f=state.teams.flatMap(t=>t.fighters).find(x=>x.seat===+seatM[1]-1);if(f)nm=f.name;}
+ if(nm&&line.includes('蓄勢'))return nm+' 蓄勢';
+ const num=line.slice(seatM?seatM.index+2:0).match(/-?\d+/);
+ if(nm&&num)return nm+' '+num[0];
+ if(nm&&line.includes('格擋成功'))return nm+' 格擋成功';
+ return line.length>34?line.slice(0,33)+'…':line;}
 function renderBattle(ca,cb){const si=Math.max(0,Math.min(stepIdx-1,state.teams[0].deck.length-1));
  const dc=[state.teams[0].deck[si],state.teams[1].deck[si]];
  const lastEvFull=logLines.filter(l=>!l.startsWith('—')).slice(-1)[0]||'開打';
- const numsFirst=(()=>{const seg=lastEvFull.split(/[，。；（）]/).filter(x=>/\d/.test(x)).slice(0,2).join('・');
-  return seg?seg+'｜'+lastEvFull:lastEvFull;})(); // 結果句先寫數字，截斷也不丟數字
- const lastEv=numsFirst.length>34?numsFirst.slice(0,33)+'…':numsFirst;
+ const lastEv=formatResult(lastEvFull); // 固定格式：角色名+數字，如 市集商人+4血
  $('#app').innerHTML=`<div class="battlepage">${leaveBtn()}<h1>雙星擂台</h1><div class="sub">第 ${state.round} 輪・第 ${si+1} 步・${state.arena.name}</div>
  <div class="resultbanner" title="${esc(lastEvFull)}">${esc(lastEv)}</div>
  <div class="duel"><div class="dside A">${dc[0]?`<img src="${cardImg(dc[0])}" onerror="this.style.display='none'"><div class="cn">${esc(dc[0].n)}</div><div class="hint">藍隊 P${(dc[0].seat??0)+1}</div>`:''}</div>
@@ -964,7 +985,7 @@ function renderBracket(){phase='tourn';const sf=tourn.sf;const pairs=tournSfPair
  ${next?nextHero(next.label,next.a,next.b,next.key):''}
  ${matches.filter(m=>m!==next).map(m=>bracketRow(m.label,m.a,m.b,m.res,m.key,m.locked)).join('')}
  ${tourn.fin!==null?`<div class="resultbanner">冠軍：${esc(tournLabel(tourn.fin))}</div>`:''}
- <div class="banner">觀眾席（含先贏晉級等下一場的人）：${[...new Set([...spectators,...winners.flatMap(t=>tournTeam(t)),...losers.flatMap(t=>tournTeam(t))])].map(esc).join('、')||'（目前沒人）'}</div>
+ <div class="banner">觀眾席${tourn.fin===null?'（含先贏晉級等下一場的人）':''}：${[...new Set([...spectators,...winners.flatMap(t=>tournTeam(t)),...losers.flatMap(t=>tournTeam(t))])].map(esc).join('、')||'（目前沒人）'}</div>
  <button class="btn ghost" onclick="goMenu()">結束淘汰賽，回模式選單</button>${bottomNav('bracket')}`;}
 function playTournMatch(key,a,b){
  if(tournTeam(a).every(n=>n.includes('(AI)'))&&tournTeam(b).every(n=>n.includes('(AI)'))){ // AI對AI直接看結果
@@ -1044,13 +1065,13 @@ const AI_NAMES=['阿電(AI)','小晶(AI)','路人甲(AI)','隊友乙(AI)','阿�
 const clone=o=>JSON.parse(JSON.stringify(o));
 function oName(){return cleanName(OQ.get('name')||localStorage.getItem('shuangxing-name')||'','玩家');}
 function newG(mode){return{phase:'lobby',mode:mode||'team',players:[],spectators:[],state:null,markers:[0,0],log:[],stepIdx:0,ko:null,paused:false,
- giftDraws:{},gifts:{},giftDone:{},chooseDone:{},buildDraws:{},builds:{},pendingArm:{},deadline:0,tourn:null,started:false,cheer:''};}
+ giftDraws:{},gifts:{},giftDone:{},chooseDone:{},buildDraws:{},builds:{},pendingArm:{},deadline:0,tourn:null,started:false,cheer:'',hostVer:1};}
 function seatPlayer(G,seat){return G.players.find(p=>p.seat===seat);}
 function mateOf(G,p){return G.players.find(x=>x.team===p.team&&x.seat!==p.seat);}
 /* ---------- view：秘密遮罩 ---------- */
 function makeView(G,viewerId){
  const me=G.players.find(p=>p.clientId===viewerId);const mySeats=G.players.filter(p=>p.clientId===viewerId).map(p=>p.seat);
- const v={phase:G.phase,mode:G.mode,room:O?O.room:'',mySeat:me?me.seat:-1,myId:viewerId,paused:G.paused,deadline:G.deadline,
+ const v={phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,room:O?O.room:'',mySeat:me?me.seat:-1,myId:viewerId,paused:G.paused,deadline:G.deadline,
   mySeats,players:G.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:!!p.ai,connected:p.connected!==false,fighter:p.fighter||null,joinSeq:p.joinSeq,clientId:p.clientId})),
   spectators:G.spectators.map(s=>s.name),markers:G.markers.slice(),log:G.log.slice(-40),stepIdx:G.stepIdx,ko:G.ko,cheer:G.cheer||'',
   tourn:G.tourn?clone(G.tourn):null,submitted:{},giftDone:{},chooseDone:{}};
@@ -1067,25 +1088,29 @@ function makeView(G,viewerId){
   v.mateIntent=v.mateIntents[me.seat]||null;v.mySubmitted=mySeats.every(s=>!!G.builds[s]);
  }
  return v;}
-function backupOf(G){const b=clone({phase:G.phase,mode:G.mode,players:G.players,spectators:G.spectators,state:G.state,markers:G.markers,log:G.log,stepIdx:G.stepIdx,ko:G.ko,tourn:G.tourn,started:G.started});
+function backupOf(G){const b=clone({phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,players:G.players,spectators:G.spectators,state:G.state,markers:G.markers,log:G.log,stepIdx:G.stepIdx,ko:G.ko,tourn:G.tourn,started:G.started});
  if(b.state)b.state.teams.forEach(t=>{t.pool=C.shuffle(t.pool,rng);t.pools=t.pools.map(p=>C.shuffle(p,rng));}); // 備份不洩抽牌順序
  return b;} // 不含 giftDraws/gifts/buildDraws/builds：換房主重做該階段，秘密不外洩
 function broadcast(){if(!O||O.role!=='host')return;const G=O.G,bk=backupOf(G);
- Object.entries(O.conns).forEach(([id,c])=>{if(c.open)c.send({t:'state',view:makeView(G,id),backup:bk});});
+ Object.entries(O.conns).forEach(([id,c])=>{if(c.open)try{c.send({t:'state',view:makeView(G,id),backup:bk});}catch(e){}});
  applyView(makeView(G,myClientId),bk);}
 /* 心跳：房主每3秒發訊號，客人10秒沒收到就換房主；客人每3秒回訊號，房主10秒沒收到標斷線 */
-function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();
+function peerIdFor(ver){return 'le-shuangxing-'+O.room+((ver||1)>1?'-'+ver:'');} // 換房主版本+1，新連線名 房號-2、房號-3…
+function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();if(!O.lastTick)O.lastTick=Date.now();
  O.hbTimer=setInterval(()=>{if(!O)return;
-  if(O.role==='host'){Object.values(O.conns).forEach(c=>{if(c.open)c.send({t:'ping'});});
+  const gap=Date.now()-(O.lastTick||Date.now());O.lastTick=Date.now();
+  if(gap>8000&&!O.migrating&&!O.checkingVer){ // 頁面停>8秒回來（切背景/卡住）：先查有沒有新版房主
+   if(O.role==='host')checkNewerHost();else resumeGuest();return;}
+  if(O.role==='host'){Object.values(O.conns).forEach(c=>{if(c.open)try{c.send({t:'ping'});}catch(e){}});
    const now=Date.now();Object.entries(O.conns).forEach(([id,c])=>{
     if(c.__lastSeen&&now-c.__lastSeen>10000&&!c.__dead){c.__dead=true;hostOnClose(c);}});}
-  else if(O.hostConn&&O.hostConn.open&&!O.migrating){O.hostConn.send({t:'ping'});
+  else if(O.hostConn&&O.hostConn.open&&!O.migrating){try{O.hostConn.send({t:'ping'});}catch(e){}
    if(O.view&&O.view.phase!=='result'&&Date.now()-(O.lastHostMsg||0)>10000)guestLostHost();}
  },3000);}
 function stopHeartbeat(){if(O&&O.hbTimer){clearInterval(O.hbTimer);O.hbTimer=null;}}
 /* ---------- 套用 view 到既有 UI 全域 ---------- */
 let lastViewKey='';
-function applyView(v,bk){if(!O)return;O.view=v;if(bk)O.backup=bk;
+function applyView(v,bk){if(!O)return;O.view=v;if(v.hostVer)O.hostVer=v.hostVer;if(bk)O.backup=bk;
  players=v.players.length?v.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:p.ai,fighter:p.fighter,connected:p.connected})):players;
  spectators=v.spectators.slice();markers=v.markers.slice();logLines=v.log.slice();stepIdx=v.stepIdx;koLocked=v.ko;paused=v.paused;
  tourn=v.tourn?Object.assign(v.tourn,{current:v.tourn.current||null}):null;
@@ -1159,20 +1184,20 @@ function copyInvite(spec){const u=location.origin+location.pathname+'?room='+O.r
 function renderOnlineSelect(v){const doneMap=v.phase==='gift'?v.giftDone:v.chooseDone;
  const mySeat=(v.mySeats||[v.mySeat]).find(s=>!doneMap[s]);
  const me=v.players.find(p=>p.seat===(mySeat===undefined?v.mySeat:mySeat));window._onlineSeat=me?me.seat:-1;
- if(v.mySeat<0){$('#app').innerHTML=`<h1>選角中</h1><div class="timer" id="timer">45</div><div class="sub">選手正在${v.phase==='gift'?'幫隊友選角色':'二選一決定角色'}，觀眾看不到選了誰。</div>${specHTML(v)}<button class="btn ghost" onclick="leaveOnline()">離開觀眾席</button>`;return;}
+ if(v.mySeat<0){$('#app').innerHTML=`<h1>選角中</h1><div class="sub">選手正在${v.phase==='gift'?'幫隊友選角色':'二選一決定角色'}，觀眾看不到選了誰。</div>${specHTML(v)}<div class="submitbar"><div class="timer" id="timer">45</div><button class="btn ghost" onclick="leaveOnline()">離開觀眾席</button></div>`;return;}
  const done=mySeat===undefined;
- if(done){$('#app').innerHTML=`<h1>${v.phase==='gift'?'幫隊友選角色':'決定你的角色'}</h1><div class="timer" id="timer">45</div><div class="banner">你送出了，等其他人…<br>${v.players.map(p=>`${pname(p)}：${(v.phase==='gift'?v.giftDone[p.seat]:v.chooseDone[p.seat])?'已送出':'選角中…'}`).join('　')}</div>${specHTML(v)}`;return;}
+ if(done){$('#app').innerHTML=`<h1>${v.phase==='gift'?'幫隊友選角色':'決定你的角色'}</h1><div class="banner">你送出了，等其他人…<br>${v.players.map(p=>`${pname(p)}：${(v.phase==='gift'?v.giftDone[p.seat]:v.chooseDone[p.seat])?'已送出':'選角中…'}`).join('　')}</div>${specHTML(v)}<div class="submitbar"><div class="timer" id="timer">45</div><button class="btn" disabled>已送出，等其他人…</button></div>`;return;}
  const mate=v.players.find(x=>x.team===me.team&&x.seat!==me.seat);
  if(v.phase==='gift'){curCharDraw=(v.seatDraws||{})[me.seat]||v.myDraw||[];curCharPick=[];
-  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>幫隊友選角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="timer" id="timer">45</div><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>抽到 3 位，選 2 位給隊友 ${pname(mate)}，他再二選一。四人不可重複。</div>
+  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>幫隊友選角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>抽到 3 位，選 2 位給隊友 ${pname(mate)}，他再二選一。四人不可重複。</div>
   <div class="grid" style="grid-template-columns:1fr">${curCharDraw.map(id=>charCard(id,`pickCharGift('${id}',this)`)).join('')}</div>
   <button class="btn ghost" onclick="showPreview({draw:curCharDraw,mode:'gift',picked:curCharPick})">看 20 位預覽選角</button>
-  <button class="btn" id="giftOk" disabled onclick="onlineGift()">${seatRole(me)?seatRole(me)+'：':''}給隊友這 2 位</button>`;}
+  <div class="submitbar"><div class="timer" id="timer">45</div><button class="btn" id="giftOk" disabled onclick="onlineGift()">${seatRole(me)?seatRole(me)+'：':''}給隊友這 2 位</button></div>`;}
  else{window._selF=null;
-  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="timer" id="timer">45</div><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
+  $('#app').innerHTML=`${leaveBtn()}<div class="turnbanner">輪到你了</div><h1>決定你的角色${seatRole(me)?'・'+seatRole(me):''}</h1><div class="hint" id="submitStatus" style="text-align:center"></div><div class="sub" style="color:${pcolor(players[me.seat])}">${pname(me)}（${me.team===0?'藍隊':'紅隊'}）<br>隊友 ${pname(mate)} 給你這 2 位，二選一。</div>
   <div class="grid">${((v.seatGifts||{})[me.seat]||v.myGift||[]).map(id=>charCard(id,`pickFighter('${id}',this)`)).join('')}</div>
   <button class="btn ghost" onclick="showPreview({draw:((O.view.seatGifts||{})[window._onlineSeat]||O.view.myGift||[]),mode:'choose'})">看 20 位預覽選角</button>
-  <button class="btn" id="selOk" disabled onclick="onlineChoose()">${seatRole(me)?seatRole(me)+'：':''}就用這位</button>`;}}
+  <div class="submitbar"><div class="timer" id="timer">45</div><button class="btn" id="selOk" disabled onclick="onlineChoose()">${seatRole(me)?seatRole(me)+'：':''}就用這位</button></div>`;}}
 function renderOnlineBracket(v){const t=v.tourn;if(!t)return;
  const isHost=O.role==='host';
  const tn=x=>t.solo?t.entries[x].name:'第 '+(x+1)+' 隊（'+t.entries[x*2].name+'、'+t.entries[x*2+1].name+'）';
@@ -1197,7 +1222,7 @@ function renderOnlineBracket(v){const t=v.tourn;if(!t)return;
   :`<div class="banner">等房主開始這場…</div>`}`:''}
  ${matches.filter(m=>m!==next).map(line).join('')}
  ${t.fin!==null?`<div class="resultbanner">冠軍：${esc(tn(t.fin))}</div>`:''}
- ${winNames.length?`<div class="banner">已晉級在觀眾席等下一場：${winNames.map(esc).join('、')}</div>`:''}
+ ${t.fin===null&&winNames.length?`<div class="banner">已晉級在觀眾席等下一場：${winNames.map(esc).join('、')}</div>`:''}
  ${specHTML(v)}<button class="btn ghost" onclick="leaveOnline()">離開房間</button>${bottomNav('bracket')}`;}
 /* ---------- 意圖送出 ---------- */
 function sendIntent(m){if(!O)return;
@@ -1392,7 +1417,7 @@ function hostOnJoin(conn,msg){const G=O.G,id=String(msg.clientId||conn.peer),nam
  O.conns[id]=conn;conn.__cid=id;
  const exist=G.players.find(p=>p.clientId===id)||(G.tourn?G.tourn.entries.find(e=>e.clientId===id):null);
  if(msg.spectate&&!exist){if(!G.spectators.some(s=>s.id===id))G.spectators.push({id,name});}
- else if(exist){exist.connected=true;exist.name=name;clearTimeout(O.discTimers[id]);
+ else if(exist){exist.connected=true;if(!exist.name.includes('・主將')&&!exist.name.includes('・副將'))exist.name=name;clearTimeout(O.discTimers[id]);
   G.players.filter(x=>x.clientId===id).forEach(x=>{x.connected=true;x.aiTakeover=false;});}
  else if(G.phase!=='lobby'){conn.send({t:'err',msg:'這局已經開始，先進觀眾席看。'});
   if(!G.spectators.some(s=>s.id===id))G.spectators.push({id,name});}
@@ -1403,7 +1428,8 @@ function hostOnJoin(conn,msg){const G=O.G,id=String(msg.clientId||conn.peer),nam
    G.players.push({seat,name,team:seat%2,ai:false,clientId:id,connected:true,joinSeq:G.players.length,fighter:null});
    G.players.sort((a,b)=>a.seat-b.seat);}}
  conn.send({t:'state',view:makeView(G,id),backup:backupOf(G)});broadcast();}
-function hostOnClose(conn){const id=conn.__cid;if(!id)return;delete O.conns[id];const G=O.G;
+function hostOnClose(conn){const id=conn.__cid;if(!id)return;if(O.conns[id]&&O.conns[id]!==conn)return; // 已有新連線接回，舊連線關閉不算斷線
+ delete O.conns[id];const G=O.G;
  const p=G.players.find(x=>x.clientId===id)||(G.tourn?G.tourn.entries.find(e=>e.clientId===id):null);
  const si=G.spectators.findIndex(s=>s.id===id);if(si>=0)G.spectators.splice(si,1);
  if(p){G.players.filter(x=>x.clientId===id).forEach(x=>x.connected=false);p.connected=false;broadcast();
@@ -1416,7 +1442,7 @@ function hostOnClose(conn){const id=conn.__cid;if(!id)return;delete O.conns[id];
    broadcast();},30000);}
  else broadcast();}
 function createHostPeer(retries){retries=retries||0;
- O.peer=new Peer('le-shuangxing-'+O.room,PEER_OPTS);
+ O.peer=new Peer(peerIdFor(O.G.hostVer||1),PEER_OPTS);
  O.peer.on('open',()=>{O.migrating=false;broadcast();});
  O.peer.on('connection',conn=>{conn.on('data',m=>{conn.__lastSeen=Date.now();
    if(conn.__dead&&conn.__cid){conn.__dead=false;O.conns[conn.__cid]=conn; // 心跳回來就接回，不等AI接管
@@ -1427,32 +1453,55 @@ function createHostPeer(retries){retries=retries||0;
   conn.on('close',()=>hostOnClose(conn));});
  O.peer.on('error',e=>{if(e.type==='unavailable-id'&&retries<15)setTimeout(()=>createHostPeer(retries+1),2000);});}
 function connectGuest(attempt){attempt=attempt||0;O.peer=new Peer(undefined,PEER_OPTS);
- O.peer.on('open',()=>{const conn=O.peer.connect('le-shuangxing-'+O.room,{reliable:true});O.hostConn=conn;let got=false;
+ O.peer.on('open',()=>{const conn=O.peer.connect(peerIdFor(O.hostVer||1),{reliable:true});O.hostConn=conn;let got=false;
   conn.on('open',()=>conn.send({t:'join',clientId:myClientId,name:oName(),spectate:O.role==='spectator'}));
   conn.on('data',m=>{if(!m)return;O.lastHostMsg=Date.now();
    if(m.t==='ping')return;
    if(m.t==='state'){got=true;O.migrating=false;applyView(m.view,m.backup);}
    else if(m.t==='err')alert(m.msg);});
-  conn.on('close',()=>{if(O&&O.view&&O.view.phase!=='result')guestLostHost();});
+  conn.on('close',()=>{if(O&&O.hostConn===conn&&O.view&&O.view.phase!=='result')guestLostHost();});
   setTimeout(()=>{if(!got&&attempt<8&&O&&!O.migrating){try{O.peer.destroy();}catch(e){}connectGuest(attempt+1);}},3500);});
  O.peer.on('error',e=>{if(e.type==='peer-unavailable'&&attempt<8&&O&&!O.migrating)setTimeout(()=>connectGuest(attempt+1),2000);});}
+/* 探測某版本房主：收到 state 就接管這條連線，之後每次 state 都 applyView（接手後畫面持續更新） */
+function probeHost(ver,timeoutMs,onState,onFail){
+ const probe=new Peer(undefined,PEER_OPTS);let settled=false;
+ const fail=()=>{if(settled)return;settled=true;try{probe.destroy();}catch(e){}onFail&&onFail();};
+ probe.on('open',()=>{const c=probe.connect(peerIdFor(ver),{reliable:true});
+  c.on('open',()=>c.send({t:'join',clientId:myClientId,name:oName(),spectate:O.role==='spectator'}));
+  c.on('data',m=>{if(!O||!m)return;O.lastHostMsg=Date.now();
+   if(m.t==='ping')return;
+   if(m.t==='state'){if(!settled){settled=true;clearTimeout(tm);
+     if(O.role==='host'){ // 舊房主降為一般玩家：停掉房主計時與舊連線，接回自己的座位
+      clearTimeout(O.phaseTimer);clearTimeout(O.battleTimerO);
+      Object.values(O.discTimers||{}).forEach(clearTimeout);
+      const oldPeer=O.peer;O.conns={};O.G=null;
+      O.role=(m.view.mySeat>=0)?'guest':'spectator';
+      if(oldPeer&&oldPeer!==probe)setTimeout(()=>{try{oldPeer.destroy();}catch(e){}},300);}
+     const prevPeer=O.peer;O.peer=probe;O.hostConn=c;O.migrating=false;O.checkingVer=false;O.hostVer=m.view.hostVer||ver;
+     if(prevPeer&&prevPeer!==probe)setTimeout(()=>{try{prevPeer.destroy();}catch(e){}},300);}
+    applyView(m.view,m.backup);onState&&onState(m);} // 每次 state 都套用，不只第一筆
+   else if(m.t==='err')alert(m.msg);});
+  c.on('close',()=>{if(O&&O.hostConn===c&&O.view&&O.view.phase!=='result')guestLostHost();});});
+ probe.on('error',()=>{if(!settled)fail();});
+ const tm=setTimeout(fail,timeoutMs);}
+function checkNewerHost(){if(!O||O.role!=='host'||O.checkingVer)return;O.checkingVer=true;
+ const next=(O.G.hostVer||O.hostVer||1)+1;
+ probeHost(next,3000,null,()=>{O.checkingVer=false;if(O&&O.role==='host')broadcast();});} // 沒新版就繼續當房主並同步大家
+function resumeGuest(){if(!O||O.role==='host'||O.checkingVer||O.migrating)return;O.checkingVer=true;
+ const cur=O.hostVer||1;
+ probeHost(cur,3000,null,()=>probeHost(cur+1,3000,null,()=>{O.checkingVer=false;guestLostHost();}));}
 function guestLostHost(){if(!O||O.migrating||!O.backup)return;O.migrating=true;
  const me=O.view?O.view.players.find(p=>p.clientId===myClientId):null;
  const seq=me?me.joinSeq:99;const delay=seq<=1?1500:1500+(seq-1)*5000;
  const app=$('#app');if(app)app.insertAdjacentHTML('afterbegin','<div class="banner">跟房主斷線了，嘗試接回／換最久在線的人當房主…</div>');
  setTimeout(()=>{if(!O||!O.migrating)return;
-  const probe=new Peer(undefined,PEER_OPTS);let done=false;
-  probe.on('open',()=>{const c=probe.connect('le-shuangxing-'+O.room,{reliable:true});
-   c.on('open',()=>c.send({t:'join',clientId:myClientId,name:oName(),spectate:O.role==='spectator'}));
-   c.on('data',m=>{if(O)O.lastHostMsg=Date.now();
-     if(m&&m.t==='ping')return;
-     if(m&&m.t==='state'&&!done){done=true;O.peer=probe;O.hostConn=c;O.migrating=false;
-     c.on('close',()=>{if(O&&O.view&&O.view.phase!=='result')guestLostHost();});applyView(m.view,m.backup);}});
-   setTimeout(()=>{if(!done){done=true;try{probe.destroy();}catch(e){}promoteToHost();}},3000);});
-  probe.on('error',()=>{if(!done){done=true;promoteToHost();}});},delay);}
+  const cur=O.hostVer||1;
+  probeHost(cur,2500,null,()=>{if(!O||!O.migrating)return;
+   probeHost(cur+1,2500,null,()=>{if(O&&O.migrating)promoteToHost();});});},delay);}
 function promoteToHost(){if(!O||!O.backup)return;const b=O.backup;
- O.role='host';O.conns={};O.discTimers={};
+ O.role='host';O.conns={};O.discTimers={};O.checkingVer=false;
  const G=newG(b.mode);Object.assign(G,{phase:b.phase,players:b.players,spectators:b.spectators,state:b.state,markers:b.markers,log:b.log,stepIdx:b.stepIdx,ko:b.ko,tourn:b.tourn,started:b.started});
+ G.hostVer=(b.hostVer||O.hostVer||1)+1;O.hostVer=G.hostVer; // 換房主版本號+1，新連線名 房號-2
  O.G=G;
  G.players.forEach(p=>{if(p.clientId!==myClientId&&!p.ai)p.connected=false;});
  if(G.tourn)G.tourn.entries.forEach(e=>{if(e.clientId!==myClientId&&!e.ai)e.connected=false;});
@@ -1469,7 +1518,7 @@ function promoteToHost(){if(!O||!O.backup)return;const b=O.backup;
  broadcast();}
 /* ---------- 入口 ---------- */
 function enterOnline(role,room,mode){window.ONLINE=true;lastViewKey='';
- O={role,room:String(room),conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null};
+ O={role,room:String(room),conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null,hostVer:1};
  $('#app').innerHTML='<h1>雙星擂台連線</h1><div class="banner">連線進房中…房號 '+esc(room)+'</div>'; // 先放進房中，房主 broadcast 畫房間蓋掉它（不可放最後蓋房間）
  if(role==='host'){O.G=newG(mode&&mode.startsWith('tourn')?'tourn':(mode||'team'));
   if(O.G.mode==='tourn')O.G.tourn={solo:mode==='tourn-solo',entries:[{name:oName(),ai:false,clientId:myClientId,connected:true,joinSeq:0}],qf:[null,null,null,null],sf:[null,null],fin:null,thirdRes:null,current:null,draws:{},used:{}};
@@ -1513,14 +1562,14 @@ async function startOnlineMatchmaking(){const tok=++mmToken;const txt=$('#mmTxt'
  if(tok!==mmToken)return;
  // PeerJS 匹配房：先到的人當房主等人，湊滿或逾時 AI 補位
  window.ONLINE=true;lastViewKey='';
- O={role:'guest',room:'mm',conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null,matchmaking:true};
+ O={role:'guest',room:'mm',conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null,matchmaking:true,hostVer:1};
  startHeartbeat();
  const startedAt=Date.now();
  const tryHost=()=>{if(tok!==mmToken)return;
   O.role='host';O.room='mm';O.G=newG('team');
   O.G.players=[{seat:0,name:oName(),team:0,ai:false,clientId:myClientId,connected:true,joinSeq:0,fighter:null}];
   let claimed=false;
-  O.peer=new Peer('le-shuangxing-mm',PEER_OPTS);
+  O.peer=new Peer(peerIdFor(1),PEER_OPTS);
   O.peer.on('open',()=>{claimed=true;txt.textContent='匹配中…等其他玩家加入（'+(sbOk?'已進 Supabase 等待名單':'等待名單表未建，用匹配房')+'）';
    mmOnlineTimer=setInterval(()=>{if(tok!==mmToken){clearInterval(mmOnlineTimer);return;}
     const humans=O.G.players.filter(p=>!p.ai).length;
