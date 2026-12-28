@@ -1354,7 +1354,9 @@ function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();
 function stopHeartbeat(){if(O&&O.hbTimer){clearInterval(O.hbTimer);O.hbTimer=null;}}
 /* ---------- 套用 view 到既有 UI 全域 ---------- */
 let lastViewKey='';
-function applyView(v,bk){if(!O)return;O.view=v;if(v.hostVer)O.hostVer=v.hostVer;if(bk)O.backup=bk;
+function applyView(v,bk){if(!O)return;
+ if(O.role==='host'&&O.hostClaimed&&v.hostVer&&v.hostVer<((O.G&&O.G.hostVer)||O.hostVer||1))return;
+ O.view=v;if(v.hostVer)O.hostVer=v.hostVer;if(bk)O.backup=bk;
  players=v.players.length?v.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:p.ai,fighter:p.fighter,connected:p.connected})):players;
  spectators=v.spectators.slice();markers=v.markers.slice();logLines=v.log.slice();stepIdx=v.stepIdx;koLocked=v.ko;paused=v.paused;
  tourn=v.tourn?Object.assign(v.tourn,{current:v.tourn.current||null}):null;
@@ -1691,7 +1693,7 @@ function hostOnClose(conn){if(!O||O.role!=='host'||!O.G)return;const id=conn.__c
    broadcast();},30000);}
  else broadcast();}
 function clearHostTimers(){if(!O)return;clearTimeout(O.phaseTimer);clearTimeout(O.battleTimerO);
- clearTimeout(O.migrateTimer);Object.values(O.discTimers||{}).forEach(clearTimeout);O.discTimers={};
+ clearTimeout(O.migrateTimer);clearTimeout(O.recheckTimer);Object.values(O.discTimers||{}).forEach(clearTimeout);O.discTimers={};
  if(typeof vsTimer!=='undefined')clearTimeout(vsTimer);}
 function createHostPeer(tries){tries=tries||0;if(!O||O.role!=='host'||!O.G)return;
  const ver=O.G.hostVer||1;O.hostClaimed=false; // 搶到連線名才算房主
@@ -1749,19 +1751,22 @@ function probeHost(ver,timeoutMs,onState,onFail,opts){opts=opts||{};
      if(prevPeer&&prevPeer!==probe)setTimeout(()=>{try{prevPeer.destroy();}catch(e){}},300);}
     applyView(m.view,m.backup);onState&&onState(m);} // 每次 state 都套用，不只第一筆
    else if(m.t==='err')alert(m.msg);});
-  c.on('close',()=>{if(O&&O.hostConn===c&&O.view&&O.view.phase!=='result')guestLostHost();});});
+  c.on('close',()=>{if(O&&O.role!=='host'&&O.hostConn===c&&O.view&&O.view.phase!=='result')guestLostHost();});});
  probe.on('error',()=>{if(!settled)fail();});
  const tm=setTimeout(fail,timeoutMs);}
 function probeVers(vers,i,onFail){if(i>=vers.length){onFail&&onFail();return;}
  probeHost(vers[i],2500,null,()=>probeVers(vers,i+1,onFail));}
-function checkNewerHost(){if(!O||O.role!=='host'||O.checkingVer)return;O.checkingVer=true;
+function checkNewerHost(rechecks){if(!O||O.role!=='host'||O.checkingVer)return;O.checkingVer=true;
  const my=(O.G&&O.G.hostVer)||O.hostVer||1;
  probeVers([my+1,my+2,my+3],0,()=>{O.checkingVer=false;
-  if(O&&O.role==='host')broadcast();});} // 沒更高版就繼續當房主並同步大家
+  if(O&&O.role==='host'){broadcast();
+   // 客人可能在我們回來後才 promote：10秒後再查一次更高版，有就降級，避免分裂
+   if((rechecks||0)<2){clearTimeout(O.recheckTimer);
+    O.recheckTimer=setTimeout(()=>{if(O&&O.role==='host')checkNewerHost((rechecks||0)+1);},10000);}}});}
 function resumeGuest(){if(!O||O.role==='host'||O.checkingVer||O.migrating)return;O.checkingVer=true;
  const cur=O.hostVer||1;
  probeVers([cur,cur+1,cur+2],0,()=>{O.checkingVer=false;guestLostHost();});}
-function guestLostHost(){if(!O||O.migrating||!O.backup)return;O.migrating=true;
+function guestLostHost(){if(!O||O.role==='host'||O.migrating||!O.backup)return;O.migrating=true;
  const rank=(O.view&&O.view.takeoverRank!==undefined)?O.view.takeoverRank:99;
  const eff=rank>=100?8+(rank-100):rank; // 觀眾最後接手
  const delay=800+eff*3500; // 報名順序依序接手
@@ -1769,9 +1774,10 @@ function guestLostHost(){if(!O||O.migrating||!O.backup)return;O.migrating=true;
  clearTimeout(O.migrateTimer);
  O.migrateTimer=setTimeout(()=>{if(!O||!O.migrating)return;
   const cur=O.hostVer||1;
-  probeVers([cur,cur+1,cur+2],0,()=>{if(O&&O.migrating)promoteToHost();});},delay);}
-function promoteToHost(){if(!O||!O.backup)return;const b=O.backup;
- O.role='host';O.conns={};O.discTimers={};O.checkingVer=false;
+  probeVers([cur,cur+1,cur+2,cur,cur+1],0,()=>{if(O&&O.migrating)promoteToHost();});},delay);} // promote前再探一次原房主/新房主
+function promoteToHost(){if(!O||O.role==='host'||!O.backup)return;const b=O.backup;
+ const oldPeer=O.peer;O.hostConn=null; // 清舊房主連線：它之後關閉不可誤觸 guestLostHost
+ O.role='host';O.conns={};O.discTimers={};O.checkingVer=false;O.migrating=false;
  const G=newG(b.mode);Object.assign(G,{phase:b.phase,players:b.players,spectators:b.spectators,state:b.state,markers:b.markers,log:b.log,stepIdx:b.stepIdx,ko:b.ko,tourn:b.tourn,started:b.started});
  G.hostVer=(b.hostVer||O.hostVer||1)+1;O.hostVer=G.hostVer; // 換房主版本號+1，新連線名 房號-2
  O.G=G;
@@ -1781,6 +1787,7 @@ function promoteToHost(){if(!O||!O.backup)return;const b=O.backup;
  if(G.phase==='gift'||G.phase==='choose'){hostStartSelect();}
  else if(G.phase==='build'){hostStartBuild();}
  createHostPeer();startHeartbeat();
+ if(oldPeer&&oldPeer!==O.peer)setTimeout(()=>{try{oldPeer.destroy();}catch(e){}},300);
  if(G.phase==='battle'&&!G.ko)hostScheduleStep();
  // 舊房主 30 秒沒回來 AI 接管其座位
  G.players.filter(p=>!p.ai&&p.clientId!==myClientId).forEach(p=>{
