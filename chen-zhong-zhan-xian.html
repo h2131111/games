@@ -1794,6 +1794,7 @@ function renderBoard(){
    const baseCy=cy+2, feet=cy+9, ix=cx-anchorX*tw;
   const ringCol=u.side==="hero"?"#4fe8e2":u.elite?"#f0cd8a":"#ff5348";
   const _prev=_prevUnitXY[u.uid],_dx=_prev?_prev[0]-cx:0,_dy=_prev?_prev[1]-cy:0;
+  const _prevHp=(window._prevUnitHP||(window._prevUnitHP={}))[u.uid];const _dmg=_prevHp!=null&&u.hp<_prevHp?_prevHp-u.hp:0;window._prevUnitHP[u.uid]=u.hp;
   s+=`<g class="unit ${mine?"mine":""}" ${u.side==="hero"?`data-hero-id="${u.id}" data-cx="${cx}" data-cy="${cy}"`:""} style="pointer-events:none">`;
   if(!_reduceMotion&&(_dx||_dy)){_boardLockUntil=Date.now()+380;s+=`<animateTransform attributeName="transform" type="translate" values="${_dx} ${_dy};0 0" dur="0.38s" calcMode="spline" keySplines="0.22 0.8 0.3 1" fill="freeze"/>`;}
   _prevUnitXY[u.uid]=[cx,cy];
@@ -1823,8 +1824,8 @@ function renderBoard(){
   const lw=Math.min(66,Math.max(38,label.length*10.5+10));
   s+=`<rect x="${cx-lw/2}" y="${baseCy+8}" width="${lw}" height="15" rx="7.5" fill="#0b2029e8" stroke="${ringCol}"/>`;
   s+=`<text x="${cx}" y="${baseCy+19.5}" text-anchor="middle" font-size="${label.length>6?9.5:10.5}" font-weight="900" fill="#ffe2a3" style="pointer-events:none">${label}</text>`;
-  const toks=[u.burn>0?"🔥":"",u.slow>0||u.slowMove>0?"🐌":"",u.mark?"◎":""].filter(Boolean);
-  if(toks.length)s+=`<text x="${cx+21}" y="${baseCy+4}" font-size="12" style="pointer-events:none">${toks.join("")}</text>`;
+  const toks=[u.burn>0?"🔥燃":"",u.slow>0||u.slowMove>0?"🐌緩":"",u.mark?"◎標":""].filter(Boolean);
+  if(toks.length)s+=`<text x="${cx}" y="${baseCy+30}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffd9a8" style="pointer-events:none;paint-order:stroke" stroke="rgba(4,20,27,.92)" stroke-width="3">${toks.join(" ")}</text>`;
   if(u.active&&u.active.length)s+=`<text x="${cx}" y="${baseCy+33}" text-anchor="middle" font-size="10" font-weight="900" fill="#f0cd8a" style="pointer-events:none">${u.active.map(e=>e.kind==="summon"?"召喚":"●".repeat(Math.max(0,e.uses))+"○".repeat(Math.max(0,(e.maxUses||e.uses)-e.uses))).join(" ")}</text>`;
   if(u.elite)s+=`<text x="${cx}" y="${feet-th-4}" text-anchor="middle" font-size="11" font-weight="900" fill="#ffe2a3" style="pointer-events:none;paint-order:stroke" stroke="rgba(4,20,27,.92)" stroke-width="3.5">精英</text>`;
    if(u.summon)s+=`<text x="${cx}" y="${feet-th-4}" text-anchor="middle" font-size="11" font-weight="900" fill="#aef0e8" style="pointer-events:none">${u.name}</text>`;
@@ -1832,6 +1833,7 @@ function renderBoard(){
    s+=`<g class="my-token-badge"><polygon points="${cx},${by-12} ${cx+11},${by} ${cx},${by+12} ${cx-11},${by}" fill="#f0cd8a" stroke="#fff3d6" stroke-width="2"/><text x="${cx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#3a2405">你</text></g>`;}
   if(isFocus){const fc=u.side==="foe"?"#ff8a7a":isAI(u)?"#c4a8ff":"#ffe9bb";const ay=feet-th-18;
    s+=`<g class="turn-arrow"><polygon points="${cx-15},${ay-17} ${cx+15},${ay-17} ${cx},${ay+3}" fill="${fc}" stroke="#2c1e08" stroke-width="1.6"/></g>`;}
+  if(!_reduceMotion&&_dmg>0){s+=`<g class="hit-fx" style="pointer-events:none"><animateTransform attributeName="transform" type="translate" values="0 0;-3 0;3 0;-2 0;0 0" dur="0.32s" fill="freeze"/><text x="${cx}" y="${feet-th-16}" text-anchor="middle" font-size="17" font-weight="900" fill="#ff8a7a" style="paint-order:stroke" stroke="rgba(20,4,4,.95)" stroke-width="4">-${_dmg}</text></g>`;}
   s+=`</g>`;
  }
  s+=`<rect x="0" y="0" width="700" height="560" fill="url(#vigG)" style="pointer-events:none"/>`;
@@ -2243,11 +2245,13 @@ function checkEnd(){
   finish(true,"敵人全數退散，守鐘人從塔裡走出來，手裡還提著那盞燈。");return true;}
  return false;}
 function finish(win,text){
+ if(S._finished)return;S._finished=true;
  S.over=true;S.phase="over";S.hl.clear();
  $("end").style.display="block";
  $("endTitle").textContent=win?"本章完成":"本章失敗";
  $("endText").textContent=text+"（第 "+S.round+" 輪・"+S.party.total+" 人隊伍：真人 "+S.party.humans+"＋AI "+S.party.ai+"・敵人等級 Lv"+S.foeLevel+"）";
 if(win){S.gold+=8;S.xp+=10;}
+ var _coinAward=win?150:50;try{var _ck="leyou-coins-awards-chenzhong",_done=JSON.parse(localStorage.getItem(_ck)||"[]");var _gid="ch1-"+Date.now()+"-"+S.round;_done.push(_gid);localStorage.setItem(_ck,JSON.stringify(_done.slice(-50)));localStorage.setItem("leyou-coins",String((parseInt(localStorage.getItem("leyou-coins")||"300",10)||300)+_coinAward));}catch(e){_coinAward=0;}
  SAVE.gold+=S.gold;SAVE.xp+=S.xp;if(win)SAVE.ch1=true;
  const levelLog=[];
  heroes().forEach(u=>{const before=levelOf(u.id);
@@ -2267,7 +2271,7 @@ if(win){S.gold+=8;S.xp+=10;}
  levelLog.forEach(m=>log("⬆️ "+m));
  WS.open=true;render();
  $("end").style.display="block";
- $("shop").innerHTML="<p>金幣 "+S.gold+"・經驗 "+S.xp+"・累計金幣 "+SAVE.gold+"</p>"
+ $("shop").innerHTML="<p>🪙 樂幣 +"+_coinAward+"（平台幣，已入帳）</p><p>金幣 "+S.gold+"・經驗 "+S.xp+"・累計金幣 "+SAVE.gold+"</p>"
   +"<p>"+heroes().map(u=>u.name+" Lv"+levelOf(u.id)+"（經驗 "+xpOf(u.id)+(nextLevelXp(u.id)?"/"+nextLevelXp(u.id):"，滿等")+"，血量上限 "+maxHpOf(u.id)+"）").join("、")+"</p>"
   +(levelLog.length?"<p>⬆️ "+levelLog.join("<br>⬆️ ")+"</p>":"")
   +"<p>"+growthLog.join("、")+"</p>"
@@ -2391,6 +2395,7 @@ if(new URLSearchParams(location.search).has("auto")){
   var clone=w.cloneNode(true);
   var gd=clone.querySelector("#myGoalDetail"),gs=clone.querySelector("#myGoalDesc");
   if(gd)gd.textContent="目標進行中";if(gs)gs.textContent="";
+  clone.querySelectorAll("#cards .card.sel").forEach(function(el){el.classList.remove("sel");});
   ["drawMod","restMod"].forEach(function(id){var m=document.getElementById(id);
    if(m&&m.classList.contains("open"))clone.appendChild(m.cloneNode(true));});
   return clone.innerHTML}
@@ -2490,7 +2495,7 @@ detail:[
 ["🪤","地形：紅色鏽刺陷阱踩到受2傷後移除（推拉進去也算）；藍色積水是難行地形，進入花2移動"],["🎁","寶箱：外室與內室角落各一個（內室的開門後才看得到），內容不明，回合結束時站在上面才開得開，路過不算。兩個都在偏離主線的角落，繞過去拿會花移動、晚到銅門或離鐘衛長更遠——順路還是繞路自己衡量。開到的金幣／裝備就算本章失敗也保留"],
 ["🏷️","指示物有才顯示：🔥燃燒、🐌緩速、◎獵標、持續次數圓點；血量徽章的 +N 是護盾"],["😴","短休：選牌前可做，回收全部棄牌、隨機永久失去 1 張；不滿意可受 1 傷重抽一次。不回血、不刷新裝備，照常選牌行動"],["🌙","長休：整輪不行動（先攻99），回血 2、回收棄牌並自選永久失去 1 張、橫置裝備刷新"],["🃏","帶進場 10 張全在手上，每輪打 2 張進棄牌；手牌不足 2 張必須休息，休息也湊不回 2 張就力竭退場"]]},
 {t:"判定牌組",rows:[["🎴","每位英雄自己一副判定牌組，敵人共用一副；基準 20 張：+0×6、+1×5、-1×5、+2、-2、×2、落空各 1"],["🔢","結算順序：攻擊加成先加 → 翻判定牌（×2 倍增、落空歸零）→ 再扣護盾"],["🖐️","真人攻擊時自己點牌抽判定牌；AI 隊友與敵人自動翻"],["⚖️","優勢翻 2 張選好、劣勢翻 2 張選差；有同伴與目標相鄰是優勢，被 3 隻以上敵方包圍是劣勢，兩者抵銷；單人隊伍時敵人不夾擊優勢"],["🔁","滾動判定翻到再翻一張累加（滾動+1／護盾／治療／推開等）"],["✨","祝福把 ×2 洗入自己判定牌組、詛咒把落空洗入，翻到後移除不回牌組；牌組翻完自動洗回，祝福詛咒不跟著洗回"],["👀","自己判定牌組剩幾張看角色卡與裝備欄；點敵人看血盾攻移"]]},
-{t:"成長工坊",rows:[["⬆️","等級：每位英雄獨立經驗，最高 Lv6，累計經驗 30/70/120/180/250 升到 Lv2/3/4/5/6；參戰英雄各得本章經驗"],["🃏","升級新牌：每升一級在工坊・等級頁二選一張新牌加入牌池，組牌時決定帶不帶，進場固定帶 10 張"],["❤️","升級血量：磬守／鉚生／砧心每級血量上限 +2，其餘 +1"],["👹","敵人隨隊伍平均等級變強：平均 Lv3 起敵人血量增加，平均 Lv5 起攻擊 +1，鐘衛長血量也增加"],["⭐","章節完成每位參戰英雄成長點 +1，個人目標達成再 +1，升級再 +1（學專長）"],["🌱","專長：花成長點學，改自己的判定牌組（移除 -1、-1 換 +1、加 +2、加滾動效果），每位英雄專長池不同；工坊專長頁看得到改完的牌組組成，存檔保存、下一場生效"],["🎒","裝備：工坊用金幣買，武器／防具／飾品各裝 1 件；消耗型整章一次、用完移除，橫置型長休刷新"],["🔨","強化：花金幣強化一張牌的一個效果點 +1（傷害／治療／移動等），費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效"],["🪙","金幣是遊戲內貨幣；樂幣是平台幣，兩者不能互換"]]},
+{t:"成長工坊",rows:[["⬆️","等級：每位英雄獨立經驗，最高 Lv6，累計經驗 30/70/120/180/250 升到 Lv2/3/4/5/6；參戰英雄各得本章經驗"],["🃏","升級新牌：每升一級在工坊・等級頁二選一張新牌加入牌池，組牌時決定帶不帶，進場固定帶 10 張"],["❤️","升級血量：磬守／鉚生／砧心每級血量上限 +2，其餘 +1"],["👹","敵人隨隊伍平均等級變強：平均 Lv3 起敵人血量增加，平均 Lv5 起攻擊 +1，鐘衛長血量也增加"],["⭐","章節完成每位參戰英雄成長點 +1，個人目標達成再 +1，升級再 +1（學專長）"],["🌱","專長：花成長點學，改自己的判定牌組（移除 -1、-1 換 +1、加 +2、加滾動效果），每位英雄專長池不同；工坊專長頁看得到改完的牌組組成，存檔保存、下一場生效"],["🎒","裝備：工坊用金幣買，武器／防具／飾品各裝 1 件；消耗型整章一次、用完移除，橫置型長休刷新"],["🔨","強化：花金幣強化一張牌的一個效果點 +1（傷害／治療／移動等），費用隨效果與多目標遞增，牌面標 ✦，存檔保存、下一場生效"],["🪙","金幣是遊戲內貨幣；樂幣是平台幣，兩者不能互換；本章結算樂幣：完成 +150、失敗 +50，一局一次"],["👀","觀戰：網址加 ?spectate=1 唯讀看戰場，看不到別人的個人目標與已選牌"],["📴","斷線別關頁面等重連；房主斷線客人畫面會停住，先語音確認，真的回不來回大廳重開（成長存檔保留）"]]},
 {t:"章節間事件",rows:[["🚪","章節結算後回程會遇到一件事，全隊二選一決定"],["🤔","事件只給情境與選項，不先說下一章會發生什麼；決定後下一章開局時才會知道"],["📖","目前第一章可玩，目標 15 章；事件的影響會保存，下一章（或重玩）開局生效"]]},
 {t:"勝敗",rows:[["🏆","勝利：須先推開銅門進內室，再達成目標——救守鐘人＝擊退所有敵人；奪銅鑰匙＝擊倒鐘衛長。銅門未開，不算完成"],["💀","敗北①全員倒下：所有英雄都倒下，本章失敗"],["⏳","敗北②超時：第 16 輪結束、進入第 17 輪仍未達成目標，本章失敗"],["🃏","敗北③力竭：手牌不足 2 張、休息也湊不回 2 張的英雄力竭退場、本章不回場；全員倒下或力竭退場，本章失敗"],["💰","失敗也保留本章已得的金幣與經驗（寶箱開到的也保留）；勝利另外 +8 金幣、+10 經驗。金幣、經驗、成長點保留，回城在工坊學專長、買裝備、強化牌"],["🔥","強牌用完消耗，本章不回"]]},
 {t:"常見問題",rows:[["◎","金色「你」徽章＋光圈是你的角色，開章前在選角區自己選"],["👹","點敵人棋子或順序標籤看敵人資訊（血盾攻移、特殊能力、狀態）"],["🎧","語音在房間左下，全體／團隊可切"],["🤖","AI 隊友不用你控；想自己控全部，點「一人控全部」切換，隨時可切回 AI 自動"],["▶","棋盤上方橫幅寫現在階段與等誰／輪到誰；輪到的棋子有大光圈＋箭頭，順序列高亮"],["🎴","真人攻擊自己抽判定牌，抽完看結果按確定；翻牌結果也會跳提示"]]}],
@@ -2515,4 +2520,6 @@ svg.addEventListener('click',function(e){if(moved){e.stopPropagation();e.prevent
 svg.addEventListener('wheel',function(e){e.preventDefault();zoom(e.deltaY<0?0.85:1.18,e.clientX,e.clientY)},{passive:false});
 svg.addEventListener('dblclick',function(){vb={x:0,y:0,w:700,h:560};apply()});
 document.getElementById('zoomIn').onclick=function(){zoom(0.75)};document.getElementById('zoomOut').onclick=function(){zoom(1.33)};document.getElementById('zoomReset').onclick=function(){vb={x:0,y:0,w:700,h:560};apply()};apply()})();
-</script><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script></body></html>
+</script><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script><script src="coins-sync.js"></script>
+<script src="le-fix-20261229.js?v=1"></script>
+</body></html>
