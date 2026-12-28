@@ -187,7 +187,7 @@ button.goalchip:active{background:#fdf3d8}
  <div id="mapCtl">
   <div class="modes"><button id="btn-mode-vote">投票選圖</button><button id="btn-mode-host">房主選圖</button></div>
   <div class="modes"><button id="btn-game-standard">標準四回合</button><button id="btn-game-full">六線完整版</button></div>
-  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button><button id="btn-tutorial">教學</button></div>
+  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button><button id="btn-tutorial">教學</button><button id="btn-history">紀錄</button></div>
   <div id="mapHint"></div>
   <div class="row"><button id="btn-map-leave">離開</button><button class="primary grow" id="btn-map-start">開始</button><button class="grow" id="btn-single-force">不等了，用目前人數開始</button></div>
  </div>
@@ -220,7 +220,7 @@ button.goalchip:active{background:#fdf3d8}
 <button class="primary" id="btn-goal-start">開始規劃</button></div></div>
 
 <div class="modal" id="tutorialOpen" role="dialog" aria-modal="true" aria-labelledby="tutTitle"><div class="box">
-<div class="tut-step"><span class="tut-no" id="tutNo">教學 1 / 5</span><h2 id="tutTitle"></h2><div id="tutBody"></div></div>
+<div class="tut-step"><span class="tut-no" id="tutNo">教學 1 / 7</span><h2 id="tutTitle"></h2><div id="tutBody"></div></div>
 <div class="tut-dots" id="tutDots"></div>
 <div class="tut-btns"><button id="btn-tut-skip">跳過教學</button><button id="btn-tut-prev">上一步</button><button class="primary" id="btn-tut-next">下一步</button></div>
 </div></div>
@@ -241,6 +241,7 @@ button.goalchip:active{background:#fdf3d8}
 <div class="modal" id="rulesModal"><div class="box">
  <div class="row"><h2 class="grow" style="margin:0">規則書</h2><button id="rulesDetail">詳細版</button><button id="rulesSimple">簡潔版</button><button id="rulesClose">關閉</button></div>
  <div id="rulesBody"></div></div></div>
+<div class="modal" id="historyOpen" role="dialog" aria-modal="true"><div class="box"><h2>對局紀錄</h2><div id="historyBody"></div><div class="row" style="margin-top:12px"><button id="btn-history-clear">清除紀錄</button><button class="primary grow" id="btn-history-close">關閉</button></div></div></div>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -1024,7 +1025,7 @@ function stationDisc(i,opt){opt=opt||{};const p=P[i],r=opt.r||0.165,st=startIdx(
  t.textContent=SYM[MAP.sym[i]]}
 function startRing(i,r){const p=P[i],st=startIdx(i);if(st<0)return;
  el('circle',{cx:p[0],cy:p[1],r:(r||0.165)+.055,fill:'none',stroke:COLORS[st],'stroke-width':.048});
- const t=el('text',{x:p[0],y:p[1]-(r||0.165)-.10,'font-size':.20,'text-anchor':'middle','font-weight':800,
+ const t=el('text',{x:p[0],y:p[1]-(r||0.165)-.12,'font-size':.24,'text-anchor':'middle','font-weight':800,
   fill:COLORS[st],stroke:'#fffdf6','stroke-width':.06,'paint-order':'stroke','pointer-events':'none'});
  t.textContent='起'}
 function allStarts(r){MAP.starts.slice(0,activePenCount).forEach(st=>startRing(st,r))}
@@ -1147,456 +1148,6 @@ function drawStationsHuandu(){
  allStarts(0.175);
 }
 
-/* ---------- 花都繪製（照 organic 樣本：6扇區x內/外+中央廣場、粗實線分區、虛線路線、橘虛線高架） ---------- */
-const HD_BOUNDS=[-Math.PI,-2.02,-0.95,-0.08,0.92,2.28,Math.PI];
-const HD_NAMES=['花市區','劇院區','學院區','河畔區','市集區','庭園區'];
-const HD_IN=['#f6dfae','#f5cbb4','#ddcde9','#b9e0d9','#f7d3a2','#cde6b4'];
-const HD_OUT=['#eed09a','#eebda2','#cfbfe0','#a5d2c9','#f0c28e','#b9dc9f'];
-const hdPt=(r,a)=>[5+r*Math.cos(a)*1.18,(4+r*Math.sin(a)*0.92)*SY];
-const hdRay=(r,a)=>{const s=r/Math.hypot(Math.cos(a)/1.18,Math.sin(a)/0.92);
- return[5+s*Math.cos(a),(4+s*Math.sin(a))*SY]};
-/* 分區界射線：沿原始角度走，遇站繞開（站留在自己區那側、線不切站），色塊與實線共用同一條線 */
-function hdBoundLine(bi){
- const b=HD_BOUNDS[bi],ux=Math.cos(b),uy=Math.sin(b),px=-uy,py=ux,pts=[];
- for(let k=0;k<=90;k++){const r=0.62+(4.85-0.62)*k/90;
-  const s=r/Math.hypot(ux/1.18,uy/0.92);let off=0;
-  MAP.pts.forEach((p,i)=>{if(!i)return;const dx=p[0]-5,dy=p[1]-4;
-   const along=dx*ux+dy*uy;if(along<0.3)return;
-   const side=dx*px+dy*py; /* >0 在角度較大那側（扇區 bi） */
-   const inUpper=MAP.zones[i].startsWith('sec'+bi);
-   const inLower=MAP.zones[i].startsWith('sec'+(bi-1));
-   if(!inUpper&&!inLower)return;
-   const want=inUpper?side-0.30:side+0.30; /* 線要退到站的另一側 0.30 */
-   const fall=Math.exp(-Math.pow((along-s)/0.55,2));
-   if(inUpper&&want<off)off=Math.min(off,want*fall);
-   if(inLower&&want>off)off=Math.max(off,want*fall);});
-  pts.push([5+s*ux+off*px,(4+s*uy+off*py)*SY]);}
- return pts}
-let hdBoundsCache=null;
-function hdWedge(i,r0,r1,fill){
- const a0=HD_BOUNDS[i],a1=HD_BOUNDS[i+1],pts=[];
- const bnd=(bi,r)=>{const line=hdBoundsCache[bi];
-  return line.filter((_,k)=>{const rr=0.62+(4.85-0.62)*k/90;return rr>=r0-1e-6&&rr<=r1+1e-6})};
- if(i>0)pts.push(...bnd(i,r0));else for(let k=0;k<=30;k++)pts.push(hdRay(r0+(r1-r0)*k/30,a0));
- for(let k=1;k<=36;k++)pts.push(hdRay(r1,a0+(a1-a0)*k/36));
- if(i<5)pts.push(...bnd(i+1,r1).slice().reverse());
- else for(let k=1;k<=30;k++)pts.push(hdRay(r1-(r1-r0)*k/30,a1));
- for(let k=1;k<36;k++)pts.push(hdRay(r0,a1-(a1-a0)*k/36));
- el('polygon',{points:pts.map(p=>p[0].toFixed(3)+','+p[1].toFixed(3)).join(' '),fill});}
-function drawBaseHuadu(){
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'#f6ecd8'});
- /* 圓外公園延續（樹木花圃＋步道弧，不用隨機色塊套皮） */
- for(const r of[5.08,5.52]){const pts=[];for(let k=0;k<=90;k++)pts.push(hdPt(r,k/90*2*Math.PI));
-  el('path',{d:'M'+pts.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L'),fill:'none',
-   stroke:'#d8c49a','stroke-width':.07,opacity:.55})}
- scatter(42,707,(x,y)=>{const dx=(x-5)/1.18,dy=(y/SY-4)/0.92;return dx*dx+dy*dy>26.5},
-  [vb.x+0.3,vb.y+0.3,vb.x+vb.w-0.3,vb.y+vb.h-0.3],
-  (x,y,rnd)=>{if(rnd()<0.5)treeAt(x,y,0.85+rnd()*0.45,rnd()<0.35?'#e8a8bc':'#7db37f');
-   else flowerAt(x,y,0.95,['#e88bb0','#f2b04e','#b48ad6','#e06a5a'][Math.floor(rnd()*4)])},0.55);
- hdBoundsCache=[null];for(let bi=1;bi<6;bi++)hdBoundsCache.push(hdBoundLine(bi));
- for(let i=0;i<6;i++){hdWedge(i,2.55,4.85,HD_OUT[i]);hdWedge(i,0.62,2.55,HD_IN[i]);}
- el('ellipse',{cx:5,cy:4*SY,rx:0.62*1.18,ry:0.62*0.92*SY,fill:'#faf0d6'});
- /* 六扇區主題景做進區內：花市花/劇院燈/學院樹屋/河畔波紋/市集攤/庭園樹花 */
- const themes=[
-  (x,y,rnd)=>flowerAt(x,y,0.95,['#e88bb0','#e06a5a','#f2b04e'][Math.floor(rnd()*3)]),
-  (x,y,rnd)=>rnd()<0.6?lanternAt(x,y,0.95,'#d95f6e'):houseAt(x,y,0.66,'#8a5a7e'),
-  (x,y,rnd)=>rnd()<0.55?treeAt(x,y,0.85,'#6da96f'):houseAt(x,y,0.64,'#5a7a9e'),
-  (x,y,rnd)=>{el('path',{d:`M${x-.20} ${y} q.10 ${-.09*SY} .20 0 q.10 ${.09*SY} .20 0`,fill:'none',
-    stroke:'#4a90a8','stroke-width':.04,'stroke-linecap':'round',opacity:.85});
-   if(rnd()<0.4)treeAt(x+.16,y+.14*SY,0.7,'#7db37f')},
-  (x,y,rnd)=>stallAt(x,y,0.85,['#c95f4e','#4e8a7a','#d9a441'][Math.floor(rnd()*3)]),
-  (x,y,rnd)=>rnd()<0.6?treeAt(x,y,0.9,rnd()<0.4?'#e8a8bc':'#6da96f'):flowerAt(x,y,0.9,'#b48ad6')];
- for(let i=0;i<6;i++){
-  const a0=HD_BOUNDS[i]+0.06,a1=HD_BOUNDS[i+1]-0.06,rnd=artRng(800+i*31);let placed=0,tries=0;
-  while(placed<15&&tries<700){tries++;const a=a0+rnd()*(a1-a0),r=0.95+rnd()*3.65;
-   const[x,y]=hdRay(r,a);if(!clearPt(x,y,0.48))continue;themes[i](x,y,rnd);placed++}}
- /* 中央廣場地磚（避開中央站，不畫圈裝飾） */
- scatter(10,909,(x,y)=>{const dx=(x-5)/1.18,dy=(y/SY-4)/0.92;return dx*dx+dy*dy<0.34},
-  [4.3,3.45*SY,5.7,4.55*SY],(x,y)=>el('path',
-   {d:`M${x} ${y-.09*SY} L${x+.09} ${y} L${x} ${y+.09*SY} L${x-.09} ${y} Z`,fill:'#dcb878',opacity:.8}),0.42);
- /* 分區界粗實線閉合 */
- const solid=pts=>solidLine(pts,'#6d5a43',0.068);
- for(let bi=1;bi<6;bi++)solid(hdBoundsCache[bi]);
- [0.62,2.55,4.85].forEach(r=>{const pts=[];
-  for(let k=0;k<=120;k++)pts.push(hdPt(r,k/120*2*Math.PI));solid(pts)});
- dashEdges(elevSet);
- /* 高架＝橘色橋面＋白虛線中心（可交叉） */
- for(const[a,b]of MAP.elevated){deckSeg(a,b,'#cd8c37',svg,0.12);
-  segEl(a,b,{stroke:'#fff6e0','stroke-width':.032,'stroke-dasharray':'.13 .09','stroke-linecap':'round'})}
-}
-function drawStationsHuadu(){
- P.forEach((p,i)=>{const mon=MAP.monuments.includes(i);
-  stationDisc(i,{r:0.165,face:mon?'#fff0d0':undefined});
-  if(mon){el('path',{d:`M${p[0]+.11} ${p[1]-.32} L${p[0]+.32} ${p[1]-.24} L${p[0]+.11} ${p[1]-.16} Z`,
-     fill:'#b25448',stroke:'#8a3d33','stroke-width':.018});
-   el('line',{x1:p[0]+.11,y1:p[1]-.32,x2:p[0]+.11,y2:p[1]-.04,stroke:'#965040','stroke-width':.028});
-   el('circle',{cx:p[0],cy:p[1],r:.045,fill:'#d83a3a',stroke:'#fff','stroke-width':.018})}});
- allStarts(0.165);
-}
-
-/* ---------- 寶島繪製（城市為區、城際線橘虛線、海島底） ---------- */
-function drawBaseBaodao(){
- const defs=el('defs',{});
- const grad=el('linearGradient',{id:'bdSea',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#a9cbdf'},grad);
- el('stop',{offset:'55%','stop-color':'#8fbcd6'},grad);
- el('stop',{offset:'100%','stop-color':'#7cabca'},grad);
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'url(#bdSea)'});
- for(let i=0;i<80;i++){const x=vb.x+((i*73)%100)/100*vb.w,y=vb.y+((i*41)%100)/100*vb.h;
-  if(!clearPt(x,y,0.5))continue;
-  el('path',{d:`M${x} ${y} q.14 -.08 .28 0`,fill:'none',stroke:'#ffffff','stroke-width':.03,opacity:.5})}
- sailAt(vb.x+0.75,2.1,0.95);sailAt(vb.x+vb.w-0.8,8.6,0.85);
- const isl=MAP.island.map(q=>q.join(',')).join(' ');
- const clip=el('clipPath',{id:'bdClip'},defs);
- el('polygon',{points:isl},clip);
- el('polygon',{points:isl,fill:'#f6eed6'});
- const g=el('g',{'clip-path':'url(#bdClip)'});
- /* 城市區橢圓縮 0.93：逐站驗證每站只落入自己城市區 */
- for(const c of MAP.cities){if(c.isle)continue;
-  el('ellipse',{cx:c.cx,cy:c.cy,rx:c.rx*0.93,ry:c.ry*0.93,fill:shade(c.color,.94)},g);}
- /* 城市景做進區內（小屋/樹木；地標另置） */
- for(const c of MAP.cities){if(c.isle)continue;
-  districtDecor(c,0.93,9,1100+c.cx*37,(x,y,rnd)=>{
-   if(rnd()<0.55)houseAt(x,y,0.68+rnd()*0.32,['#c46a4e','#8a6a9e','#5a8a7a'][Math.floor(rnd()*3)]);
-   else treeAt(x,y,0.8+rnd()*0.4)})}
- /* 中央山脈縱貫（山脊＋峰形，壓區色、路線下） */
- const sp=MAP.spine;
- el('polyline',{points:sp.map(q=>q.join(',')).join(' '),fill:'none',stroke:'#b49b72',
-  'stroke-width':.30,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.35},g);
- for(let i=0;i<sp.length-1;i++){for(let k=0;k<3;k++){
-  const x=sp[i][0]+(sp[i+1][0]-sp[i][0])*(k+.5)/3,y=sp[i][1]+(sp[i+1][1]-sp[i][1])*(k+.5)/3;
-  if(!clearPt(x,y,0.34))continue;
-  el('path',{d:`M${x-.15} ${y+.12} L${x} ${y-.15} L${x+.15} ${y+.12}`,fill:'none',
-   stroke:'#9a7f55','stroke-width':.04,'stroke-linejoin':'round',opacity:.8},g);}}
- /* 地標進城市區（找離站最遠處，不畫成站點） */
- const lm=(name,draw)=>{const c=MAP.cities.find(q=>q.name===name);
-  const[x,y]=findClear(c.cx,c.cy,c.rx*0.55,c.ry*0.55);draw(x,y)};
- lm('台北',(x,y)=>{el('path',{d:`M${x-.10} ${y+.30} L${x-.055} ${y-.22} L${x+.055} ${y-.22} L${x+.10} ${y+.30} Z`,
-   fill:'#7fa8b8',stroke:'#5a7a8a','stroke-width':.02});
-  el('line',{x1:x,y1:y-.22,x2:x,y2:y-.42,stroke:'#5a7a8a','stroke-width':.03});
-  for(let k=0;k<4;k++)el('line',{x1:x-.085+k*.012,y1:y+.16-k*.13,x2:x+.085-k*.012,y2:y+.16-k*.13,
-   stroke:'#eaf4f8','stroke-width':.022})});
- lm('台南',(x,y)=>{houseAt(x,y,1.15,'#b25448','#fff3da');
-  el('path',{d:`M${x-.30} ${y-.24} Q${x} ${y-.40} ${x+.30} ${y-.24}`,fill:'none',stroke:'#8a3d33','stroke-width':.045})});
- lm('高雄',(x,y)=>{el('path',{d:`M${x-.09} ${y+.30} L${x-.05} ${y-.24} L${x+.05} ${y-.24} L${x+.09} ${y+.30} Z`,
-   fill:'#fff8ea',stroke:'#8a6b42','stroke-width':.02});
-  el('rect',{x:x-.07,y:y-.36,width:.14,height:.12,fill:'#e0a83c',stroke:'#8a6b42','stroke-width':.018});
-  el('path',{d:`M${x-.09} ${y-.36} L${x} ${y-.48} L${x+.09} ${y-.36} Z`,fill:'#b25448'})});
- lm('花蓮',(x,y)=>{el('path',{d:`M${x-.30} ${y+.26} L${x-.05} ${y-.30} L${x+.12} ${y-.05} L${x+.30} ${y+.26} Z`,
-   fill:'#8fb3a4',stroke:'#6d8a7a','stroke-width':.02});
-  el('path',{d:`M${x-.13} ${y-.13} L${x-.05} ${y-.30} L${x+.03} ${y-.13} Z`,fill:'#ffffff'})});
- /* 城市區界粗實線閉合（填色後重描，壓在裝飾上） */
- for(const c of MAP.cities){if(c.isle)continue;
-  ellipseBorder(c.cx,c.cy,c.rx*0.93,c.ry*0.93)}
- el('polygon',{points:isl,fill:'none',stroke:'#5d7a5e','stroke-width':.07,'stroke-linejoin':'round'});
- /* 離島島形＋區界 */
- const blobs={'馬祖':[[-.22,-.18,.34,.30],[.24,.22,.30,.27]],
-  '金門':[[0,0,.52,.46]],'澎湖':[[0,-.30,.40,.34],[-.30,.28,.30,.27],[.32,.30,.28,.25]],
-  '蘭嶼':[[0,0,.46,.52]]};
- for(const c of MAP.cities){if(!c.isle)continue;
-  for(const[dx,dy,rx,ry]of blobs[c.name]){
-   el('ellipse',{cx:c.cx+dx,cy:c.cy+dy,rx,ry,fill:shade(c.color,.94)});
-   ellipseBorder(c.cx+dx,c.cy+dy,rx,ry,'#5d7a5e')}
-  districtDecor(c,0.8,3,1300+c.cy*41,(x,y,rnd)=>treeAt(x,y,0.6+rnd()*0.3))}
- dashEdges(new Set([...ferrySet,...interSet]));
- for(const[a,b]of MAP.intercity)colorDash(a,b,'#d96a1e',0.062);
- for(const[a,b]of MAP.ferry)colorDash(a,b,'#1f7a8c',0.066);
- /* 渡輪小船在航線上（每離島一艘） */
- for(const[a,b]of[[7,78],[50,84],[57,85],[67,89]]){
-  const mx=(P[a][0]+P[b][0])/2,my=(P[a][1]+P[b][1])/2;boatAt(mx,my,0.8,'#1f7a8c')}
-}
-function drawStationsBaodao(){
- P.forEach((p,i)=>stationDisc(i,{r:0.14}));
- allStarts(0.14);
-}
-
-/* ---------- 港灣繪製（南北兩岸＋海港帶＋跨海橋隧＋山頂纜車，黃昏夜港） ---------- */
-function drawBaseGangwan(){
- const defs=el('defs',{});
- const sea=el('linearGradient',{id:'gwSea',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#7d9eb8'},sea);
- el('stop',{offset:'100%','stop-color':'#40688c'},sea);
- const land=el('linearGradient',{id:'gwLand',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#efdfc2'},land);
- el('stop',{offset:'100%','stop-color':'#e2cda6'},land);
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'url(#gwLand)'});
- const shoreN=x=>3.38+0.10*Math.sin(x*0.9+0.4), shoreS=x=>6.02+0.10*Math.sin(x*0.8+2.1);
- let d='M'+vb.x+' '+(shoreN(vb.x)*SY);
- for(let x=vb.x;x<=vb.x+vb.w;x+=0.25)d+=' L'+x.toFixed(2)+' '+(shoreN(x)*SY).toFixed(3);
- d+=' L'+(vb.x+vb.w)+' '+(shoreS(vb.x+vb.w)*SY);
- for(let x=vb.x+vb.w;x>=vb.x;x-=0.25)d+=' L'+x.toFixed(2)+' '+(shoreS(x)*SY).toFixed(3);
- el('path',{d:d+' Z',fill:'url(#gwSea)'});
- /* 岸線粗實線 */
- for(const shore of[shoreN,shoreS]){const pts=[];
-  for(let x=vb.x;x<=vb.x+vb.w;x+=0.25)pts.push([x,shore(x)*SY]);
-  solidLine(pts,'#8a7458',0.045)}
- for(let i=0;i<56;i++){const x=vb.x+((i*67)%100)/100*vb.w;
-  const y=(3.65+((i*37)%100)/100*2.05)*SY,w=0.14+((i*29)%10)/10*0.30;
-  el('line',{x1:x,y1:y,x2:x+w,y2:y,stroke:i%3?'#f2d8a4':'#ffffff',
-   'stroke-width':.032,'stroke-linecap':'round',opacity:.34+((i*17)%10)/22});}
- /* 區橢圓縮 0.965＋繪序（重疊站底色歸自己區）；區景做進區內 */
- const order=['霓虹','避風','叮噹','漁火','鐘樓','帆影','石板','燈塔','山頂'];
- const districts=order.map(n=>MAP.districts.find(c=>c.name===n));
- for(const c of districts)
-  el('ellipse',{cx:c.cx,cy:c.cy*SY,rx:c.rx*0.965,ry:c.ry*0.965*SY,fill:shade(c.color,.94),opacity:.95});
- const themes={
-  '漁火':(x,y,rnd)=>rnd()<0.5?lanternAt(x,y,0.9,'#e08a3c'):houseAt(x,y,0.62,'#a95f4e'),
-  '霓虹':(x,y,rnd)=>{el('rect',{x:x-.16,y:y-.10*SY,width:.32,height:.20*SY,rx:.04,
-    fill:['#e88bb0','#7ac8d8','#f2b04e'][Math.floor(rnd()*3)],opacity:.85});
-   el('rect',{x:x-.10,y:y-.035*SY,width:.20,height:.07*SY,fill:'#fff8ea',opacity:.95})},
-  '鐘樓':(x,y,rnd)=>houseAt(x,y,0.62,'#7a6a9e'),
-  '避風':(x,y,rnd)=>rnd()<0.6?treeAt(x,y,0.85):houseAt(x,y,0.62,'#5a8a6e'),
-  '帆影':(x,y,rnd)=>rnd()<0.25?sailAt(x,y,0.7):houseAt(x,y,0.62,'#4e7a9e'),
-  '石板':(x,y,rnd)=>houseAt(x,y,0.66,'#6d7280','#f2ead8'),
-  '叮噹':(x,y,rnd)=>rnd()<0.4?lanternAt(x,y,0.85,'#d9a441'):houseAt(x,y,0.62,'#4e8a7a'),
-  '燈塔':(x,y,rnd)=>rnd()<0.55?treeAt(x,y,0.8):houseAt(x,y,0.62,'#c47a4e'),
-  '山頂':(x,y,rnd)=>pineAt(x,y,0.85)};
- for(const c of districts)districtDecor(c,0.965,c.name==='山頂'?8:11,1500+c.cx*43+c.cy*7,themes[c.name]);
- /* 地標：鐘樓/燈塔/叮噹車（離站最遠處） */
- const lm=(name,draw)=>{const c=MAP.districts.find(q=>q.name===name);
-  const[x,y]=findClear(c.cx,c.cy,c.rx*0.5,c.ry*0.5);draw(x,y)};
- lm('鐘樓',(x,y)=>{el('rect',{x:x-.13,y:y-.34*SY,width:.26,height:.62*SY,fill:'#e8dcc8',stroke:'#8a7458','stroke-width':.02});
-  el('path',{d:`M${x-.18} ${y-.34*SY} L${x} ${y-.58*SY} L${x+.18} ${y-.34*SY} Z`,fill:'#5a6d82'});
-  el('circle',{cx:x,cy:y-.14*SY,r:.095,fill:'#fff8ea',stroke:'#5a6d82','stroke-width':.02});
-  el('line',{x1:x,y1:y-.14*SY,x2:x,y2:y-.21*SY,stroke:'#33506e','stroke-width':.022});
-  el('line',{x1:x,y1:y-.14*SY,x2:x+.05,y2:y-.11*SY,stroke:'#33506e','stroke-width':.022})});
- lm('燈塔',(x,y)=>{el('path',{d:`M${x-.10} ${y+.30*SY} L${x-.055} ${y-.26*SY} L${x+.055} ${y-.26*SY} L${x+.10} ${y+.30*SY} Z`,
-   fill:'#fff8ea',stroke:'#8a6b42','stroke-width':.02});
-  el('path',{d:`M${x-.075} ${y+.02*SY} L${x+.075} ${y+.02*SY} L${x+.085} ${y+.16*SY} L${x-.085} ${y+.16*SY} Z`,fill:'#d95f4e'});
-  el('rect',{x:x-.075,y:y-.38*SY,width:.15,height:.12*SY,fill:'#ffd98a',stroke:'#8a6b42','stroke-width':.018});
-  el('path',{d:`M${x-.10} ${y-.38*SY} L${x} ${y-.52*SY} L${x+.10} ${y-.38*SY} Z`,fill:'#b25448'})});
- lm('叮噹',(x,y)=>{el('rect',{x:x-.30,y:y-.20*SY,width:.60,height:.34*SY,rx:.06,fill:'#4e8a7a',stroke:'#335e52','stroke-width':.02});
-  for(let k=0;k<3;k++)el('rect',{x:x-.24+k*.19,y:y-.13*SY,width:.13,height:.16*SY,fill:'#ffe9c9'});
-  el('circle',{cx:x-.18,cy:y+.20*SY,r:.06,fill:'#33506e'});el('circle',{cx:x+.18,cy:y+.20*SY,r:.06,fill:'#33506e'})});
- for(const c of districts)ellipseBorder(c.cx,c.cy*SY,c.rx*0.965,c.ry*0.965*SY);
- /* 海上小帆船（避開跨海線） */
- sailAt(3.35,4.85*SY,0.9);sailAt(7.25,5.35*SY,0.8);
- dashEdges(new Set([...crossSet,...cableSet]));
- /* 跨海：橋（橋面+雙塔+斜拉索+橋墩入水）/ 隧（隧道口+金虛線） */
- MAP.crossing.forEach(([a,b],i)=>{
-  const[x1,y1]=P[a],[x2,y2]=P[b];
-  if(i%2===0){
-   for(const t of[0.30,0.70]){const tx=x1+(x2-x1)*t,ty=y1+(y2-y1)*t;
-    el('rect',{x:tx-.13,y:ty+.06*SY,width:.26,height:.40*SY,fill:'#7d8fa3',stroke:'#5a6d82','stroke-width':.02});
-    el('path',{d:`M${tx-.20} ${ty+.50*SY} q.20 ${.10*SY} .40 0`,fill:'none',stroke:'#ffffff','stroke-width':.03,opacity:.75});}
-   deckSeg(a,b,'#c9852e',svg,0.14);
-   for(const t of[0.30,0.70]){const tx=x1+(x2-x1)*t,ty=y1+(y2-y1)*t;
-    el('line',{x1:tx,y1:ty-0.52*SY,x2:tx,y2:ty+0.10*SY,stroke:'#f4e3c2','stroke-width':.085});
-    el('line',{x1:tx,y1:ty-0.52*SY,x2:tx,y2:ty+0.10*SY,stroke:'#a87c3e','stroke-width':.03});
-    el('circle',{cx:tx,cy:ty-0.50*SY,r:.05,fill:'#ffd98a',stroke:'#fffdf6','stroke-width':.016});
-    el('line',{x1:tx,y1:ty-0.46*SY,x2:x1,y2:y1,stroke:'#f4e3c2','stroke-width':.034,opacity:.95});
-    el('line',{x1:tx,y1:ty-0.46*SY,x2:x2,y2:y2,stroke:'#f4e3c2','stroke-width':.034,opacity:.95});}
-   segEl(a,b,{stroke:'#fff6e0','stroke-width':.03,'stroke-dasharray':'.13 .09','stroke-linecap':'round'});
-  }else{
-   for(const[x,y]of[[x1,y1],[x2,y2]]){
-    el('path',{d:`M${x-.24} ${y+.14*SY} A.24 ${.24*SY} 0 0 1 ${x+.24} ${y+.14*SY} L${x+.24} ${y+.22*SY} L${x-.24} ${y+.22*SY} Z`,
-     fill:'#5a6d82',opacity:.92});
-    el('path',{d:`M${x-.15} ${y+.16*SY} A.15 ${.15*SY} 0 0 1 ${x+.15} ${y+.16*SY} Z`,fill:'#2e3e52'});}
-   colorDash(a,b,'#c9852e',0.066);}});
- for(const[a,b]of MAP.cable){
-  colorDash(a,b,'#b5452f',0.058);
-  const mx=(P[a][0]+P[b][0])/2,my=(P[a][1]+P[b][1])/2;
-  el('line',{x1:mx,y1:my,x2:mx,y2:my+.14*SY,stroke:'#7a3b2e','stroke-width':.03});
-  el('rect',{x:mx-.12,y:my+.14*SY,width:.24,height:.21*SY,rx:.04,fill:'#b5452f',stroke:'#fffdf6','stroke-width':.025});
-  el('rect',{x:mx-.075,y:my+.18*SY,width:.15,height:.09*SY,fill:'#ffe9c9'});}
-}
-function drawStationsGangwan(){
- P.forEach((p,i)=>{stationDisc(i,{r:0.16});
-  if(pierSet.has(i)){
-   el('circle',{cx:p[0],cy:p[1],r:.225,fill:'none',stroke:'#c9852e','stroke-width':.045});
-   const an=el('text',{x:p[0]+.25,y:p[1]-.12,'font-size':.24,'text-anchor':'middle','font-weight':800,
-    fill:'#a86a1e',stroke:'#fffdf6','stroke-width':.06,'paint-order':'stroke','pointer-events':'none'});
-   an.textContent='⚓';}});
- allStarts(0.16);
-}
-
-/* ---------- 水鄉繪製（運河水網＋九水鎮＋白牆黑瓦＋石拱橋＋烏篷船） ---------- */
-function drawBaseShuixiang(){
- const defs=el('defs',{});
- const bg=el('linearGradient',{id:'sxBg',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#eef0da'},bg);
- el('stop',{offset:'100%','stop-color':'#ddeacb'},bg);
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'url(#sxBg)'});
- for(const c of MAP.districts)
-  el('ellipse',{cx:c.cx,cy:c.cy*SY,rx:c.rx*0.97,ry:c.ry*0.97*SY,fill:shade(c.color,.94),opacity:.95});
- /* 水鎮景做進區內：白牆黑瓦/蓮荷/垂柳/燈影/歸帆 */
- const willow=(x,y,s)=>{el('rect',{x:x-.03*s,y:y-.28*s*SY,width:.06*s,height:.30*s*SY,fill:'#6b5636'});
-  for(let k=-2;k<=2;k++)
-   el('path',{d:`M${x} ${y-.28*s*SY} Q${x+k*0.09*s} ${y+0.05*s*SY} ${x+k*0.13*s} ${y+0.40*s*SY}`,
-    fill:'none',stroke:'#6d9a6a','stroke-width':.035*s,'stroke-linecap':'round',opacity:.92})};
- const lotus=(x,y,s)=>{el('ellipse',{cx:x,cy:y+.06*s*SY,rx:.20*s,ry:.09*s*SY,fill:'#7db37f',opacity:.9});
-  flowerAt(x,y-.05*s*SY,0.85*s,'#e88bb0')};
- const themes={
-  '青石':(x,y,rnd)=>houseAt(x,y,0.66,'#45545e'),
-  '蓮塘':(x,y,rnd)=>rnd()<0.6?lotus(x,y,0.95):willow(x,y,0.85),
-  '漁歌':(x,y,rnd)=>rnd()<0.45?boatAt(x,y,0.8,'#4a6d6e'):willow(x,y,0.85),
-  '柳岸':(x,y,rnd)=>rnd()<0.6?willow(x,y,0.9):houseAt(x,y,0.62,'#45545e'),
-  '水市':(x,y,rnd)=>rnd()<0.5?stallAt(x,y,0.85,'#4e8a7a'):houseAt(x,y,0.62,'#45545e'),
-  '荷風':(x,y,rnd)=>rnd()<0.6?lotus(x,y,0.95):flowerAt(x,y,0.9,'#e88bb0'),
-  '橋頭':(x,y,rnd)=>houseAt(x,y,0.66,'#45545e'),
-  '燈影':(x,y,rnd)=>rnd()<0.6?lanternAt(x,y,0.95,'#e08a3c'):houseAt(x,y,0.62,'#45545e'),
-  '歸帆':(x,y,rnd)=>rnd()<0.45?sailAt(x,y,0.8):willow(x,y,0.85)};
- for(const c of MAP.districts)districtDecor(c,0.97,11,1700+c.cx*47+c.cy*11,themes[c.name]);
- /* 運河水網兩橫一縱（功能地理）＋水紋＋烏篷船 */
- const canalPath=(pts,w,fill,op)=>{el('path',{d:'M'+pts.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(3)).join('L'),
-  fill:'none',stroke:fill,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op})};
- const hCanal=base=>{const pts=[];for(let x=vb.x-0.3;x<=vb.x+vb.w+0.3;x+=0.3)
-   pts.push([x,(base+0.16*Math.sin(x*0.75+(base<5?0.5:2.0)))*SY]);return pts};
- const vCanal=()=>{const pts=[];for(let y=-0.3;y<=10.6;y+=0.3)
-   pts.push([5.20+0.20*Math.sin(y*0.65+1.0),y*SY]);return pts};
- for(const pts of[hCanal(3.48),hCanal(6.55),vCanal()]){
-  canalPath(pts,.68,'#6faab2',.6);canalPath(pts,.44,'#93c6cc',.7);canalPath(pts,.17,'#c4e2e2',.75);}
- for(let i=0;i<48;i++){const x=vb.x+((i*61)%100)/100*vb.w;
-  const base=i%3===2?null:(i%2?3.48:6.55);
-  const y=base===null?(0.4+((i*37)%100)/100*9.4):base+((i*29)%10-5)*0.045;
-  const xx=base===null?5.20+0.20*Math.sin(y*0.65+1.0)+((i*17)%10-5)*0.04:x;
-  el('line',{x1:xx,y1:y*SY,x2:xx+0.22,y2:y*SY,stroke:'#ffffff','stroke-width':.03,'stroke-linecap':'round',opacity:.55});}
- for(const[bx,by]of[[2.7,3.52],[7.7,6.50],[5.05,8.15]])boatAt(bx,by*SY,0.9,'#2e3a42');
- for(const c of MAP.districts)ellipseBorder(c.cx,c.cy*SY,c.rx*0.97,c.ry*0.97*SY);
- dashEdges(canalSet);
- for(const[a,b]of MAP.canal)colorDash(a,b,'#1f7a8c',0.066);
-}
-function drawStationsShuixiang(){
- P.forEach((p,i)=>{stationDisc(i,{r:0.16});
-  if(townSet.has(i)){
-   el('circle',{cx:p[0],cy:p[1],r:.225,fill:'none',stroke:'#1f7a8c','stroke-width':.045});
-   el('path',{d:`M${p[0]+.13} ${p[1]-.34} L${p[0]+.13} ${p[1]-.13} L${p[0]+.30} ${p[1]-.13} Z`,fill:'#1f7a8c',opacity:.95});
-   el('line',{x1:p[0]+.13,y1:p[1]-.36,x2:p[0]+.13,y2:p[1]-.10,stroke:'#6b5636','stroke-width':.03});}});
- allStarts(0.16);
-}
-
-/* ---------- 絲路繪製（沙漠商道＋九驛站＋綠洲＋駝隊帳篷） ---------- */
-function drawBaseSilu(){
- const defs=el('defs',{});
- const bg=el('linearGradient',{id:'slBg',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#f7e7c8'},bg);
- el('stop',{offset:'100%','stop-color':'#eed3a2'},bg);
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'url(#slBg)'});
- for(const c of MAP.districts)
-  el('polygon',{points:c.poly.map(p=>p[0]+','+(p[1]*SY)).join(' '),fill:shade(c.color,.95),opacity:.96});
- /* 沙丘紋 */
- let seed=31;const rnd0=artRng(seed);
- for(let i=0;i<9;i++){const y0=0.6+i*1.12+rnd0()*0.3;let d='';
-  for(let x=vb.x;x<=vb.x+vb.w;x+=0.4)d+=(d?'L':'M')+x.toFixed(2)+' '+((y0+0.22*Math.sin(x*0.8+i*1.7))*SY).toFixed(3);
-  el('path',{d,fill:'none',stroke:'#d9b47e','stroke-width':.10,'stroke-linecap':'round',opacity:.22});}
- /* 九區主題景做進區內 */
- const poplar=(x,y,s)=>{el('path',{d:`M${x} ${y+.16*s*SY} Q${x-.05*s} ${y-.30*s*SY} ${x-.14*s} ${y-.56*s*SY}`,
-   fill:'none',stroke:'#6d5636','stroke-width':.045*s,'stroke-linecap':'round'});
-  el('path',{d:`M${x-.06*s} ${y-.34*s*SY} Q${x-.28*s} ${y-.46*s*SY} ${x-.40*s} ${y-.44*s*SY}`,fill:'none',stroke:'#6d5636','stroke-width':.035*s,'stroke-linecap':'round'});
-  el('path',{d:`M${x-.08*s} ${y-.42*s*SY} Q${x+.08*s} ${y-.56*s*SY} ${x+.20*s} ${y-.54*s*SY}`,fill:'none',stroke:'#6d5636','stroke-width':.035*s,'stroke-linecap':'round'})};
- const themes={
-  '駝鈴':(x,y,rnd)=>rnd()<0.55?tentAt(x,y,0.95):lanternAt(x,y,0.85,'#d9a441'),
-  '烽火':(x,y,rnd)=>rockAt(x,y,0.9),
-  '星砂':(x,y,rnd)=>{el('path',{d:`M${x} ${y-.16*SY} L${x+.045} ${y-.045*SY} L${x+.16} ${y} L${x+.045} ${y+.045*SY} L${x} ${y+.16*SY} L${x-.045} ${y+.045*SY} L${x-.16} ${y} L${x-.045} ${y-.045*SY} Z`,
-    fill:'#e8b84e',opacity:.9})},
-  '胡楊':(x,y,rnd)=>poplar(x,y,0.95),
-  '月牙':(x,y,rnd)=>rnd()<0.6?palmAt(x,y,0.85):flowerAt(x,y,0.8,'#e88bb0'),
-  '戈壁':(x,y,rnd)=>rockAt(x,y,0.95),
-  '葡萄':(x,y,rnd)=>{for(let k=0;k<5;k++)el('circle',{cx:x+(k%3-1)*.09,cy:y+Math.floor(k/3)*.11*SY,r:.055,fill:'#8a5aa8',opacity:.92});
-   el('path',{d:`M${x-.14} ${y-.12*SY} Q${x} ${y-.22*SY} ${x+.14} ${y-.12*SY}`,fill:'none',stroke:'#5d8a5e','stroke-width':.04})},
-  '陽關':(x,y,rnd)=>tentAt(x,y,0.9),
-  '歸途':(x,y,rnd)=>rnd()<0.5?tentAt(x,y,0.9):treeAt(x,y,0.8,'#a8b87a')};
- for(const c of MAP.districts)polyDecor(c.poly,9,1900+c.cx*53+c.cy*13,themes[c.name]);
- /* 月牙綠洲（月牙區內）＋棕櫚 */
- el('path',{d:`M4.25 ${5.55*SY} Q5.2 ${4.35*SY} 6.15 ${5.55*SY} Q5.2 ${5.95*SY} 4.25 ${5.55*SY} Z`,fill:'#7fb6bd',opacity:.55});
- el('path',{d:`M4.55 ${5.48*SY} Q5.2 ${4.70*SY} 5.85 ${5.48*SY} Q5.2 ${5.78*SY} 4.55 ${5.48*SY} Z`,fill:'#a8d4dc',opacity:.7});
- palmAt(4.05,5.45*SY,0.95);palmAt(6.35,5.55*SY,0.8);
- /* 地標：烽火台/陽關門（離站最遠處） */
- const lm=(name,draw)=>{const c=MAP.districts.find(q=>q.name===name);
-  const[x,y]=findClear(c.cx,c.cy,1.0,1.0);draw(x,y)};
- lm('烽火',(x,y)=>{el('path',{d:`M${x-.18} ${y+.26*SY} L${x-.13} ${y-.22*SY} L${x+.13} ${y-.22*SY} L${x+.18} ${y+.26*SY} Z`,
-   fill:'#b98d63',stroke:'#8a6b42','stroke-width':.02});
-  el('rect',{x:x-.15,y:y-.32*SY,width:.30,height:.10*SY,fill:'#8a6b42'});
-  el('path',{d:`M${x} ${y-.32*SY} Q${x-.08} ${y-.48*SY} ${x} ${y-.60*SY} Q${x+.08} ${y-.48*SY} ${x} ${y-.32*SY} Z`,fill:'#e08a3c',opacity:.95})});
- lm('陽關',(x,y)=>{el('rect',{x:x-.26,y:y-.22*SY,width:.11,height:.46*SY,fill:'#c49a68',stroke:'#8a6b42','stroke-width':.02});
-  el('rect',{x:x+.15,y:y-.22*SY,width:.11,height:.46*SY,fill:'#c49a68',stroke:'#8a6b42','stroke-width':.02});
-  el('path',{d:`M${x-.34} ${y-.22*SY} L${x} ${y-.40*SY} L${x+.34} ${y-.22*SY} L${x+.28} ${y-.13*SY} L${x-.28} ${y-.13*SY} Z`,fill:'#8a5a3c'})});
- /* 商道沙帶沿驛站＋足跡 */
- const rp=MAP.relay.map(i=>P[i]);
- let td=`M${rp[0][0]-.55} ${rp[0][1]+.12}`;
- for(let i=0;i<rp.length-1;i++){const mx=(rp[i][0]+rp[i+1][0])/2,my=(rp[i][1]+rp[i+1][1])/2;
-  td+=` Q${rp[i][0]} ${rp[i][1]} ${mx} ${my}`;}
- td+=` Q${rp[rp.length-1][0]} ${rp[rp.length-1][1]} ${rp[rp.length-1][0]+.55} ${rp[rp.length-1][1]-.1}`;
- el('path',{d:td,fill:'none',stroke:'#c79a5e','stroke-width':.40,'stroke-linecap':'round',opacity:.42});
- el('path',{d:td,fill:'none',stroke:'#e8c491','stroke-width':.22,'stroke-linecap':'round',opacity:.55});
- for(let i=0;i<rp.length-1;i++)for(let k=1;k<=3;k++){const t=k/4;
-  const fx=rp[i][0]+(rp[i+1][0]-rp[i][0])*t+(k%2?.09:-.09);
-  const fy=rp[i][1]+(rp[i+1][1]-rp[i][1])*t+(k%2?-.06:.06);
-  el('ellipse',{cx:fx,cy:fy,rx:.055,ry:.028,fill:'#a67c4e',opacity:.6,
-   transform:`rotate(-25 ${fx} ${fy})`});}
- for(const c of MAP.districts)
-  solidLine([...c.poly.map(p=>[p[0],p[1]*SY]),[c.poly[0][0],c.poly[0][1]*SY]],'#8a6b42',0.068);
- dashEdges(null);
-}
-function drawStationsSilu(){
- P.forEach((p,i)=>stationDisc(i,{r:0.16}));
- MAP.relay.forEach((ri,k)=>{const p=P[ri];
-  el('circle',{cx:p[0],cy:p[1],r:.225,fill:'none',stroke:'#b5452f','stroke-width':.05});
-  el('circle',{cx:p[0]+.19,cy:p[1]-.19,r:.115,fill:'#b5452f',stroke:'#fffdf6','stroke-width':.025});
-  const t=el('text',{x:p[0]+.19,y:p[1]-.19+.055,'font-size':.16,'text-anchor':'middle','font-weight':800,fill:'#fff'});
-  t.textContent=k+1;});
- allStarts(0.16);
-}
-
-/* ---------- 雪原繪製（雪山/冰湖/纜車/溫泉/雪村燈火） ---------- */
-function drawBaseXueyuan(){
- const defs=el('defs',{});
- const bg=el('linearGradient',{id:'xyBg',x1:0,y1:0,x2:0,y2:1},defs);
- el('stop',{offset:'0%','stop-color':'#eef4fb'},bg);
- el('stop',{offset:'100%','stop-color':'#fdf3e3'},bg);
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'url(#xyBg)'});
- for(const c of MAP.districts)
-  el('polygon',{points:c.poly.map(q=>q[0]+','+(q[1]*SY)).join(' '),fill:shade(c.color,.96),opacity:.96});
- /* 九區主題景做進區內（雪峰/冰川/松濤/纜車/冰湖/霧凇/溫泉/雪村/燈火） */
- const peak=(x,y,s)=>{el('path',{d:`M${x-.42*s} ${y+.22*s*SY} L${x} ${y-.40*s*SY} L${x+.42*s} ${y+.22*s*SY} Z`,
-   fill:'#a9c6de',stroke:'#7d9ab8','stroke-width':.018,opacity:.95});
-  el('path',{d:`M${x-.14*s} ${y-.18*s*SY} L${x} ${y-.40*s*SY} L${x+.14*s} ${y-.18*s*SY} L${x+.05*s} ${y-.10*s*SY} L${x} ${y-.17*s*SY} L${x-.05*s} ${y-.10*s*SY} Z`,fill:'#ffffff'})};
- const hut=(x,y,s)=>{houseAt(x,y,s,'#ffffff','#a97c5e');
-  el('rect',{x:x-.07*s,y:y-.02*SY,width:.14*s,height:.14*s*SY,fill:'#ffd98a'})};
- const onsenPool=(x,y,s)=>{el('ellipse',{cx:x,cy:y+.10*s*SY,rx:.34*s,ry:.16*s*SY,fill:'#9fd4d8',opacity:.85});
-  el('ellipse',{cx:x,cy:y+.10*s*SY,rx:.24*s,ry:.11*s*SY,fill:'#cdeef0',opacity:.95});
-  for(let k=-1;k<=1;k++)el('path',{d:`M${x+k*.14*s} ${y-.02*s*SY} q.06 ${-.14*s*SY} 0 ${-.28*s*SY}`,
-   fill:'none',stroke:'#ffffff','stroke-width':.04*s,'stroke-linecap':'round',opacity:.9})};
- const themes={
-  '雪峰':(x,y,rnd)=>peak(x,y,0.95),
-  '冰川':(x,y,rnd)=>rnd()<0.6?peak(x,y,0.8):rockAt(x,y,0.8),
-  '松濤':(x,y,rnd)=>pineAt(x,y,0.95),
-  '纜車':(x,y,rnd)=>pineAt(x,y,0.85),
-  '冰湖':(x,y,rnd)=>{el('ellipse',{cx:x,cy:y,rx:.30,ry:.15*SY,fill:'#a8d4e8',opacity:.8});
-   el('line',{x1:x-.16,y1:y,x2:x+.16,y2:y,stroke:'#ffffff','stroke-width':.03,'stroke-linecap':'round',opacity:.85})},
-  '霧凇':(x,y,rnd)=>pineAt(x,y,0.9),
-  '溫泉':(x,y,rnd)=>rnd()<0.55?onsenPool(x,y,0.95):pineAt(x,y,0.8),
-  '雪村':(x,y,rnd)=>hut(x,y,0.95),
-  '燈火':(x,y,rnd)=>rnd()<0.6?lanternAt(x,y,0.95,'#e08a3c'):hut(x,y,0.85)};
- for(const c of MAP.districts)polyDecor(c.poly,8,2100+c.label[0]*59+c.label[1]*17,themes[c.name]);
- /* 冰湖大面（冰湖區中央，避站） */
- const ice=MAP.districts.find(c=>c.name==='冰湖');
- const[ix,iy]=findClear(5.2,5.05,0.9,0.7);
- el('ellipse',{cx:ix,cy:iy,rx:.85,ry:.42*SY,fill:'#a8d4e8',opacity:.55});
- el('ellipse',{cx:ix,cy:iy,rx:.62,ry:.30*SY,fill:'#cfeaf6',opacity:.75});
- for(const c of MAP.districts)
-  solidLine([...c.poly.map(q=>[q[0],q[1]*SY]),[c.poly[0][0],c.poly[0][1]*SY]],'#7d8aa0',0.068);
- dashEdges(cableSet);
- for(const[a,b]of MAP.cable){
-  colorDash(a,b,'#c0392b',0.062);
-  const mx=(P[a][0]+P[b][0])/2,my=(P[a][1]+P[b][1])/2;
-  el('line',{x1:mx,y1:my,x2:mx,y2:my+.14*SY,stroke:'#7a3b2e','stroke-width':.03});
-  el('rect',{x:mx-.13,y:my+.14*SY,width:.26,height:.20*SY,rx:.05,fill:'#c0392b',stroke:'#fffdf6','stroke-width':.025});
-  el('rect',{x:mx-.08,y:my+.18*SY,width:.16,height:.09*SY,fill:'#ffe9c9'});}
-}
-function drawStationsXueyuan(){
- P.forEach((p,i)=>{stationDisc(i,{r:0.16});
-  const e=el('text',{x:p[0]+.18,y:p[1]-.10,'font-size':.15,'text-anchor':'middle','font-weight':800,
-   fill:MAP.elev[i]===2?'#2e6da4':MAP.elev[i]===1?'#7d8aa0':'#b07a3c',
-   stroke:'#fffdf6','stroke-width':.05,'paint-order':'stroke'});
-  e.textContent=MAP.elev[i]===2?'▲':MAP.elev[i]===1?'—':'▼';
-  if(onsenSet.has(i)){
-   el('circle',{cx:p[0],cy:p[1],r:.225,fill:'none',stroke:'#1f9aaa','stroke-width':.045});
-   const o=el('text',{x:p[0]-.19,y:p[1]-.12,'font-size':.17,'text-anchor':'middle','font-weight':800,fill:'#12808e',
-    stroke:'#fffdf6','stroke-width':.06,'paint-order':'stroke'});o.textContent='♨';}});
- allStarts(0.16);
-}
-
 /* 七圖通用繪製：Voronoi 分區格（同色同區）＋實線區界＋虛線路線＋金虛線大道＋主題美術 */
 function voronoiCell(i){
  const p=P[i];const xs=MAP.pts.map(q=>q[0]),ys=MAP.pts.map(q=>q[1]);
@@ -1621,7 +1172,7 @@ function roundedPoly(poly,r){let d='';const n=poly.length;
   d+=(k?'L':'M')+p1[0].toFixed(3)+' '+p1[1].toFixed(3)+' Q'+A[0].toFixed(3)+' '+A[1].toFixed(3)+' '+p2[0].toFixed(3)+' '+p2[1].toFixed(3)}
  return d+'Z'}
 function drawGenericBase(){
- el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:curMapId==='baodao'?'#edf3ec':'#fbf6ea'});
+ el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:{wuhe:'#eef4e6',huadu:'#fdf3e3',baodao:'#a9cbdf',gangwan:'#d8e2ea',shuixiang:'#e6f2ec',silu:'#f7ecd2',xueyuan:'#eef6fb'}[curMapId]||'#fbf6ea'});
  const cells=P.map((_,i)=>voronoiCell(i));
  const shrink=curMapId==='baodao'?.84:curMapId==='huadu'?.85:.88;
  cells.forEach((poly,i)=>{if(poly.length<3)return;
@@ -1713,92 +1264,14 @@ function drawGenericStations(){
  /* 站名文字最後畫（不被起點藥丸蓋住）；正下方有起點的站名改放站上方，避開「你的起點」浮標 */
  for(const[p,nm]of nameLabels){
   const startBelow=MAP.starts.slice(0,activePenCount).some(st=>Math.abs(P[st][0]-p[0])<.6&&P[st][1]-p[1]>.5&&P[st][1]-p[1]<1.7);
-  const t=el('text',{x:p[0],y:startBelow?p[1]-.30:p[1]+.36,'font-size':.165,'text-anchor':'middle','font-weight':800,
+  const t=el('text',{x:p[0],y:startBelow?p[1]-.30:p[1]+.36,'font-size':.21,'text-anchor':'middle','font-weight':900,
    fill:'#4a3a28',stroke:'#fffdf6','stroke-width':.055,'paint-order':'stroke','pointer-events':'none'});
   t.textContent=nm}}
-function drawBase(){
- if(curMapId!=='huandu'){drawGenericBase();return}
- if(curMapId==='xueyuan'){drawBaseXueyuan();return}
- if(curMapId==='silu'){drawBaseSilu();return}
- if(curMapId==='shuixiang'){drawBaseShuixiang();return}
- if(curMapId==='gangwan'){drawBaseGangwan();return}
- if(curMapId==='huandu'){drawBaseHuandu();return}
- if(curMapId==='huadu'){drawBaseHuadu();return}
- if(curMapId==='baodao'){drawBaseBaodao();return}
- /* 八區底色（南北岸各四區，河帶覆蓋中縫） */
- for(let i=0;i<4;i++){el('rect',{x:NB[i],y:Y(-4.2),width:NB[i+1]-NB[i],height:Y(3.95)-Y(-4.2),fill:ZONEC['N'+i]});
-  el('rect',{x:SB[i],y:Y(3.6),width:SB[i+1]-SB[i],height:Y(12.7)-Y(3.6),fill:ZONEC['S'+i]});}
- /* 街廓紋（區內淡線） */
- for(const y of[-2.98,-1.98,0.02,1.02,2.02,5.55,6.55,7.55,9.55,10.55,11.55])el('line',{x1:-1.1,y1:Y(y),x2:11.2,y2:Y(y+(y<3?.12:-.1)),stroke:'#ffffff','stroke-width':.07,opacity:.4});
- for(let x=.25;x<10;x+=1){el('line',{x1:x,y1:Y(-4.2),x2:x+.15,y2:Y(3.3),stroke:'#fff','stroke-width':.05,opacity:.35});
-  el('line',{x1:x+.1,y1:Y(4.3),x2:x-.05,y2:Y(12.7),stroke:'#fff','stroke-width':.05,opacity:.35});}
- /* 八區主題景做進區內：老城屋/商業攤燈/文教樹屋/河濱公園/市場攤/住宅屋/港埠箱船/綠地樹花 */
- const themes={
-  N0:(x,y,rnd)=>houseAt(x,y,0.72+rnd()*0.3,'#a95f4e'),
-  N1:(x,y,rnd)=>rnd()<0.5?stallAt(x,y,0.9,['#c95f4e','#d9a441','#4e8a7a'][Math.floor(rnd()*3)]):lanternAt(x,y,0.9,'#e08a3c'),
-  N2:(x,y,rnd)=>rnd()<0.55?treeAt(x,y,0.9):houseAt(x,y,0.68,'#5a7a9e'),
-  N3:(x,y,rnd)=>rnd()<0.6?treeAt(x,y,0.95,rnd()<0.35?'#e8a8bc':'#6da96f'):flowerAt(x,y,0.95),
-  S0:(x,y,rnd)=>stallAt(x,y,0.92,['#c95f4e','#d9a441','#7a5aa8'][Math.floor(rnd()*3)]),
-  S1:(x,y,rnd)=>houseAt(x,y,0.72+rnd()*0.3,['#c46a4e','#8a6a9e','#5a8a7a'][Math.floor(rnd()*3)]),
-  S2:(x,y,rnd)=>{el('rect',{x:x-.18,y:y-.08*SY,width:.36,height:.20*SY,fill:'#b98d63',stroke:'#8a6b42','stroke-width':.018});
-   el('line',{x1:x-.18,y1:y+.02*SY,x2:x+.18,y2:y+.02*SY,stroke:'#8a6b42','stroke-width':.02})},
-  S3:(x,y,rnd)=>rnd()<0.65?treeAt(x,y,0.95):flowerAt(x,y,0.95,'#b48ad6')};
- for(let i=0;i<4;i++){
-  scatter(13,2300+i*61,null,[NB[i]+0.25,Y(-0.85),NB[i+1]-0.25,Y(3.15)],themes['N'+i],0.48);
-  scatter(13,2500+i*67,null,[SB[i]+0.25,Y(4.45),SB[i+1]-0.25,Y(8.05)],themes['S'+i],0.48);}
- /* 區界粗實線閉合（垂直界＋上下緣；河岸線另描） */
- const border=(bounds,y1,y2)=>{for(let i=1;i<4;i++){const pts=[];
-   for(let k=0;k<=24;k++){const y=y1+(y2-y1)*k/24;
-    pts.push([bounds[i]+0.055*Math.sin(Math.PI*k/24)*Math.sin(k*.62+i),Y(y)]);}
-   solidLine(pts,'#8a7a5c',0.068)}};
- border(NB,-4.2,3.95);border(SB,3.6,12.7);
- /* S 河：沙岸＋水帶＋波紋＋遊船（避開橋位） */
- const band=(o1,o2,fill,op)=>{let d='';for(let i=0;i<=80;i++){const x=-1.1+12.3*i/80;d+=(i?'L':'M')+x.toFixed(2)+' '+(Y(rc(x))+o1*rh(x)*SY).toFixed(3);}
-  for(let i=80;i>=0;i--){const x=-1.1+12.3*i/80;d+='L'+x.toFixed(2)+' '+(Y(rc(x))+o2*rh(x)*SY).toFixed(3);}
-  el('path',{d:d+'Z',fill,opacity:op===undefined?1:op});};
- band(-1.55,1.55,'#dec6aa');band(-1,1,'#8fbcd6');band(-.55,.55,'#b7d6e6');
- for(const sgn of[-1,1]){const pts=[];
-  for(let i=0;i<=60;i++){const x=-1.1+12.3*i/60;pts.push([x,Y(rc(x))+sgn*rh(x)*SY])}
-  solidLine(pts,'#7a9ab0',0.042)}
- for(let i=0;i<44;i++){const x=-0.8+i*.27,y=Y(rc(x)+((i*37)%10-5)*.07);
-  el('path',{d:`M${x} ${y} q.12 -.07 .24 0`,fill:'none',stroke:'#fff','stroke-width':.028,opacity:.75});}
- for(const bx of[1.75,4.05,6.15,8.3])boatAt(bx,Y(rc(bx)),0.95,'#7a4a3c');
- /* 五座木橋：橋面木板＋雙欄杆＋石橋墩入水漣漪＋橋頭燈 */
- for(const[a,b]of MAP.bridges){const[x1,y1]=P[a],[x2,y2]=P[b];
-  el('rect',{x:x1-.13,y:Math.min(y1,y2)+.05,width:.30,height:Math.abs(y2-y1),rx:.06,fill:'rgba(60,45,25,.28)'});
-  el('rect',{x:x1-.15,y:Math.min(y1,y2),width:.30,height:Math.abs(y2-y1),rx:.06,fill:'#c99a5e',stroke:'#7a5c36','stroke-width':.03});
-  for(let t=0.08;t<1;t+=0.11){const yy=y1+(y2-y1)*t;
-   el('line',{x1:x1-.15,y1:yy,x2:x1+.15,y2:yy,stroke:'rgba(122,92,54,.55)','stroke-width':.02})}
-  for(const sgn of[-1,1]){
-   el('line',{x1:x1+sgn*.17,y1,x2:x1+sgn*.17,y2,stroke:'#7a5c36','stroke-width':.045,'stroke-linecap':'round'});
-   for(let t=0.06;t<1;t+=0.16){const yy=y1+(y2-y1)*t;
-    el('circle',{cx:x1+sgn*.17,cy:yy,r:.032,fill:'#8a6540',stroke:'#fff3da','stroke-width':.012})}}
-  const cy=Y(rc(x1));
-  el('rect',{x:x1-.20,y:cy-.17*SY,width:.40,height:.34*SY,rx:.06,fill:'#9aa39b',stroke:'#6d7a70','stroke-width':.03});
-  el('path',{d:`M${x1-.11} ${cy+.17*SY} A.11 ${.14*SY} 0 0 1 ${x1+.11} ${cy+.17*SY} Z`,fill:'#8fbcd6'});
-  el('path',{d:`M${x1-.34} ${cy+.25*SY} q.17 ${.09*SY} .34 0 q.17 ${-.09*SY} .34 0`,fill:'none',
-   stroke:'#ffffff','stroke-width':.03,opacity:.8});
-  for(const yy of[y1,y2]){el('circle',{cx:x1+.24,cy:yy,r:.05,fill:'#ffd98a',stroke:'#b25448','stroke-width':.02});
-   el('path',{d:`M${x1+.16} ${yy-.07} L${x1+.24} ${yy-.15} L${x1+.32} ${yy-.07} Z`,fill:'#b25448'})}}
- dashEdges(bridgeSet);
-}
-let dyn;
-function drawStations(){
- if(curMapId!=='huandu'){drawGenericStations();return}
- if(curMapId==='xueyuan'){drawStationsXueyuan();return}
- if(curMapId==='silu'){drawStationsSilu();return}
- if(curMapId==='shuixiang'){drawStationsShuixiang();return}
- if(curMapId==='gangwan'){drawStationsGangwan();return}
- if(curMapId==='huandu'){drawStationsHuandu();return}
- if(curMapId==='huadu'){drawStationsHuadu();return}
- if(curMapId==='baodao'){drawStationsBaodao();return}
- P.forEach((p,i)=>{stationDisc(i,{r:0.165});
-  if(MAP.pavilions.includes(i)){
-   el('path',{d:`M${p[0]-.19} ${p[1]-.16} L${p[0]} ${p[1]-.36} L${p[0]+.19} ${p[1]-.16} Z`,fill:'#b5452f',stroke:'#7e2d1d','stroke-width':.02});
-   el('circle',{cx:p[0],cy:p[1]-.37,r:.035,fill:'#f6cf6e',stroke:'#8a6b42','stroke-width':.014});}
-  if(MAP.obligation[i]!==undefined)el('circle',{cx:p[0]+.12,cy:p[1]-.12,r:.048,fill:'#d92b2b',stroke:'#fff','stroke-width':.018});});
- allStarts(0.165);
-}
+/* 底圖 dispatch：環都專屬底圖；其餘七圖走通用底圖（每圖主題 decor/河帶/運河/商道/雪脊分化）。
+   舊六套專屬底圖（花都/寶島/港灣/水鄉/絲路/雪原）與現行站點資料不相容（欄位 districts/cities/island 等不存在、
+   寶島硬編 78/84/85/89 號站但現行僅 48 站），啟用即崩，已刪除死碼；霧河舊 inline 底圖同理（bridges/pavilions 不存在）。 */
+function drawBase(){if(curMapId==='huandu'){drawBaseHuandu();return}drawGenericBase()}
+function drawStations(){if(curMapId==='huandu'){drawStationsHuandu();return}drawGenericStations()}
 let vb,viewDirty=false;
 function fitView(){const b=$('board');
  const aspect=Math.min(3,Math.max(.3,(b.clientWidth||390)/Math.max(1,b.clientHeight||575)));
@@ -1991,6 +1464,10 @@ function showEnd(g){
       <tr><td>目標分小計（完成 ${f.goalDone}/3）</td><td>+${f.goalPts}</td></tr>
       <tr><td>連達獎勵（${f.goalDone===3?'3個全完成':f.goalDone===2?'完成2個':'未達2個'}）</td><td>+${f.comboPts}</td></tr>`}
   <tr><td><b>總分</b></td><td><b>${f.total}</b></td></tr></table></div>`}).join('');
+ try{const me2=meOf(g),myRank=(rows.find(r=>r.p.id===me2.id)||{}).rank;
+  if(window.__xiaSettleSeed!==g.seed){window.__xiaSettleSeed=g.seed;
+   if(window.LeMusic)LeMusic.settle(myRank===1);
+   saveHistory(g,rows,me2,myRank)}}catch(e){}
  $('btn-again').disabled=mode==="guest";
  $('btn-again').textContent=mode==="guest"?"等房主重開":"再來一局";
  $('endModal').classList.add('on');
@@ -2001,14 +1478,14 @@ function showEnd(g){
 
 /* ---------- 選地圖（投票／房主選；環都霧河花都寶島港灣水鄉絲路雪原八張全可玩） ---------- */
 const MAP_LIST=[
- {id:"huandu",name:"環都",info:"1–6 人・短局",playable:true,img:""},
- {id:"wuhe",name:"霧河",info:"1–6 人・S河三橋",playable:true,img:""},
- {id:"huadu",name:"花都",info:"1–6 人・花園大道",playable:true,img:""},
- {id:"baodao",name:"寶島",info:"1–6 人・台灣島形",playable:true,img:""},
- {id:"gangwan",name:"港灣",info:"1–6 人・海峽兩岸",playable:true,img:""},
- {id:"shuixiang",name:"水鄉",info:"1–6 人・九水鎮",playable:true,img:""},
- {id:"silu",name:"絲路",info:"1–6 人・商道驛站",playable:true,img:""},
- {id:"xueyuan",name:"雪原",info:"1–6 人・雪山溫泉",playable:true,img:""}];
+ {id:"huandu",name:"環都",info:"1–6 人・短局・綠環印章・委託",playable:true,img:""},
+ {id:"wuhe",name:"霧河",info:"1–6 人・S河只有三座橋",playable:true,img:""},
+ {id:"huadu",name:"花都",info:"1–6 人・放射花園大道・中央廣場",playable:true,img:""},
+ {id:"baodao",name:"寶島",info:"1–6 人・台灣島形・離島船線",playable:true,img:""},
+ {id:"gangwan",name:"港灣",info:"1–6 人・海峽兩岸・跨海航線",playable:true,img:""},
+ {id:"shuixiang",name:"水鄉",info:"1–6 人・九水鎮・三運河",playable:true,img:""},
+ {id:"silu",name:"絲路",info:"1–6 人・沙漠商道・驛站休息",playable:true,img:""},
+ {id:"xueyuan",name:"雪原",info:"1–6 人・雪山溫泉・山頂高分",playable:true,img:""}];
 let pendingPlayers=null,soloPick=null;
 function pickState(){return lobby?lobby.mapPick:soloPick}
 function pickPlayers(){return lobby?lobby.players:(pendingPlayers||[])}
@@ -2023,6 +1500,24 @@ function chosenMap(pick,players){
  if(tied.length>1){const host=players.find(pl=>pl.host)||players[0];
   const hv=host&&pick.votes[host.id];const hm=tied.find(m=>m.id===hv);if(hm)return hm}
  return best}
+let __xiaBgmStarted=false;
+document.addEventListener('pointerdown',()=>{if(__xiaBgmStarted)return;__xiaBgmStarted=true;
+ try{if(window.LeMusic)LeMusic.play('casual')}catch(e){}},{capture:true});
+const HISTORY_KEY='leyou-planner-history-v1';
+function loadHistory(){try{const a=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function saveHistory(g,rows,me,myRank){
+ const mapName=(MAP_LIST.find(m=>m.id===g.map)||{}).name||g.map;
+ const rec={seed:g.seed,at:Date.now(),map:mapName,mode:g.gameMode==='full'?'六線完整版':'標準四回合',
+  rank:myRank||null,total:(rows.find(r=>r.p.id===me.id)||{f:{}}).f.total,
+  players:rows.map(r=>({name:r.p.name,isAI:!!r.p.isAI,rank:r.rank,total:r.f.total}))};
+ const list=loadHistory().filter(x=>x.seed!==g.seed);list.unshift(rec);
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(list.slice(0,30)))}catch(e){}}
+function renderHistory(){
+ const list=loadHistory();
+ $('historyBody').innerHTML=list.length?list.map(r=>{
+  const d=new Date(r.at),ds=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return `<div style="border-bottom:1px solid #e3d8bd;padding:8px 0"><b>${esc(r.map)}</b>・${esc(r.mode)}・${ds}<br>你第 ${r.rank||'-'} 名・${r.total} 分<br><span class="muted">${r.players.map(p=>esc(p.name)+(p.isAI?'(AI)':'')+' '+p.total+'分').join('、')}</span></div>`}).join('')
+  :'<p class="muted">還沒有紀錄。打完一局會自動記在這台裝置（最多 30 局）。</p>'}
 function enterMapPick(players){
  const prev=pickState();
  const pick={mode:prev?prev.mode:"vote",gameMode:prev&&prev.gameMode==="full"?"full":"standard",votes:{},hostPick:"wuhe",hostPicked:false,special:prev?!!prev.special:false};
@@ -2044,11 +1539,21 @@ function mapPreviewSVG(id){
     if(da<=1e-9)out.push(A);if((da<0)!==(db<0)){const t=da/(da-db);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}
    poly=out;if(!poly.length)break}return poly};
  const shrink=id==='baodao'?.84:id==='huadu'?.85:.88;
- let out=`<svg class="mprev" viewBox="${bx0} ${by0} ${bx1-bx0} ${by1-by0}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="${bx0}" y="${by0}" width="${bx1-bx0}" height="${by1-by0}" fill="${id==='baodao'?'#cfe3ee':'#fbf6ea'}"/>`;
+ const bgc={huandu:'#f3e3c2',wuhe:'#eef4e6',huadu:'#fdf3e3',baodao:'#a9cbdf',gangwan:'#bcd9e8',shuixiang:'#e6f2ec',silu:'#f7ecd2',xueyuan:'#eef6fb'}[id]||'#fbf6ea';
+ let out=`<svg class="mprev" viewBox="${bx0} ${by0} ${bx1-bx0} ${by1-by0}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="${bx0}" y="${by0}" width="${bx1-bx0}" height="${by1-by0}" fill="${bgc}"/>`;
  M.pts.forEach((c,i)=>{const poly=cell(i);if(poly.length<3)return;
   const sh=(id==='baodao'&&(M.zones[i]==='花東'||M.zones[i]==='宜蘭'))?.52:shrink;
   const tile=poly.map(q=>[c[0]+(q[0]-c[0])*sh,c[1]+(q[1]-c[1])*sh]);
   out+=`<path d="${roundedPoly(tile,.14)}" fill="${pastel(zc(i),id==='baodao'?.62:.55)}" stroke="rgba(120,95,60,.18)" stroke-width=".02"/>`});
+ /* 每圖主題 motif（選圖一眼分得出，不再同臉 voronoi） */
+ const cx=(bx0+bx1)/2,cy=(by0+by1)/2;
+ if(id==='huandu')out+=`<circle cx="${cx}" cy="${cy}" r="2.6" fill="none" stroke="#2e9e5b" stroke-width=".34" opacity=".55"/><circle cx="${cx}" cy="${cy}" r="1.15" fill="#fff3c4" opacity=".8"/>`;
+ else if(id==='wuhe'||id==='gangwan'){let d='';for(let k=0;k<=24;k++){const x=bx0+(bx1-bx0)*k/24,y=cy+Math.sin(k/24*Math.PI*2)*.85;d+=(k?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)}out+=`<path d="${d}" fill="none" stroke="#7fb3d9" stroke-width="1.05" opacity=".55" stroke-linecap="round"/>`}
+ else if(id==='huadu'){for(let k=0;k<8;k++){const a=k/8*Math.PI*2;out+=`<ellipse cx="${cx+Math.cos(a)*2.5}" cy="${cy+Math.sin(a)*2.5}" rx="1.15" ry=".62" fill="#e8a8bc" opacity=".55" transform="rotate(${a*180/Math.PI} ${cx+Math.cos(a)*2.5} ${cy+Math.sin(a)*2.5})"/>`}out+=`<circle cx="${cx}" cy="${cy}" r=".95" fill="#fff6dd" opacity=".9"/>`}
+ else if(id==='baodao')out+=`<ellipse cx="${cx}" cy="${cy}" rx="2.15" ry="4.35" fill="#b7d9a8" opacity=".75" transform="rotate(14 ${cx} ${cy})"/>`;
+ else if(id==='shuixiang'){for(let k=-2;k<=2;k++)out+=`<path d="M${cx+k*1.7} ${by0} q.7 ${(by1-by0)/2} 0 ${by1-by0}" fill="none" stroke="#8fbcd6" stroke-width=".42" opacity=".55"/>`}
+ else if(id==='silu'){for(let k=0;k<4;k++)out+=`<path d="M${bx0} ${by0+2+k*2.3} q2.6 -1.15 5.2 0 t5.2 0" fill="none" stroke="#dcb878" stroke-width=".5" opacity=".7"/>`}
+ else if(id==='xueyuan'){for(const[dx,dy,sc]of[[-2.6,-2.4,1.5],[.2,-3.1,1.9],[2.7,-2.2,1.4],[-1.4,2.9,1.3],[2.2,3.0,1.6]])out+=`<path d="M${cx+dx-sc} ${cy+dy+sc*.8} L${cx+dx} ${cy+dy-sc} L${cx+dx+sc} ${cy+dy+sc*.8} Z" fill="#ffffff" opacity=".8" stroke="#b9d2e4" stroke-width=".07"/>`}
  const av=new Set((M.avenue||[]).map(([a,b])=>Math.min(a,b)+'-'+Math.max(a,b)));
  for(const[a,b]of M.edges){const k=Math.min(a,b)+'-'+Math.max(a,b),p=M.pts[a],q=M.pts[b];
   out+=av.has(k)?`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#c9a227" stroke-width=".14" stroke-dasharray=".16 .09" stroke-linecap="round"/>`
@@ -2128,7 +1633,7 @@ function maybeSingleAuto(force){
  const selected=pick.mode==="vote"?humans.length>0&&humans.every(x=>pick.votes[x.id]):!!pick.hostPicked;
  if(selected&&(arrived||force))startChosen()}
 function startChosen(){
- if(mode==="guest")return;
+ if(mode==="guest"||G)return; /* 連點防重入：已開局不重開（enterMapPick 會先把 G 清空） */
  const players=pickPlayers(),chosen=chosenMap(pickState(),players);
  if(!chosen||!chosen.playable)return;
  const pick=pickState();G=newGame(players,chosen.id,chosen.id==='huandu'&&pick&&pick.special,pick&&pick.gameMode);view=G;setMap(chosen.id);specUse=false;
@@ -2265,11 +1770,13 @@ function sendAct(act){
  if(p&&humanAct(G,p,act)){broadcast();render()}}
 /* ---------- 開局教學（5 步可跳過；第一次自動跳，之後選圖頁「教學」重看；目標/委託彈窗在教學後） ---------- */
 const TUT_STEPS=[
- {t:"畫出你的觀光路線",b:"<p>每回合你拿一支筆色，從同色的<b>「起點」</b>出發畫一條路線；下一回合換色、換起點。</p><p>每條線主分＝<b>經過區數 × 單區最多站</b>：跨越多區、又在同一區多停幾站，分數才高。</p>"},
- {t:"翻牌，連同符號的站",b:"<p>全桌翻同一張牌、同時行動。點地圖上<b>發光的路段</b>，從你路線的<b>頭或尾</b>連到同符號的站；接不到可以<b>跳過這張</b>。</p><p>★ 萬用連任一符號；⇄ 換筆讓下一段可從本線任一站分岔。</p>"},
- {t:"這些站加分，漏接扣分",b:"<p>★ 主題點、休息站小屋加分；多條線在<b>熱鬧站</b>相遇有交會分；走金色<b>大道</b>每段 +1（每線最多 +4）。</p><p>紅旗<b>必接站</b>漏接每座 −3。環都另有觀光印章與綠環漏接 −3/站。</p>"},
- {t:"先看目標，再開始規劃",b:"<p>教學關閉後會跳出本局<b>共同目標</b>（環都叫<b>委託</b>）：全桌一樣、各自追求，完成加分，點目標卡可看圖解詳解。</p><p>沒有建議路線——取捨自己判斷。</p>"},
- {t:"手機操作",b:"<p>遊戲一屏顯示：上地圖、下控制。點發光段落筆（站點觸控範圍已加大），拖移平移、雙指縮放看細節，⌂ 回到全圖。</p><p>忘記規則按下方「規則」；全員放完才翻下一張，沒有計時器。</p>"}];
+ {t:"畫出你的觀光路線",b:"<p>每回合你拿一支筆色，從同色的<b>「起點」</b>出發畫一條路線；下一回合換色、換起點。標準四回合畫 4 色，六線完整版畫 6 色；5–6 人標準版每人從六色中畫四色。</p><p>每條線主分＝<b>經過區數 × 單區最多站</b>：跨越多區、又在同一區多停幾站，分數才高。同色同區（紅框標註）兩邊站數一起算。</p>"},
+ {t:"翻牌，連同符號的站",b:"<p>全桌翻同一張牌、同時行動。點地圖上<b>發光的路段</b>，從你路線的<b>頭或尾</b>連到同符號的站；接不到可以<b>跳過這張</b>。不可回本線已到過的站、同段不可重複走。</p><p>萬用牌連任一符號；⇄ 換筆讓下一段可從本線任一站分岔（本輪可行動牌未滿兩張時翻到換筆先忽略）。</p>"},
+ {t:"綠牌決定回合長度",b:"<p>牌上帶<b>綠點</b>的是綠牌：七圖翻到第 <b>8 張綠牌</b>、畫完該段，本回合結束換筆（環都牌組較小，翻到第 5 張綠牌結束）。</p><p>全員都行動完才翻下一張，沒有計時器、不用搶快。</p>"},
+ {t:"這些站加分，漏接扣分",b:"<p>★ 主題點每座 <b>+2</b>；休息站小屋 <b>+3</b>（花都城門 +2／廣場 +3、絲路驛站 +3／中驛 +4、雪原與港灣山頂每站 +6）。多條線在<b>熱鬧站</b>（紅圈）相遇：2 線 +1／3 線 +5／4 線 +12／5 線 +22／6 線 +35。走金色<b>大道</b>每段 +1（每線最多 +4）。</p><p>紅旗<b>必接站</b>漏接每座 <b>−3</b>（寶島無必接；雪原四座溫泉是必接）。環都另有觀光印章（外圍 +5／角落 +10）與綠環漏接 −3/站。</p>"},
+ {t:"休息回頭（救命招）",b:"<p>你的線端停在<b>休息站</b>、而這張牌接不到任何站時，可按「<b>休息回頭</b>」：這張牌作廢，下一張沿原線回頭到前一站（不需符號符合）。</p><p>回頭後該休息站不計分；每條線每回合最多用一次。</p>"},
+ {t:"先看目標，再開始規劃",b:"<p>教學關閉後會跳出本局<b>共同目標</b>（環都叫<b>委託</b>）：全桌一樣、各自追求。七圖易／中／難各 1 個，完成 +8／+12／+16；完成 2 個額外 +6、3 個全完成額外 +15（不疊加）。環都委託抽 2 張、完成各 +10。點目標卡可看圖解詳解。</p><p>總分最高者勝；同分先比單線最高分，再同分並列。完成一局 +40 樂幣。沒有建議路線——取捨自己判斷。</p>"},
+ {t:"手機操作",b:"<p>遊戲一屏顯示：上地圖、下控制。點發光段落筆（站點觸控範圍已加大），拖移平移、雙指縮放看細節，⌂ 回到全圖。</p><p>忘記規則按下方「規則」；選圖頁「紀錄」可看過去對局。</p>"}];
 let tutIdx=0,tutManual=false,tutShownSeed=null;
 function tutSeen(){try{return !!localStorage.getItem("leyou-planner-tutorial-seen")}catch(e){return false}}
 function renderTut(){
@@ -2288,6 +1795,9 @@ function maybeShowTutorial(g){
  if(tutSeen()||tutShownSeed===g.seed||$("tutorialOpen").classList.contains("on"))return;
  tutShownSeed=g.seed;openTutorial(false)}
 $("btn-tutorial").onclick=()=>openTutorial(true);
+$("btn-history").onclick=()=>{renderHistory();$("historyOpen").classList.add("on")};
+$("btn-history-close").onclick=()=>$("historyOpen").classList.remove("on");
+$("btn-history-clear").onclick=()=>{if(!confirm("清除這台裝置的對局紀錄？"))return;try{localStorage.removeItem(HISTORY_KEY)}catch(e){}renderHistory()};
 $("btn-tut-skip").onclick=closeTutorial;
 $("btn-tut-prev").onclick=()=>{if(tutIdx>0){tutIdx--;renderTut()}};
 $("btn-tut-next").onclick=()=>{if(tutIdx<TUT_STEPS.length-1){tutIdx++;renderTut()}else closeTutorial()};
@@ -2391,4 +1901,4 @@ if(new URLSearchParams(location.search).get("auto")==="1"){
  mode="solo";myId="host";
  const r=window.__wuheTest.autoGame(2,new URLSearchParams(location.search).get("map")||"wuhe");G=r.g;view=G;show("scr-game");render();
  window.__autoResult=r.scores.map(s=>s.total)}
-</script><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script></body></html>
+</script><script src="refresh-guard.js?v=1"></script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="sfx.js?v=1"></script></body></html>

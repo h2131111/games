@@ -50,7 +50,7 @@
 </style></head><body><div class="wrap">
 <section id="home"><div class="hero"><img src="dice-img/cover.jpg" onerror="this.style.display='none'"><div class="t"><h1>骰王爭霸</h1><p>30位英雄（攻擊/爆發/輔助/回血/防禦/陷阱型）・每位27張牌組（專屬＋通用）・專屬骰面與招式・大招不可防</p><p>🪙 樂幣 <b id="coins">0</b></p></div></div>
 <div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count" onchange="syncModeOptions()"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode" onchange="syncModeOptions()"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
-<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button><input id="rescueInput" maxlength="1" placeholder="救援碼1位數字(換裝置才填)" inputmode="numeric" style="width:170px"></div>
+<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button class="ghost" onclick="openDiceTut()">教學</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button><input id="rescueInput" maxlength="1" placeholder="救援碼1位數字(換裝置才填)" inputmode="numeric" style="width:170px"></div>
 <p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
 <div id="singleBar" class="card hidden"></div><div id="bpPanel" class="card hidden"></div>
@@ -59,12 +59,18 @@
 <div class="card"><h3>規則</h3><p class="small">每位英雄有自己的27張牌組（攻擊/爆發型升級4種、輔助/回血/防禦/陷阱型升級5種，每種各2張，含防禦升級線；專屬行動每種1張＋通用牌11種各1張（解除/轉移狀態、擲骰賺錢、改骰面、直接防禦、再擲、賺戰鬥點），補足27張。回合：狀態結算→收入（+1戰鬥點、抽1牌，先手首回合除外）→主階段出牌/升級/賣牌→擲5顆專屬骰最多3次保留重擲，擲骰牌改骰加傷→選招式與目標→對方防禦結算前可出即時牌（減傷/閃避/反擊，隊友可替擋），再擲防禦骰→第二主階段→棄牌至6張。點手牌放大預覽，確認才出。改骰／重擲牌由玩家自行選骰：重擲2次可兩顆各重擲一次、或同一顆重擲兩次；雙百搭可兩顆各改一次、或同一顆改兩次（AI自動挑最佳）。對方防禦骰改「空」／重擲也由出牌者選哪一顆。占卜留牌、抽牌後棄牌、被迫棄牌、手牌上限棄牌、移除／轉移哪個狀態、目標敵人／隊友、採集抽牌或回血、調和藥劑回血或護盾、墨衡防禦「藥」回血或減傷、赫爾魔血用不用、薇拉盾擊轉多少護盾、武器棄哪張牌，全由玩家自行選，沒選程式不自動代選（AI自動）。升級牌永久生效，同名第二張升Ⅱ級，滿級可賣1戰鬥點。升級Ⅱ級多數有特殊效果、少數純數值，跟技能本身附帶效果分開寫在英雄板（本身附帶／Ⅱ級特殊）。邊框分時機：金=升級、藍=主階段、橘=擲骰、紅=即時，技能名下左邊是牌種、右邊是費用，右下角編號旁標專屬牌。戰鬥點上限15，起手4牌、2戰鬥點。傷害分五種：普通（可擲防禦骰、可加成）、不可防（不擲防禦骰，但即時牌/護盾可擋、可加成）、真傷（不擲防禦骰、攻擊加成不能改，即時牌/護盾可擋）、附屬傷害（打其他敵人、不擲防禦骰、固定值不加成、不算攻擊）、大招（五顆6，完全不可擋不可回應）。真傷/不可防基礎傷害比普通招低；爆發型（白羽、赫爾、影刃、達克、燼玥、剎那）普通招命中蓄1顆「蓄勢」（上限2），真傷/不可防招自行選花幾顆、每顆傷害+2；也可花蓄勢用第二用途(不限次數,每種效果設整場上限):白羽花1顆重擲1顆攻擊骰(整場2顆)、赫爾花1顆移除1個負面狀態(整場2個)、影刃花2顆本次受傷-2(血量18以下或致命時、整場總減2,大招不能減)、達克花2顆第二主階段選2護盾(照角色護盾上限,最高10)或回1血(單次上限1、不超過起始血量、整場限用1次),保命型要蓄滿、跟加傷取捨、燼玥花1顆抽1牌(手牌2張以下、整場1張)、剎那花1顆+2戰鬥點(上限15、整場+4),花不花全由玩家選。附屬傷害主傷高或好抽的招只1點。輔助型好抽期望低的才補傷（曜澄淨光6傷不可防），輔助效果二選一（淨光打人或淨化、墨衡調和藥劑回血或護盾），不全面加傷。望舒「月夢」、諾亞「星軌」token可給隊友：組隊時普通招命中蓄1顆（自己上限2），主階段自行選給哪位隊友，給的次數不限、隊友最多囤2顆，隊友自行選何時花（月夢重擲1顆攻擊骰、星軌本次受傷-2，大招不能減）；沒隊友不蓄。升級費用依增傷期望定價：好抽招+2/+3傷與全招+2傷的升級線I級2戰鬥點、II級3戰鬥點，其餘升級多為2點、強防禦3點。每位6招普通技能（門檻分好抽1、常用2、特色2、強招1，英雄板格子標示）＋大招＋防禦＋被動，每位不同，血量歸零淘汰。30位都有專屬武器，開局就持有、別人不能拿：英雄板武器格點開預覽效果與代價，確認才發動；舊20位每回合限1次，新10位每2回合限1次（森語、璃音、墨衡每3回合限1次）。武器不改大招，目標／棄牌／骰子由玩家自行選。凍結累積2層觸發少重擲＋2傷，燃燒會解凍。暈眩：該回合少1次重擲、招式傷害-1，暈過後免疫暈眩1回合不連控。護盾上限10（薇拉/磐守/塞蓮升級後達10），回血不超過起始血量。5–6人只組隊不亂鬥（6人3v3、5人2v3）；5人時2人隊每回合少1次行動，開局固定補平衡：血量×1.4（七成→約滿血）、+4戰鬥點（起手6點）、+2手牌（起手6張）、普通/不可防招傷害+2（真傷/大招不加），資源怎麼花由玩家自行決定。混戰（3–4人）打中血量最高的領先者（唯一）得1戰鬥點，每回合限1次。1v1後手開局+1戰鬥點補償先手優勢。強武器（直接加傷/真傷/控制）都要付代價：戰鬥點、棄牌、自傷或冷卻，沒有免費引擎。防拖疲勞：第15回合結束後，第16回合開始每回合全員受1、2、3…點疲勞傷害（不可防、護盾不擋），逐回合加傷；同歸於盡時疲勞前血量比例高者勝，比例相同和局。</p></div></section>
 
 <section id="game" class="hidden"><div class="arena"><img class="bg" src="dice-img/arena.jpg" onerror="this.style.display='none'"><div class="fighters" id="fighters"></div></div>
-<div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="leaveGame()">離開</button></div>
+<div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="openDiceTut()">教學</button><button class="ghost" onclick="leaveGame()">離開</button></div>
 <div id="targetRow" class="row"></div><h3>骰子（全員都看得到）</h3><p class="small" id="diceInfo"></p><div class="dice" id="dice"></div><div id="defDiceView"></div><div class="row" id="actionRow" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="burstBtn" class="ghost" onclick="previewBurst()">蓄勢第二用途</button><button id="giftBtn" class="ghost" onclick="previewGift()">輔助token</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
 <h3>英雄板招式（預覽，確認才打）</h3><div id="boardInfo"></div><div class="abil" id="abils"></div><div id="preview" class="card hidden"></div><div id="spectateCard" class="card hidden"></div>
 <h3>手牌（點牌放大預覽，確認才出）</h3><div class="hand" id="hand"></div><h3>紀錄</h3><div class="log" id="log"></div></div></section>
 </div>
 <div id="cardModal" class="hidden" onclick="if(event.target===this)closeCard()"><div id="cardModalBox"></div></div>
+<div id="diceTut" style="position:fixed;inset:0;background:rgba(20,12,6,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:14px" onclick="if(event.target===this)closeDiceTut()">
+<div class="card" style="max-width:520px;width:100%;max-height:90dvh;overflow:auto">
+<p class="small" id="diceTutNo"></p><h2 id="diceTutTitle" style="margin:4px 0"></h2><div id="diceTutBody"></div>
+<div class="row" style="margin-top:14px"><button class="ghost" onclick="closeDiceTut()">跳過教學</button>
+<button class="ghost" id="diceTutPrev" onclick="stepDiceTut(-1)">上一步</button>
+<button id="diceTutNext" onclick="stepDiceTut(1)">下一步</button></div></div></div>
 <script>
 /*CORE_START*/
 function A(n,req,dmg,o){return Object.assign({n,req,dmg:dmg||0},o||{})}
@@ -2150,7 +2156,7 @@ return `<button class="pick ${h.id===selHero?'sel':''}" ${dis?'disabled style="o
 const AI_NAMES=["阿鐵","小葵","阿嵐","小雪","阿墨","小羽","阿璃","小燼","阿霧","小汐","阿諾","小鈴"];
 function aiNameFor(ps,heroId){let used=new Set(ps.map(p=>p.name));for(let k=0;k<AI_NAMES.length;k++){let n=AI_NAMES[(heroId+k*5+ps.length)%AI_NAMES.length];if(!used.has(n))return n}return AI_NAMES[heroId%AI_NAMES.length]+"・"+HEROES[heroId].name}
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
-function soloStart(){if(guestMode)return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
+function soloStart(){if(guestMode||(state&&!state.over))return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}startGame(ps,mode)}
 function syncModeOptions(){if(guestMode)return;let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
 function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);list=dcDedupeHeroes(list);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),hostIdx:0,players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);q.joinedAt=p.joinedAt||(Date.now()+i);q.wasHuman=!p.isAI;q.offline=false;q.offlineSince=null;q.takeover=false;q.left=false;q.seatHash=p.seatHash||null;q.rescueHash=null;q.rescueUsed=false;return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins,diceView:null,defDiceView:null,cardView:null};
@@ -2312,7 +2318,7 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
    else if(q.type==="look3"){if(!Number.isInteger(data)||!q.cards[data])return;
     let keep=q.cards[data],rest=q.cards.filter((c,i)=>i!==data);
     pl.hand.push(keep);pl.deck.unshift(...rest);
-    log(pl.name+" 占卜自行選留「"+keep.n+"」，其餘放牌庫底")}
+    log(pl.name+" 占卜自行選留 1 張，其餘放牌庫底")}
    else if(q.type==="cleanse"){if(!pl.status[data])return;
     delete pl.status[data];
     if(data==="poison"){delete pl.status.poisonPerm;delete pl.status.poisonCp}
@@ -2353,7 +2359,12 @@ function finishEndTurn(){let p=cur();
      checkOver();if(state.over){sync();render();return}
      if(!cur().alive){do{state.turn=(state.turn+1)%state.players.length}while(!cur().alive)}}
    startTurn()}
-function act(type,data){if(type==="endTurn"&&state&&state.turn===myIdx&&state.phase==="main"&&!confirm("還沒擲骰就結束回合？這回合不會攻擊。"))return;if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
+let _actGuard={};
+function act(type,data){
+ if(["playCard","sell","roll","ability","defense","endTurn","weapon","burstSecond","giveToken","giftToken","passive","choice","defChoice","defHealChoice"].includes(type)){
+  let k=type+":"+JSON.stringify(data==null?null:data),now=Date.now();
+  if(_actGuard[k]&&now-_actGuard[k]<800)return;_actGuard[k]=now}
+ if(type==="endTurn"&&state&&state.turn===myIdx&&state.phase==="main"&&!confirm("還沒擲骰就結束回合？這回合不會攻擊。"))return;if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
  if(!state)return;
  if(["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(type)){doAct(type,data,myIdx);return}
  if(cur().isAI)return;doAct(type,data,myIdx)}
@@ -2409,12 +2420,21 @@ function maybeAI(){if(!isHost||!state||state.over)return;
 let _voiceTeamSent='x';
 function reportVoiceTeam(){let team=null;if(state&&state.mode==="team"&&state.players&&state.players[myIdx]){let tm=state.players[myIdx].team;if(tm===0||tm===1)team=tm}
 if(team===_voiceTeamSent)return;_voiceTeamSent=team;try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'leyou-voice-team',team:team},'*')}catch(e){}}
-function render(){if(!state)return;reportVoiceTeam();dcSaveSession();dcUpdateBar();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
+let _shaiMusicState='';
+function render(){if(!state)return;
+ try{if(window.LeMusic){let want=state.over?'settle':'battle';
+  if(want!==_shaiMusicState){_shaiMusicState=want;
+   if(want==='settle'){let me=state.players[myIdx];
+    LeMusic.settle(!!(me&&!state.fatigueDraw&&(me.alive
+     ||state.fatigueWinnerTeam===me.team
+     ||state.players.some(q=>q.alive&&q.team===me.team))))}
+   else LeMusic.play('battle')}}}catch(e){}reportVoiceTeam();dcSaveSession();dcUpdateBar();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
  $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img alt="${HEROES[q.heroId].name}" src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}${HEROES[q.heroId].type==="爆發型"?" 蓄勢"+(q.burstToken||0)+"/2":""}${SUPPORT_GIFT[HEROES[q.heroId].name]?" "+SUPPORT_GIFT[HEROES[q.heroId].name].n+"蓄"+(q.supportToken||0)+"/2":""}${q.giftMoon?" 月夢"+q.giftMoon+"/2":""}${q.giftStar?" 星軌"+q.giftStar+"/2":""}${q.outnumberedDmg?" 以少打多招+2":""}${dcSeatLabel(q)}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
  $("turnInfo").textContent=(state.over?"結束":"第"+(state.round||1)+"回合・輪到："+p.name)+((state.round||1)>=16?"・疲勞 "+fatigueDamageForRound(state.round)+" 傷/回合":(state.round||1)===15?"・下回合起疲勞加傷":"");$("phaseInfo").textContent="階段："+({main:"主階段",roll:"擲骰 "+state.rolls+"/"+p.maxRolls,ability:"選招式",defense:"防禦",main2:"第二主階段"})[state.phase];
  $("cpInfo").textContent="戰鬥點 "+p.cp+"・升級："+(allUpgradeCards(p.heroId).map(({card:c,slot})=>c.n+" "+["未升級","Ⅰ級","Ⅱ級"][upLv(p,slot)]).join("、"));
  $("targetRow").innerHTML="<span>目標：</span>"+state.players.map((q,i)=>q.alive&&q.team!==p.team?`<button ${myIdx===state.turn?'':'disabled'} class="${state.target===i?'':'ghost'}" onclick="act('target',${i})">${q.name}</button>`:"").join("");
- {let dv=state.diceView;if(dv&&dv.seq!==_diceAnimSeq){_diceAnimSeq=dv.seq;_diceAnimUntil=Date.now()+700}
+ {let dv=state.diceView;if(dv&&dv.seq!==_diceAnimSeq){let _first=_diceAnimSeq===-1;_diceAnimSeq=dv.seq;_diceAnimUntil=Date.now()+700;
+   if(!_first)try{window.LeSfx&&LeSfx.play(dv.kind==='roll'?'dice':dv.kind==='keep'?'lock':'magic')}catch(e){}}
   let anim=dv&&Date.now()<_diceAnimUntil;
   $("diceInfo").textContent=state.dice.length?((dv&&dv.label?dv.label+"。":"")+"目前："+state.dice.map(d=>d.sym+d.num+(d.keep?"🔒":"")).join(" ")+"・鎖定 "+state.dice.filter(d=>d.keep).length+"/"+state.dice.length+" 顆"+(myIdx===state.turn&&!p.isAI?"（點骰鎖定，再點放下）":"")):("輪到 "+p.name+"，尚未擲骰");
   $("dice").innerHTML=state.dice.map((d,i)=>`<button class="die ${d.keep?'keep':''} ${myIdx===state.turn&&!p.isAI?'':'viewonly'} ${anim&&dv.rolled.includes(i)?(dv.kind==='roll'?'rolling':'changed'):''}" title="${d.keep?'已鎖定':''}" ${myIdx===state.turn&&!p.isAI?`onclick="act('keep',${i})"`:''}>${d.sym}<small>${d.num}${d.keep?'・🔒已鎖定':''}</small></button>`).join("")||"<span class='small'>尚未擲骰</span>";
@@ -2527,7 +2547,7 @@ function viewFor(idx){
     q.seatHash=null;q.rescueHash=null;
   });
   if(Array.isArray(v.pendingChoices))v.pendingChoices.forEach(q=>{
-    if(q.player!==idx&&q.cards)q.cards=q.cards.map(()=>null);
+    if(q.player!==idx){if(q.cards)q.cards=q.cards.map(()=>null);q.reason=null}
   });
   if(v.peek&&v.peek.for!==idx)v.peek=null;
   return v;
@@ -2579,7 +2599,7 @@ function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name+"（"+HEROES[p.heroId].name+"）").join("、");renderHeroes();singleUI()}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
 function sync(){if(isHost&&state)conns.forEach(c=>{if(c._idx!=null)try{c.send({t:"state",state:viewFor(c._idx)})}catch(e){}})}
-function hostStart(){if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
+function hostStart(){if(state&&!state.over)return;if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
 
@@ -2802,7 +2822,7 @@ function dcRestoreSession(){try{let s=JSON.parse(localStorage.getItem("diceking-
  joinRoom(roomCode,true);return true}catch(e){return false}}
 setTimeout(()=>{if(!state)dcRestoreSession()},300);
 
-</script><script src="rulebook.js"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
+</script><script src="rulebook.js"></script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="sfx.js?v=1"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
 html,body{overscroll-behavior:none!important}
 *{overscroll-behavior:contain}
 </style>
@@ -2922,4 +2942,35 @@ html,body{overscroll-behavior:none!important}
  #game .fighter img{height:88px}.tag{font-size:12px}
 }
 </style>
+<script>
+document.addEventListener('pointerdown',function(){
+ try{if(window.LeMusic&&!state)LeMusic.play('select')}catch(e){}},{capture:true});
+</script>
+<script>
+const DICE_TUT=[
+ {t:"一回合怎麼走",b:"<p>狀態結算 → 收入（+1 戰鬥點、抽 1 牌，先手首回合除外）→ <b>主階段</b>出牌／升級／賣牌 → <b>擲 5 顆專屬骰</b>選招式攻擊 → 對方防禦結算 → <b>第二主階段</b>再出牌 → 結束回合，手牌超過 6 張要棄到 6 張（每棄 1 張 +1 戰鬥點）。</p><p>起手 4 張牌、2 戰鬥點，戰鬥點上限 15。</p>"},
+ {t:"擲骰：鎖定與重擲",b:"<p>每回合最多擲 <b>3 次</b>。點骰子<b>鎖定</b>想留的（發金光），再按擲骰只重擲沒鎖的；再點一次放下。</p><p>全員都看得到你的骰面、鎖了哪幾顆。湊招式需要的骰面，或用改骰／重擲牌調整——改哪顆由你自己選，程式不代選。</p>"},
+ {t:"選招式打人",b:"<p>按「選招式」後，英雄板上<b>亮起</b>的招式是骰面與戰鬥點都夠的；點招式預覽、選目標，確認才打。沒亮就是條件不夠。</p><p>傷害分五種：<b>普通</b>（可擲防禦骰）、<b>不可防</b>與<b>真傷</b>（不擲防禦骰，即時牌／護盾可擋）、<b>附屬傷害</b>（固定值打其他敵人）、<b>大招</b>（五顆 6，完全不可擋不可回應）。</p>"},
+ {t:"被打時怎麼防",b:"<p>輪到你防禦時，先想想有沒有<b>即時牌</b>（減傷／閃避／反擊，組隊時隊友也可替擋），再按「擲防禦骰」——防禦骰面照英雄板上的防禦表減傷。</p><p>護盾先擋傷害（上限 10），回血不超過起始血量。</p>"},
+ {t:"牌與升級",b:"<p>點手牌放大預覽，<b>確認才出</b>，取消不花費用；賣牌 +1 戰鬥點。金邊是升級牌（永久生效，同名第二張升Ⅱ級，滿級可賣）、藍邊主階段、橘邊擲骰時、紅邊即時。</p><p>占卜留哪張、棄哪張、移除哪個狀態、目標選誰——全部你自己選，沒選不會自動代選。別人點牌預覽時你也看得到他看的牌。</p>"},
+ {t:"勝負與疲勞",b:"<p>血量歸零淘汰；混戰活到最後、組隊滅掉對方全隊獲勝。拖太久會痛：第 <b>16 回合</b>起每回合疲勞傷害遞增，逼大家分出勝負。</p><p>凍結累積 2 層少重擲又多受傷、燃燒會解凍；暈眩少 1 次重擲且招式傷害 −1，暈過後免疫暈眩 1 回合。忘記細節看下方規則書。</p>"}];
+let _diceTutIdx=0;
+function renderDiceTut(){const st=DICE_TUT[_diceTutIdx];
+ document.getElementById('diceTutNo').textContent='教學 '+(_diceTutIdx+1)+' / '+DICE_TUT.length;
+ document.getElementById('diceTutTitle').textContent=st.t;
+ document.getElementById('diceTutBody').innerHTML=st.b;
+ document.getElementById('diceTutPrev').disabled=_diceTutIdx===0;
+ document.getElementById('diceTutNext').textContent=_diceTutIdx<DICE_TUT.length-1?'下一步':'開始玩'}
+function openDiceTut(){_diceTutIdx=0;renderDiceTut();document.getElementById('diceTut').style.display='flex'}
+function closeDiceTut(){document.getElementById('diceTut').style.display='none';
+ try{localStorage.setItem('leyou-diceking-tutorial-seen','1')}catch(e){}}
+function stepDiceTut(d){const n=_diceTutIdx+d;
+ if(n<0)return;if(n>=DICE_TUT.length){closeDiceTut();return}_diceTutIdx=n;renderDiceTut()}
+/* 首次開局自動跳教學一次（本機旗標；之後按「教學」重看） */
+(function(){let seen=false;try{seen=!!localStorage.getItem('leyou-diceking-tutorial-seen')}catch(e){}
+ if(seen)return;const iv=setInterval(()=>{try{
+  if(typeof state!=='undefined'&&state&&!state.over){clearInterval(iv);openDiceTut()}
+ }catch(e){clearInterval(iv)}},600);
+ setTimeout(()=>clearInterval(iv),120000)})();
+</script>
 </body></html>
