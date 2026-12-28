@@ -2512,8 +2512,42 @@ function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[nu
  window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode));peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
  peer.on("connection",c=>hostConnHandler(c));
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
+
+/* 手牌不外洩（2026-12-28）：逐收件人脫敏——他人手牌/牌庫只給張數（null佔位），
+   占卜待選牌、peek 只給本人，座位/救援 hash 不外送。接手時依張數重抽。 */
+function viewFor(idx){
+  let v=JSON.parse(JSON.stringify(state));
+  v.players.forEach((q,i)=>{
+    if(i!==idx){
+      q.hand=Array(q.hand.length).fill(null);
+      q.deck=Array(q.deck.length).fill(null);
+    }else{
+      q.deck=Array(q.deck.length).fill(null);
+    }
+    q.seatHash=null;q.rescueHash=null;
+  });
+  if(Array.isArray(v.pendingChoices))v.pendingChoices.forEach(q=>{
+    if(q.player!==idx&&q.cards)q.cards=q.cards.map(()=>null);
+  });
+  if(v.peek&&v.peek.for!==idx)v.peek=null;
+  return v;
+}
+function dcRedrawHidden(){
+  if(!state)return;
+  state.players.forEach(q=>{
+    let needHand=q.hand.some(c=>!c),needDeck=q.deck.some(c=>!c);
+    if(!needHand&&!needDeck)return;
+    let pool=makeDeck(q.heroId);
+    let remove=cards=>{(cards||[]).forEach(c=>{if(!c)return;
+      let i=pool.findIndex(x=>x.n===c.n&&x.slot===c.slot);if(i>=0)pool.splice(i,1)})};
+    remove(q.discard);
+    if(!needHand)remove(q.hand);
+    if(needHand)q.hand=pool.splice(0,q.hand.length);
+    if(needDeck)q.deck=pool.splice(0,q.deck.length);
+  });
+}
 function hostConnHandler(c){conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){dcMarkOffline(c._idx)}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
-if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
+if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:viewFor(c._idx)});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
 if(seat<0&&state&&tok)seat=state.players.findIndex(q=>q.wasHuman&&q.seatHash&&q.seatHash===dcHash(tok));
 if(seat<0&&state&&d.rescue)seat=state.players.findIndex(q=>q.wasHuman&&q.rescueHash&&!q.rescueUsed&&q.rescueHash===dcHash(dcNormRescue(d.rescue)));
@@ -2521,7 +2555,7 @@ if(seat>=0&&(state||seat>0)){if(state&&(!state.players[seat]||!state.players[sea
 conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;if(tok)seatTokens[seat]=tok;
 if(state){let q=state.players[seat];let wasTake=q.takeover;q.offline=false;q.offlineSince=null;q.takeover=false;q.isAI=false;if(tok)q.seatHash=dcHash(tok);
  if(d.rescue&&q.rescueHash===dcHash(dcNormRescue(d.rescue))){q.rescueUsed=true;dcIssueRescueFor(seat,c)}
- log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
+ log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:viewFor(seat)});sync();render()}
 else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,seat))lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
 if(state||bpState){c.send({t:"full"});return}if(SINGLE&&lobby.filter(p=>!p.isAI).length>=SINGLE.humans){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
 let _hid=(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0;if(heroTakenBy(_hid,-1)||(isTourney()&&Array.isArray(d.tourneyUsed)&&d.tourneyUsed.includes(_hid)))_hid=dcFirstFreeHero(d.tourneyUsed);lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:_hid,isAI:false,ready:false,joinedAt:Date.now(),seatHash:tok?dcHash(tok):null,tourneyUsed:Array.isArray(d.tourneyUsed)?d.tourneyUsed:[]});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}
@@ -2544,7 +2578,7 @@ function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name+"（"+HEROES[p.heroId].name+"）").join("、");renderHeroes();singleUI()}
 function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
-function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stringify(state))})}
+function sync(){if(isHost&&state)conns.forEach(c=>{if(c._idx!=null)try{c.send({t:"state",state:viewFor(c._idx)})}catch(e){}})}
 function hostStart(){if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
@@ -2744,7 +2778,7 @@ function dcGuestHostLost(){if(isHost||!state||state.over||intentionalLeave)retur
 function dcBecomeHost(){if(!state||state.over)return;let old=state.hostIdx||0;
  isHost=true;guestMode=false;lockGuestControls();state.hostIdx=myIdx;conns=[];
  let oq=state.players[old];if(oq&&oq.wasHuman&&!oq.left){oq.offline=true;oq.offlineSince=oq.offlineSince||Date.now();oq.takeover=true;oq.isAI=true}
- log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手");
+ dcRedrawHidden();log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手；他人手牌／牌庫已依張數重抽（原內容不外洩）");
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
  let tryPeer=()=>{peer=new Peer(peerId(roomCode));
   peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;$("roomInfo").textContent="你已接任房主，房號 "+roomCode;sync();render();maybeAI();if(state.phase==="defense")aiDefenseStep()});
