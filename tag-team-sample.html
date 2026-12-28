@@ -81,21 +81,21 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 .modalbox .who{font-size:13px;color:#cbb8e6}
 .modalbox .fx{font-size:16px;line-height:1.75;margin:10px 0}
 .modalbox .ex{font-size:14px;line-height:1.7;color:#d8cdb4;border-top:1px solid #4a3a63;padding-top:10px}
-.side0{--fac:#2ea8a0}.side1{--fac:#e05a4e}
-.teambox.side0{border-color:#2ea8a0;box-shadow:inset 0 0 0 1px rgba(46,168,160,.35)}
+.side0{--fac:#3a7bd5}.side1{--fac:#e05a4e}
+.teambox.side0{border-color:#3a7bd5;box-shadow:inset 0 0 0 1px rgba(58,123,213,.35)}
 .teambox.side1{border-color:#e05a4e;box-shadow:inset 0 0 0 1px rgba(224,90,78,.35)}
 .factag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.15em;color:#10131a}
-.side0 .factag{background:#2ea8a0}.side1 .factag{background:#e05a4e}
-.side0 .hpbar i{background:linear-gradient(90deg,#1d7a72,#3fd0c2)}
+.side0 .factag{background:#3a7bd5}.side1 .factag{background:#e05a4e}
+.side0 .hpbar i{background:linear-gradient(90deg,#1d4e89,#5aa2e8)}
 .side1 .hpbar i{background:linear-gradient(90deg,#b8432f,#e07a4a)}
 .fighter{border-left:5px solid var(--fac,#4a3a63)}
 .chip{border-width:2px}
 .playcard{position:relative}
 .playcard .facbanner{position:absolute;top:0;left:0;right:0;padding:4px;border-radius:12px 12px 0 0;
  font-size:13px;font-weight:900;letter-spacing:.3em;color:#10131a}
-.playcard.side0{border-color:#2ea8a0!important;background:linear-gradient(180deg,rgba(46,168,160,.22),rgba(0,0,0,.35))}
+.playcard.side0{border-color:#3a7bd5!important;background:linear-gradient(180deg,rgba(58,123,213,.22),rgba(0,0,0,.35))}
 .playcard.side1{border-color:#e05a4e!important;background:linear-gradient(180deg,rgba(224,90,78,.22),rgba(0,0,0,.35))}
-.playcard.side0 .facbanner{background:#2ea8a0}.playcard.side1 .facbanner{background:#e05a4e}
+.playcard.side0 .facbanner{background:#3a7bd5}.playcard.side1 .facbanner{background:#e05a4e}
 .deckzone{position:sticky;bottom:0;z-index:20;margin:12px -14px -28px;padding:6px 14px 12px;
  background:linear-gradient(180deg,rgba(20,15,30,.94),#140f1e 30%);border-top:1px solid #4a3a63}
 .deckzone.closed{padding:6px 14px}
@@ -128,6 +128,13 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 .activebtn small{display:block;font-size:12.5px;color:#e8dcc0;font-weight:400}
 .hidden{display:none!important}
 @media (orientation:landscape) and (max-height:500px){.wrap{max-width:820px}.stage{min-height:110px}.log{max-height:120px}}
+
+/* 四人模式：每位玩家各一色（P1藍 P2紅 P3紫 P4琥珀），隊友不共用藍紅 */
+.p1{--fac:#3a7bd5}.p2{--fac:#e05a4e}.p3{--fac:#9a6ae0}.p4{--fac:#e0a23a}
+.teambox.p1,.playcard.p1{border-color:#3a7bd5}.teambox.p2,.playcard.p2{border-color:#e05a4e}
+.teambox.p3,.playcard.p3{border-color:#9a6ae0}.teambox.p4,.playcard.p4{border-color:#e0a23a}
+.p1 .factag,.playcard.p1 .facbanner{background:#3a7bd5}.p2 .factag,.playcard.p2 .facbanner{background:#e05a4e}
+.p3 .factag,.playcard.p3 .facbanner{background:#9a6ae0}.p4 .factag,.playcard.p4 .facbanner{background:#e0a23a}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
@@ -160,22 +167,22 @@ const FIGHTERS = [
     {n:'詛咒之觸',k:'direct',v:2},{n:'霧散',k:'cancel'},{n:'吸魂',k:'heal',v:3},{n:'夢魘',k:'drain',v:1},
     {n:'幽冥一擊',k:'heavy',v:2},{n:'附身',k:'power',v:2}]},
 ];
-FIGHTERS.push({id:'wave',name:'潮浪拳手',race:'潮浪拳手',route:'連段',hp:28,power:3,color:'#555',color2:'#222',desc:'連段型，獨有機制：浪勢。',passive:{name:'浪勢',desc:'搭檔上一張打中時，自己攻擊 +1（浪勢連段）'},active:{name:'巨浪連拳',desc:'怒氣滿時發動：巨浪連拳'},cards:[{n:'起浪拳',k:'atk',start:1},{n:'疊浪',k:'power',v:1},{n:'浪花拳',k:'atk'},{n:'退潮勾',k:'direct',v:2},{n:'拍岸',k:'heavy',v:1},{n:'水牆',k:'block',b:'power1'},{n:'深呼吸',k:'heal',v:3},{n:'捲浪',k:'drain',v:1},{n:'海嘯拳',k:'heavy',v:3},{n:'回潮',k:'heal',v:5}]});
-FIGHTERS.push({id:'light',name:'燈塔守衛',race:'燈塔守衛',route:'守護',hp:34,power:2,color:'#555',color2:'#222',desc:'守護型，獨有機制：光盾。',passive:{name:'光盾',desc:'格擋成功時，搭檔回復 2'},active:{name:'燈塔全照',desc:'怒氣滿時發動：燈塔全照'},cards:[{n:'守燈',k:'block',b:'heal2',start:1},{n:'光矛',k:'direct',v:2},{n:'聚光',k:'power',v:2},{n:'盾擊',k:'atk'},{n:'霧中燈',k:'heal',v:4},{n:'光牆',k:'block',b:'power2'},{n:'照破',k:'direct',v:3},{n:'守夜',k:'heal',v:3},{n:'晨光炮',k:'heavy',v:3},{n:'長明',k:'power',v:1}]});
-FIGHTERS.push({id:'market',name:'市集商人',race:'市集商人',route:'資源',hp:18,power:2,color:'#555',color2:'#222',desc:'資源型，獨有機制：算盤。',passive:{name:'算盤',desc:'金幣累積：力量提升金幣+1並回復1，金幣滿3自動穿透3'},active:{name:'全場清倉',desc:'怒氣滿時發動：全場清倉'},cards:[{n:'開攤',k:'power',v:1,start:1},{n:'算盤珠',k:'direct',v:2},{n:'討價',k:'drain',v:2},{n:'貨箱盾',k:'block',b:'power1'},{n:'招財拳',k:'atk'},{n:'進貨',k:'heal',v:4},{n:'抬價',k:'power',v:2},{n:'暗器銅錢',k:'direct',v:3},{n:'砸攤',k:'heavy',v:2},{n:'收攤休息',k:'heal',v:5}]});
-FIGHTERS.push({id:'crow',name:'夜鴉刺客',race:'夜鴉刺客',route:'穿透',hp:28,power:3,color:'#555',color2:'#222',desc:'穿透型，獨有機制：黑羽。',passive:{name:'黑羽',desc:'穿透傷害 +1（黑羽破防）'},active:{name:'百羽夜襲',desc:'怒氣滿時發動：百羽夜襲'},cards:[{n:'羽刃',k:'direct',v:2,start:1},{n:'夜襲',k:'atk'},{n:'黑羽遁',k:'block',b:'drain1'},{n:'啄眼',k:'direct',v:2},{n:'蓄羽',k:'power',v:1},{n:'鴉爪',k:'heavy',v:1},{n:'飲血',k:'heal',v:3},{n:'奪羽',k:'drain',v:2},{n:'千羽殺',k:'heavy',v:3},{n:'歸巢',k:'heal',v:4}]});
-FIGHTERS.push({id:'bell',name:'沉鐘騎士',race:'沉鐘騎士',route:'重裝',hp:25,power:2,color:'#555',color2:'#222',desc:'重裝型，獨有機制：鐘甲。',passive:{name:'鐘甲',desc:'每輪第一下傷害 -1（鐘甲）'},active:{name:'沉鐘轟鳴',desc:'怒氣滿時發動：沉鐘轟鳴'},cards:[{n:'鐘盾',k:'block',b:'power1',start:1},{n:'重劍',k:'heavy',v:1},{n:'敲鐘',k:'power',v:1},{n:'鐘聲震',k:'direct',v:2},{n:'騎士衝鋒',k:'atk'},{n:'鐵壁',k:'block',b:'heal2'},{n:'修甲',k:'heal',v:4},{n:'破甲斬',k:'heavy',v:2},{n:'末鐘',k:'heavy',v:3},{n:'祈禱',k:'heal',v:5}]});
-FIGHTERS.push({id:'dice',name:'鍛骰矮人',race:'鍛骰矮人',route:'爆發',hp:31,power:2,color:'#555',color2:'#222',desc:'爆發型，獨有機制：鍛造。',passive:{name:'鍛造',desc:'力量提升額外 +1（鍛造）'},active:{name:'六面全開',desc:'怒氣滿時發動：六面全開'},cards:[{n:'擲骰',k:'direct',v:2,start:1},{n:'鍛打',k:'power',v:2},{n:'鐵錘',k:'atk'},{n:'骰盾',k:'block',b:'power1'},{n:'重鍛',k:'power',v:1},{n:'爆骰',k:'heavy',v:2},{n:'喝酒',k:'heal',v:4},{n:'碎骰片',k:'direct',v:3},{n:'滿點一擊',k:'heavy',v:3},{n:'休息',k:'heal',v:4}]});
-FIGHTERS.push({id:'guide',name:'觀光導遊',race:'觀光導遊',route:'支援',hp:21,power:2,color:'#555',color2:'#222',desc:'支援型，獨有機制：帶路。',passive:{name:'帶路',desc:'回復時搭檔也回復 2（帶路補給）'},active:{name:'全團集合',desc:'怒氣滿時發動：全團集合'},cards:[{n:'舉旗',k:'power',v:1,start:1},{n:'導覽拳',k:'atk'},{n:'抄近路',k:'direct',v:2},{n:'雨傘盾',k:'block',b:'heal2'},{n:'拍照閃光',k:'drain',v:1},{n:'補給',k:'heal',v:5},{n:'喊集合',k:'power',v:2},{n:'地圖拍',k:'direct',v:2},{n:'全團衝刺',k:'heavy',v:2},{n:'休息站',k:'heal',v:4}]});
-FIGHTERS.push({id:'detective',name:'鐘樓偵探',race:'鐘樓偵探',route:'干擾',hp:16,power:2,color:'#555',color2:'#222',desc:'干擾型，獨有機制：線索。',passive:{name:'線索',desc:'埋伏計謀：削力量時羈絆+1並埋計謀，下輪開始穿透2'},active:{name:'真相揭曉',desc:'怒氣滿時發動：真相揭曉'},cards:[{n:'觀察',k:'drain',v:1,start:1},{n:'手杖擊',k:'atk'},{n:'煙霧彈',k:'block',b:'drain1'},{n:'推理',k:'power',v:2},{n:'暗器',k:'direct',v:2},{n:'取消不在場',k:'cancel'},{n:'喝咖啡',k:'heal',v:4},{n:'揭穿',k:'direct',v:3},{n:'真相一擊',k:'heavy',v:3},{n:'整理線索',k:'heal',v:3}]});
-FIGHTERS.push({id:'cat',name:'貓耳雙匕',race:'貓耳雙匕',route:'連打',hp:28,power:3,color:'#555',color2:'#222',desc:'連打型，獨有機制：咒寶石。',passive:{name:'咒寶石',desc:'雙面：血量低於一半翻面成咒貓型，力量 +2'},active:{name:'燃血連斬',desc:'怒氣滿時發動：燃血連斬'},cards:[{n:'雙匕起手',k:'atk',start:1},{n:'貓爪',k:'direct',v:2},{n:'燃血',k:'power',v:2},{n:'閃身',k:'block',b:'power1'},{n:'連斬',k:'atk'},{n:'紫電',k:'direct',v:3},{n:'舔傷',k:'heal',v:3},{n:'奪勢',k:'drain',v:1},{n:'咒刃終結',k:'heavy',v:3},{n:'打盹',k:'heal',v:4}]});
-FIGHTERS.push({id:'traveler',name:'遠岸旅人',race:'遠岸旅人',route:'均衡',hp:33,power:2,color:'#555',color2:'#222',desc:'均衡型，獨有機制：斗篷。',passive:{name:'斗篷',desc:'回復量 +2（斗篷遠行）'},active:{name:'遠岸之門',desc:'怒氣滿時發動：遠岸之門'},cards:[{n:'旅人杖',k:'atk',start:1},{n:'斗篷護身',k:'block',b:'heal2'},{n:'遠望',k:'power',v:1},{n:'渡船撞',k:'heavy',v:1},{n:'舊票',k:'direct',v:2},{n:'紮營',k:'heal',v:5},{n:'順風',k:'power',v:2},{n:'岸邊石',k:'direct',v:2},{n:'歸途斬',k:'heavy',v:3},{n:'吃飯',k:'heal',v:4}]});
-FIGHTERS.push({id:'auction',name:'霧港拍賣師',race:'霧港拍賣師',route:'心理',hp:16,power:2,color:'#555',color2:'#222',desc:'心理型，獨有機制：落槌。',passive:{name:'落槌',desc:'削力量改偷力量（落槌壓價）'},active:{name:'一槌定音',desc:'怒氣滿時發動：一槌定音'},cards:[{n:'喊價',k:'drain',v:1,start:1},{n:'槌擊',k:'atk'},{n:'抬價陷阱',k:'power',v:2},{n:'展示櫃盾',k:'block',b:'power1'},{n:'暗標飛牌',k:'direct',v:3},{n:'落槌',k:'heavy',v:2},{n:'喝茶',k:'heal',v:4},{n:'壓價',k:'drain',v:2},{n:'天價成交',k:'heavy',v:3},{n:'收槌',k:'heal',v:4}]});
-FIGHTERS.push({id:'shadow',name:'影戲燈守',race:'影戲燈守',route:'幻影',hp:21,power:2,color:'#555',color2:'#222',desc:'幻影型，獨有機制：影子。',passive:{name:'影子',desc:'多重影子：取消追加穿透 2，每輪開始影子追加穿透 1'},active:{name:'百影戲',desc:'怒氣滿時發動：百影戲'},cards:[{n:'影拳',k:'direct',v:2,start:1},{n:'燈影',k:'block',b:'drain1'},{n:'操影',k:'power',v:2},{n:'影刃',k:'atk'},{n:'換影',k:'cancel'},{n:'影縫',k:'drain',v:2},{n:'燈下休息',k:'heal',v:4},{n:'影刺',k:'direct',v:3},{n:'巨影壓',k:'heavy',v:3},{n:'熄燈',k:'heal',v:4}]});
-FIGHTERS.push({id:'star',name:'星圖占星師',race:'星圖占星師',route:'預判',hp:33,power:2,color:'#555',color2:'#222',desc:'預判型，獨有機制：星象。',passive:{name:'星象',desc:'預判：力量提升若羈絆>=1額外+1，格擋成功羈絆額外+1'},active:{name:'星圖全開',desc:'怒氣滿時發動：星圖全開'},cards:[{n:'星塵',k:'direct',v:2,start:1},{n:'觀星',k:'power',v:2},{n:'星盾',k:'block',b:'power2'},{n:'隕石小',k:'heavy',v:1},{n:'逆位',k:'drain',v:2},{n:'占卜回復',k:'heal',v:4},{n:'連星',k:'atk'},{n:'彗星',k:'direct',v:3},{n:'超新星',k:'heavy',v:3},{n:'冥想',k:'heal',v:4}]});
-FIGHTERS.push({id:'drum',name:'夜市鼓手',race:'夜市鼓手',route:'節奏',hp:30,power:3,color:'#555',color2:'#222',desc:'節奏型，獨有機制：鼓點。',passive:{name:'鼓點',desc:'力量>=5時攻擊+1（鼓點沸騰）'},active:{name:'全場沸騰',desc:'怒氣滿時發動：全場沸騰'},cards:[{n:'開鼓',k:'atk',start:1},{n:'鼓點加速',k:'power',v:1},{n:'鼓棒飛',k:'direct',v:2},{n:'鼓面盾',k:'block',b:'power1'},{n:'連打鼓',k:'atk'},{n:'重鼓',k:'heavy',v:2},{n:'喝珍奶',k:'heal',v:4},{n:'亂拍',k:'drain',v:1},{n:'沸騰終曲',k:'heavy',v:3},{n:'休息',k:'heal',v:4}]});
-FIGHTERS.push({id:'druid',name:'菇傘老德魯伊',race:'菇傘老德魯伊',route:'回復',hp:16,power:2,color:'#555',color2:'#222',desc:'回復型，獨有機制：孢子。',passive:{name:'孢子',desc:'召喚菇傘小弟：每輪開始追加穿透 1，回復時搭檔回復 2'},active:{name:'菇林復甦',desc:'怒氣滿時發動：菇林復甦'},cards:[{n:'孢子粉',k:'drain',v:1,start:1},{n:'菇傘盾',k:'block',b:'heal2'},{n:'生長',k:'power',v:1},{n:'木杖',k:'atk'},{n:'毒菇',k:'direct',v:3},{n:'大回復菇',k:'heal',v:5},{n:'根鬚纏',k:'drain',v:2},{n:'菇爆',k:'heavy',v:2},{n:'古樹拳',k:'heavy',v:3},{n:'午睡',k:'heal',v:4}]});
-FIGHTERS.push({id:'chef',name:'食堂廚師',race:'食堂廚師',route:'回復',hp:21,power:2,color:'#555',color2:'#222',desc:'回復型，獨有機制：鍋氣。',passive:{name:'鍋氣',desc:'回復時力量 +1（鍋氣）'},active:{name:'深夜全席',desc:'怒氣滿時發動：深夜全席'},cards:[{n:'炒鍋拍',k:'atk',start:1},{n:'試吃',k:'heal',v:3},{n:'辣椒粉',k:'direct',v:2},{n:'鍋蓋盾',k:'block',b:'heal2'},{n:'大火',k:'power',v:2},{n:'上菜衝刺',k:'heavy',v:1},{n:'補湯',k:'heal',v:5},{n:'油煙',k:'drain',v:1},{n:'滿漢全席',k:'heavy',v:3},{n:'收店',k:'heal',v:4}]});
+FIGHTERS.push({id:'wave',name:'潮浪拳手',race:'人類',route:'連段',hp:28,power:3,color:'#2e8fd5',color2:'#222',desc:'連段型，獨有機制：浪勢。',passive:{name:'浪勢',desc:'搭檔上一張打中時，自己攻擊 +1（浪勢連段）'},active:{name:'巨浪連拳',desc:'怒氣滿：穿透2，力量+1'},cards:[{n:'起浪拳',k:'atk',start:1},{n:'疊浪',k:'power',v:1},{n:'浪花拳',k:'atk'},{n:'退潮勾',k:'direct',v:2},{n:'拍岸',k:'heavy',v:1},{n:'水牆',k:'block',b:'power1'},{n:'深呼吸',k:'heal',v:3},{n:'捲浪',k:'drain',v:1},{n:'海嘯拳',k:'heavy',v:3},{n:'回潮',k:'heal',v:5}]});
+FIGHTERS.push({id:'light',name:'燈塔守衛',race:'人類',route:'守護',hp:34,power:2,color:'#e0a23a',color2:'#222',desc:'守護型，獨有機制：光盾。',passive:{name:'光盾',desc:'格擋成功時，搭檔回復 2'},active:{name:'燈塔全照',desc:'怒氣滿：全隊回復3'},cards:[{n:'守燈',k:'block',b:'heal2',start:1},{n:'光矛',k:'direct',v:2},{n:'聚光',k:'power',v:2},{n:'盾擊',k:'atk'},{n:'霧中燈',k:'heal',v:4},{n:'光牆',k:'block',b:'power2'},{n:'照破',k:'direct',v:3},{n:'守夜',k:'heal',v:3},{n:'晨光炮',k:'heavy',v:3},{n:'長明',k:'power',v:1}]});
+FIGHTERS.push({id:'market',name:'市集商人',race:'人類',route:'資源',hp:24,power:2,color:'#d55a3a',color2:'#222',desc:'資源型，獨有機制：算盤。',passive:{name:'算盤',desc:'金幣累積：力量提升金幣+1並回復1，金幣滿3自動穿透3'},active:{name:'全場清倉',desc:'怒氣滿：金幣+3'},cards:[{n:'開攤',k:'power',v:1,start:1},{n:'算盤珠',k:'direct',v:2},{n:'討價',k:'drain',v:2},{n:'貨箱盾',k:'block',b:'power1'},{n:'招財拳',k:'atk'},{n:'進貨',k:'heal',v:4},{n:'抬價',k:'power',v:2},{n:'暗器銅錢',k:'direct',v:3},{n:'砸攤',k:'heavy',v:2},{n:'收攤休息',k:'heal',v:5}]});
+FIGHTERS.push({id:'crow',name:'夜鴉刺客',race:'夜鴉族',route:'穿透',hp:28,power:3,color:'#3a3a5a',color2:'#222',desc:'穿透型，獨有機制：黑羽。',passive:{name:'黑羽',desc:'穿透傷害 +1（黑羽破防）'},active:{name:'百羽夜襲',desc:'怒氣滿：穿透3'},cards:[{n:'羽刃',k:'direct',v:2,start:1},{n:'夜襲',k:'atk'},{n:'黑羽遁',k:'block',b:'drain1'},{n:'啄眼',k:'direct',v:2},{n:'蓄羽',k:'power',v:1},{n:'鴉爪',k:'heavy',v:1},{n:'飲血',k:'heal',v:3},{n:'奪羽',k:'drain',v:2},{n:'千羽殺',k:'heavy',v:3},{n:'歸巢',k:'heal',v:4}]});
+FIGHTERS.push({id:'bell',name:'沉鐘騎士',race:'人類',route:'重裝',hp:25,power:2,color:'#8a7a3a',color2:'#222',desc:'重裝型，獨有機制：鐘甲。',passive:{name:'鐘甲',desc:'每輪第一下傷害 -1（鐘甲）'},active:{name:'沉鐘轟鳴',desc:'怒氣滿：回復4，鐘甲重置'},cards:[{n:'鐘盾',k:'block',b:'power1',start:1},{n:'重劍',k:'heavy',v:1},{n:'敲鐘',k:'power',v:1},{n:'鐘聲震',k:'direct',v:2},{n:'騎士衝鋒',k:'atk'},{n:'鐵壁',k:'block',b:'heal2'},{n:'修甲',k:'heal',v:4},{n:'破甲斬',k:'heavy',v:2},{n:'末鐘',k:'heavy',v:3},{n:'祈禱',k:'heal',v:5}]});
+FIGHTERS.push({id:'dice',name:'鍛骰矮人',race:'矮人',route:'爆發',hp:31,power:2,color:'#a05a2e',color2:'#222',desc:'爆發型，獨有機制：鍛造。',passive:{name:'鍛造',desc:'力量提升額外 +1（鍛造）'},active:{name:'六面全開',desc:'怒氣滿：力量+3'},cards:[{n:'擲骰',k:'direct',v:2,start:1},{n:'鍛打',k:'power',v:2},{n:'鐵錘',k:'atk'},{n:'骰盾',k:'block',b:'power1'},{n:'重鍛',k:'power',v:1},{n:'爆骰',k:'heavy',v:2},{n:'喝酒',k:'heal',v:4},{n:'碎骰片',k:'direct',v:3},{n:'滿點一擊',k:'heavy',v:3},{n:'爐邊休息',k:'heal',v:4}]});
+FIGHTERS.push({id:'guide',name:'觀光導遊',race:'人類',route:'支援',hp:26,power:2,color:'#3aa66a',color2:'#222',desc:'支援型，獨有機制：帶路。',passive:{name:'帶路',desc:'回復時搭檔也回復 2（帶路補給）'},active:{name:'全團集合',desc:'怒氣滿：搭檔回復5'},cards:[{n:'舉旗',k:'power',v:1,start:1},{n:'導覽拳',k:'atk'},{n:'抄近路',k:'direct',v:2},{n:'雨傘盾',k:'block',b:'heal2'},{n:'拍照閃光',k:'drain',v:1},{n:'補給',k:'heal',v:5},{n:'喊集合',k:'power',v:2},{n:'地圖拍',k:'direct',v:2},{n:'全團衝刺',k:'heavy',v:2},{n:'休息站',k:'heal',v:4}]});
+FIGHTERS.push({id:'detective',name:'鐘樓偵探',race:'人類',route:'干擾',hp:20,power:2,color:'#5a4a8a',color2:'#222',desc:'干擾型，獨有機制：線索。',passive:{name:'線索',desc:'埋伏計謀：削力量時羈絆+1並埋計謀，下輪開始穿透2'},active:{name:'真相揭曉',desc:'怒氣滿：削力量2，埋計謀'},cards:[{n:'觀察',k:'drain',v:1,start:1},{n:'手杖擊',k:'atk'},{n:'煙霧彈',k:'block',b:'drain1'},{n:'推理',k:'power',v:2},{n:'暗器',k:'direct',v:2},{n:'取消不在場',k:'cancel'},{n:'喝咖啡',k:'heal',v:4},{n:'揭穿',k:'direct',v:3},{n:'真相一擊',k:'heavy',v:3},{n:'整理線索',k:'heal',v:3}]});
+FIGHTERS.push({id:'cat',name:'貓耳雙匕',race:'貓人',route:'連打',hp:28,power:3,color:'#8a3ad5',color2:'#222',desc:'連打型，獨有機制：咒寶石。',passive:{name:'咒寶石',desc:'雙面：血量低於一半翻面成咒貓型，力量 +2'},active:{name:'燃血連斬',desc:'怒氣滿：穿透2，血半以下穿透4'},cards:[{n:'雙匕起手',k:'atk',start:1},{n:'貓爪',k:'direct',v:2},{n:'燃血',k:'power',v:2},{n:'閃身',k:'block',b:'power1'},{n:'連斬',k:'atk'},{n:'紫電',k:'direct',v:3},{n:'舔傷',k:'heal',v:3},{n:'奪勢',k:'drain',v:1},{n:'咒刃終結',k:'heavy',v:3},{n:'打盹',k:'heal',v:4}]});
+FIGHTERS.push({id:'traveler',name:'遠岸旅人',race:'旅人',route:'均衡',hp:33,power:2,color:'#3a8a8a',color2:'#222',desc:'均衡型，獨有機制：斗篷。',passive:{name:'斗篷',desc:'回復量 +2（斗篷遠行）'},active:{name:'遠岸之門',desc:'怒氣滿：回復6'},cards:[{n:'旅人杖',k:'atk',start:1},{n:'斗篷護身',k:'block',b:'heal2'},{n:'遠望',k:'power',v:1},{n:'渡船撞',k:'heavy',v:1},{n:'舊票',k:'direct',v:2},{n:'紮營',k:'heal',v:5},{n:'順風',k:'power',v:2},{n:'岸邊石',k:'direct',v:2},{n:'歸途斬',k:'heavy',v:3},{n:'吃飯',k:'heal',v:4}]});
+FIGHTERS.push({id:'auction',name:'霧港拍賣師',race:'人類',route:'心理',hp:18,power:2,color:'#6a3a2e',color2:'#222',desc:'心理型，獨有機制：落槌。',passive:{name:'落槌',desc:'削力量改偷力量（落槌壓價）'},active:{name:'一槌定音',desc:'怒氣滿：偷力量最多3'},cards:[{n:'喊價',k:'drain',v:1,start:1},{n:'槌擊',k:'atk'},{n:'抬價陷阱',k:'power',v:2},{n:'展示櫃盾',k:'block',b:'power1'},{n:'暗標飛牌',k:'direct',v:3},{n:'落槌',k:'heavy',v:2},{n:'喝茶',k:'heal',v:4},{n:'壓價',k:'drain',v:2},{n:'天價成交',k:'heavy',v:3},{n:'收槌',k:'heal',v:4}]});
+FIGHTERS.push({id:'shadow',name:'影戲燈守',race:'影族',route:'幻影',hp:26,power:2,color:'#4a2e6a',color2:'#222',desc:'幻影型，獨有機制：影子。',passive:{name:'影子',desc:'多重影子：取消追加穿透 2，每輪開始影子追加穿透 1'},active:{name:'百影戲',desc:'怒氣滿：穿透2，羈絆+1'},cards:[{n:'影拳',k:'direct',v:2,start:1},{n:'燈影',k:'block',b:'drain1'},{n:'操影',k:'power',v:2},{n:'影刃',k:'atk'},{n:'換影',k:'cancel'},{n:'影縫',k:'drain',v:2},{n:'燈下休息',k:'heal',v:4},{n:'影刺',k:'direct',v:3},{n:'巨影壓',k:'heavy',v:3},{n:'熄燈',k:'heal',v:4}]});
+FIGHTERS.push({id:'star',name:'星圖占星師',race:'精靈',route:'預判',hp:36,power:3,color:'#2e4ad5',color2:'#222',desc:'預判型，獨有機制：星象。',passive:{name:'星象',desc:'預判：力量提升若羈絆>=1額外+1，格擋成功羈絆額外+1'},active:{name:'星圖全開',desc:'怒氣滿：羈絆+2，力量+1'},cards:[{n:'星塵',k:'direct',v:2,start:1},{n:'觀星',k:'power',v:2},{n:'星盾',k:'block',b:'power2'},{n:'隕石小',k:'heavy',v:1},{n:'逆位',k:'drain',v:2},{n:'占卜回復',k:'heal',v:4},{n:'連星',k:'atk'},{n:'彗星',k:'direct',v:3},{n:'超新星',k:'heavy',v:3},{n:'冥想',k:'heal',v:4}]});
+FIGHTERS.push({id:'drum',name:'夜市鼓手',race:'人類',route:'節奏',hp:30,power:3,color:'#d53a6a',color2:'#222',desc:'節奏型，獨有機制：鼓點。',passive:{name:'鼓點',desc:'力量>=5時攻擊+1（鼓點沸騰）'},active:{name:'全場沸騰',desc:'怒氣滿：全隊力量+1'},cards:[{n:'開鼓',k:'atk',start:1},{n:'鼓點加速',k:'power',v:1},{n:'鼓棒飛',k:'direct',v:2},{n:'鼓面盾',k:'block',b:'power1'},{n:'連打鼓',k:'atk'},{n:'重鼓',k:'heavy',v:2},{n:'喝珍奶',k:'heal',v:4},{n:'亂拍',k:'drain',v:1},{n:'沸騰終曲',k:'heavy',v:3},{n:'鼓邊休息',k:'heal',v:4}]});
+FIGHTERS.push({id:'druid',name:'菇傘老德魯伊',race:'德魯伊',route:'回復',hp:16,power:2,color:'#5a8a3a',color2:'#222',desc:'回復型，獨有機制：孢子。',passive:{name:'孢子',desc:'召喚菇傘小弟：每輪開始追加穿透 1，回復時搭檔回復 2'},active:{name:'菇林復甦',desc:'怒氣滿：全隊回復2，穿透1'},cards:[{n:'孢子粉',k:'drain',v:1,start:1},{n:'菇傘盾',k:'block',b:'heal2'},{n:'生長',k:'power',v:1},{n:'木杖',k:'atk'},{n:'毒菇',k:'direct',v:3},{n:'大回復菇',k:'heal',v:5},{n:'根鬚纏',k:'drain',v:2},{n:'菇爆',k:'heavy',v:2},{n:'古樹拳',k:'heavy',v:3},{n:'午睡',k:'heal',v:4}]});
+FIGHTERS.push({id:'chef',name:'食堂廚師',race:'人類',route:'回復',hp:18,power:2,color:'#d57a2e',color2:'#222',desc:'回復型，獨有機制：鍋氣。',passive:{name:'鍋氣',desc:'回復時力量 +1（鍋氣）'},active:{name:'深夜全席',desc:'怒氣滿：回復4，力量+1'},cards:[{n:'炒鍋拍',k:'atk',start:1},{n:'試吃',k:'heal',v:3},{n:'辣椒粉',k:'direct',v:2},{n:'鍋蓋盾',k:'block',b:'heal2'},{n:'大火',k:'power',v:2},{n:'上菜衝刺',k:'heavy',v:1},{n:'補湯',k:'heal',v:5},{n:'油煙',k:'drain',v:1},{n:'滿漢全席',k:'heavy',v:3},{n:'收店',k:'heal',v:4}]});
 const SUPPORT = [
  {n:'支援・遞水',k:'heal',v:3,support:1},{n:'支援・喊聲',k:'power',v:2,support:1},{n:'支援・絆倒',k:'direct',v:2,support:1},
 ];
@@ -188,9 +195,9 @@ function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;l
 function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeTeam(fighterIds, orderFirst, rng){
   const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power,rage:0,ragePool:0,armed:false,armorUsed:false};});
-  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png?v=20261227'};});
+  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
   if(orderFirst===1) startCards.reverse();
-  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png?v=20261227'}));});
+  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'}));});
   return {fighters, deck:startCards, pool:shuffle(pool,rng), bond:0, lastHitOwner:null};
 }
 function activeOf(team, card, idx){
@@ -242,7 +249,7 @@ function resolveStep(state, idx){
     fires.forEach(x=>{ x.f.armed=false;
       if(x.dmg!==undefined){ dealDamage(state,x.t,x.f,x.foe,x.target,x.dmg,'active',ev,'主動「過載炮」轟擊');
         x.f.power=0; ev.push(`${nm(x.t,x.f)} 過載後力量歸零`); }
-      if(x.generic){ dealDamage(state,x.t,x.f,x.foe,x.target,1,'direct',ev,'主動「'+fighterDef(x.f.id).active.name+'」'); x.f.hp=Math.min(x.f.maxhp,x.f.hp+2); ev.push(`${nm(x.t,x.f)} 主動後回復 2`); }
+      if(x.generic){ const A={wave:()=>{dealDamage(state,x.t,x.f,x.foe,x.target,2,'direct',ev,'主動「巨浪連拳」');x.f.power+=1},light:()=>{x.t.fighters.forEach(y=>y.hp=Math.min(y.maxhp,y.hp+3));ev.push(nm(x.t,x.f)+' 主動「燈塔全照」全隊回復3')},market:()=>{x.f.coin=(x.f.coin||0)+3;ev.push(nm(x.t,x.f)+' 主動「全場清倉」金幣+3')},crow:()=>dealDamage(state,x.t,x.f,x.foe,x.target,3,'direct',ev,'主動「百羽夜襲」穿透'),bell:()=>{x.f.armorUsed=false;x.f.hp=Math.min(x.f.maxhp,x.f.hp+4);ev.push(nm(x.t,x.f)+' 主動「沉鐘轟鳴」回復4鐘甲重置')},dice:()=>{x.f.power+=3;ev.push(nm(x.t,x.f)+' 主動「六面全開」力量+3')},guide:()=>{const m=x.t.fighters.find(y=>y!==x.f);if(m)m.hp=Math.min(m.maxhp,m.hp+5);ev.push(nm(x.t,x.f)+' 主動「全團集合」搭檔回復5')},detective:()=>{x.target.power=Math.max(0,x.target.power-2);x.f.scheme=true;ev.push(nm(x.t,x.f)+' 主動「真相揭曉」削力量2埋計謀')},cat:()=>dealDamage(state,x.t,x.f,x.foe,x.target,x.f.hp*2<x.f.maxhp?4:2,'direct',ev,'主動「燃血連斬」'),traveler:()=>{x.f.hp=Math.min(x.f.maxhp,x.f.hp+6);ev.push(nm(x.t,x.f)+' 主動「遠岸之門」回復6')},auction:()=>{const st=Math.min(3,x.target.power);x.target.power-=st;x.f.power+=st;ev.push(nm(x.t,x.f)+' 主動「一槌定音」偷力量'+st)},shadow:()=>{dealDamage(state,x.t,x.f,x.foe,x.target,2,'direct',ev,'主動「百影戲」');x.t.bond=Math.min(3,x.t.bond+1)},star:()=>{x.t.bond=Math.min(3,x.t.bond+2);x.f.power+=1;ev.push(nm(x.t,x.f)+' 主動「星圖全開」羈絆+2力量+1')},drum:()=>{x.t.fighters.forEach(y=>y.power+=1);ev.push(nm(x.t,x.f)+' 主動「全場沸騰」全隊力量+1')},druid:()=>{x.t.fighters.forEach(y=>y.hp=Math.min(y.maxhp,y.hp+2));dealDamage(state,x.t,x.f,x.foe,x.target,1,'direct',ev,'主動「菇林復甦」')},chef:()=>{x.f.hp=Math.min(x.f.maxhp,x.f.hp+4);x.f.power+=1;ev.push(nm(x.t,x.f)+' 主動「深夜全席」回復4力量+1')}}; (A[x.f.id]||A.wave)(); }
       if(x.steal!==undefined){ x.target.power-=x.steal; x.f.power+=x.steal;
         ev.push(`${nm(x.t,x.f)} 主動「奪魂」偷走 ${nm(x.foe,x.target)} ${x.steal} 點力量（${nm(x.t,x.f)} 力量 ${x.f.power}、${nm(x.foe,x.target)} 力量 ${x.target.power}）`); }
     });
@@ -382,7 +389,7 @@ const C=window.TagCore, $=s=>document.querySelector(s);
 const qs=new URLSearchParams(location.search);
 let rng=C.mulberry(qs.get('seed')?parseInt(qs.get('seed')):Date.now()%100000000);
 let deckOpen=false; // 牌序區預設收合，使用者點把手才展開；戰鬥結算絕不自動展開
-let sel=[], state=null, phase='select', drawn=null, chosen=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
+let sel=[], state=null, phase='select', drawn=null, chosen=null, pendingPos=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
 const SPEED_MS={slow:1800,normal:1300,fast:700};
 let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
 try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
@@ -421,10 +428,10 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
  document.body.appendChild(m); };
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
-function portrait(id){return `<img src="splash/${id}.webp?v=20261227" style="width:100%;height:150px;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">`;};return `<img src="${M[id]||''}" style="width:92px;height:110px;object-fit:contain">`;}
+function portrait(id){return `<img src="splash/${id}.webp" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
 function deckStrip(side){
- const t=state.teams[side], fac=side===0?'#2ea8a0':'#e05a4e', lab=side===0?'我方':'對方';
+ const t=state.teams[side], fac=side===0?'#3a7bd5':'#e05a4e', lab=side===0?'我方':'對方';
  const cards=t.deck.map((c,i)=>{
   const ht=i===0?'<span class="ht">頭</span>':(i===t.deck.length-1?'<span class="ht">尾</span>':'');
   const cls=phase==='battle'?(i<stepIdx-1?' done':(i===stepIdx-1?' now':'')):'';
@@ -463,19 +470,36 @@ function renderSelect(){
   <div class="passive">被動「${f.passive.name}」：${f.passive.desc}</div>
   <div class="rage">主動「${f.active.name}」：${f.active.desc}</div>
   <div class="fmeta">打法：${{goro:'放頭搶快攻，力量越打越高',rin:'把格擋對準對手攻擊步，擋了就反擊',zero:'先蓄力放頭、重擊放尾，一拳定勝負',yuu:'取消和削力量弄亂對手，穿透慢慢磨'}[f.id]||f.desc}</div></div>`).join('')}</div>
- <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="startMatch()">組隊完成，進擂台</button>`;
+ <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台</button>`;
 }
-window.showDetail=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<button onclick="document.getElementById(\'detail\').style.transform=\'translateX(105%)\'">› 收起</button><br>'+d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{showDetail(id); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{showFighter(id); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.confirmSel=()=>{ if(sel.length!==2)return; const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" onclick="document.querySelector('.modal').remove();startMatch()">確認，就這兩位</button><button class="btn ghost" onclick="document.querySelector('.modal').remove()">返回重選</button></div>`;document.body.appendChild(m); };
 window.startMatch=()=>{
  const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id),rng).slice(0,2);
  state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
  renderOrder();
 };
+
+function teamBox(side,title){
+ const t=state.teams[side], lab=side===0?'我方':'對方';
+ const bond=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
+ const fs=t.fighters.map(f=>{const d=C.fighterDef(f.id);const pct=Math.max(0,Math.round(f.hp/f.maxhp*100));
+  const rage=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
+  return `<div class="fighter side${side}"><img src="splash/${f.id}.webp" style="width:40px;height:48px;object-fit:cover;object-position:center 20%;border-radius:8px;flex:none" onerror="this.style.display='none'">
+  <div style="min-width:0"><div class="nm"><span class="factag">${lab}</span> ${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
+  <div class="hpbar"><i style="width:${pct}%"></i></div>
+  <div class="stat">生命 ${Math.max(0,f.hp)}/${f.maxhp}・力量 ${C.effPower(f)}</div>
+  <div class="passive">被動「${d.passive.name}」</div>
+  <div class="rage">怒氣 ${rage} ${f.rage||0}/3</div></div></div>`;}).join('');
+ return `<div class="teambox side${side}" style="border:2px solid;border-radius:14px;padding:10px;margin:10px 0;background:linear-gradient(180deg,${side===0?'rgba(58,123,213,.16)':'rgba(224,90,78,.16)'},rgba(0,0,0,.25))">
+ <div class="teamhead"><span><span class="factag">${lab}</span> ${title}</span><span class="bond">羈絆 ${bond} ${t.bond}/3</span></div>
+ <div class="fighters">${fs}</div></div>`;
+}
 let orderFirst=0;
 function renderOrder(){
  phase='order'; orderFirst=0;
- const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);return{...f.cards.find(c=>c.start),owner:id};});
+ const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
  // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
  $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：</div>
  <div class="drawgrid" style="grid-template-columns:1fr 1fr" id="orderGrid"></div>
@@ -551,7 +575,7 @@ window.skipBattle=()=>{ clearTimeout(battleTimer); paused=false;
  endBattle(); };
 function endBattle(){
  if(C.koCheck(state)){renderResult(C.koCheck(state));return;}
- phase='build'; chosen=null; swappedThisBuild=false; swapMode=false;
+ phase='build'; chosen=null; pendingPos=null; swappedThisBuild=false; swapMode=false;
  drawn=C.drawBuild(state.teams[0],rng);
  aiDrawn=C.drawBuild(state.teams[1],rng);
  aiPick=C.aiBuild(state,1,aiDrawn,rng); // AI 依我方公開牌序預測，只選頭/尾
@@ -571,9 +595,10 @@ function renderBuild(){
  ${t.bond>=3&&swapMode?`<div class="note" style="text-align:center">在下方<b>我方牌序條</b>點相鄰兩張之間的 ⇄ 換位（用掉羈絆 3）
   <button class="infobtn" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
  <div class="headtail">
-  <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(0)">放最前面（頭）<small>下一輪第一步就執行</small></button>
-  <button ${chosen===null?'disabled style="opacity:.35"':''} onclick="insertCard(1)">放最後面（尾）<small>下一輪最後一步執行</small></button>
+  <button ${chosen===null?'disabled style="opacity:.35"':''} class="${pendingPos===0?'sel':''}" onclick="pendingPos=0;renderBuild()">放最前面（頭）<small>下一輪第一步就執行</small></button>
+  <button ${chosen===null?'disabled style="opacity:.35"':''} class="${pendingPos===1?'sel':''}" onclick="pendingPos=1;renderBuild()">放最後面（尾）<small>下一輪最後一步執行</small></button>
  </div>
+ <button class="btn" ${chosen===null||pendingPos===null?'disabled style="opacity:.35"':''} onclick="insertCard(pendingPos)">${chosen!==null&&pendingPos!==null?'確認：把「'+drawn[chosen].n+'」放'+(pendingPos===0?'頭':'尾'):'先選一張牌，再選放頭或放尾'}</button>
  ${teamBox(0,'我的隊伍')}
  <div class="log">${logLines.slice(-10).join('\n')}</div>
  ${deckZone()}`;
