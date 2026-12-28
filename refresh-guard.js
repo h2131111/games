@@ -41,6 +41,9 @@ function inGame(){
       var ph5=phaseOf(grab("G"));
       return !!ph5&&ph5!=="lobby"&&ph5!=="end";
     }
+    if(p==="kai-fang-tan-suo.html"){ /* 遠岸旅人 */
+      return grab("screen")==="game";
+    }
     if(p==="he-zuo-tao-tuo.html"){ /* 鐘樓公館 */
       return phaseOf(grab("S"))==="playing"||phaseOf(grab("G"))==="playing";
     }
