@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-28-online8：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-28-online9（封標不外洩：backup逐人脫敏）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
 <style>
 body{margin:0;font-family:sans-serif;color:#f3ead8;background:#0d1620}
 .wrap{max-width:480px;margin:auto;min-height:100dvh;background:linear-gradient(rgba(10,18,28,.55),rgba(10,18,28,.9)),radial-gradient(ellipse at 50% 18%,#24384e,#0d1620 70%);padding:14px;box-sizing:border-box}
@@ -328,8 +328,19 @@ function makeView(S,viewerId){let viewer=S.players.find(p=>p.id===viewerId);
   players:S.players.map(p=>({id:p.id,name:p.name,type:p.type,a:p.a,lock:p.lock,locked:p.locked,submitted:!!p.submitted,connected:p.connected!==false,aiTakeover:!!p.aiTakeover,joinSeq:p.joinSeq,own:p.own.map(r=>sanitizeOwned(r,p.id===viewerId)),score:liveScore(p),final:finalScore(p),relicPts:relicPts(p),setBonus:setBonus(p)})),
   pair:(S.pair||[]).map(r=>sanitizePair(r,viewer)),
   results:S.results?S.results.map(r=>sanitizeResult(r,viewerId)):null}}
-function backupOf(S,bids,acks){return{S:{phase:S.phase,round:S.round,players:S.players.map(p=>({...p,own:p.own.map(stripImg)})),relics:S.relics.map(stripImg),pair:(S.pair||[]).map(stripImg),results:S.results?S.results.map(r=>({...r,item:stripImg(r.item)})):null,stats:S.stats},bids,acks:[...acks],aidiff:AIDIFF}}
-function restoreBackup(b){let S=b.S;S.relics.forEach(r=>r.img=IMGS[r.school+'-'+r.di]);S.players.forEach(p=>p.own.forEach(r=>r.img=IMGS[r.school+'-'+r.di]));S.pair=S.relics.slice(S.round*2,S.round*2+2);if(S.results)S.results.forEach(r=>r.item.img=IMGS[r.item.school+'-'+r.item.di]);AIDIFF=b.aidiff||AIDIFF;return S}
+/* 封標不外洩（2026-12-28）：backup 只給接手用，逐收件人脫敏——
+   出價中 bids 一律空（只靠 view 的 submitted 狀態）、當輪與未來遺物真值不送（佔位，接手時重生並重新出價）、
+   別人收藏的詛咒代價 curseKind/fx 不送。揭曉後 bids 已公開才進 backup。 */
+function redactOwned(r,isMe){let o=stripImg(r);if(!isMe&&o.curse){o.curseKind=null;o.fx='☠️ 詛咒遺物。代價只有得標者知道，別人看不到。'}return o}
+function backupOf(S,bids,acks,viewerId){let keepUntil=S.phase==='bid'?S.round*2:(S.round+1)*2;
+ let relics=S.relics.map((r,i)=>i<keepUntil?redactOwned(r,false):{redacted:1,di:0,school:0});
+ return{S:{phase:S.phase,round:S.round,players:S.players.map(p=>({...p,own:p.own.map(r=>redactOwned(r,p.id===viewerId))})),relics,pair:[],results:S.results?S.results.map(r=>({...r,item:redactOwned(r.item,r.winnerId===viewerId)})):null,stats:S.stats},bids:S.phase==='bid'?{}:bids,acks:[...acks],aidiff:AIDIFF}}
+function restoreBackup(b){let S=b.S;
+ if(S.relics.some(r=>r.redacted)){let used=new Set();S.relics.forEach(r=>{if(!r.redacted)used.add(r.school+'-'+r.di)});S.players.forEach(p=>p.own.forEach(r=>used.add(r.school+'-'+r.di)));
+  let pool=buildRelics().filter(r=>!used.has(r.school+'-'+r.di));let pi=0;
+  S.relics=S.relics.map(r=>r.redacted?(pool[pi++]||r):r)}
+ if(S.round===0&&S.relics[0]&&S.relics[0].seal==='unknown'){let j=S.relics.findIndex((r,i)=>i>0&&r.seal!=='unknown');if(j>0)[S.relics[0],S.relics[j]]=[S.relics[j],S.relics[0]]}
+ S.relics.forEach(r=>r.img=IMGS[r.school+'-'+r.di]);S.players.forEach(p=>p.own.forEach(r=>r.img=IMGS[r.school+'-'+r.di]));S.pair=S.relics.slice(S.round*2,S.round*2+2);if(S.results)S.results.forEach(r=>r.item.img=IMGS[r.item.school+'-'+r.item.di]);AIDIFF=b.aidiff||AIDIFF;return S}
 
 // ---- 本機狀態 ----
 let mode='solo'; // solo|host|guest
@@ -338,8 +349,8 @@ let peer=null,hostConn=null,guestConns={},joinedHumans=[],expectedHumans=SINGLE?
 let disconnectTimers={},revealTimer=null,lastBackup=null,migrating=false;
 function meView(){return view?view.players.find(p=>p.id===view.myId):null}
 function imgOf(r){return IMGS[r.school+'-'+r.di]||''}
-function broadcastState(){if(mode==='guest')return;let bk=S&&S.phase!=='wait'?backupOf(S,bids,acks):null;
- joinedHumans.forEach(h=>{if(h.id===clientId)return;let c=guestConns[h.id];if(c&&c.open)c.send({t:'state',view:makeView(S,h.id),backup:bk})});
+function broadcastState(){if(mode==='guest')return;
+ joinedHumans.forEach(h=>{if(h.id===clientId)return;let c=guestConns[h.id];if(c&&c.open)c.send({t:'state',view:makeView(S,h.id),backup:S&&S.phase!=='wait'?backupOf(S,bids,acks,h.id):null})});
  view=makeView(S,clientId);render()}
 function hostCheckAll(){if(!S||S.phase!=='bid')return;let pending=S.players.filter(p=>p.type==='human'&&!p.aiTakeover&&!p.submitted);
  if(pending.length)return;
@@ -378,7 +389,7 @@ function hostOnJoin(conn,msg){let id=String(msg.clientId||conn.peer);let name=St
   joinedHumans.push({id,name,joinSeq:joinedHumans.length})}
  else exist.name=name;
  if(S){let p=S.players.find(x=>x.id===id);if(p){p.connected=true;clearTimeout(disconnectTimers[id]);if(p.aiTakeover&&S.phase==='bid'&&!p.submitted)p.aiTakeover=false}}
- if(started&&S)conn.send({t:'state',view:makeView(S,id),backup:backupOf(S,bids,acks)});else waitState();
+ if(started&&S)conn.send({t:'state',view:makeView(S,id),backup:backupOf(S,bids,acks,id)});else waitState();
  if(SINGLE&&!started&&joinedHumans.length>=expectedHumans)startGame()}
 function hostOnData(conn,msg){if(!msg||!msg.t)return;let id=conn.__cid;
  if(msg.t==='join')hostOnJoin(conn,msg);
@@ -414,6 +425,7 @@ function guestLostHost(){if(migrating||!lastBackup)return;migrating=true;
    setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}promoteToHost()}},3000)});
   probe.on('error',()=>{if(!done){done=true;promoteToHost()}})},delay)}
 function promoteToHost(){if(!lastBackup)return;mode='host';S=restoreBackup(lastBackup);bids=lastBackup.bids||{};acks=new Set(lastBackup.acks||[]);started=true;
+ if(S.phase==='bid'){/* 出價中接手：原封標沒外送也拿不回來，真人重新出價、AI 重出，公平不洩 */bids={};S.players.forEach(p=>{if(p.type==='human'&&!p.aiTakeover)p.submitted=false;else{bids[p.id]=aiBidPair(S,p);p.submitted=true}})}
  joinedHumans=S.players.filter(p=>p.type==='human').map(p=>({id:p.id,name:p.name,joinSeq:p.joinSeq}));
  let oldHost=S.players[0];if(oldHost&&oldHost.id!==clientId){oldHost.connected=false;
   clearTimeout(disconnectTimers[oldHost.id]);disconnectTimers[oldHost.id]=setTimeout(()=>{if(oldHost.connected)return;oldHost.aiTakeover=true;
