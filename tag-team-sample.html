@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-kofix3: Claude試玩必修（KO鎖定勝負/結算一屏/勝負條件明寫/怒氣主動效果可見/對面防拆行/頭像胸像統一）；卡圖定案，yuu08/yuu10小圖提亮。上一版 cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
+<title>雙星之契（範例）</title><!-- v2026-12-28-kofix3: Claude試玩必修（KO鎖定勝負/結算一屏/勝負條件明寫/怒氣主動效果可見/對面防拆行/頭像胸像統一）；卡圖定案，yuu08/yuu10小圖提亮。上一版 cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -331,13 +331,13 @@ body.compact .dcard .fx{min-height:44px;flex:none}
 body.compact .dcard .who{white-space:nowrap;font-size:10.5px}
 body.compact:has(.activebtn+.activebtn) .dcard{height:200px}
 body.compact:has(.activebtn+.activebtn) .dcard img.cardart{height:72px!important}
-</style></head><body><div class="wrap">
-<h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
+</style><script src="coins-sync.js"></script><script src="save-sync.js"></script></head><body><div class="wrap">
+<h1>雙星之契</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
 <div id="autotest-result" class="note"></div>
 </div>
 
-<script src="bust-thumbs.js?v=20261228h"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+<script src="bust-thumbs.js?v=20261228h"></script><script>// 《雙星之契》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -776,6 +776,19 @@ function scrollStripsToCurrent(){
   const now=el.querySelector('.minicard.now');
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
+/* 英雄解鎖：開局5隻，其餘樂幣買（與四人版共用 leyou-shuangxing-unlock） */
+const STARTER=['goro','rin','light','guide','chef'];
+const HERO_PRICE={wave:300,cat:300,drum:300,bell:300,market:500,crow:500,dice:500,detective:500,traveler:500,zero:800,shadow:800,druid:800,yuu:1200,auction:1200,star:1200};
+function myUnlocked(){try{const a=JSON.parse(localStorage.getItem('leyou-shuangxing-unlock')||'[]');
+ return [...new Set([...STARTER,...(Array.isArray(a)?a:[]).filter(id=>HERO_PRICE[id])])];}catch(e){return STARTER.slice();}}
+function myCoins(){const v=parseInt(localStorage.getItem('leyou-coins')||'300',10);return isNaN(v)?300:v;}
+function buyHero(id){const price=HERO_PRICE[id];if(!price||myUnlocked().includes(id))return;
+ const f=C.FIGHTERS.find(x=>x.id===id);
+ if(myCoins()<price){alert('樂幣不足：'+f.name+' 要 '+price+' 樂幣，你有 '+myCoins()+'。玩遊戲、每天登入可賺樂幣。');return;}
+ if(!confirm('用 '+price+' 樂幣解鎖 '+f.name+'？（你有 '+myCoins()+' 樂幣）'))return;
+ localStorage.setItem('leyou-coins',String(myCoins()-price));
+ const owned=myUnlocked().filter(x=>!STARTER.includes(x));owned.push(id);
+ localStorage.setItem('leyou-shuangxing-unlock',JSON.stringify(owned));renderSelect();}
 function renderSelect(){
  document.body.classList.remove('battle-mode');
  phase='select'; document.body.classList.add('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
@@ -784,19 +797,19 @@ function renderSelect(){
   return `<div class="sel-slot filled" onclick="toggleSel('${f.id}')"><img src="${bustSrc(f.id)}" onerror="this.style.display='none'">
   <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・命 ${f.hp}・力 ${f.power}</div>
   <div class="sk">被動「${f.passive.name}」${f.passive.desc.replace(/力量 \+(\d)/g,'<span class=nowrap>力量 +$1</span>')}<br>主動「${f.active.name}」${f.active.desc}</div></div></div>`;};
- $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）</div>
+ $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）<br>你已解鎖 ${myUnlocked().length}/20 位・樂幣 ${myCoins()}（開局 5 隻，灰色未解鎖點了可用樂幣買）</div>
  <div class="sel-top">${slot(0)}${slot(1)}</div>
  <div class="headgrid">${C.FIGHTERS.map(f=>`
-  <div class="headcell${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">
+  <div class="headcell${sel.includes(f.id)?' sel':''}" ${myUnlocked().includes(f.id)?'':`style="opacity:.45;filter:grayscale(.9)"`} onclick="toggleSel('${f.id}')">
   <div class="hcrop"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" onerror="this.style.display='none'"></div>
-  <div class="hn">${f.name.split('・').pop()}</div></div>`).join('')}</div>
+  <div class="hn">${f.name.split('・').pop()}${myUnlocked().includes(f.id)?'':'<br>'+HERO_PRICE[f.id]+' 樂幣'}</div></div>`).join('')}</div>
  <div class="sel-note">新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗</b></div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
 }
-window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
 window.confirmSel=()=>{window.LeSfx&&LeSfx.play('confirm'); if(sel.length!==2)return; const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" onclick="document.querySelector('.modal').remove();startMatch()">確認，就這兩位</button><button class="btn ghost" onclick="document.querySelector('.modal').remove()">返回重選</button></div>`;document.body.appendChild(m); };
 window.startMatch=()=>{
- const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id),rng).slice(0,2);
+ const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id).filter(id=>!sel.includes(id)),rng).slice(0,2);
  state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
  const ids=[...sel,...aiIds];

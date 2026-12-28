@@ -20,13 +20,13 @@ var KEYS=[
  /* 每日登入/遊玩/獎勵去重（防換裝置重領） */
  'leyou-daily','leyou-plays','leyou-coins-awarded','leyou-coins-awards-hezuo','leyou-coins-awards-shop',
  /* 五儲存格（四款團名/時間/成員ID/快照）＋遠岸存檔 */
- 'leyou-slots-v1','leyou-yuanan-save-v1','leyou-yuanan-unlock','leyou-yuanan-skins','leyou-yuanan-skin-sel',
+ 'leyou-slots-v1','leyou-yuanan-save-v1','leyou-yuanan-unlock','leyou-shuangxing-unlock','leyou-yuanan-skins','leyou-yuanan-skin-sel',
  /* 名字 */
  'leyou-room-name','dczpt_name'
 ];
 var UNION={'leyou-owned-frames':1,'leyou-owned-skins':1,'leyou-owned-bubbles':1,
  'leyou-skins-hezuo':1,'leyou-card-skins':1,'leyou-dice-skins':1,'dczpt_cleared_v1':1,
- 'leyou-coins-awarded':1,'leyou-coins-awards-hezuo':1,'leyou-coins-awards-shop':1};
+ 'leyou-shuangxing-unlock':1,'leyou-coins-awarded':1,'leyou-coins-awards-hezuo':1,'leyou-coins-awards-shop':1};
 var META_KEY='leyou-save-meta';
 var sb=null,userId=null,ready=false,suppress=false,pushTimer=null,lastPushedJson=null,syncing=false;
 var origSet=Storage.prototype.setItem,origRemove=Storage.prototype.removeItem;
