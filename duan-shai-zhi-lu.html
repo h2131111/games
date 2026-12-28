@@ -1832,7 +1832,7 @@ if(!CHARS[myChar])myChar="fox";
 var soloN=4,soloDiff="medium";
 var mode="home",peer=null,roomCode="",hostConn=null,conns={};
 var lobby=null,myId="host",G=null,view=null;
-var gameKey="",coinAwarded=false,selectFrom="home";
+var gameKey="",coinAwarded=false,selectFrom="home",lastBackup=null,migrating=false;
 /* 單房間（2026-12-24）：平台房選遊戲開始帶 single=1，直達選角，無第二房間/房號/席位/再準備 */
 var SINGLE=(function(){try{var q=new URLSearchParams(location.search);if(q.get("single")!=="1")return null;
  return{humans:Math.max(1,Math.min(4,parseInt(q.get("humans"),10)||1)),
@@ -2038,10 +2038,70 @@ function createRoom(){
    else{window.__lobbyRoom=null;createRoom()}
    return}
   $("lobbyMsg").textContent="連線錯誤："+err.type});
- peer.on("connection",function(conn){
+ peer.on("connection",function(conn){attachHostConn(conn)});
+}
+
+function attachHostConn(conn){
   conn.on("data",function(msg){hostOnMsg(conn,msg)});
   conn.on("close",function(){hostOnDisconnect(conn)});
- });
+}
+function guestLostHost(){
+  if(migrating||mode!=="guest")return;
+  if(view&&view.phase==="over")return;
+  migrating=true;toast("房主斷線，嘗試接回／換人當房主…");
+  var humans=lobby?lobby.players.filter(function(x){return !x.isAI&&!x.host}):[];
+  var rank=0;humans.forEach(function(x,i){if(x.id===myId)rank=i});
+  setTimeout(function(){if(!migrating||mode!=="guest")return;
+   var probe;try{probe=new Peer()}catch(e){promoteDuanHost();return}
+   var done=false;
+   probe.on("open",function(){
+    var c=probe.connect("le-dice-"+roomCode,{reliable:true});
+    c.on("open",function(){c.send({t:"join",id:myId,name:myName,char:myChar,skin:wornOutfit(myChar),
+      acct:window.LeSlots?LeSlots.accountId():null})});
+    c.on("data",function(msg){
+      if(!done&&(msg.t==="welcome"||msg.t==="view")){done=true;peer=probe;hostConn=c;migrating=false;
+        c.on("data",guestOnMsg);
+        c.on("close",function(){guestLostHost()});
+        guestOnMsg(msg);toast("已接回房間")}});
+    setTimeout(function(){if(!done){done=true;try{probe.destroy()}catch(e){}promoteDuanHost()}},3000);
+   });
+   probe.on("error",function(){if(!done){done=true;promoteDuanHost()}});
+  },1500+rank*5000);
+}
+function promoteDuanHost(){
+  if(mode!=="guest"||!lobby)return;
+  mode="host";migrating=false;conns={};
+  lobby=clone(lobby);
+  lobby.players.forEach(function(x){
+    if(x.id===myId){x.host=true;x.isAI=false;x.name=x.name.replace(/\(AI接手\)$/,"")}
+    else if(x.host){x.host=false;x.isAI=true;x.diff="medium";
+      x.name=x.name.replace(/\(AI接手\)$/,"")+"(AI接手)"}});
+  if(lastBackup&&lastBackup.view){
+    G=clone(lastBackup.view);delete G.myId;gameKey=lastBackup.gameKey||gameKey;coinAwarded=false;
+    /* 脫敏backup不含他人密令：接手時重抽，不外洩原密令 */
+    G.players.forEach(function(pl){
+      var lp=lobby.players.filter(function(y){return y.id===pl.id})[0];
+      if(lp){pl.isAI=lp.isAI;pl.name=lp.name}
+      if(pl.id!==myId&&!pl.secret){
+        var opts=shuffleIds(SECRET_GOALS.map(function(g){return g.id}),Math.random).slice(0,2);
+        if(G.phase==="goalpick"){pl.secretOptions=opts}
+        else{pl.secret=opts[0];pl.secretOptions=[]}
+      }});
+    addLog(G,"👑 房主斷線，由 "+myName+" 接手；他人密令已重抽（原密令不外洩），遊戲繼續","good");
+  }
+  if(peer)try{peer.destroy()}catch(e){}
+  var tries=0;
+  (function mk(){
+    peer=new Peer("le-dice-"+roomCode);
+    peer.on("open",function(){toast("你已接手當房主，遊戲繼續");
+      broadcastLobby();
+      if(G){broadcastView();onView();scheduleAI();scheduleRouteTimeout()}
+      else if(SINGLE){renderSingleBar();maybeSingleStart()}else renderLobby()});
+    peer.on("error",function(err){
+      if(err.type==="unavailable-id"&&tries<15){tries++;setTimeout(mk,2000)}
+      else toast("接手連線錯誤："+err.type)});
+    peer.on("connection",function(conn){attachHostConn(conn)});
+  })();
 }
 function joinRoom(code){
  readName();mode="guest";
@@ -2060,7 +2120,7 @@ function joinRoom(code){
    hostConn.send({t:"join",id:myId,name:myName,char:myChar,skin:wornOutfit(myChar),
     acct:window.LeSlots?LeSlots.accountId():null})});
   hostConn.on("data",guestOnMsg);
-  hostConn.on("close",function(){toast("與房主斷線");if(!view||view.phase!=="over")show("scr-home")});
+  hostConn.on("close",function(){guestLostHost()});
   hostConn.on("error",function(){toast("加入失敗，確認房號")});
  });
  peer.on("error",function(err){$("lobbyMsg").textContent="連線錯誤："+err.type});
@@ -2072,13 +2132,13 @@ function hostOnMsg(conn,msg){
      重複 join／重連同帳號回原席，不再多佔一席（比照刃與契第4條） */
   var jacct=msg.acct?String(msg.acct):null;
   var exist=lobby.players.filter(function(p){return !p.host&&
-   ((conn._pid&&p.id===conn._pid)||(jacct&&p.acct===jacct))})[0];
+   ((conn._pid&&p.id===conn._pid)||(jacct&&p.acct===jacct)||(msg.id&&p.id===msg.id))})[0];
   if(exist){
    conns[conn.peer]=conn;conn._pid=exist.id;
    if(exist.isAI){exist.isAI=false;exist.name=exist.name.replace(/\(AI接手\)$/,"");
     if(G){var gp0=G.players.filter(function(x){return x.id===exist.id})[0];if(gp0)gp0.isAI=false}}
    conn.send({t:"welcome",id:exist.id,lobby:lobby});
-   if(G&&G.phase!=="over")conn.send({t:"view",view:viewFor(exist.id)});
+   if(G&&G.phase!=="over")conn.send({t:"view",view:viewFor(exist.id),backup:{lobby:lobby,view:viewFor(exist.id),gameKey:gameKey}});
    broadcastLobby();if(SINGLE){renderSingleBar();maybeSingleStart()}else renderLobby();return;
   }
   if(G&&G.phase!=="over"){conn.send({t:"full"});return}
@@ -2134,7 +2194,7 @@ function guestOnMsg(msg){
   if(SINGLE){if(!view)renderSingleBar()}
   else if(!$("scr-lobby").classList.contains("hidden"))renderLobby()}
  else if(msg.t==="full"){toast("房間滿了（4 人）或已開始");show("scr-home")}
- else if(msg.t==="view"){view=msg.view;onView()}
+ else if(msg.t==="view"){view=msg.view;if(msg.backup)lastBackup=msg.backup;onView()}
 }
 function leaveRoom(){
  if(peer)try{peer.destroy()}catch(e){}
@@ -2169,7 +2229,7 @@ return v;
 function broadcastView(){
  if(mode==="guest"||!G)return;
  Object.keys(conns).forEach(function(k){var c=conns[k];
-  if(c.open&&c._pid)c.send({t:"view",view:viewFor(c._pid)})});
+  if(c.open&&c._pid)c.send({t:"view",view:viewFor(c._pid),backup:{lobby:lobby,view:viewFor(c._pid),gameKey:gameKey}})});
  view=viewFor(myId);
 }
 var rollFxKey="",rollFxTimers=[];
@@ -2258,7 +2318,7 @@ else if(act.k==="settle")ok=settleRoll(G,pid);
  if(ok){broadcastView();onView();scheduleAI();scheduleRouteTimeout()}
 }
 function sendAct(act){
- if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act})}
+ if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act});else toast("房主斷線中，等待接手…")}
  else hostAct(myId,act);
 }
 var routeTimer=null;
