@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title>
+<title>雙星擂台（範例）</title><!-- v2026-12-28-fix1: tagBgm guard, select render bug -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -461,7 +461,7 @@ function scrollStripsToCurrent(){
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
 function renderSelect(){
- phase='select'; tagBgm('tag-select.mp3');
+ phase='select'; typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
  $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。每位鬥士有被動（常駐）和主動技：自己受傷累積<b>怒氣</b>（每受 3 點 +1，滿 3），構築階段可發動蓄勢，下一輪戰鬥觸發。</div>
  <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
   <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
@@ -526,7 +526,7 @@ window.togglePause=()=>{ paused=!paused;
  if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
 window.advanceNow=()=>{ if(phase!=='battle')return; clearTimeout(battleTimer); nextStep(); };
 function startBattle(){
- phase='battle'; tagBgm('tag-battle.mp3'); stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
+ phase='battle'; typeof tagBgm==='function'&&tagBgm('tag-battle.mp3'); stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
  C.startRound(state);
  renderBattle(null,null);
  scheduleNext(700);
