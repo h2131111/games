@@ -58,6 +58,22 @@ h1{font-size:24px;letter-spacing:.3em;text-align:center;margin:8px 0 2px;color:#
 .nowrap{white-space:nowrap}
 .swapbtn{font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid #8a6d3b;background:transparent;color:#e8c87a;cursor:pointer;margin:2px}
 .swapbtn.sel{background:#e8c87a;color:#2a1e08;font-weight:800}
+
+.hero{position:relative;border-radius:18px;overflow:hidden;margin:8px 0;border:1px solid #8a6d3b}
+.hero img{width:100%;height:210px;object-fit:cover;object-position:50% 32%;display:block}
+.hero .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(10,6,18,.92));text-align:center}
+.hero .cap b{font-size:26px;letter-spacing:.35em;color:#e8c87a;text-shadow:0 2px 12px #000}
+.hero .cap div{font-size:13px;color:#f2e9d8;margin-top:2px}
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.mode{border:1.5px solid #6a5a8a;border-radius:16px;padding:12px;background:linear-gradient(180deg,rgba(232,200,122,.10),rgba(0,0,0,.35));cursor:pointer;text-align:left;color:#f2e9d8;width:100%}
+.mode b{font-size:17px;color:#e8c87a;display:block;margin-bottom:4px}
+.mode span{font-size:12.5px;color:#d8cdb4;line-height:1.55;display:block}
+.mode.wide{grid-column:1/-1}
+.crowd{background:linear-gradient(180deg,rgba(232,200,122,.16),rgba(0,0,0,.35));border:1px solid #8a6d3b;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13.5px;line-height:1.6}
+.crowd b{color:#e8c87a;letter-spacing:.15em}
+.champ{text-align:center;padding:18px 10px;border:1.5px solid #e8c87a;border-radius:18px;background:radial-gradient(100% 100% at 50% 0%,rgba(232,200,122,.28),rgba(0,0,0,.35));margin:10px 0}
+.champ .t{font-size:15px;letter-spacing:.5em;color:#cbb8e6}
+.champ .w{font-size:30px;font-weight:900;color:#e8c87a;margin:6px 0;text-shadow:0 2px 16px rgba(232,200,122,.5)}
 </style></head><body><div class="wrap" id="app"></div>
 <script src="bust-thumbs.js?v=20261228h"></script>
 <script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
@@ -417,13 +433,16 @@ function fxTxt(c){switch(c.k){
 function renderTeam(){phase='team';clearInterval(timerId);
  const a=teamPlayers(0).length,b=teamPlayers(1).length;
  $('#app').innerHTML=`<h1>雙星擂台</h1><div class="sub">四人同機版・同一支手機輪流操作<br>任一人倒下，全隊輸。支援牌幫隊友。<br>選角新玩法：幫隊友抽3位角色選2位，隊友二選一決定自己角色。<br>構築：自己抽3選1，插任意位置。</div>
- <div class="banner"><b>模式選單</b>（觀眾席全模式共用）<br>
- <div class="row" style="margin-top:8px"><a class="btn ghost small" style="text-decoration:none;text-align:center" href="tag-team-sample.html">1 雙人對打</a>
- <button class="btn ghost small" onclick="document.querySelector('.pcard').scrollIntoView()">2 四人組隊</button></div>
- <div class="row"><button class="btn ghost small" onclick="renderTournSetup()">3 淘汰賽</button>
- <button class="btn ghost small" onclick="renderMatchmaking()">4 隨機匹配</button></div>
- <div class="row"><button class="btn ghost small" onclick="renderOneVsTwo()">5 一對二</button></div>
- <div class="hint">雙人對打是現行頭尾限定版；四人組隊可插任意位置。隨機匹配目前是同機 AI 補位雛形，連線匹配後端還沒做。</div></div>
+ <div class="hero"><img id="heroImg" alt="">
+ <div class="cap"><b>雙星擂台</b><div>搭檔組牌・心理戰・任一人倒下全隊輸</div></div></div>
+ <div class="modegrid">
+ <a class="mode" style="text-decoration:none" href="tag-team-sample.html"><b>1 雙人對打</b><span>現行版：只能放頭尾，決策鎖定不能補救，純心理戰。</span></a>
+ <button class="mode" onclick="document.querySelector('.pcard').scrollIntoView()"><b>2 四人組隊</b><span>幫隊友選角色、插牌任意位置、支援牌救隊友。</span></button>
+ <button class="mode" onclick="renderTournSetup()"><b>3 淘汰賽</b><span>4 隊單淘汰加季軍戰，輸的隊伍進觀眾席。</span></button>
+ <button class="mode" onclick="renderMatchmaking()"><b>4 隨機匹配</b><span>系統湊人分隊開局（同機 AI 補位雛形，連線後端未做）。</span></button>
+ <button class="mode wide" onclick="renderOneVsTwo()"><b>5 一對二</b><span>你一人控制兩位鬥士，打兩位對手，人數不足 AI 補位。</span></button>
+ </div>
+ <div class="hint" style="text-align:center">觀眾席全模式共用：朋友可觀戰加油，看不到未揭曉的秘密牌。</div>
  <div class="banner">四人組隊先分隊：點玩家卡換隊，或按隨機分隊。之後連線版在房間裡分隊，規則相同。</div>
  ${players.map(p=>`<div class="pcard ${p.team===0?'teamA':'teamB'}" onclick="toggleTeam(${p.seat})">
    <span class="ptag">P${p.seat+1}</span> <input value="${esc(p.name)}" maxlength="6" onclick="event.stopPropagation()" onchange="players[${p.seat}].name=this.value.trim()||'P${p.seat+1}'">
@@ -434,7 +453,7 @@ function renderTeam(){phase='team';clearInterval(timerId);
  <div class="hint" style="text-align:center;margin-top:8px">目前藍隊 ${a} 人・紅隊 ${b} 人（要 2 對 2）</div>
  <div class="pcard"><span class="ptag">觀眾席</span><div class="hint">沒進房間的朋友也可進觀眾席看戰鬥與紀錄；未揭曉的秘密牌觀眾也看不到，防報牌。對局玩家看得到觀眾席有誰。</div>
  <input id="specIn" style="width:100%" value="${esc(spectators.join('、'))}" onchange="spectators=this.value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean)"></div>
- `;}
+ `;const hi=$('#heroImg');if(hi)hi.src=bust('goro');}
 function toggleTeam(seat){players[seat].team=1-players[seat].team;renderTeam();}
 function randomTeams(){const s=C.shuffle([0,1,2,3],rng);players.forEach(p=>p.team=s.indexOf(p.seat)<2?0:1);renderTeam();}
 /* ---------- 選角：幫隊友抽3位選2位，隊友二選一（四人不可重複） ---------- */
@@ -500,7 +519,7 @@ function fighterBox(t){const team=state.teams[t];
   <div class="hpbar"><i style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></i></div></div></div>`;}).join('')}</div>
  <div class="deck">${team.deck.map((c,i)=>{const p=players[c.seat]||teamPlayers(t)[0];return `<div class="dcard ${phase==='battle'&&i===stepIdx-1?'cur':''}" style="border-color:${pcolor(p)}"><img src="${cardImg(c)}" onerror="this.style.display='none'"><div class="who" style="color:${pcolor(p)}">P${(c.seat??0)+1}</div>${c.n}</div>`;}).join('')}</div></div>`;}
 function renderBattle(ca,cb){$('#app').innerHTML=`<h1>雙星擂台</h1><div class="sub">第 ${state.round} 輪・${state.arena.name}・任一人倒下全隊輸</div>
- <div class="banner">觀眾席：${spectators.length?spectators.map(esc).join('、'):'（目前沒人）'}　<span id="cheer"></span></div>
+ <div class="crowd"><b>觀眾席</b>　${spectators.length?spectators.map(esc).join('、'):'（目前沒人，朋友可進來觀戰）'}<br><span id="cheer">現場加油聲不斷，秘密牌觀眾也看不到。</span></div>
  ${fighterBox(1)}${fighterBox(0)}
  <div class="row">${['加油！','好打！','小心！','漂亮！'].map(c=>`<button class="btn ghost small" onclick="cheer('${c}')">${c}</button>`).join('')}</div>
  <div class="row"><button class="btn ghost small" onclick="togglePause()">${paused?'繼續':'暫停'}</button>
@@ -519,7 +538,8 @@ function doStep(){const ev=C.resolveStep(state,stepIdx);logLines.push(...ev);ste
  if(w){koLocked=w;clearTimeout(battleTimer);setTimeout(()=>renderResult(w),1100);}}
 function renderResult(w){phase='result';clearInterval(timerId);
  const txt=w==='draw'?'平局，兩隊同時有人倒下':(w==='A'?'藍隊獲勝':'紅隊獲勝');
- $('#app').innerHTML=`<h1>${txt}</h1><div class="sub">第 ${state.round} 輪結束・任一人倒下全隊輸</div>
+ $('#app').innerHTML=`<div class="champ"><div class="t">擂 台 結 算</div><div class="w">${txt}</div>
+ <div class="hint">第 ${state.round} 輪結束・任一人倒下全隊輸<br>觀眾席：${spectators.map(esc).join('、')||'（沒人）'}</div></div>
  ${fighterBox(1)}${fighterBox(0)}<div id="log">${logLines.slice(-16).join('\n')}</div>
  ${tourn&&tourn.current?`<button class="btn" onclick="finishTournMatch('${w}')">回淘汰賽賽程表</button>`:''}
  <button class="btn" onclick="startSelect()">同隊再打一場（重新選角）</button>
