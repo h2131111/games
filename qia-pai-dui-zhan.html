@@ -2442,7 +2442,7 @@ function hitWeakestSummonOrHero(p,dmg,heroDmg){
 }
 function healPlayer(p,amt,label){
   var b=p.hp;p.hp=Math.min(p.maxHp,p.hp+amt);
-  if(p.hp>b){log("<b>"+esc(p.name)+"</b> "+(label||"")+"回復 "+(p.hp-b)+" 生命。");fx("heal",p.id,p.hp-b)}
+  if(p.hp>b){p._heal=(p._heal||0)+(p.hp-b);log("<b>"+esc(p.name)+"</b> "+(label||"")+"回復 "+(p.hp-b)+" 生命。");fx("heal",p.id,p.hp-b)}
 }
 function gainShield(p,amt,label){
   if(hasContract(p,"tiebi")&&G&&G.phase==="play"&&cur()&&cur().id===p.id&&!p._tiebiUsed){p._tiebiUsed=true;amt+=2;log("<b>"+esc(p.name)+"</b> 鐵壁契：額外 +2 護盾。")}
@@ -3245,7 +3245,7 @@ addCharge(target,dmg+blocked);
 fx(dmg>=10?"big":"hit",target.id,dmg+blocked);
 if(blocked>0)log("<b>"+esc(target.name)+"</b> 護盾擋下 "+blocked+"，實際受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
 else log("<b>"+esc(target.name)+"</b> 受 "+dmg+" 點傷害（剩 "+Math.max(0,target.hp)+" 血）。");
-checkDeath(target,src);
+if(src&&src.id!==target.id)src._dmg=(src._dmg||0)+dmg+blocked;target._taken=(target._taken||0)+dmg+blocked;checkDeath(target,src);
 if(dmg>=4&&target.alive)speakVoice(target.char,"hurt");
 return dmg;
 }
@@ -3307,7 +3307,7 @@ p.hand.splice(handIndex,1); p.discard++; if(card.t!=="trap")(p.discardPile=p.dis
 p.energy-=playCost;
 var chainBefore=G.chain;
 var sameBonus=p.hand.filter(function(x){return x===cardId}).length; /* 同名共鳴：手牌每多1張同名，傷害+1（已移除打出這張） */
-G.chain++;
+G.chain++;p._cards=(p._cards||0)+1;p._maxChain=Math.max(p._maxChain||0,G.chain);
 if(p.char==="cat"&&G.chain===4&&!p._catTriggered){p._catTriggered=true;p.energy+=1;
 log("<b>"+esc(p.name)+"</b> 燃血影步：第 4 張牌，回復 1 點能量。")}
 if(G.typesPlayed.indexOf(card.t)<0)G.typesPlayed.push(card.t);
@@ -3752,7 +3752,7 @@ function publicState(forId){
     players:G.players.map(function(p){
       return {id:p.id,name:p.name,prof:p.prof,char:p.char,skin:clampSkin(p.skin),isAI:p.isAI,team:(p.team===0||p.team===1)?p.team:null,aiDiff:p.aiDiff||"normal",hp:p.hp,maxHp:p.maxHp,shield:p.shield,
         energy:p.energy,maxEnergy:p.maxEnergy,alive:p.alive,poison:p.poison,poisonTurns:p.poisonTurns,bleed:p.bleed||0,mark:p._mark?1:0,_mark:p._mark?1:0,drink:p._drink||0,_drink:p._drink||0,atkPlayed:p._atkPlayed||0,weak:p.weak,skillUsed:!!p.skillUsed,awakeCharge:p.awakeCharge||0,awakeNeed:awakeNeed(p),awakeUsed:p.awakeUsed||0,gate:gateProg(p),gateNeed:gateDef(p).need,gateLabel:gateDef(p).label,mulliganDone:!!p.mulliganDone,contracts:(p.contracts||[]).slice(),contractPicked:!!p.contractPicked,route:p.route||null,routePicked:!!p.routePicked,peek:(p.id===forId&&p._peek)?{seq:p._peek.seq,targetId:p._peek.targetId,targetName:p._peek.targetName,cardId:p._peek.cardId,deckCount:p._peek.deckCount}:null,
-        handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
+        dmg:p._dmg||0,taken:p._taken||0,heal:p._heal||0,cards:p._cards||0,maxChain:p._maxChain||0,handCount:p.hand.length,hand:p.id===forId?p.hand.slice():null,
         deckCount:p.deck.length,discard:p.discard,
         summons:p.summons.map(function(s){return{uid:s.uid,n:s.n,atk:s.atk,hp:s.hp,maxHp:s.maxHp,taunt:s.taunt,ready:s.ready&&!s.attacked,attacked:!!s.attacked,summoned:!s.ready,prof:s.prof,char:s.char,skin:clampSkin(s.skin),art:s.art,fxId:s.fxId||null,poison:s.poison||0,poisonTurns:s.poisonTurns||0}}),
         traps:p.traps.map(function(t){return{cardId:p.id===forId?t.cardId:null}})};
@@ -3901,6 +3901,7 @@ function attachBladeHostConn(conn){
   conn.on("open",_onOpen); if(conn.open)_onOpen();
 }
 function guestLostHost(){
+  if(String(myId).indexOf("spec-")===0){toast("房主斷線，觀戰結束；等新房主接手後重新加入觀戰");return} /* 觀眾不接手當房主 */
   if(migrating||mode!=="guest")return;
   if(view&&view.phase==="over")return;
   migrating=true;toast("房主斷線，嘗試接回／換人當房主…");
@@ -4002,7 +4003,8 @@ function hostOnData(pid,conn,msg){
       return;
     }
     /* 開局後（或 BP 中）遲到入座：擋下並提示，不加席、不廣播大廳拉回其他人 */
-    if(G||lobby.bp){conn.send({t:"started"});setTimeout(function(){try{conn.close()}catch(e){}},400);return}
+    if(lobby.bp){conn.send({t:"started"});setTimeout(function(){try{conn.close()}catch(e){}},400);return}
+    if(G){var specId="spec-"+String(conn.peer).slice(0,24);guestConns[conn.peer]={conn:conn,playerId:specId};conn.send({t:"joined",yourId:specId,code:roomCode});conn.send({t:"state",state:publicState(specId),backup:{lobby:lobby,state:publicState(specId)}});log("👀 <b>"+esc(String(msg.name||"觀眾").slice(0,10))+"</b> 進入觀戰席。");afterChange();return}
     if(lobby.players.length>=4){conn.send({t:"full"});return}
     var jchar=CHARS[msg.char]?msg.char:"cat";
     if(window.LeSlots){var _cc=LeSlots.charFor('card',LeSlots.active('card'),jacct,String(msg.name||""));
@@ -4131,7 +4133,7 @@ team:(p.team===0||p.team===1)?p.team:null,aiDiff:(p.aiDiff==="weak"||p.aiDiff===
 hp:Number(p.hp)||0,maxHp:Number(p.maxHp)||1,shield:Number(p.shield)||0,
 energy:Number(p.energy)||0,maxEnergy:Number(p.maxEnergy)||0,alive:!!p.alive,
 poison:Number(p.poison)||0,poisonTurns:Number(p.poisonTurns)||0,bleed:Number(p.bleed)||0,_mark:p.mark?1:0,_drink:Number(p.drink)||0,weak:Math.max(0,Math.min(99,parseInt(p.weak,10)||0)) /* 與引擎一致：弱化可 >1，客人顯示不可夾成 1（2026-12-22） */,skillUsed:!!p.skillUsed,awakeCharge:Math.max(0,parseInt(p.awakeCharge,10)||0),awakeNeed:Math.max(1,parseInt(p.awakeNeed,10)||42),awakeUsed:Math.min(2,Math.max(0,parseInt(p.awakeUsed,10)||0)),gate:Math.max(0,parseInt(p.gate,10)||0),gateNeed:Math.max(0,parseInt(p.gateNeed,10)||0),gateLabel:String(p.gateLabel||"").slice(0,30),mulliganDone:!!p.mulliganDone,contracts:Array.isArray(p.contracts)?p.contracts.filter(function(c){return CONTRACTS[c]}).slice(0,2):[],contractPicked:!!p.contractPicked,route:(p.route==="A"||p.route==="B")?p.route:null,routePicked:!!p.routePicked,atkPlayed:Math.max(0,parseInt(p.atkPlayed,10)||0),peek:(p.peek&&typeof p.peek==="object")?{seq:parseInt(p.peek.seq,10)||0,targetId:String(p.peek.targetId||"").slice(0,40),targetName:String(p.peek.targetName||"").slice(0,20),cardId:CARDS[p.peek.cardId]?p.peek.cardId:null,deckCount:Math.max(0,parseInt(p.peek.deckCount,10)||0)}:null,
-handCount:Number(p.handCount)||0,
+dmg:Math.max(0,parseInt(p.dmg,10)||0),taken:Math.max(0,parseInt(p.taken,10)||0),heal:Math.max(0,parseInt(p.heal,10)||0),cards:Math.max(0,parseInt(p.cards,10)||0),maxChain:Math.max(0,parseInt(p.maxChain,10)||0),handCount:Number(p.handCount)||0,
 hand:Array.isArray(p.hand)?p.hand.filter(function(cid){return CARDS[cid]}):null,
 deckCount:Number(p.deckCount)||0,discard:Number(p.discard)||0,
 summons:Array.isArray(p.summons)?p.summons.slice(0,4).map(function(sm){sm=sm||{};
@@ -4914,6 +4916,7 @@ h+='<div class="topbar"><button class="chipbtn" id="btn-quit">離開</button>'
 +'<button class="chipbtn'+(sfxOn?" on":"")+'" id="btn-sfx2">音效：'+(sfxOn?"開":"關")+'</button>'
 +'<button class="chipbtn'+(voiceOn?" on":"")+'" id="btn-voice2">語音：'+(voiceOn?"開":"關")+'</button></div>';
 h+='<div class="rotate-hint">建議橫放手機遊玩，戰場左右展開（直放也能玩）</div>';
+if(!me&&view.phase!=="over")h+='<div class="spectate-bar">👀 觀戰席——你看不到任何人的手牌與陷阱，等這局打完可回房間入座。</div>';
 if(me&&!me.alive&&view.phase==="play")h+='<div class="spectate-bar">👀 你已倒下，觀戰中——'+(view.teamMode?"隊友還在戰鬥，隊伍還沒輸！":"等最後存活者出現。")+'</div>';
 h+='<div class="battle">';
 h+='<div class="opps n'+opps.length+' g-opps">'+opps.map(function(p){return playerPanel(p,false,myTurn)}).join("")+'</div>';
@@ -5270,7 +5273,7 @@ function recordHeroStat(){
 function awardCoins(){
 if(coinAwarded||!view||view.phase!=="over")return coinResult;
 coinAwarded=true;
-var meC=view.players.filter(function(p){return p.id===myId})[0];
+var meC=view.players.filter(function(p){return p.id===myId})[0];if(!meC)return null; /* 觀眾不領樂幣 */
 var won=view.teamMode?(meC&&view.winnerTeam!==null&&view.winnerTeam!==undefined&&meC.team===view.winnerTeam):view.winnerId===myId;
 var draw=view.teamMode?(view.winnerTeam===null||view.winnerTeam===undefined):!view.winnerId;
 var opps=Math.max(1,view.teamMode?view.players.filter(function(p){return meC&&p.team!==meC.team}).length:view.players.length-1);
@@ -5300,7 +5303,7 @@ if(!gameOverSoundPlayed){gameOverSoundPlayed=true;endingPhrase(iWon);settleMusic
 var rows=view.players.map(function(p){
 var ch=charOf(p);
 return '<div class="lp"'+charAccStyle(ch)+'><img src="'+playerImg(p)+'" alt=""'+charImgStyle(ch)+'><div><div class="lp-name">'+esc(p.name)+(p.id===myId?"（你）":"")+(view.teamMode&&p.team!==null&&p.team!==undefined?'<span class="team-badge t'+p.team+'">'+(p.team===0?"🔵藍隊":"🔴紅隊")+'</span>':"")+'</div>'
-+'<div class="lp-sub">'+ch.race+'「'+ch.name+'」・'+ch.role+'・剩餘生命 '+p.hp+'/'+p.maxHp+'</div></div>'
++'<div class="lp-sub">'+ch.race+'「'+ch.name+'」・'+ch.role+'・剩餘生命 '+p.hp+'/'+p.maxHp+'<br>⚔造成 '+(p.dmg||0)+'・🛡承受 '+(p.taken||0)+'・💚治療 '+(p.heal||0)+'・🃏出牌 '+(p.cards||0)+' 張・🔗最高連鎖 '+(p.maxChain||0)+'</div></div>'
 +((view.teamMode?(view.winnerTeam!==null&&view.winnerTeam!==undefined&&p.team===view.winnerTeam):p.id===view.winnerId)?'<span class="lp-tag">勝者</span>':"")+'</div>';
 }).join("");
 showOverlay('<h2>'+(view.teamMode?(view.winnerTeam===null||view.winnerTeam===undefined?"平手":iWon?"你的隊伍獲勝！":(view.winnerTeam===0?"🔵藍隊":"🔴紅隊")+"獲勝"):(winner?(iWon?"你獲勝了！":esc(winner.name)+" 獲勝"):"平手"))+'</h2>'
@@ -6232,8 +6235,8 @@ function sync(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
 </script>
-<script src="sfx.js?v=2"></script><script>(function(){var steps=[["看手牌","下方是你的手牌，亮起來的牌現在能出。"],["選一張牌","點一張亮牌先放大預覽（不會打出），按「打出」才出牌；取消可回來慢慢看。"],["連鎖","同一回合出越多張連鎖越高：第 3 張起傷害／護盾／治療 +2（第 1 輪還沒啟動）；打出 3 種不同類型額外抽 1 張，第 3 張抽 1、第 5 張抽 1 並回 1 能量。"],["看對手","上方是對手血量和契約，出牌前先看。"],["結束回合","打完按結束回合，換對手行動。"]];var i=0,box;
-function show(){if(box)box.remove();box=document.createElement("div");box.style.cssText="position:fixed;inset:auto 12px 84px 12px;z-index:9999;background:rgba(20,14,40,.96);color:#fff;border:1px solid #c9a86a;border-radius:14px;padding:16px;font-family:inherit";box.innerHTML="<b>教學 "+(i+1)+"/5　"+steps[i][0]+"</b><p style='margin:8px 0'>"+steps[i][1]+"</p><button id='leTutNext' style='padding:10px 18px;border-radius:9px'>"+(i<4?"下一步":"完成")+"</button> <button id='leTutSkip' style='padding:10px 18px;border-radius:9px'>跳過</button>";document.body.appendChild(box);document.getElementById("leTutNext").onclick=function(){i++;if(i>=5){done()}else show()};document.getElementById("leTutSkip").onclick=done}
+<script src="sfx.js?v=2"></script><script>(function(){var steps=[["看手牌","下方是你的手牌，亮起來的牌現在能出。"],["選一張牌","點一張亮牌先放大預覽（不會打出），按「打出」才出牌；取消可回來慢慢看。"],["連鎖","同一回合出越多張連鎖越高：第 3 張起傷害／護盾／治療 +2（第 1 輪還沒啟動）；打出 3 種不同類型額外抽 1 張，第 3 張抽 1、第 5 張抽 1 並回 1 能量。先出便宜牌墊連鎖、再出大牌吃 +2。"],["陷阱與契約","陷阱牌蓋著放，對手打你時自動觸發（你看不到對手的陷阱內容）；開局與第 4 輪各三選一契約，效果寫在牌上。倒下或中途加入會進觀戰席，看不到任何人手牌。"],["看對手","上方是對手血量和契約，出牌前先看。"],["結束回合","打完按結束回合，換對手行動。"]];var i=0,box;
+function show(){if(box)box.remove();box=document.createElement("div");box.style.cssText="position:fixed;inset:auto 12px 84px 12px;z-index:9999;background:rgba(20,14,40,.96);color:#fff;border:1px solid #c9a86a;border-radius:14px;padding:16px;font-family:inherit";box.innerHTML="<b>教學 "+(i+1)+"/6　"+steps[i][0]+"</b><p style='margin:8px 0'>"+steps[i][1]+"</p><button id='leTutNext' style='padding:10px 18px;border-radius:9px'>"+(i<5?"下一步":"完成")+"</button> <button id='leTutSkip' style='padding:10px 18px;border-radius:9px'>跳過</button>";document.body.appendChild(box);document.getElementById("leTutNext").onclick=function(){i++;if(i>=6){done()}else show()};document.getElementById("leTutSkip").onclick=done}
 function done(){try{localStorage.setItem("leyou-blade-tutorial-seen","1")}catch(e){}if(box)box.remove()}
 var b=document.createElement("button");b.textContent="?教學";b.style.cssText="position:fixed;right:12px;top:12px;z-index:9998;padding:8px 12px;border-radius:999px";b.onclick=function(){i=0;show()};document.body.appendChild(b);
 try{if(!localStorage.getItem("leyou-blade-tutorial-seen")){var _tw=setInterval(function(){var g=document.getElementById("screen-game");if(g&&!g.classList.contains("hidden")&&g.innerHTML.length>200){clearInterval(_tw);setTimeout(show,600)}},500);setTimeout(function(){clearInterval(_tw)},600000)}}catch(e){}
@@ -6257,5 +6260,30 @@ try{if(!localStorage.getItem("leyou-blade-tutorial-seen")){var _tw=setInterval(f
 }
 .cp-card .card img.c-art,.cp-card .card svg.c-art{height:96px}
 </style>
+
+<script id="fix-blade-20261229-js">
+(function(){
+ /* 時限:房主權威。對戰回合真人90秒未行動自動結束回合(不轉AI席);
+    換牌階段30秒未確認自動保留手牌。任何行動(紀錄/連鎖變化)重置計時 */
+ var timer=null,key="";
+ function arm(){
+  if(typeof G==="undefined"||!G||mode==="guest"){clearTimeout(timer);key="";return;}
+  var sig="",fn=null,ms=0;
+  if(G.phase==="play"){var c=cur();
+   if(c&&c.alive&&!c.isAI){sig="play-"+G.round+"-"+c.id+"-"+G.chain+"-"+G.log.length;ms=90000;
+    fn=function(){if(G&&G.phase==="play"&&cur().id===c.id){log("⏱ <b>"+esc(c.name)+"</b> 超時未行動，自動結束回合。");engineEndTurn(c.id);afterChange();}};}}
+  else if(G.phase==="mulligan"){
+   var pend=G.players.filter(function(p){return !p.isAI&&!p.mulliganDone});
+   if(pend.length){sig="mul-"+pend.map(function(p){return p.id}).join(",");ms=30000;
+    fn=function(){if(!G||G.phase!=="mulligan")return;
+     pend.forEach(function(p){if(!p.mulliganDone){p.mulliganDone=true;log("⏱ <b>"+esc(p.name)+"</b> 超時，保留起始手牌。");}});
+     if(G.players.every(function(p){return p.mulliganDone}))finishStart();else afterChange();};}}
+  if(sig===key)return;key=sig;clearTimeout(timer);
+  if(fn)timer=setTimeout(function(){key="";fn();},ms);}
+ var _ac=afterChange;
+ afterChange=function(){_ac();arm();};
+ setInterval(arm,5000);
+})();
+</script>
 </body>
 </html>
