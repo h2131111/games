@@ -237,7 +237,7 @@ body.compact .headtail button{padding:9px 6px;font-size:15px}
 body.compact .btn{padding:10px;margin-top:6px}
 
 /* layout6 Claude第四輪 */
-.sel-slot img{height:76px;object-position:center 14%}
+.sel-slot img{height:76px;object-position:center 50%}
 .headcell .hcrop{height:70px}
 .headgrid{gap:5px;margin:5px 0}
 .sel-note{line-height:1.35}
@@ -315,6 +315,16 @@ body.compact .result .big{font-size:36px}
 body.compact .resultlog{height:112px;max-height:112px;overflow-y:auto;font-size:11px;line-height:1.5;padding:6px 10px;margin:6px 0}
 .speedrow button:disabled{opacity:.35}
 .konote{text-align:center;font-weight:900;color:#e8c87a;font-size:15px;margin:4px 0}
+/* layout10 Claude第四輪：兩位怒氣滿+羈絆滿構築壓回一屏844 */
+body.compact .activepanel{padding:3px 8px;margin:3px 0}
+body.compact .activepanel .note{font-size:11px}
+body.compact .activebtn{padding:5px 8px;margin:3px 0 0;font-size:12.5px;line-height:1.3}
+body.compact .activebtn small{font-size:10.5px;line-height:1.3;margin-top:1px}
+body.compact .bondbtn{padding:6px;margin-top:4px;font-size:13px}
+body.compact .dcard{height:204px}
+body.compact .dcard .fx{min-height:40px}
+body.compact .headtail button{padding:4px 6px}
+body.compact .headtail small{font-size:10px}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
@@ -355,7 +365,7 @@ FIGHTERS.push({id:'crow',name:'夜鴉刺客',race:'夜鴉族',route:'穿透',hp:
 FIGHTERS.push({id:'bell',name:'沉鐘騎士',race:'人類',route:'重裝',hp:25,power:2,color:'#8a7a3a',color2:'#222',desc:'重裝型，獨有機制：鐘甲。',passive:{name:'鐘甲',desc:'每輪第一下傷害 -1（鐘甲）'},active:{name:'沉鐘轟鳴',desc:'怒氣滿蓄勢：下一輪開始時自己回復 4 生命，鐘甲重置'},cards:[{n:'鐘盾',k:'block',b:'power1',start:1},{n:'重劍',k:'heavy',v:1},{n:'敲鐘',k:'power',v:1},{n:'鐘聲震',k:'direct',v:2},{n:'騎士衝鋒',k:'atk'},{n:'鐵壁',k:'block',b:'heal2'},{n:'修甲',k:'heal',v:4},{n:'破甲斬',k:'heavy',v:2},{n:'末鐘',k:'heavy',v:3},{n:'祈禱',k:'heal',v:5}]});
 FIGHTERS.push({id:'dice',name:'鍛骰矮人',race:'矮人',route:'爆發',hp:31,power:2,color:'#a05a2e',color2:'#222',desc:'爆發型，獨有機制：鍛造。',passive:{name:'鍛造',desc:'力量提升額外 +1（鍛造）'},active:{name:'六面全開',desc:'怒氣滿蓄勢：下一輪開始時自己力量 +3'},cards:[{n:'擲骰',k:'direct',v:2,start:1},{n:'鍛打',k:'power',v:2},{n:'鐵錘',k:'atk'},{n:'骰盾',k:'block',b:'power1'},{n:'重鍛',k:'power',v:1},{n:'爆骰',k:'heavy',v:2},{n:'喝酒',k:'heal',v:4},{n:'碎骰片',k:'direct',v:3},{n:'滿點一擊',k:'heavy',v:3},{n:'爐邊休息',k:'heal',v:4}]});
 FIGHTERS.push({id:'guide',name:'觀光導遊',race:'人類',route:'支援',hp:26,power:2,color:'#3aa66a',color2:'#222',desc:'支援型，獨有機制：帶路。',passive:{name:'帶路',desc:'回復時搭檔也回復 2（帶路補給）'},active:{name:'全團集合',desc:'怒氣滿蓄勢：下一輪開始時搭檔回復 5 生命'},cards:[{n:'舉旗',k:'power',v:1,start:1},{n:'導覽拳',k:'atk'},{n:'抄近路',k:'direct',v:2},{n:'雨傘盾',k:'block',b:'heal2'},{n:'拍照閃光',k:'drain',v:1},{n:'補給',k:'heal',v:5},{n:'喊集合',k:'power',v:2},{n:'地圖拍',k:'direct',v:2},{n:'全團衝刺',k:'heavy',v:2},{n:'休息站',k:'heal',v:4}]});
-FIGHTERS.push({id:'detective',name:'鐘樓偵探',race:'人類',route:'干擾',hp:20,power:2,color:'#5a4a8a',color2:'#222',desc:'干擾型，獨有機制：線索。',passive:{name:'線索',desc:'埋伏計謀：削力量時羈絆+1並埋計謀，下輪開始穿透2'},active:{name:'真相揭曉',desc:'怒氣滿蓄勢：下一輪開始時對面上場鬥士力量 -2，自己埋計謀（再下一輪開始穿透 2）'},cards:[{n:'觀察',k:'drain',v:1,start:1},{n:'手杖擊',k:'atk'},{n:'煙霧彈',k:'block',b:'drain1'},{n:'推理',k:'power',v:2},{n:'暗器',k:'direct',v:2},{n:'取消不在場',k:'cancel'},{n:'喝咖啡',k:'heal',v:4},{n:'揭穿',k:'direct',v:3},{n:'真相一擊',k:'heavy',v:3},{n:'整理線索',k:'heal',v:3}]});
+FIGHTERS.push({id:'detective',name:'鐘樓偵探',race:'人類',route:'干擾',hp:20,power:2,color:'#5a4a8a',color2:'#222',desc:'干擾型，獨有機制：線索。',passive:{name:'線索',desc:'埋伏計謀：削力量時羈絆+1並埋計謀，下輪開始穿透2'},active:{name:'真相揭曉',desc:'怒氣滿蓄勢：下一輪開始時對面上場鬥士力量 -2，自己埋計謀並立即穿透 2'},cards:[{n:'觀察',k:'drain',v:1,start:1},{n:'手杖擊',k:'atk'},{n:'煙霧彈',k:'block',b:'drain1'},{n:'推理',k:'power',v:2},{n:'暗器',k:'direct',v:2},{n:'取消不在場',k:'cancel'},{n:'喝咖啡',k:'heal',v:4},{n:'揭穿',k:'direct',v:3},{n:'真相一擊',k:'heavy',v:3},{n:'整理線索',k:'heal',v:3}]});
 FIGHTERS.push({id:'cat',name:'貓耳雙匕',race:'貓人',route:'連打',hp:28,power:3,color:'#8a3ad5',color2:'#222',desc:'連打型，獨有機制：咒寶石。',passive:{name:'咒寶石',desc:'雙面：血量低於一半翻面成咒貓型，力量 +2'},active:{name:'燃血連斬',desc:'怒氣滿蓄勢：下一輪開始時對對面上場鬥士穿透 2，自己血量低於一半時穿透 4'},cards:[{n:'雙匕起手',k:'atk',start:1},{n:'貓爪',k:'direct',v:2},{n:'燃血',k:'power',v:2},{n:'閃身',k:'block',b:'power1'},{n:'連斬',k:'atk'},{n:'紫電',k:'direct',v:3},{n:'舔傷',k:'heal',v:3},{n:'奪勢',k:'drain',v:1},{n:'咒刃終結',k:'heavy',v:3},{n:'打盹',k:'heal',v:4}]});
 FIGHTERS.push({id:'traveler',name:'遠岸旅人',race:'旅人',route:'均衡',hp:33,power:2,color:'#3a8a8a',color2:'#222',desc:'均衡型，獨有機制：斗篷。',passive:{name:'斗篷',desc:'回復量 +2（斗篷遠行）'},active:{name:'遠岸之門',desc:'怒氣滿蓄勢：下一輪開始時自己回復 6 生命'},cards:[{n:'旅人杖',k:'atk',start:1},{n:'斗篷護身',k:'block',b:'heal2'},{n:'遠望',k:'power',v:1},{n:'渡船撞',k:'heavy',v:1},{n:'舊票',k:'direct',v:2},{n:'紮營',k:'heal',v:5},{n:'順風',k:'power',v:2},{n:'岸邊石',k:'direct',v:2},{n:'歸途斬',k:'heavy',v:3},{n:'吃飯',k:'heal',v:4}]});
 FIGHTERS.push({id:'auction',name:'霧港拍賣師',race:'人類',route:'心理',hp:18,power:2,color:'#6a3a2e',color2:'#222',desc:'心理型，獨有機制：落槌。',passive:{name:'落槌',desc:'削力量改偷力量（落槌壓價）'},active:{name:'一槌定音',desc:'怒氣滿蓄勢：下一輪開始時偷對面上場鬥士最多 3 點力量給自己'},cards:[{n:'喊價',k:'drain',v:1,start:1},{n:'槌擊',k:'atk'},{n:'抬價陷阱',k:'power',v:2},{n:'展示櫃盾',k:'block',b:'power1'},{n:'暗標飛牌',k:'direct',v:3},{n:'落槌',k:'heavy',v:2},{n:'喝茶',k:'heal',v:4},{n:'壓價',k:'drain',v:2},{n:'天價成交',k:'heavy',v:3},{n:'收槌',k:'heal',v:4}]});
@@ -441,8 +451,8 @@ function resolveStep(state, idx){
             ev.push(`${nm(t,f)} 主動「奪魂」偷走 ${nm(foe,target)} ${steal} 點力量（${nm(t,f)} 力量 ${f.power}、${nm(foe,target)} 力量 ${target.power}）`);}); }
         else if(f.id==='wave'){ dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「巨浪連拳」穿透'});
           otherOps.push(()=>{f.power+=1;ev.push(`${nm(t,f)} 主動「巨浪連拳」力量 +1`);}); }
-        else if(f.id==='market'){ otherOps.push(()=>{f.coin=(f.coin||0)+3;ev.push(`${nm(t,f)} 主動「全場清倉」金幣 +3（${f.coin}/3）`);});
-          dmgIntents.push({side,team:t,foe,f,target,raw:3,kind:'direct',verb:'主動「全場清倉」金幣滿3立即穿透',after:()=>{f.coin=0;}}); }
+        else if(f.id==='market'){ const coinBefore=f.coin||0;
+          dmgIntents.push({side,team:t,foe,f,target,raw:3,kind:'direct',verb:'主動「全場清倉」金幣 +3 後滿3立即穿透',preEv:[`${nm(t,f)} 主動「全場清倉」金幣 +3（${coinBefore+3}/3），穿透扣 3 剩 ${coinBefore}`],after:()=>{f.coin=coinBefore+3-3;}}); }
         else if(f.id==='crow') dmgIntents.push({side,team:t,foe,f,target,raw:3,kind:'direct',verb:'主動「百羽夜襲」穿透'});
         else if(f.id==='cat') dmgIntents.push({side,team:t,foe,f,target,raw:f.hp*2<f.maxhp?4:2,kind:'direct',verb:'主動「燃血連斬」穿透'});
         else if(f.id==='shadow'){ dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「百影戲」穿透'});
@@ -454,7 +464,7 @@ function resolveStep(state, idx){
           else if(f.id==='bell'){f.armorUsed=false;f.hp=Math.min(f.maxhp,f.hp+4);ev.push(`${nm(t,f)} 主動「沉鐘轟鳴」回復 4，鐘甲重置`);}
           else if(f.id==='dice'){f.power+=3;ev.push(`${nm(t,f)} 主動「六面全開」力量 +3`);}
           else if(f.id==='guide'){const m=t.fighters.find(y=>y!==f);if(m)m.hp=Math.min(m.maxhp,m.hp+5);ev.push(`${nm(t,f)} 主動「全團集合」搭檔回復 5`);}
-          else if(f.id==='detective'){target.power=Math.max(0,target.power-2);f.scheme=true;ev.push(`${nm(t,f)} 主動「真相揭曉」${nm(foe,target)} 力量 -2，埋計謀`);}
+          else if(f.id==='detective'){target.power=Math.max(0,target.power-2);f.scheme=true;ev.push(`${nm(t,f)} 主動「真相揭曉」${nm(foe,target)} 力量 -2，埋計謀並立即穿透 2`);}
           else if(f.id==='traveler'){f.hp=Math.min(f.maxhp,f.hp+6);ev.push(`${nm(t,f)} 主動「遠岸之門」回復 6`);}
           else if(f.id==='auction'){const st=Math.min(3,target.power);target.power-=st;f.power+=st;ev.push(`${nm(t,f)} 主動「一槌定音」偷力量 ${st}`);}
           else if(f.id==='star'){t.bond=Math.min(3,t.bond+2);f.power+=1;ev.push(`${nm(t,f)} 主動「星圖全開」羈絆 +2，力量 +1`);}
@@ -521,8 +531,8 @@ function resolveStep(state, idx){
     if(dealtBySide[x.side]>0)x.team.lastHitOwner=x.f.id;
     else if(isAtk(x.card)||x.card.k==='direct')x.team.lastHitOwner=null; });
   if(koCheck(state)) return ev; // 判KO後同一步回血/增減力量都不處理，倒下救不回
-  // 第二階段：回血/增減力量同時結算（數值以本步快照計算後一次套用）
-  const ops=[];
+  // 第二階段：蓄力/金幣先結算→金幣穿透傷害→判KO→才回血/其他（同一步被穿透打到0，回血救不回）
+  const ops=[], preOps=[], coinIntents=[];
   sides.forEach(x=>{ const {team,foe,card,f,foeCard,foeF,cancelled}=x;
     if(!card||cancelled||!f) return;
     if(card.k==='block'){
@@ -538,10 +548,11 @@ function resolveStep(state, idx){
         });
       } else ev.push(`${nm(team,f)} 防禦落空`);
     } else if(card.k==='power'){ const v=card.v+(arena==='heat'?1:0)+(f.id==='dice'?1:0)+(f.id==='star'&&team.bond>=1?1:0);
-      ops.push(()=>{ f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪擂台 +1）':''}`);
-        if(f.id==='market'){f.hp=Math.min(f.maxhp,f.hp+1);f.coin=(f.coin||0)+1;
-          ev.push('被動「算盤」回復 1，金幣 '+f.coin+'/3');
-          if(f.coin>=3&&foeF){f.coin=0;dealDamage(state,team,f,foe,foeF,3,'direct',ev,'金幣滿3清倉穿透');}} });
+      preOps.push(()=>{ f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪擂台 +1）':''}`);
+        if(f.id==='market'){f.coin=(f.coin||0)+1;
+          ev.push('被動「算盤」金幣 '+f.coin+'/3');
+          if(f.coin>=3&&foeF){f.coin-=3;coinIntents.push({side:x.side,team,foe,f,target:foeF,raw:3,kind:'direct',verb:'金幣滿3清倉穿透'});}} });
+      if(f.id==='market')ops.push(()=>{f.hp=Math.min(f.maxhp,f.hp+1);ev.push('被動「算盤」回復 1');});
     } else if(card.k==='heal'){ const hv=card.v+(f.id==='traveler'?2:0);
       ops.push(()=>{ f.hp=Math.min(f.maxhp,f.hp+hv); ev.push(`${nm(team,f)} 回復 ${hv} 生命（${f.hp}）`);
         if(f.id==='guide'||f.id==='druid'){const pt=team.fighters.find(y=>y!==f);
@@ -553,6 +564,10 @@ function resolveStep(state, idx){
         ev.push(`${nm(foe,foeF)} 力量 -${dv}（${foeF.power}）${f.id==='auction'?'，被動「落槌」偷到力量':''}${f.id==='detective'?'，被動「線索」羈絆 +1':''}`); });
     }
   });
+  preOps.forEach(op=>op());
+  if(coinIntents.length){ applyDamageIntents(coinIntents);
+    if(koCheck(state)) return ev; // 金幣穿透判KO後，同一步回血救不回
+  }
   ops.forEach(op=>op());
   return ev;
 }
@@ -653,7 +668,7 @@ function loadCardArt(ids){
    const sc=document.createElement('script');
    sc.src='card-art-'+id+'.js?v='+(CARD_ART_VER[id]||'20261228h');
    sc.onload=()=>{_artLoaded.add(id);res();};
-   sc.onerror=()=>rej(new Error('card-art-'+id+' 載入失敗'));
+   sc.onerror=()=>{delete _artLoading[id];sc.remove();rej(new Error('card-art-'+id+' 載入失敗'));};
    document.head.appendChild(sc);
  }))));
 }
@@ -669,7 +684,7 @@ let koLocked=null; // KO一出現立即鎖定勝負：下一步/快轉/暫停都
 try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
 const _detailReg={}; let _detailSeq=0;
 function regCard(c){ const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
-const BONUS_TXT={direct2:'反擊<span class=nowrap>對手</span> <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'<span class=nowrap>對手</span><span class=nowrap>力量 -1</span>'};
+const BONUS_TXT={direct2:'<span class=nowrap>反擊對手</span> <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'<span class=nowrap>對手</span><span class=nowrap>力量 -1</span>'};
 function fxTxt(c){
  switch(c.k){
   case 'atk': return '<span class=nowrap>攻擊</span>：造成<span class=nowrap>目前力量</span>的<span class=nowrap>傷害</span>，打<span class=nowrap>對面上場的人</span>';
@@ -723,7 +738,7 @@ const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
 const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';if((window.CARD_ART||{})[id])return 'object-position:50% 32%;--ox:50%;--oy:32%;--z:1.25;--tx:50%;--ty:32%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
-function portrait(id){return `<img src="${splashSrc(id)}" style="width:100%;height:150px;object-fit:cover;object-position:center 22%;border-radius:10px" onerror="this.style.display='none'">`;}
+function portrait(id){return `<img src="${splashSrc(id)}" style="width:100%;height:150px;object-fit:cover;object-position:center 50%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
 function deckStrip(side){
  const t=state.teams[side], fac=side===0?'#3a7bd5':'#e05a4e', lab=side===0?'我方':'對方';
@@ -927,7 +942,7 @@ function renderBuild(){
  ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！發動後不能反悔（也可先留著）</div>
   ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>效果：${C.fighterDef(f.id).active.desc.replace(/^怒氣滿[^：]*：/,'')}</small></button>`:'').join('')}</div>`:''}
  ${t.fighters.some(f=>f.armed)?`<div class="note" style="text-align:center">${t.fighters.filter(f=>f.armed).map(f=>`我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」蓄勢中`).join('；')}</div>`:''}
- ${t.bond>=3&&!swapMode?`<button class="btn" onclick="swapMode=true;deckOpen=true;renderBuild()">羈絆滿了：相鄰兩張換位（展開牌序）</button>`:''}
+ ${t.bond>=3&&!swapMode?`<button class="btn bondbtn" onclick="swapMode=true;deckOpen=true;renderBuild()">羈絆滿了：相鄰兩張換位（展開牌序）</button>`:''}
  ${t.bond>=3&&swapMode?`<div class="note" style="text-align:center">在下方<b>我方牌序條</b>點相鄰兩張之間的 ⇄ 換位（用掉羈絆 3）
   <button class="infobtn" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
  <div class="headtail">
@@ -1142,6 +1157,69 @@ if(qs.get('playtest')){ (async()=>{ await loadCardArt(C.FIGHTERS.map(f=>f.id));
  }
  ok('D3懶載入函式與版本表',typeof loadCardArt==='function'&&Object.keys(CARD_ART_VER).length===20);
  ok('燕返成功後nowrap',fxTxt({k:'block',b:'direct2'}).includes('<span class=nowrap>成功後</span>'));
+
+ { // Claude第四輪3 市集清倉：先加金幣再穿透扣3，不重複穿透
+   const trial=coin=>{ const st=C.newMatch(['market','rin'],['goro','rin'],2,C.mulberry(1));
+     const m=st.teams[0].fighters[0]; m.coin=coin; m.armed=true;
+     st.teams[0].deck=[{n:'開攤',k:'power',v:1,owner:'market'}];
+     st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
+     C.startRound(st); const ev=C.resolveStep(st,0).join(' ');
+     return {coin:m.coin,foeHp:st.teams[1].fighters[1].hp,ev}; };
+   const a=trial(2); // 2+3-3=2，穿透3一次；開攤被動金幣2+1=3再穿透3扣到0
+   ok('清倉金幣2先加後扣+被動再滿3 coin='+a.coin+' foeHp='+a.foeHp,a.coin===0&&a.foeHp===35-3-3);
+   const b=trial(0); // 0+3-3=0，開攤金幣1，不重複穿透
+   ok('清倉金幣0不重複穿透 coin='+b.coin+' foeHp='+b.foeHp,b.coin===1&&b.foeHp===35-3);
+ }
+ { // Claude第四輪4 市集被動復活漏洞：金幣穿透判KO前，同一步回血救不回，敵我對調一致
+   const trial=swap=>{ const st=C.newMatch(['market','rin'],['light','rin'],2,C.mulberry(1));
+     const mT=st.teams[swap?1:0], lT=st.teams[swap?0:1];
+     // 對調時把市集/燈塔換隊：直接改fighters id不換牌庫owner會亂，改用兩組newMatch
+     return null; };
+   const run=(mSide)=>{ const st=mSide===0?C.newMatch(['market','rin'],['light','rin'],2,C.mulberry(1))
+                                           :C.newMatch(['light','rin'],['market','rin'],2,C.mulberry(1));
+     const mT=st.teams[mSide], lT=st.teams[1-mSide];
+     mT.fighters[0].coin=2; lT.fighters[0].hp=3;
+     mT.deck=[{n:'開攤',k:'power',v:1,owner:'market'}];
+     lT.deck=[{n:'霧中燈',k:'heal',v:4,owner:'light'}];
+     C.startRound(st); C.resolveStep(st,0);
+     return {hp:lT.fighters[0].hp,ko:C.koCheck(st),coin:mT.fighters[0].coin}; };
+   const r0=run(0), r1=run(1);
+   ok('市集被動穿透KO回血救不回（市集我方）hp='+r0.hp+' ko='+r0.ko,r0.hp<=0&&r0.ko==='A'&&r0.coin===0);
+   ok('市集被動穿透KO回血救不回（市集對方）hp='+r1.hp+' ko='+r1.ko,r1.hp<=0&&r1.ko==='B'&&r1.coin===0);
+ }
+ { // Claude第四輪5 偵探計謀立即穿透，文字程式一致
+   const st=C.newMatch(['detective','rin'],['goro','rin'],2,C.mulberry(1));
+   st.teams[0].fighters[0].armed=true;
+   st.teams[0].deck=[{n:'觀察',k:'drain',v:1,owner:'detective'}];
+   st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
+   C.startRound(st); const ev=C.resolveStep(st,0).join(' ');
+   ok('偵探真相揭曉立即穿透2 foeHp='+st.teams[1].fighters[1].hp,ev.includes('立即穿透 2')&&st.teams[1].fighters[1].hp===35-2);
+   ok('偵探主動文字=立即穿透',C.fighterDef('detective').active.desc.includes('立即穿透 2'));
+ }
+ ok('燕返反擊對手nowrap',fxTxt({k:'block',b:'direct2'}).includes('<span class=nowrap>反擊對手</span>'));
+ { // 選角上方大圖 center 50%
+   sel=['crow','bell']; renderSelect();
+   const img=document.querySelector('.sel-slot img');
+   ok('選角大圖object-position center50%',img&&getComputedStyle(img).objectPosition.includes('50%'),img?getComputedStyle(img).objectPosition:'');
+ }
+ { // 兩位怒氣滿+羈絆滿構築一屏
+   sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(9));
+   drawn=C.drawBuild(state.teams[0],C.mulberry(4)); aiDrawn=C.drawBuild(state.teams[1],C.mulberry(4));
+   aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(4)); chosen=null; swapMode=false;
+   state.teams[0].fighters.forEach(f=>{f.rage=3;f.ragePool=9;}); state.teams[0].bond=3;
+   renderBuild();
+   ok('雙怒氣滿+羈絆滿構築一屏 scrollH='+document.documentElement.scrollHeight,document.documentElement.scrollHeight<=844);
+ }
+ { // 重新載入：失敗紀錄被刪，重試不是同一個失敗Promise
+   const p1=loadCardArt(['__retrytest__']).catch(e=>e.message);
+   const first=_artLoading['__retrytest__'];
+   await p1;
+   const cleared=!_artLoading['__retrytest__'];
+   const p2=loadCardArt(['__retrytest__']).catch(e=>e.message);
+   const second=_artLoading['__retrytest__'];
+   await p2;
+   ok('載入失敗刪紀錄可重試',cleared&&second&&second!==first);
+ }
  rematch(); ok('再來一場回到起始順序',phase==='order');
  $('#autotest-result').textContent='PLAYTEST\n'+out.join('\n')+'\nLOG尾段:\n'+logLines.slice(-6).join('\n');
  document.title='PLAYTEST '+(out.every(x=>x.startsWith('PASS'))?'ALL PASS':'FAIL');
@@ -1191,4 +1269,18 @@ function play(name,vol){if(off())return;var map={click:[0,1,.5],flip:[1,1.1,.6],
 window.LeSfx={play:play};
 document.addEventListener('pointerdown',function(e){var el=e.target.closest&&e.target.closest('button,[role=button],.card,.die');if(el)play((el.dataset&&el.dataset.sfx)||'click')},true);
 })();
-</script><script>let _bgm=null,_bgmSrc='';function tagBgm(src){try{if(_bgmSrc===src&&_bgm&&!_bgm.paused)return;if(_bgm)_bgm.pause();_bgmSrc=src;_bgm=new Audio(src);_bgm.loop=true;_bgm.volume=.22;_bgm.play().catch(()=>{document.addEventListener('pointerdown',function h(){_bgm&&_bgm.play().catch(()=>{});document.removeEventListener('pointerdown',h)},{once:true})})}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else _bgm.play().catch(()=>{})});</script></body></html>
+</script><script>let _bgm=null,_bgmSrc='',_bgmWant='';
+function _bgmPlay(src,data){try{if(_bgm)_bgm.pause();_bgmSrc=src;_bgm=new Audio(data);_bgm.loop=true;_bgm.volume=.22;
+ _bgm.play().catch(()=>{document.addEventListener('pointerdown',function h(){if(_bgmWant===src)_bgm&&_bgm.play().catch(()=>{});document.removeEventListener('pointerdown',h)},{once:true})})}catch(e){}}
+function tagBgm(src){try{_bgmWant=src;if(_bgmSrc===src&&_bgm&&!_bgm.paused)return;
+ const isSel=src.includes('select'),varName=isSel?'TAG_MUSIC_SELECT':'TAG_MUSIC_BATTLE';
+ const start=()=>{if(_bgmWant===src)_bgmPlay(src,window[varName]||src)};
+ if(window[varName]){start();return;}
+ const load=()=>{if(window[varName]){start();return;}
+   const sc=document.createElement('script');sc.src=(isSel?'music-tag-select.js':'music-tag-battle.js')+'?v=20261228i';
+   sc.onload=start;sc.onerror=()=>_bgmPlay(src,src);document.head.appendChild(sc);};
+ // 首屏不載音樂（9.4MB->72秒loop約0.85MB），第一次點擊才載，符合自動播放限制
+ document.addEventListener('pointerdown',load,{once:true});
+}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else _bgm.play().catch(()=>{})});
+</script></body></html>
