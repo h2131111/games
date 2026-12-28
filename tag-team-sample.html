@@ -756,6 +756,7 @@ function deckStrip(side){
   const cls=phase==='battle'?(i<stepIdx-1?' done':(i===stepIdx-1?' now':'')):'';
   const swapBtn=(side===0&&phase==='build'&&swapMode&&t.bond>=3&&i<t.deck.length-1)
     ?`<button class="stripswap" onclick="doBondSwap(${i})" title="相鄰換位">⇄</button>`:'';
+  if(side===1&&phase==='battle'&&i>=stepIdx)return `<div class="minicard" data-strip="1" data-i="${i}" style="border-color:${fac};opacity:.6"><div class="no">對方 第${i+1}張</div><div class="cn">未揭曉</div><div class="fx">只知數量，防報牌</div></div>`;
   return `<div class="minicard${cls}" data-strip="${side}" data-i="${i}" style="border-color:${fac}" onclick="showDetail('${regCard(c)}')">
    ${ht}<div class="no">${lab} 第${i+1}張・${c.support?fname(c.supportOwner).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
  }).join('');
@@ -768,7 +769,7 @@ window.toggleDeck=()=>{ deckOpen=!deckOpen;
  if(z)z.classList.toggle('closed',!deckOpen);
  if(b)b.classList.toggle('hidden',!deckOpen);
  if(h){h.setAttribute('aria-expanded',deckOpen?'true':'false');
-  h.innerHTML=deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看雙方牌序</small>';}
+  h.innerHTML=deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看牌序（對方未揭曉不公開）</small>';}
  if(deckOpen)scrollStripsToCurrent();
  return deckOpen; };
 function deckZone(){ return `<div class="deckzone${deckOpen?'':' closed'}">
@@ -806,7 +807,7 @@ function renderSelect(){
   <div class="headcell${sel.includes(f.id)?' sel':''}" ${myUnlocked().includes(f.id)?'':`style="opacity:.45;filter:grayscale(.9)"`} onclick="toggleSel('${f.id}')">
   <div class="hcrop"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" onerror="this.style.display='none'"></div>
   <div class="hn">${f.name.split('・').pop()}${myUnlocked().includes(f.id)?'':'<br>'+HERO_PRICE[f.id]+' 樂幣'}</div></div>`).join('')}</div>
- <div class="sel-note">新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
+ <div class="sel-note"><a href="tag-team-4p.html?dex=1" style="color:#e8c87a">英雄圖鑑</a>・<a href="tag-team-4p.html" style="color:#e8c87a">四人連線/觀戰</a><br>新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
 }
 window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{ if(phase!=='select')return;if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
@@ -859,7 +860,7 @@ function renderOrder(){
  <button class="btn ghost" onclick="orderFirst=1-orderFirst;drawOrder()">交換順序</button>
  <button class="btn" onclick="confirmOrder()">就這樣，開打</button>
  <button class="btn ghost" onclick="clearTimeout(battleTimer);renderSelect()">返回重選鬥士</button>
- ${teamBox(1,'對手隊伍（牌序公開）')}`;
+ ${teamBox(1,'對手隊伍（未揭曉牌序不公開）')}`;
  window._starts=starts; drawOrder();
 }
 window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
