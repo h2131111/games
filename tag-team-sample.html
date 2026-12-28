@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout13-fight20fix3: 戰鬥感（夜晚擂台壓暗/速度線/VS對撞/斬擊火花/受擊閃紅擊退震動/傷害數字彈跳放大）選角畫風不動 -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-cards200: 200張新卡圖（640px webp card-art-<id>.js x20，owner+卡序）支援卡搭檔胸像，rin不再特例 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -295,7 +295,7 @@ body.battle-mode .hpbar i{transition:width .45s ease}
 <div id="autotest-result" class="note"></div>
 </div>
 
-<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script src="card-art-goro.js?v=20261228c"></script><script src="card-art-rin.js?v=20261228c"></script><script src="card-art-yuu.js?v=20261228c"></script><script src="card-art-zero.js?v=20261228c"></script><script src="card-art-crow.js?v=20261228c"></script><script src="card-art-light.js?v=20261228c"></script><script src="card-art-market.js?v=20261228c"></script><script src="card-art-wave.js?v=20261228c"></script><script src="card-art-bell.js?v=20261228c"></script><script src="card-art-detective.js?v=20261228c"></script><script src="card-art-dice.js?v=20261228c"></script><script src="card-art-guide.js?v=20261228c"></script><script src="card-art-auction.js?v=20261228c"></script><script src="card-art-cat.js?v=20261228c"></script><script src="card-art-shadow.js?v=20261228c"></script><script src="card-art-traveler.js?v=20261228c"></script><script src="card-art-chef.js?v=20261228c"></script><script src="card-art-druid.js?v=20261228c"></script><script src="card-art-drum.js?v=20261228c"></script><script src="card-art-star.js?v=20261228c"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -350,9 +350,9 @@ function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;l
 function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeTeam(fighterIds, orderFirst, rng){
   const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power,rage:0,ragePool:0,armed:false,armorUsed:false};});
-  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
+  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,idx:f.cards.indexOf(c)};});
   if(orderFirst===1) startCards.reverse();
-  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'}));});
+  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,idx:f.cards.indexOf(c)}));});
   return {fighters, deck:startCards, pool:shuffle(pool,rng), bond:0, lastHitOwner:null};
 }
 function activeOf(team, card, idx){
@@ -582,11 +582,11 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
  m.onclick=e=>{ if(e.target===m)m.remove(); };
  document.body.appendChild(m); };
 
-const SUPPORT_IMG={'支援・遞水':'https://h2131111.github.io/games-shuangxing/cards/guide/06.png','支援・喊聲':'https://h2131111.github.io/games-shuangxing/cards/drum/01.png','支援・絆倒':'https://h2131111.github.io/games-shuangxing/cards/crow/04.png'};
+/* 支援卡不用舊卡圖：維持搭檔胸像特寫（cardImg 依 supportOwner/第二位鬥士） */
 const TART=()=>window.TEMPLATE_ART||{};
 const splashSrc=id=>(TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');
 const bustSrc=id=>(TART()[id]&&TART()[id].bust)||splashSrc(id);
-function cardImg(c){if(c.owner==='rin')return bustSrc('rin');return c.img||SUPPORT_IMG[c.n]||(c.owner?splashSrc(c.owner):'');}
+function cardImg(c){if(!c)return '';if(c.support||!c.owner)return bustSrc(c.supportOwner||sel[1]||sel[0]||'rin');let idx=(typeof c.idx==='number')?c.idx:-1;if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}const a=(window.CARD_ART||{})[c.owner];return (a&&idx>=0&&a[idx])||splashSrc(c.owner);}
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
 const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
@@ -678,7 +678,7 @@ let orderFirst=0;
 function renderOrder(){
  document.body.classList.remove('battle-mode');
  phase='order'; orderFirst=0;
- const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
+ const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,idx:f.cards.indexOf(c)};});
  // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
  $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：</div>
  <div class="drawgrid" style="grid-template-columns:1fr 1fr" id="orderGrid"></div>
@@ -795,7 +795,7 @@ window.doBondSwap=idx=>{ const d=state.teams[0].deck;
  if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
   logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
 window.insertCard=headTail=>{window.LeSfx&&LeSfx.play('connect');
- const card=drawn[chosen];
+ const card=drawn[chosen]; if(card.support)card.supportOwner=sel[1]||sel[0];
  const pos=headTail===0?0:state.teams[0].deck.length;
  state.teams[0].deck.splice(pos,0,card);
  C.returnBuild(state.teams[0],drawn,chosen);
@@ -805,7 +805,7 @@ window.insertCard=headTail=>{window.LeSfx&&LeSfx.play('connect');
   if(C.armActive(state.teams[1],i))logLines.push(`對方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); });
  if(aiPick.swapIdx!==null&&aiPick.swapIdx!==undefined){const d=state.teams[1].deck;
   if(C.bondSwap(state.teams[1],aiPick.swapIdx))logLines.push(`對方羈絆換位：第${aiPick.swapIdx+1}張「${d[aiPick.swapIdx].n}」⇄ 第${aiPick.swapIdx+2}張「${d[aiPick.swapIdx+1].n}」`);}
- const aiCard=aiDrawn[aiPick.ci];
+ const aiCard=aiDrawn[aiPick.ci]; if(aiCard.support)aiCard.supportOwner=state.teams[1].fighters[1].id;
  state.teams[1].deck.splice(aiPick.pos,0,aiCard);
  C.returnBuild(state.teams[1],aiDrawn,aiPick.ci);
  logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
