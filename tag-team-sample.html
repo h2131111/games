@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout8-battlefeel: 戰鬥感（夜晚擂台壓暗/速度線/VS對撞/斬擊火花/受擊閃紅擊退震動/傷害數字彈跳放大）選角畫風不動 -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout12-fight20: 戰鬥感（夜晚擂台壓暗/速度線/VS對撞/斬擊火花/受擊閃紅擊退震動/傷害數字彈跳放大）選角畫風不動 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -283,18 +283,19 @@ body.battle-mode .fighter.hit::after{content:'';position:absolute;inset:0;border
 @keyframes hitflash{from{opacity:1}to{opacity:0}}
 body.battle-mode .fighter.healed{animation:healpop .5s ease both}
 @keyframes healpop{40%{transform:translateY(-3px);box-shadow:0 0 16px rgba(58,166,106,.7)}}
-body.battle-mode .hit-chip{font-size:19px;padding:2px 12px;bottom:0;top:auto;left:44px;right:auto;z-index:6;
+body.battle-mode .hit-chip{font-size:16px;padding:1px 9px;bottom:auto;top:2px;left:2px;right:auto;z-index:6;
  text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 3px 10px rgba(0,0,0,.55);animation:dmgpop .65s cubic-bezier(.2,2.2,.4,1) both}
 @keyframes dmgpop{0%{transform:scale(.3) translateY(8px);opacity:0}45%{transform:scale(1.35) translateY(-4px);opacity:1}100%{transform:scale(1) translateY(0)}}
 body.battle-mode .hpbar i{transition:width .45s ease}
+.playcard.flip .cardart{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){body.battle-mode *{animation:none!important}}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
 <div id="autotest-result" class="note"></div>
 </div>
-<script src="template-art.js"></script><script src="template-art2.js"></script><script src="template-art3.js"></script><script src="template-art4.js"></script><script src="template-art5.js"></script><script src="template-art6.js"></script><script src="template-art7.js"></script><script src="template-art8.js"></script><script src="template-art9.js"></script>
-<script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+
+<script src="fight1.js"></script><script src="fight2.js"></script><script src="fight3.js"></script><script src="fight4.js"></script><script src="fight5crow.js"></script><script src="fight5bell.js"></script><script src="fight6.js"></script><script src="fight7.js"></script><script src="fight8.js"></script><script src="fight9.js"></script><script src="fight10.js"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -717,7 +718,7 @@ function fxBoxHtml(){
 function renderBattle(ca,cb){
  document.body.classList.add('compact','battle-mode');
  lastCards=[ca,cb];
- const cardHtml=(c,side)=>c?`<div class="playcard side${side}" onclick="showDetail('${regCard(c)}')">
+ const cardHtml=(c,side)=>c?`<div class="playcard side${side}${side===1&&ca&&cb&&ca.n===cb.n?' flip':''}" onclick="showDetail('${regCard(c)}')">
    <div class="facbanner">${side===0?'我 方':'對 方'}</div>
    <div class="who" style="margin-top:16px">${c.owner?`<span class="vsfacewrap"><img class="vsface" style="${faceVars(c.owner)}" src="${bustSrc(c.owner)}" onerror="this.style.display='none'"></span>`:''}${fname(c.owner)}</div><img class="cardart" src="${cardImg(c)}" style="width:100%;height:110px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
   :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
