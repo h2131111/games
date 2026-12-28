@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout6-claude4: Claude第四輪修+四隻新原圖實裝（構築文字框放高/支援卡整頭/上方大圖眼睛下巴/底部安全距離/點名頭像重裁） -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout7-16art: 16隻新畫風全實裝20隻統一（template-art拆九檔(推送413上限,每檔2隻)原檔base64不降畫質/凜卡圖換新臉bust） -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -259,7 +259,7 @@ body.compact .teambox{margin:4px 0!important}
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
 <div id="autotest-result" class="note"></div>
 </div>
-<script src="template-art.js"></script>
+<script src="template-art.js"></script><script src="template-art2.js"></script><script src="template-art3.js"></script><script src="template-art4.js"></script><script src="template-art5.js"></script><script src="template-art6.js"></script><script src="template-art7.js"></script><script src="template-art8.js"></script><script src="template-art9.js"></script>
 <script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
@@ -551,7 +551,7 @@ const SUPPORT_IMG={'支援・遞水':'https://h2131111.github.io/games-shuangxin
 const TART=()=>window.TEMPLATE_ART||{};
 const splashSrc=id=>(TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');
 const bustSrc=id=>(TART()[id]&&TART()[id].bust)||splashSrc(id);
-function cardImg(c){return c.img||SUPPORT_IMG[c.n]||(c.owner?splashSrc(c.owner):'');}
+function cardImg(c){if(c.owner==='rin')return bustSrc('rin');return c.img||SUPPORT_IMG[c.n]||(c.owner?splashSrc(c.owner):'');}
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
 const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
