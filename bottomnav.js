@@ -1,4 +1,4 @@
-/* 樂遊戲平台底部固定導覽列：首頁/好友/聊天/設定，旁側半透明箭頭可收起（記住狀態）。
+/* 樂遊戲平台底部固定導覽列：首頁/好友/圖鑑/聊天/設定，旁側半透明箭頭可收起（記住狀態）。
    進遊戲後自動隱藏；浮動按鈕（好友/回饋/商店）收進欄內，不再散落擋畫面。 */
 (function(){
 "use strict";
@@ -34,6 +34,7 @@ var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-labe
 function leIc(p){return '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#eec987" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg></span>'}
 nav.innerHTML='<button id="leNavHome" aria-label="首頁">'+leIc('<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>')+'首頁</button>'
 +'<button id="leNavFriends" aria-label="好友">'+leIc('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.1 2.7-4.7 5.5-4.7S13.9 15.9 14.5 19"/><circle cx="16.8" cy="9" r="2.6"/><path d="M16.2 14.5c2.3.2 3.8 1.7 4.3 4.5"/>')+'好友<span id="leNavBadge"></span></button>'
++'<button id="leNavDex" aria-label="圖鑑">'+leIc('<path d="M5 4h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2z"/><path d="M4 18a2 2 0 0 1 2-2h13"/>')+'圖鑑</button>'
 +'<button id="leNavChat" aria-label="聊天">'+leIc('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>')+'聊天</button>'
 +'<button id="leNavSettings" aria-label="設定">'+leIc('<path d="M10.2 3h3.6l.7 3.2 3-1.2 2.5 2.5-1.2 3 3.2.7v3.6l-3.2.7 1.2 3-2.5 2.5-3-1.2-.7 3.2h-3.6l-.7-3.2-3 1.2L3.9 18l1.2-3-3.2-.7v-3.6l3.2-.7-1.2-3L6.4 5l3 1.2z"/><circle cx="12" cy="12" r="3"/>')+'設定</button>';
 var arrow=document.createElement('button');arrow.id='leNavArrow';arrow.setAttribute('aria-label','收起或展開底部欄');
@@ -106,6 +107,11 @@ function init(){
   else location.href='index.html';};
  document.getElementById('leNavFriends').onclick=function(){ /* 覆蓋面板，關閉回房間 */
   if(!clickId('frBtn'))openSheet('好友',[['好友功能載入中，稍等一下再點',null]]);};
+ document.getElementById('leNavDex').onclick=function(){ /* 圖鑑跟首頁好友同一區，底部按 */
+  if(typeof window.showDex==='function'){window.showDex();return;}
+  if(inRoom()){openSheet('你還在房間裡',[['↩ 留在房間（語音不斷）',null],
+   ['📖 離開房間，看雙星之契圖鑑',function(){location.href='tag-team-4p.html?dex=1'}]]);return;}
+  location.href='tag-team-4p.html?dex=1';};
  document.getElementById('leNavChat').onclick=function(){
   try{var rf=document.getElementById('roomFrame');if(rf&&rf.contentWindow&&typeof rf.contentWindow.openChatHistory==='function'&&document.body.classList.contains('leRoomShellOpen')){rf.contentWindow.openChatHistory();return;}}catch(e){}
   if(clickVisible('chatBar'))return; /* 房間聊天覆蓋面板 */
