@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-layout7-16art: 16隻新畫風全實裝20隻統一（template-art拆九檔(推送413上限,每檔2隻)原檔base64不降畫質/凜卡圖換新臉bust） -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-layout8-battlefeel: 戰鬥感（夜晚擂台壓暗/速度線/VS對撞/斬擊火花/受擊閃紅擊退震動/傷害數字彈跳放大）選角畫風不動 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -254,6 +254,40 @@ body.compact .deckhandle{min-height:34px;padding:4px 10px}
 body.compact .teambox{margin:4px 0!important}
 .sk,.fx{overflow-wrap:anywhere}
 .nowrap{white-space:nowrap}
+
+/* layout8 戰鬥感：只在戰鬥屏，選角/構築不動 */
+body.battle-mode{background:radial-gradient(90% 55% at 50% 38%,#4a2438 0%,#241222 42%,#0d0817 100%);overflow-x:hidden}
+body.battle-mode .arena-banner{background:linear-gradient(180deg,rgba(224,90,78,.28),rgba(0,0,0,.45));border-color:#e05a4e;box-shadow:0 0 18px rgba(224,90,78,.35)}
+body.battle-mode .teambox{box-shadow:0 6px 22px rgba(0,0,0,.55)}
+body.battle-mode .stage{position:relative;isolation:isolate}
+body.battle-mode .stage::before{content:'';position:absolute;inset:-6px -10px;z-index:-1;border-radius:18px;
+ background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.055) 14px 16px,transparent 16px 30px),
+ radial-gradient(60% 90% at 50% 50%,rgba(255,190,90,.20),transparent 70%)}
+body.battle-mode .stage::after{content:'';position:absolute;left:8%;right:8%;top:46%;height:5px;z-index:4;pointer-events:none;border-radius:99px;
+ background:linear-gradient(90deg,transparent,#fff 30%,#ffd76a 50%,#fff 70%,transparent);filter:drop-shadow(0 0 8px #ffb347);
+ transform:rotate(-9deg) scaleX(0);animation:slashfx .55s .12s ease-out both}
+@keyframes slashfx{0%{transform:rotate(-9deg) scaleX(0);opacity:0}35%{opacity:1}100%{transform:rotate(-9deg) scaleX(1);opacity:0}}
+body.battle-mode .playcard.side1{animation:clashL .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 22px rgba(224,90,78,.45)}
+body.battle-mode .playcard.side0{animation:clashR .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 22px rgba(58,123,213,.45)}
+@keyframes clashL{from{transform:translateX(-46px) rotate(-4deg)}60%{transform:translateX(5px) rotate(1.5deg)}to{transform:none}}
+@keyframes clashR{from{transform:translateX(46px) rotate(4deg)}60%{transform:translateX(-5px) rotate(-1.5deg)}to{transform:none}}
+body.battle-mode .vs{position:relative;z-index:5;font-size:24px;font-style:italic;color:#fff;text-shadow:0 0 6px #ffb347,0 2px 0 #b8432f;animation:vspop .5s .1s cubic-bezier(.2,2,.4,1) both}
+body.battle-mode .vs::before{content:'';position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);z-index:-1;
+ background:radial-gradient(circle,#fff8d6 0 12%,#ffd76a 26%,rgba(255,140,40,.55) 45%,transparent 68%);
+ clip-path:polygon(50% 0,60% 34%,94% 18%,68% 44%,100% 50%,68% 58%,92% 84%,60% 68%,50% 100%,40% 68%,8% 84%,32% 58%,0 50%,32% 44%,6% 18%,40% 34%)}
+@keyframes vspop{from{transform:scale(.3) rotate(-14deg)}to{transform:scale(1) rotate(-6deg)}}
+body.battle-mode .fighter.hit{animation:hitshake .5s ease both}
+body.battle-mode .fighter.hit::after{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;
+ background:linear-gradient(115deg,transparent 35%,rgba(255,60,40,.55) 50%,transparent 65%);animation:hitflash .5s ease both}
+@keyframes hitshake{0%{transform:none}20%{transform:translateX(-7px) rotate(-1.2deg)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}100%{transform:none}}
+@keyframes hitflash{from{opacity:1}to{opacity:0}}
+body.battle-mode .fighter.healed{animation:healpop .5s ease both}
+@keyframes healpop{40%{transform:translateY(-3px);box-shadow:0 0 16px rgba(58,166,106,.7)}}
+body.battle-mode .hit-chip{font-size:19px;padding:2px 12px;bottom:0;top:auto;left:44px;right:auto;z-index:6;
+ text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 3px 10px rgba(0,0,0,.55);animation:dmgpop .65s cubic-bezier(.2,2.2,.4,1) both}
+@keyframes dmgpop{0%{transform:scale(.3) translateY(8px);opacity:0}45%{transform:scale(1.35) translateY(-4px);opacity:1}100%{transform:scale(1) translateY(0)}}
+body.battle-mode .hpbar i{transition:width .45s ease}
+@media (prefers-reduced-motion:reduce){body.battle-mode *{animation:none!important}}
 </style></head><body><div class="wrap">
 <h1>雙星擂台</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
@@ -589,6 +623,7 @@ function scrollStripsToCurrent(){
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
 function renderSelect(){
+ document.body.classList.remove('battle-mode');
  phase='select'; document.body.classList.add('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
  const slot=i=>{const id=sel[i]; if(!id)return `<div class="sel-slot"><div class="sel-empty">第 ${i+1} 位<br>點下方大頭選鬥士</div></div>`;
   const f=C.FIGHTERS.find(x=>x.id===id);
@@ -629,7 +664,7 @@ function teamBox(side,title){
  const bond=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
  const fs=t.fighters.map(f=>{const d=C.fighterDef(f.id);const pct=Math.max(0,Math.round(f.hp/f.maxhp*100));
   const rage=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
-  return `<div class="fighter side${side}">${hitChips(side,f.name)}<div class="facewrap"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" class="face" onerror="this.style.display='none'"></div>
+  const hc=hitChips(side,f.name); return `<div class="fighter side${side}${hc.includes('hit-chip heal')?' healed':hc?' hit':''}">${hc}<div class="facewrap"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" class="face" onerror="this.style.display='none'"></div>
   <div style="min-width:0"><div class="nm">${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
   <div class="hpbar"><i style="width:${pct}%"></i></div>
   <div class="stat">命 ${Math.max(0,f.hp)}/${f.maxhp}・力 ${C.effPower(f)}</div>
@@ -640,6 +675,7 @@ function teamBox(side,title){
 }
 let orderFirst=0;
 function renderOrder(){
+ document.body.classList.remove('battle-mode');
  phase='order'; orderFirst=0;
  const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,img:'https://h2131111.github.io/games-shuangxing/cards/'+id+'/'+String(f.cards.indexOf(c)+1).padStart(2,'0')+'.png'};});
  // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
@@ -679,7 +715,7 @@ function fxBoxHtml(){
  return other?`<div class="fxbox">${other}</div>`:'';
 }
 function renderBattle(ca,cb){
- document.body.classList.add('compact');
+ document.body.classList.add('compact','battle-mode');
  lastCards=[ca,cb];
  const cardHtml=(c,side)=>c?`<div class="playcard side${side}" onclick="showDetail('${regCard(c)}')">
    <div class="facbanner">${side===0?'我 方':'對 方'}</div>
@@ -730,6 +766,7 @@ function endBattle(){
  renderBuild();
 }
 function renderBuild(){
+ document.body.classList.remove('battle-mode');
  document.body.classList.add('compact');
  const t=state.teams[0];
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽 3 選 1，只能放<b>頭</b>或<b>尾</b></div>
@@ -773,7 +810,7 @@ window.insertCard=headTail=>{window.LeSfx&&LeSfx.play('connect');
  logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
  state.round++; startBattle();
 };
-function renderResult(w){ document.body.classList.remove('compact'); window.LeSfx&&LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
+function renderResult(w){ document.body.classList.remove('battle-mode'); document.body.classList.remove('compact'); window.LeSfx&&LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
  phase='result'; clearTimeout(battleTimer);
  const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
  $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
