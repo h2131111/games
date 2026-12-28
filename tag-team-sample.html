@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台（範例）</title><!-- v2026-12-28-cardsfix: 構築/VS卡圖加高+逐卡data-focus焦點；戰鬥紀錄與中央VS同一步；效果文防拆詞（穿透改無視格擋） -->
+<title>雙星擂台（範例）</title><!-- v2026-12-28-cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -316,7 +316,7 @@ body.compact .headtail button{padding:7px 6px}
 <div id="autotest-result" class="note"></div>
 </div>
 
-<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script src="card-art-goro.js?v=20261228d"></script><script src="card-art-rin.js?v=20261228d"></script><script src="card-art-yuu.js?v=20261228d"></script><script src="card-art-zero.js?v=20261228e"></script><script src="card-art-crow.js?v=20261228d"></script><script src="card-art-light.js?v=20261228d"></script><script src="card-art-market.js?v=20261228d"></script><script src="card-art-wave.js?v=20261228d"></script><script src="card-art-bell.js?v=20261228d"></script><script src="card-art-detective.js?v=20261228d"></script><script src="card-art-dice.js?v=20261228d"></script><script src="card-art-guide.js?v=20261228d"></script><script src="card-art-auction.js?v=20261228d"></script><script src="card-art-cat.js?v=20261228d"></script><script src="card-art-shadow.js?v=20261228d"></script><script src="card-art-traveler.js?v=20261228d"></script><script src="card-art-chef.js?v=20261228d"></script><script src="card-art-druid.js?v=20261228d"></script><script src="card-art-drum.js?v=20261228d"></script><script src="card-art-star.js?v=20261228d"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
+<script src="fight1.js?v=20261228b"></script><script src="fight2.js?v=20261228b"></script><script src="fight3.js?v=20261228b"></script><script src="fight4.js?v=20261228b"></script><script src="fight5crow.js?v=20261228b"></script><script src="fight5bell.js?v=20261228b"></script><script src="fight6.js?v=20261228b"></script><script src="fight7.js?v=20261228b"></script><script src="fight8.js?v=20261228b"></script><script src="fight9.js?v=20261228b"></script><script src="fight10.js?v=20261228b"></script><script src="card-art-goro.js?v=20261228d"></script><script src="card-art-rin.js?v=20261228f"></script><script src="card-art-yuu.js?v=20261228f"></script><script src="card-art-zero.js?v=20261228f"></script><script src="card-art-crow.js?v=20261228d"></script><script src="card-art-light.js?v=20261228f"></script><script src="card-art-market.js?v=20261228d"></script><script src="card-art-wave.js?v=20261228d"></script><script src="card-art-bell.js?v=20261228f"></script><script src="card-art-detective.js?v=20261228f"></script><script src="card-art-dice.js?v=20261228d"></script><script src="card-art-guide.js?v=20261228d"></script><script src="card-art-auction.js?v=20261228d"></script><script src="card-art-cat.js?v=20261228f"></script><script src="card-art-shadow.js?v=20261228d"></script><script src="card-art-traveler.js?v=20261228d"></script><script src="card-art-chef.js?v=20261228d"></script><script src="card-art-druid.js?v=20261228d"></script><script src="card-art-drum.js?v=20261228d"></script><script src="card-art-star.js?v=20261228d"></script><script>// 《雙星擂台》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
 // UMD: browser window.TagCore / node module.exports
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
@@ -397,7 +397,7 @@ function dealDamage(state,srcTeam,srcF,dstTeam,dstF,raw,kind,ev,verb){
   dstF.hp-=dmg;
   ev.push(`${nm(srcTeam,srcF)} ${verb} ${nm(dstTeam,dstF)}，造成 ${dmg} 傷害（${nm(dstTeam,dstF)} 剩 ${Math.max(0,dstF.hp)}）${notes.length?'（'+notes.join('；')+'）':''}`);
   if(dmg>0){ const before=dstF.rage||0;
-    dstF.ragePool=Math.min(9,(dstF.ragePool||0)+dmg); dstF.rage=Math.floor(dstF.ragePool/3);
+    dstF.ragePool=Math.min(9,Math.max(dstF.ragePool||0,(dstF.rage||0)*3)+dmg); dstF.rage=Math.floor(dstF.ragePool/3);
     if(dstF.rage>before) ev.push(`${nm(dstTeam,dstF)} 受傷累積怒氣 +${dstF.rage-before}（${dstF.rage}/3）${dstF.rage>=3?'，怒氣滿了，構築階段可發動主動「'+fighterDef(dstF.id).active.name+'」':''}`);
   }
   return dmg;
@@ -574,8 +574,8 @@ function regCard(c){ const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
 const BONUS_TXT={direct2:'反擊對手 <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'對手<span class=nowrap>力量 -1</span>'};
 function fxTxt(c){
  switch(c.k){
-  case 'atk': return '<span class=nowrap>攻擊</span>：造成等於<span class=nowrap>目前力量</span>的<span class=nowrap>傷害</span>，打對面上場的人';
-  case 'heavy': return `<span class=nowrap>重擊</span>：<span class=nowrap>目前力量 +${c.v}</span> <span class=nowrap>點傷害</span>`;
+  case 'atk': return '<span class=nowrap>攻擊</span>：造成<span class=nowrap>目前力量</span>的<span class=nowrap>傷害</span>，打對面上場的人';
+  case 'heavy': return `<span class=nowrap>重擊</span>：<span class=nowrap>目前力量 +${c.v} 點傷害</span>`;
   case 'direct': return `<span class=nowrap>穿透</span>：直接造成 <span class=nowrap>${c.v} 點傷害</span>，<span class=nowrap>無視格擋</span>`;
   case 'block': return `<span class=nowrap>格擋</span>：擋下這一步<span class=nowrap>攻擊</span>，<span class=nowrap>羈絆 +1</span>；成功後${BONUS_TXT[c.b]||''}`;
   case 'power': return `<span class=nowrap>蓄力</span>：<span class=nowrap>力量 +${c.v}</span>，之後<span class=nowrap>攻擊</span>更痛`;
@@ -613,11 +613,13 @@ function cardImg(c){if(!c)return '';if(c.support||!c.owner)return bustSrc(c.supp
 const CARD_FOCUS_OWNER={goro:'50% 38%',rin:'50% 40%',zero:'50% 40%',yuu:'50% 35%',wave:'50% 35%',light:'50% 38%',market:'50% 42%',crow:'50% 38%',bell:'50% 45%',dice:'50% 45%',guide:'50% 40%',detective:'50% 38%',cat:'50% 38%',traveler:'50% 38%',auction:'50% 40%',shadow:'50% 42%',star:'50% 35%',drum:'50% 58%',druid:'50% 42%',chef:'50% 52%'};
 const CARD_FOCUS={rin01:'55% 45%',rin02:'50% 38%',rin03:'50% 35%',rin04:'50% 35%',rin05:'55% 42%',
  drum04:'50% 45%',drum06:'50% 50%',chef06:'45% 45%',chef07:'50% 50%',chef09:'50% 55%',chef10:'50% 50%',
- bell03:'50% 38%',bell09:'50% 40%',dice03:'50% 38%',dice04:'50% 38%',dice09:'50% 38%',dice10:'50% 50%'};
+ bell03:'50% 38%',bell09:'50% 40%',dice03:'50% 38%',dice04:'50% 38%',dice09:'50% 38%',dice10:'50% 50%',
+ light03:'50% 30%',light10:'50% 20%',cat09:'50% 20%',rin09:'45% 35%',
+ light08:'50% 30%',wave10:'50% 30%',guide09:'50% 35%',auction09:'50% 35%',shadow07:'50% 35%',star10:'50% 28%',druid02:'50% 35%'};
 function cardKey(c){ if(!c||c.support||!c.owner)return 'support'; let idx=(typeof c.idx==='number')?c.idx:-1;
  if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}
  return idx>=0?c.owner+String(idx+1).padStart(2,'0'):c.owner; }
-function cardFocus(c){ const k=cardKey(c); return CARD_FOCUS[k]||CARD_FOCUS_OWNER[c&&c.owner]||'50% 30%'; }
+function cardFocus(c){ if(!c||c.support||!c.owner)return '50% 38%'; const k=cardKey(c); return CARD_FOCUS[k]||CARD_FOCUS_OWNER[c.owner]||'50% 30%'; }
 function cardArtImg(c,src){ const s=src||cardImg(c); return `<img class="cardart" data-focus="${cardKey(c)}" src="${s}" style="object-position:${cardFocus(c)}" onerror="this.style.display='none'">`; }
 const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
@@ -935,7 +937,12 @@ if(qs.get('playtest')){
  const _log=document.getElementById('log').textContent;
  ok('中央VS卡與戰鬥紀錄同一步（'+_cn.join('/')+'）',_cn.length===2&&_cn.every(n=>_log.includes('「'+n+'」'))&&/^第\d+步：/m.test(_log));
  ok('VS卡圖加高+data-focus',[...document.querySelectorAll('.playcard img.cardart')].every(i=>i.getBoundingClientRect().height>=100&&i.dataset.focus));
- ok('逐卡焦點 rin01劍/drum鼓/chef鍋/預設',cardFocus({owner:'rin',idx:0})==='55% 45%'&&cardFocus({owner:'drum',idx:0})==='50% 58%'&&cardFocus({owner:'chef',idx:0})==='50% 52%'&&cardFocus({support:1})==='50% 30%');
+ ok('逐卡焦點 rin01劍/drum鼓/chef鍋/預設',cardFocus({owner:'rin',idx:0})==='55% 45%'&&cardFocus({owner:'drum',idx:0})==='50% 58%'&&cardFocus({owner:'chef',idx:0})==='50% 52%'&&cardFocus({support:1})==='50% 38%'&&cardFocus({owner:'light',idx:9})==='50% 20%'&&cardFocus({owner:'cat',idx:8})==='50% 20%');
+ ok('重擊效果文+2點傷害綁同一行',fxTxt({k:'heavy',v:2}).includes('<span class=nowrap>目前力量 +2 點傷害</span>'));
+ { const _r=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(5)); const _rin=_r.teams[0].fighters[1]; _rin.rage=2; _rin.ragePool=6;
+   _r.teams[0].deck=[{n:'起手式・燕返',k:'block',b:'direct2',owner:'rin'}]; _r.teams[1].deck=[{n:'霧中現身',k:'direct',v:2,owner:'yuu'}];
+   C.startRound(_r); C.resolveStep(_r,0);
+   ok('同一局怒氣一致（凜2/3受2傷仍2/3不歸零）',_rin.hp===33&&_rin.rage===2&&_rin.ragePool===8,'hp='+_rin.hp+' rage='+_rin.rage+' pool='+_rin.ragePool); }
  ok('穿透效果文=無視格擋',fxTxt({k:'direct',v:2}).replace(/<[^>]+>/g,'')==='穿透：直接造成 2 點傷害，無視格擋');
  ok('牌序區預設收合（戰鬥結算不自動展開）',deckOpen===false&&document.getElementById('deckBody').classList.contains('hidden')&&!!document.getElementById('deckHandle'));
  ok('箭頭可展開/收合牌序',toggleDeck()===true&&!document.getElementById('deckBody').classList.contains('hidden')&&toggleDeck()===false&&document.getElementById('deckBody').classList.contains('hidden'));
@@ -989,7 +996,7 @@ else if(shot==='battle'||shot==='build'||shot==='result'){
  sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(5));
  state.teams[0].deck.push({n:'連環直拳',k:'atk',owner:'goro'},{n:'支援・喊聲',k:'power',v:2,support:1});
  state.teams[1].deck.push({n:'液壓重擊',k:'atk',owner:'zero'});
- state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2;
+ state.teams[0].bond=3; state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; state.teams[0].fighters[1].rage=2; state.teams[0].fighters[1].ragePool=6;
  logLines=['擂台：觀眾起鬨——連段傷害 +1'];
  if(shot==='battle'){phase='battle';C.startRound(state);lastEvents=C.resolveStep(state,0);stepIdx=1;logLines.push(...lastEvents);renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);}
  else if(shot==='build'){phase='build';deckOpen=qs.get('deck')==='1';drawn=[{n:'支援・絆倒',k:'direct',v:2,support:1},...C.drawBuild(state.teams[0],C.mulberry(9)).slice(0,2)];aiDrawn=C.drawBuild(state.teams[1],C.mulberry(9));aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(9));chosen=0;swapMode=true;renderBuild();}
