@@ -453,7 +453,7 @@ function imgSrc(path){if(ART1_IMG.has(path)||BLUR_FIX_IMG.has(path))return "http
   <div class="spacer"></div>
   <span class="coin" id="coinBox">🪙 樂幣 0</span>
   <span id="saveBox" style="color:var(--mut);font-size:12px" title="每個行動後自動存檔">💾 尚未存檔</span>
-  <button id="muteBtn" title="音樂開關">🔊</button>
+  <button id="muteBtn" title="聲音設定（音樂／音效音量與署名）">🔊</button>
 </header>
 <main>
   <section id="lobby">
@@ -4969,9 +4969,9 @@ let bgmStarted=false;
 function updateBgm(){
  const a=$("lobbyBgm");if(!a)return;
  const inGame=game&&game.status==="playing"&&screen==="game";
- a.volume=inGame?0.16:0.55;
+ var _eff=(window.LeSound?LeSound.eff("music"):0.8);a.volume=Math.min(1,(inGame?0.16:0.55)*(_eff/0.8));
  const mb=$("muteBtn");if(mb)mb.textContent=muted?"🔇":"🔊";
- if(muted){a.pause();return}
+ if(muted||_eff<=0){a.pause();return}
  if(bgmStarted&&a.paused&&!bgmFailed){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}
 }
 function ensureAudio(){
@@ -4981,7 +4981,7 @@ function ensureAudio(){
  startMusic();
 }
 function tone(freq,dur,type,vol,when){
- if(!audioCtx||muted)return;
+ if(!audioCtx||muted)return;vol=(vol||.08)*(window.LeSound?LeSound.eff("sfx")/0.8:1);if(vol<=0)return;
  const t=audioCtx.currentTime+(when||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
  o.type=type||"sine";o.frequency.value=freq;
  g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
@@ -5017,11 +5017,14 @@ function sfx(kind){try{
  else if(kind==="win")[523,659,784,1047].forEach((f,i)=>tone(f,.5,"sine",.09,i*.16));
  else if(kind==="lose")[392,330,262,196].forEach((f,i)=>tone(f,.6,"triangle",.09,i*.2));
 }catch(e){}}
+if(muted&&window.LeSound){LeSound.set({master:false});muted=false;try{localStorage.setItem("leyou-yuanan-muted","0")}catch(e){}}
+document.addEventListener("le-sound-change",function(){updateBgm();var mb=$("muteBtn");if(mb)mb.textContent=(window.LeSound&&LeSound.eff("music")<=0)?"🔇":"🔊";});
 $("muteBtn").onclick=()=>{
- muted=!muted;try{localStorage.setItem("leyou-yuanan-muted",muted?"1":"0")}catch(e){}
- $("muteBtn").textContent=muted?"🔇":"🔊";
- if(!muted)ensureAudio();updateBgm();
-};
+  if(window.LeSound){LeSound.openPanel();return;}
+  muted=!muted;try{localStorage.setItem("leyou-yuanan-muted",muted?"1":"0")}catch(e){}
+  $("muteBtn").textContent=muted?"🔇":"🔊";
+  if(!muted)ensureAudio();updateBgm();
+ };
 document.addEventListener("pointerdown",ensureAudio);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateBgm()});
 (function(){const a=$("lobbyBgm");if(a)a.addEventListener("error",()=>{bgmFailed=true;if(!muted)ensureAudio()})})();
@@ -6945,7 +6948,7 @@ addBtn();
 if(window.MutationObserver)new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="rulebook.js"></script>
+<script src="sound.js?v=2"></script><script src="rulebook.js"></script>
 <style>/*防誤觸:下拉重整/邊緣返回*/
 html,body{overscroll-behavior:none!important}
 *{overscroll-behavior:contain}
