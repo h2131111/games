@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p7 Claude必修4項: 接手後每次state更新/房主版本號雙房主降玩家/結果句角色名+數字/選角倒數固定底部送出鍵旁/冠軍後不顯示已晉級; v2026-12-28-4p6 Claude必修5項: 八強AI賽程不卡/同時跳構築不死局/預覽隊友晚送重畫/房主關頁心跳接手/選角倒數暫停跳構築移血條上方結果句數字先; v2026-12-28-4p5 Claude必修5項: 開房不卡死/切換列不擋選角構築/別人動作不清選擇/單人副將2/2每席45秒/每場清上一場資料+觀戰預覽賽程版面; v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
+<title>雙星擂台・四人同機版</title><!-- v2026-12-28-4p8 對局數據分析頁; v2026-12-28-4p7 Claude必修4項: 接手後每次state更新/房主版本號雙房主降玩家/結果句角色名+數字/選角倒數固定底部送出鍵旁/冠軍後不顯示已晉級; v2026-12-28-4p6 Claude必修5項: 八強AI賽程不卡/同時跳構築不死局/預覽隊友晚送重畫/房主關頁心跳接手/選角倒數暫停跳構築移血條上方結果句數字先; v2026-12-28-4p5 Claude必修5項: 開房不卡死/切換列不擋選角構築/別人動作不清選擇/單人副將2/2每席45秒/每場清上一場資料+觀戰預覽賽程版面; v2026-12-28-4p4 Claude必修3項: KO即記錄淘汰賽勝負結算無離開/主動格擋效果說明/離開取消載圖後開局+插入步數預覽; v2026-12-28-4p3 Claude重測必修4項: 構築對手牌序對齊/暫停真停/主動紀錄前後值+AI跟標/離開對局; v2026-12-28-4p2 Claude必修5項: 換模式清乾淨/淘汰賽鎖結果平局加賽季軍先於決賽/構築不掉牌不偏心/一屏/AI怒氣換位紀錄來源; v2026-12-28-4p1: 四人同機輪流操作（連線未做）；分隊手動/隨機；每人選1位不可重複；插卡任意位置（雙人版維持頭尾）；先手標記同位置靠前；支援幫隊友；45秒構築逾時AI代選；任一人倒下全隊輸 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;background:radial-gradient(120% 90% at 50% 0%,#3a2c4a 0%,#241a33 45%,#140f1e 100%);min-height:100dvh}
@@ -759,11 +759,103 @@ function togglePause(){paused=!paused;
 function skipBattle(){if(koLocked)return;paused=false;clearTimeout(battleTimer);clearTimeout(buildEnterTimer);while(!koLocked&&stepIdx<Math.max(state.teams[0].deck.length,state.teams[1].deck.length))doStep();if(!koLocked)startBuild();}
 function nextStep(){if(koLocked||paused)return;doStep();if(koLocked)return;
  if(stepIdx>=Math.max(state.teams[0].deck.length,state.teams[1].deck.length)){scheduleBuild();return;}scheduleStep();}
-function doStep(){const ev=C.resolveStep(state,stepIdx);logLines.push(...ev);stepIdx++;
+function snapHp(st){return st.teams.map(t=>t.fighters.map(f=>Math.max(0,f.hp)));}
+function recordStep(st,before){st.stepStats=st.stepStats||[];const after=snapHp(st);
+ const lost=t=>before[t].reduce((s,h,i)=>s+Math.max(0,h-after[t][i]),0);
+ st.stepStats.push({r:st.round,dmgA:lost(1),dmgB:lost(0),hpA:after[0].reduce((a,b)=>a+b,0),hpB:after[1].reduce((a,b)=>a+b,0)});}
+function doStep(){const _before=snapHp(state);const ev=C.resolveStep(state,stepIdx);recordStep(state,_before);logLines.push(...ev);stepIdx++;
  const w=C.koCheck(state);renderBattle();
  if(ev.some(l=>l.includes('格擋成功'))){const cb=$('#crowdBox');if(cb)cb.classList.add('jump');const ch=$('#cheer');if(ch)ch.textContent='觀眾跳起來：擋得漂亮！';}
  if(w){koLocked=w;recordTournResult(w);clearTimeout(battleTimer);clearTimeout(buildEnterTimer);if(!paused)resultTimer=setTimeout(()=>renderResult(w),1100);}
  else if(stepIdx>=Math.max(state.teams[0].deck.length,state.teams[1].deck.length))scheduleBuild();}
+
+/* ---------- 對局數據分析（只給數據，不給建議標籤） ---------- */
+function computeStats(){
+ const fs=[];state.teams.forEach((t,ti)=>t.fighters.forEach(f=>fs.push({f,ti,name:f.name,dmg:0,taken:0,heal:0,block:0,powNet:0,powGain:0,support:0,rage:0})));
+ const byName=n=>fs.find(x=>x.name===n);
+ const firstName=line=>{let best=null,at=1e9;fs.forEach(x=>{const i=line.indexOf(x.name);if(i>=0&&i<at){at=i;best=x;}});return best;};
+ const nearName=(line,idx)=>{let best=null,at=-1;fs.forEach(x=>{const i=line.lastIndexOf(x.name,idx);if(i>at){at=i;best=x;}});return best;};
+ let maxHit=null;const hits=[];
+ logLines.forEach(line=>{
+  const dm=line.match(/造成\s*(\d+)\s*傷害/);
+  if(dm){const a=firstName(line);if(a){hits.push({a:a.name,ti:a.ti,v:+dm[1],line});
+   if(!maxHit||+dm[1]>maxHit.v)maxHit={a:a.name,ti:a.ti,v:+dm[1],line};}}
+  const seenTr=new Set();
+  for(const m of line.matchAll(/血量\s*(-?\d+)→(-?\d+)/g)){const x=nearName(line,m.index);if(!x)continue;const d=+m[2]-+m[1];
+   const key=x.name+m[1]+'→'+m[2];if(seenTr.has(key))continue;seenTr.add(key);
+   if(d<0){x.taken+=-d;const a=firstName(line);if(a&&a.ti!==x.ti)a.dmg+=-d;
+    if(!maxHit||-d>maxHit.v&&a)maxHit={a:a.name,ti:a.ti,v:-d,line};}
+   else x.heal+=d;}
+  for(const m of line.matchAll(/力量\s*(-?\d+)→(-?\d+)/g)){const x=nearName(line,m.index);if(!x)continue;const d=+m[2]-+m[1];
+   x.powNet+=d;if(d>0)x.powGain+=d;}
+  if(line.includes('格擋成功')||line.includes('擋下了')){const x=firstName(line);if(x)x.block++;}
+  if(line.includes('支援遞水')||line.includes('支援喊聲')){const x=firstName(line);if(x)x.support++;}
+  if(line.includes('蓄勢公開')){const p=players.find(p=>line.startsWith(pname(p)));const x=p?fs.find(y=>y.f.seat===p.seat):firstName(line);if(x)x.rage++;}
+ });
+ const swaps=[0,1].map(t=>logLines.filter(l=>l.startsWith(t===0?'藍隊 羈絆換位':'紅隊 羈絆換位')).length);
+ const typeName={atk:'攻擊',heavy:'重擊',direct:'穿透',block:'格擋',power:'蓄力',heal:'回復',drain:'削弱',cancel:'取消'};
+ const types={};let cardTotal=0,supportCards=0;
+ state.teams.forEach(t=>t.deck.forEach(c=>{const k=c.support?'支援':(typeName[c.k]||c.k);types[k]=(types[k]||0)+1;cardTotal++;if(c.support)supportCards++;}));
+ // 每步累計傷害曲線（stepStats 優先，舊局用每一擊）
+ let curve=[];
+ if(state.stepStats&&state.stepStats.length){let a=0,b=0;curve=state.stepStats.map(s=>{a+=s.dmgA;b+=s.dmgB;return{a,b,hpA:s.hpA,hpB:s.hpB,r:s.r};});}
+ else{let a=0,b=0;curve=hits.map(h=>{if(h.ti===0)a+=h.v;else b+=h.v;return{a,b};});}
+ // 逆轉：血量差變號的最大一步
+ let reversal=null;
+ if(state.stepStats&&state.stepStats.length>1){let prev=null;
+  state.stepStats.forEach((s,i)=>{const diff=s.hpA-s.hpB;
+   if(prev!==null&&prev!==0&&diff!==0&&Math.sign(diff)!==Math.sign(prev)){
+    const swing=Math.abs(diff-prev);if(!reversal||swing>reversal.swing)reversal={i,swing,r:s.r,diff};}
+   if(diff!==0)prev=diff;});}
+ return{fs,maxHit,hits,swaps,types,cardTotal,supportCards,curve,reversal};
+}
+function renderStats(w){window._inStats=true;clearTimeout(window._tournTimer);
+ const s=computeStats();const winTeam=w==='A'?0:w==='B'?1:null;
+ const fallen=state.teams.flatMap((t,ti)=>t.fighters.filter(f=>f.hp<=0).map(f=>({f,ti})));
+ const teamDmg=[0,1].map(t=>s.fs.filter(x=>x.ti===t).reduce((a,x)=>a+x.dmg,0));
+ const teamTaken=[0,1].map(t=>s.fs.filter(x=>x.ti===t).reduce((a,x)=>a+x.taken,0));
+ const pct=(v,tot)=>tot?Math.round(v/tot*100):0;
+ const reason=w==='draw'?`兩隊同時有人倒下（${fallen.map(x=>x.f.name).join('、')}），總傷害藍 ${teamDmg[0]}・紅 ${teamDmg[1]}。`
+  :`${winTeam===0?'藍隊':'紅隊'}獲勝：${fallen.map(x=>x.f.name).join('、')||'對手'}倒下，總傷害藍 ${teamDmg[0]}・紅 ${teamDmg[1]}，勝方剩餘血量 ${state.teams[winTeam].fighters.map(f=>Math.max(0,f.hp)).join('＋')}。`;
+ const W=340,H=34,maxY=Math.max(1,...s.curve.flatMap(p=>[p.a,p.b]));
+ const pts=k=>s.curve.map((p,i)=>`${(s.curve.length<2?W:i/(s.curve.length-1)*W).toFixed(1)},${(H-4-p[k]/maxY*(H-12)).toFixed(1)}`).join(' ');
+ const curveSvg=s.curve.length?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;background:rgba(0,0,0,.3);border-radius:10px">
+  <polyline points="${pts('a')}" fill="none" stroke="#3a8fd5" stroke-width="2.5"/>
+  <polyline points="${pts('b')}" fill="none" stroke="#d53a4a" stroke-width="2.5"/></svg>
+  <div class="hint">每步累計傷害　<span style="color:#3a8fd5">藍 ${teamDmg[0]}</span>　<span style="color:#d53a4a">紅 ${teamDmg[1]}</span>　${s.curve.length} 步・${state.round} 輪　關鍵一擊：${s.maxHit?esc(s.maxHit.a)+' '+s.maxHit.v+' 傷害':'無'}${s.reversal?'　逆轉：第 '+s.reversal.r+' 輪血量差翻面':''}</div>`:'';
+ const bar=(label,v,p,color)=>`<div style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:2px 0">
+  <span style="width:72px;color:#b9a8cf;white-space:nowrap">${label}</span>
+  <div style="flex:1;height:11px;background:#33254a;border-radius:99px;overflow:hidden"><div style="height:100%;width:${p}%;background:${color};border-radius:99px"></div></div>
+  <b style="width:86px;text-align:right">${v}（${p}%）</b></div>`;
+ const aliveRounds=[0,1].map(t=>{const steps=state.stepStats||[];
+  if(!steps.length)return state.round;const seen=new Set();
+  steps.forEach(st=>{if((t===0?st.hpA:st.hpB)>0)seen.add(st.r);});return seen.size;});
+ const compat=[0,1].map(t=>{const pair=s.fs.filter(x=>x.ti===t);
+  const sup=pair.reduce((a,x)=>a+x.support,0),blk=pair.reduce((a,x)=>a+x.block,0);
+  const score=Math.min(100,Math.round(Math.min(30,sup*10)+Math.min(25,s.swaps[t]*13)+Math.min(25,blk*8)+20*(state.round?aliveRounds[t]/state.round:1)));
+  return{score,sup,blk,swap:s.swaps[t],alive:aliveRounds[t]};});
+ const typeColors={攻擊:'#d53a4a',重擊:'#ff7ab0',穿透:'#e8c87a',格擋:'#3a8fd5',蓄力:'#7ad57a',回復:'#46d5c5',削弱:'#b9a8cf',取消:'#888',支援:'#fff'};
+ const typeBar=Object.entries(s.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+  `<div style="width:${(v/s.cardTotal*100).toFixed(1)}%;background:${typeColors[k]||'#666'};height:12px" title="${k} ${v}"></div>`).join('');
+ const typeLegend=Object.entries(s.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+  `<span style="color:${typeColors[k]||'#ccc'}">${k} ${Math.round(v/s.cardTotal*100)}%</span>`).join('　');
+ $('#app').innerHTML=`<div style="line-height:1.35"><h1 style="margin:2px 0;font-size:22px">數據</h1>
+ <div class="resultbanner">${esc(reason)}</div>
+ ${curveSvg}
+ ${s.fs.map(x=>`<div style="background:${x.ti===0?'rgba(58,143,213,.14)':'rgba(213,58,74,.14)'};border-radius:12px;padding:4px 10px;margin:4px 0">
+  <div style="display:flex;justify-content:space-between;white-space:nowrap;font-size:13px"><b>${esc(x.name)}</b>
+  <span class="hint">精彩時刻・防禦 ${x.block} 次・治療 ${x.heal}・力量 ${x.powNet>0?'+':''}${x.powNet}・怒氣 ${x.rage}</span></div>
+  ${bar('傷害量',x.dmg,pct(x.dmg,teamDmg[x.ti]),x.ti===0?'#3a8fd5':'#d53a4a')}
+  ${bar('承受傷害',x.taken,pct(x.taken,teamTaken[x.ti]),'#e8c87a')}
+ </div>`).join('')}
+ ${compat.map((c,t)=>`<div style="margin:7px 0">
+  ${bar((t===0?'藍隊':'紅隊')+'契合度',c.score+'%',c.score,t===0?'linear-gradient(90deg,#3a8fd5,#46d5c5)':'linear-gradient(90deg,#d53a4a,#ff7ab0)')}
+  <div class="hint">支援幫隊友 ${c.sup} 次・羈絆換位 ${c.swap} 次・格擋保護 ${c.blk} 次・同時存活 ${c.alive}/${state.round} 輪</div></div>`).join('')}
+ <div style="display:flex;border-radius:7px;overflow:hidden;margin-top:4px">${typeBar}</div>
+ <div class="hint" style="margin-top:3px">卡牌類型 ${typeLegend}　支援牌 ${s.supportCards} 張</div>
+ <button class="btn small" onclick="window._inStats=false;renderResult('${w}')">回結算</button></div>`;
+ window.scrollTo(0,0);}
+
 function renderResult(w){phase='result';clearInterval(timerId);
  const winTeam=w==='A'?0:w==='B'?1:null;
  const fallen=state.teams.flatMap((t,ti)=>t.fighters.filter(f=>f.hp<=0).map(f=>({f,ti})));
@@ -779,10 +871,11 @@ function renderResult(w){phase='result';clearInterval(timerId);
  第 ${state.round} 輪・觀眾席：${spectators.map(esc).join('、')||'（沒人）'}（KO 全場歡呼）</div></div>
  ${fighterBox(1)}${fighterBox(0)}<div id="log">${logLines.slice(-16).join('\n')}</div>
  <div class="crowd ko"><b>觀眾席</b>　KO！全場站起來歡呼！${spectators.length?'（'+spectators.map(esc).join('、')+'）':''}</div>
+ <button class="btn ghost small" id="statsBtn" onclick="renderStats('${w}')">數據</button>
  ${tourn&&tourn.current?`<button class="btn" onclick="finishTournMatch('${w}')">${w==='draw'?'平局，回賽程表加賽':'回淘汰賽賽程表（結果已鎖定，不能重打）'}</button>`
  :`<button class="btn" onclick="startSelect()">再來一場</button>
  <button class="btn ghost" onclick="goMenu()">回模式選單</button>`}${bottomNav('battle')}`;
- if(tourn&&tourn.current&&!window.ONLINE){const ww=w;setTimeout(()=>{if(phase==='result'&&tourn&&tourn.current)finishTournMatch(ww);},5000);}}
+ if(tourn&&tourn.current&&!window.ONLINE){const ww=w;window._tournTimer=setTimeout(()=>{if(phase==='result'&&tourn&&tourn.current&&!window._inStats)finishTournMatch(ww);},5000);}}
 /* ---------- 構築（傳手機，45秒）：自己抽3選1，插任意位置 ---------- */
 function startBuild(){clearTimeout(buildEnterTimer);buildEnterTimer=null;if(koLocked)return;
  const key=state.round+'-'+state.teams[0].deck.length+'-'+state.teams[1].deck.length;
@@ -1073,7 +1166,7 @@ function makeView(G,viewerId){
  const me=G.players.find(p=>p.clientId===viewerId);const mySeats=G.players.filter(p=>p.clientId===viewerId).map(p=>p.seat);
  const v={phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,room:O?O.room:'',mySeat:me?me.seat:-1,myId:viewerId,paused:G.paused,deadline:G.deadline,
   mySeats,players:G.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:!!p.ai,connected:p.connected!==false,fighter:p.fighter||null,joinSeq:p.joinSeq,clientId:p.clientId})),
-  spectators:G.spectators.map(s=>s.name),markers:G.markers.slice(),log:G.log.slice(-40),stepIdx:G.stepIdx,ko:G.ko,cheer:G.cheer||'',
+  spectators:G.spectators.map(s=>s.name),markers:G.markers.slice(),log:G.log.slice(),stepIdx:G.stepIdx,ko:G.ko,cheer:G.cheer||'',
   tourn:G.tourn?clone(G.tourn):null,submitted:{},giftDone:{},chooseDone:{}};
  G.players.forEach(p=>{v.submitted[p.seat]=!!G.builds[p.seat];v.giftDone[p.seat]=!!G.giftDone[p.seat];v.chooseDone[p.seat]=!!G.chooseDone[p.seat];});
  if(G.state){const st=clone(G.state);st.teams.forEach(t=>{t.pool=[];t.pools=t.pools.map(()=>[]);});v.state=st;}
@@ -1290,7 +1383,7 @@ function hostStartMatch(){const G=O.G;clearTimeout(O.phaseTimer);
 function hostScheduleStep(){clearTimeout(O.battleTimerO);if(O.G.paused||O.G.ko)return;
  O.battleTimerO=setTimeout(hostStep,speedMs);}
 function hostStep(){const G=O.G;if(G.phase!=='battle'||G.paused||G.ko)return;
- const ev=C.resolveStep(G.state,G.stepIdx);G.log.push(...ev);G.stepIdx++;
+ const _b=snapHp(G.state);const ev=C.resolveStep(G.state,G.stepIdx);recordStep(G.state,_b);G.log.push(...ev);G.stepIdx++;
  const w=C.koCheck(G.state);
  if(w){G.ko=w;G.phase='result';hostRecordTourn(w);broadcast();return;}
  broadcast();
@@ -1406,7 +1499,7 @@ function hostOnIntent(id,m){const G=O.G;if(!m||!m.t)return;
   if(G.skipFor===sk)return;G.skipFor=sk; // 兩人同時按跳到構築只處理一次
   G.paused=false;clearTimeout(O.battleTimerO);
   while(!G.ko&&G.stepIdx<Math.max(G.state.teams[0].deck.length,G.state.teams[1].deck.length)){
-   const ev=C.resolveStep(G.state,G.stepIdx);G.log.push(...ev);G.stepIdx++;const w=C.koCheck(G.state);
+   const _b=snapHp(G.state);const ev=C.resolveStep(G.state,G.stepIdx);recordStep(G.state,_b);G.log.push(...ev);G.stepIdx++;const w=C.koCheck(G.state);
    if(w){G.ko=w;G.phase='result';hostRecordTourn(w);break;}}
   if(!G.ko)setTimeout(hostStartBuild,300);}
  else if(m.t==='rematch'&&id===myClientId)hostRematch();
@@ -1607,7 +1700,7 @@ confirmBuild=function(timeout,seat){if(!window.ONLINE)return _confirmBuild(timeo
 const _renderResult=renderResult;
 renderResult=function(w){_renderResult(w);if(!window.ONLINE)return;
  if(O.view&&O.view.tourn&&O.view.tourn.current&&O.role==='host')
-  setTimeout(()=>{if(O&&O.view&&O.view.phase==='result'&&O.view.tourn&&O.view.tourn.current)sendIntent({t:'rematch'});},5000); // 先看結算，5秒後自動回賽程觀戰下一場
+  window._tournTimer=setTimeout(()=>{if(O&&O.view&&O.view.phase==='result'&&O.view.tourn&&O.view.tourn.current&&!window._inStats)sendIntent({t:'rematch'});},5000); // 先看結算，5秒後自動回賽程觀戰下一場
  const app=$('#app');const btns=app.querySelectorAll('button.btn');
  btns.forEach(b=>{if(b.textContent.includes('再來一場')||b.textContent.includes('回模式選單')||b.textContent.includes('回淘汰賽')){
   if(O.role==='host'){b.textContent=O.view&&O.view.tourn&&O.view.tourn.current?'回淘汰賽賽程表（結果已鎖定）':'回房間，再來一場';
