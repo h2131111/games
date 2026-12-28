@@ -1843,7 +1843,7 @@ const up=e=>{pointers.delete(e.pointerId);if(pointers.size<2)board._pd=null;if(!
 board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
 board.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89,vb.x+vb.w/2,vb.y+vb.h/2)},{passive:false});
 /* ---------- UI ---------- */
-let peer=null,hostConn=null,conns={},lobby=null,roomCode="",specUse=false;
+let peer=null,hostConn=null,conns={},lobby=null,roomCode="",specUse=false,graceTimers={},migrating=false;
 let myName=localStorage.getItem("leyou-name")||"";
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",1800)}
 function show(id){["scr-home","scr-lobby","scr-maps","scr-game"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -2149,6 +2149,67 @@ function renderLobby(){
  $("btn-addai").disabled=mode!=="host"||lobby.players.length>=6;
  $("lobbyMsg").textContent=mode==="host"?("把房號給朋友，最多 6 人。"+(allReady?"全員已準備，可以開始。":"等全員準備。")):"按「準備」，等房主開始…"}
 function broadcast(){if(mode!=="host")return;Object.values(conns).forEach(c=>{if(c.open)c.send({t:"state",lobby:lobby,view:G})})}
+
+function attachHostConn(conn){conn.on("data",msg=>hostMsg(conn,msg));conn.on("close",()=>{
+  if(conns[conn.peer]===conn)delete conns[conn.peer];
+  const still=Object.values(conns).some(c=>c!==conn&&c._pid===conn._pid&&c.open);if(still)return;
+  const p=lobby&&lobby.players.find(x=>x.id===conn._pid);if(!p)return;
+  if(!G){lobby.players=lobby.players.filter(x=>x.id!==p.id);
+   if(lobby.mapPick)delete lobby.mapPick.votes[p.id];
+   toast(p.name+" 斷線，已離開房間");broadcast();
+   if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby();return}
+  /* 對局中：座位保留30秒，重連回座；逾時AI接手不卡局 */
+  p.disconnected=true;toast(p.name+" 斷線，座位保留30秒");broadcast();render();
+  clearTimeout(graceTimers[p.id]);
+  graceTimers[p.id]=setTimeout(()=>{const lp=lobby&&lobby.players.find(x=>x.id===p.id);
+   if(!lp||!lp.disconnected)return;lp.isAI=true;lp.disconnected=false;
+   const gp=G&&G.players.find(x=>x.id===p.id);
+   if(gp){gp.isAI=true;if(G.phase==="play"&&!G.acted[gp.id])aiAct(G,gp);checkAll(G)}
+   toast(p.name+" 斷線逾時，AI 接手");broadcast();render()},30000)})}
+function guestData(msg){
+   if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;migrating=false;
+     if(pendingVote&&hostConn&&hostConn.open)hostConn.send({t:"vote",map:pendingVote});
+     if(lobby&&lobby.mapPick){show("scr-maps");renderMaps()}
+     else if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}}
+   else if(msg.t==="state"){lobby=msg.lobby;migrating=false;
+     if(msg.view){view=msg.view;G=view;show("scr-game");render()}
+     else if(lobby&&lobby.mapPick){G=null;view=null;show("scr-maps");renderMaps()}
+     else if(SINGLE){show("scr-maps");renderMaps()}
+     else{show("scr-lobby");renderLobby()}}
+   else if(msg.t==="full")toast("房間滿了或已開始")}
+function guestLostHost(){
+  if(migrating||mode!=="guest")return;
+  if(G&&G.phase==="over")return;
+  migrating=true;toast("房主斷線，嘗試接回／換人當房主…");
+  const humans=lobby?lobby.players.filter(x=>!x.isAI&&!x.host):[];
+  const rank=Math.max(0,humans.findIndex(x=>x.id===myId));
+  setTimeout(()=>{if(!migrating||mode!=="guest")return;
+   /* 先試連新房主（或原房主還在） */
+   let probe;try{probe=new Peer()}catch(e){promotePlannerHost();return}
+   let done=false;
+   probe.on("open",()=>{const c=probe.connect("le-nextstation-"+roomCode,{reliable:true});
+    c.on("open",()=>c.send({t:"join",id:myId,name:myName}));
+    c.on("data",msg=>{if(!done&&(msg.t==="welcome"||msg.t==="state")){done=true;peer=probe;hostConn=c;
+      c.on("data",guestData);c.on("close",()=>guestLostHost());guestData(msg);toast("已接回房間")}});
+    setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}promotePlannerHost()}},3000)});
+   probe.on("error",()=>{if(!done){done=true;promotePlannerHost()}})},1500+rank*5000)}
+function promotePlannerHost(){
+  if(mode!=="guest"||!lobby)return;
+  mode="host";migrating=false;conns={};
+  lobby.players.forEach(x=>{if(x.id===myId){x.host=true;x.isAI=false;x.disconnected=false}
+   else if(x.host){x.host=false;x.isAI=true;x.disconnected=false}});
+  if(G)G.players.forEach(x=>{const lp=lobby.players.find(y=>y.id===x.id);if(lp)x.isAI=lp.isAI});
+  if(peer)try{peer.destroy()}catch(e){}
+  let tries=0;
+  const mk=()=>{peer=new Peer("le-nextstation-"+roomCode);
+   peer.on("open",()=>{toast("你已接手當房主，遊戲繼續");broadcast();
+     if(G){const old=G.players.find(x=>x.isAI&&G.phase==="play"&&!G.acted[x.id]);
+       if(old){aiAct(G,old);checkAll(G);broadcast()}render()}
+     else if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby()});
+   peer.on("error",e=>{if(e.type==="unavailable-id"&&tries<15){tries++;setTimeout(mk,2000)}
+     else toast("接手連線錯誤："+e.type)});
+   peer.on("connection",conn=>attachHostConn(conn))};
+  mk()}
 function createRoom(){
  readName();mode="host";myId="host";roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));window.roomCode=roomCode;
  if(!(SINGLE&&lobby&&lobby.mapPick&&lobby.code===roomCode)){
@@ -2159,16 +2220,11 @@ function createRoom(){
  peer=new Peer("le-nextstation-"+roomCode);
  peer.on("open",()=>{if(SINGLE){broadcast();renderMaps()}else renderLobby()});
  peer.on("error",e=>{if(e.type==="unavailable-id"&&window.__lobbyRoom)setTimeout(createRoom,2200);else{$("lobbyMsg").textContent="連線錯誤："+e.type;if(SINGLE)toast("連線錯誤："+e.type)}});
- peer.on("connection",conn=>{conn.on("data",msg=>hostMsg(conn,msg));conn.on("close",()=>{
-   const p=lobby&&lobby.players.find(x=>x.id===conn._pid);
-    if(p&&!G&&lobby.mapPick){lobby.players=lobby.players.filter(x=>x.id!==p.id);
-     delete lobby.mapPick.votes[p.id];broadcast();renderMaps();maybeSingleAuto();return}
-    if(p&&G){p.isAI=true;const gp=G.players.find(x=>x.id===p.id);
-    if(gp){gp.isAI=true;if(G.phase==="play"&&!G.acted[gp.id])aiAct(G,gp);checkAll(G)}broadcast();render()}})})}
+ peer.on("connection",conn=>attachHostConn(conn))}
 function joinRoom(code){
  readName();mode="guest";code=String(code||$("inp-code").value||"").trim();
  if(!/^\d{4}$/.test(code)){toast("輸入 4 位房號");return}
- roomCode=code;window.roomCode=code;myId="guest-"+Math.random().toString(36).slice(2,8);
+ roomCode=code;window.roomCode=code;myId=sessionStorage.getItem("planner-cid-"+code)||("guest-"+Math.random().toString(36).slice(2,10));sessionStorage.setItem("planner-cid-"+code,myId);
  lobby={code:code,single:SINGLE||null,players:[],
   mapPick:SINGLE?{mode:"vote",gameMode:"standard",votes:pendingVote?{[myId]:pendingVote}:{},hostPick:"wuhe",hostPicked:false,special:false}:null};
  if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}
@@ -2178,21 +2234,18 @@ function joinRoom(code){
  peer.on("open",()=>{hostConn=peer.connect("le-nextstation-"+code,{reliable:true});
   let joinSent=false;const sendJoin=()=>{if(joinSent)return;joinSent=true;hostConn.send({t:"join",id:myId,name:myName})};
   hostConn.on("open",sendJoin);if(hostConn.open)sendJoin();
-  hostConn.on("data",msg=>{
-   if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;
-     if(pendingVote&&hostConn&&hostConn.open)hostConn.send({t:"vote",map:pendingVote});
-     if(lobby&&lobby.mapPick){show("scr-maps");renderMaps()}
-     else if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}}
-   else if(msg.t==="state"){lobby=msg.lobby;
-     if(msg.view){view=msg.view;G=view;show("scr-game");render()}
-     else if(lobby&&lobby.mapPick){G=null;view=null;show("scr-maps");renderMaps()}
-     else if(SINGLE){show("scr-maps");renderMaps()}
-     else{show("scr-lobby");renderLobby()}}
-   else if(msg.t==="full")toast("房間滿了或已開始")});
-  hostConn.on("close",()=>toast("與房主斷線"))});
+  hostConn.on("data",guestData);
+  hostConn.on("close",()=>guestLostHost())});
   peer.on("error",e=>{if(e.type==="peer-unavailable"&&(window.__joinRetry=(window.__joinRetry||0)+1)<=8){$("lobbyMsg").textContent="等房主開好遊戲房…";if(SINGLE)$("mapHint").textContent="等玩家進來…";setTimeout(()=>joinRoom(code),1500)}else{$("lobbyMsg").textContent="連線錯誤："+e.type;if(SINGLE)toast("連線錯誤："+e.type)}})}
 function hostMsg(conn,msg){
  if(msg.t==="join"){
+  const exist=lobby.players.find(x=>x.id===msg.id&&!x.host);
+  if(exist){conn._pid=exist.id;conns[conn.peer]=conn;
+   clearTimeout(graceTimers[exist.id]);exist.disconnected=false;
+   if(exist.isAI){exist.isAI=false;const gp=G&&G.players.find(x=>x.id===exist.id);if(gp)gp.isAI=false;
+     toast(exist.name+" 重連回座")}
+   conn.send({t:"welcome",id:exist.id,lobby:lobby});broadcast();
+   if(G)render();else if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby();return}
   if(G&&G.phase!=="over"||lobby.players.length>=6){conn.send({t:"full"});return}
   conn._pid=msg.id;conns[conn.peer]=conn;
   if(!lobby.players.some(p=>p.id===msg.id))lobby.players.push({id:msg.id,name:String(msg.name||"客人").slice(0,8),isAI:false,host:false,colorIdx:nextColorIdx(lobby.players),ready:false});
@@ -2207,7 +2260,7 @@ function hostMsg(conn,msg){
   const p=G.players.find(x=>x.id===conn._pid);
   if(p&&humanAct(G,p,msg.act)){broadcast();render()}}}
 function sendAct(act){
- if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act});return}
+ if(mode==="guest"){if(hostConn&&hostConn.open)hostConn.send({t:"act",act:act});else toast("房主斷線中，等待接手…");return}
  const p=G.players.find(x=>x.id===myId);
  if(p&&humanAct(G,p,act)){broadcast();render()}}
 /* ---------- 開局教學（5 步可跳過；第一次自動跳，之後選圖頁「教學」重看；目標/委託彈窗在教學後） ---------- */
@@ -2265,7 +2318,7 @@ $("btn-quit").onclick=()=>location.reload();
 $("btn-home").onclick=()=>location.reload();
 $("btn-again").onclick=()=>{if(mode==="guest"){toast("等房主重開");return}
  $('endModal').classList.remove('on');
- const players=(lobby?lobby.players:G.players).map((p,i)=>({id:p.id,name:p.name,isAI:p.isAI,host:p.id==="host",colorIdx:pColorIdx(p,i),ready:true}));
+ const players=(lobby?lobby.players:G.players).map((p,i)=>({id:p.id,name:p.name,isAI:p.isAI,host:p.id===myId,colorIdx:pColorIdx(p,i),ready:true}));
  if(lobby)lobby.players=players;enterMapPick(players)};
 $("btn-goal-start").onclick=()=>{if(mode==="guest"||!G||G.phase!=="goals")return;
  G.phase="waitFlip";G.log="看你這回合拿的筆色，從同色「起」出發，按翻牌。";broadcast();render()};
