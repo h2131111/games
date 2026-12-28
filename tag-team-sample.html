@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星之契（範例）</title><!-- v2026-12-28-kofix3: Claude試玩必修（KO鎖定勝負/結算一屏/勝負條件明寫/怒氣主動效果可見/對面防拆行/頭像胸像統一）；卡圖定案，yuu08/yuu10小圖提亮。上一版 cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
+<title>雙星之契（範例）</title><!-- v2026-12-28-kofix4-local（未上传：連點/取消/40輪逾時判勝負/邊界防呆）： Claude試玩必修（KO鎖定勝負/結算一屏/勝負條件明寫/怒氣主動效果可見/對面防拆行/頭像胸像統一）；卡圖定案，yuu08/yuu10小圖提亮。上一版 cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
@@ -424,7 +424,7 @@ function dealDamage(state,srcTeam,srcF,dstTeam,dstF,raw,kind,ev,verb){
   return dmg;
 }
 // 怒氣主動：構築階段發動蓄勢（花掉怒氣 3），效果在下一輪戰鬥觸發（零式/幽在戰鬥開始、格羅/凜在下一次攻擊打中/格擋成功時，蓄勢保留到觸發為止）
-function armActive(team,idx){ const f=team.fighters[idx]; if(!f||f.armed||(f.rage||0)<3) return false;
+function armActive(team,idx){ if(!Number.isInteger(idx))return false; const f=team.fighters[idx]; if(!f||f.armed||(f.rage||0)<3) return false;
   f.rage=0; f.ragePool=0; f.armed=true; return true; }
 // 結算一步（雙方同時翻牌）。回傳事件陣列（字串），直接改 state。
 function resolveStep(state, idx){
@@ -596,7 +596,7 @@ function drawBuild(team,rng){ // 抽3：每張有 18% 機率換成中立支援�
 function returnBuild(team,drawn,chosenIdx){ drawn.forEach((c,i)=>{ if(i!==chosenIdx&&!c.support) team.pool.push(c); }); }
 function bondSwap(team, idx){ // 羈絆換位（使用者設計）：選任意一組相鄰兩張牌互換位置，精準修正中段
   if(team.bond<3) return false;
-  if(idx===undefined||idx===null||idx<0||idx>=team.deck.length-1) return false;
+  if(!Number.isInteger(idx)||idx<0||idx>=team.deck.length-1) return false;
   const tmp=team.deck[idx]; team.deck[idx]=team.deck[idx+1]; team.deck[idx+1]=tmp;
   team.bond=0; return true;
 }
@@ -632,8 +632,11 @@ function aiBuild(state, side, drawn, rng){
 function newMatch(idsA,idsB,arenaIdx,rng){
   const teams=[makeTeam(idsA,rng()<0.5?0:1,rng),makeTeam(idsB,rng()<0.5?0:1,rng)];
   teams[0].label='我方'; teams[1].label='對方'; // 陣營標記：同角色對局也分得清誰打誰
-  return {teams, arena:ARENAS[arenaIdx%ARENAS.length], round:1, roundActivesDone:false};
+  const ai=((arenaIdx%ARENAS.length)+ARENAS.length)%ARENAS.length;
+  return {teams, arena:ARENAS[ai], round:1, roundActivesDone:false};
 }
+function timeoutWinner(state){ const hp=t=>t.fighters.reduce((x,f)=>x+Math.max(0,f.hp),0);
+  const ha=hp(state.teams[0]),hb=hp(state.teams[1]); return ha===hb?'draw':(ha>hb?'A':'B'); }
 // AI 對 AI 整場（模擬用）
 function simMatch(idsA,idsB,arenaIdx,rng){
   const state=newMatch(idsA,idsB,arenaIdx,rng);
@@ -657,9 +660,9 @@ function simMatch(idsA,idsB,arenaIdx,rng){
       return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1,swapStat,activeStat};
     }
   }
-  return{winner:'draw',rounds:40,swapStat,activeStat};
+  return{winner:timeoutWinner(state),rounds:40,swapStat,activeStat};
 }
-return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState,effPower,armActive,startRound,fighterDef};
+return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState,effPower,armActive,startRound,fighterDef,timeoutWinner};
 });
 </script>
 <script>
@@ -681,7 +684,7 @@ function loadCardArt(ids){
 function artReady(ids){return [...new Set(ids)].every(id=>_artLoaded.has(id));}
 
 const qs=new URLSearchParams(location.search);
-let rng=C.mulberry(qs.get('seed')?parseInt(qs.get('seed')):Date.now()%100000000);
+let _seed=parseInt(qs.get('seed'),10); let rng=C.mulberry(isNaN(_seed)?Date.now()%100000000:_seed);
 let deckOpen=false; // 牌序區預設收合，使用者點把手才展開；戰鬥結算絕不自動展開
 let sel=[], state=null, phase='select', drawn=null, chosen=null, pendingPos=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
 const SPEED_MS={slow:1800,normal:1300,fast:700};
@@ -689,7 +692,7 @@ let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
 let koLocked=null; // KO一出現立即鎖定勝負：下一步/快轉/暫停都不能再推進戰鬥
 try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
 const _detailReg={}; let _detailSeq=0;
-function regCard(c){ const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
+function regCard(c){ if(_detailSeq>600){for(const k in _detailReg)delete _detailReg[k];_detailSeq=0;} const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
 const BONUS_TXT={direct2:'<span class=nowrap>反擊對手</span> <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'<span class=nowrap>對手</span><span class=nowrap>力量 -1</span>'};
 function fxTxt(c){
  switch(c.k){
@@ -740,7 +743,7 @@ function cardKey(c){ if(!c||c.support||!c.owner)return 'support'; let idx=(typeo
  return idx>=0?c.owner+String(idx+1).padStart(2,'0'):c.owner; }
 function cardFocus(c){ if(!c||c.support||!c.owner)return '50% 38%'; const k=cardKey(c); return CARD_FOCUS[k]||CARD_FOCUS_OWNER[c.owner]||'50% 30%'; }
 function cardArtImg(c,src){ const s=src||cardImg(c); return `<img class="cardart" data-focus="${cardKey(c)}" src="${s}" style="object-position:${cardFocus(c)}" onerror="this.style.display='none'">`; }
-const fname=id=>id?C.FIGHTERS.find(f=>f.id===id).name:'搭檔支援';
+const fname=id=>{const f=id&&C.FIGHTERS.find(x=>x.id===id);return f?f.name:'搭檔支援';};
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
 const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';if((window.CARD_ART||{})[id])return 'object-position:50% 32%;--ox:50%;--oy:32%;--z:1.25;--tx:50%;--ty:32%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
 const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
@@ -803,19 +806,20 @@ function renderSelect(){
   <div class="headcell${sel.includes(f.id)?' sel':''}" ${myUnlocked().includes(f.id)?'':`style="opacity:.45;filter:grayscale(.9)"`} onclick="toggleSel('${f.id}')">
   <div class="hcrop"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" onerror="this.style.display='none'"></div>
   <div class="hn">${f.name.split('・').pop()}${myUnlocked().includes(f.id)?'':'<br>'+HERO_PRICE[f.id]+' 樂幣'}</div></div>`).join('')}</div>
- <div class="sel-note">新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗</b></div>
+ <div class="sel-note">新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
  <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
 }
-window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
-window.confirmSel=()=>{window.LeSfx&&LeSfx.play('confirm'); if(sel.length!==2)return; const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" onclick="document.querySelector('.modal').remove();startMatch()">確認，就這兩位</button><button class="btn ghost" onclick="document.querySelector('.modal').remove()">返回重選</button></div>`;document.body.appendChild(m); };
-window.startMatch=()=>{
+window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{ if(phase!=='select')return;if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
+window.confirmSel=()=>{ if(sel.length!==2||document.querySelector('.modal'))return; window.LeSfx&&LeSfx.play('confirm'); const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" id="confirmGo">確認，就這兩位</button><button class="btn ghost" id="confirmBack">返回重選</button></div>`;document.body.appendChild(m);m.querySelector('#confirmGo').onclick=e=>{e.target.disabled=true;m.remove();startMatch();};m.querySelector('#confirmBack').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();}; };
+let _starting=false;
+window.startMatch=()=>{ if(_starting||phase==='battle'||phase==='build'||phase==='result')return; _starting=true;
  const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id).filter(id=>!sel.includes(id)),rng).slice(0,2);
  state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
  const ids=[...sel,...aiIds];
- if(artReady(ids)){renderOrder();return Promise.resolve();}
+ if(artReady(ids)){_starting=false;renderOrder();return Promise.resolve();}
  $('#app').innerHTML='<div class="note" style="text-align:center;padding:40px 0">載入本場卡圖中…<br><small>只載這場 4 位鬥士的卡圖</small></div>';
- return loadCardArt(ids).then(()=>renderOrder()).catch(e=>{
+ return loadCardArt(ids).then(()=>{_starting=false;renderOrder();}).catch(e=>{_starting=false;
    $('#app').innerHTML='<div class="note" style="text-align:center;padding:40px 0">卡圖載入失敗，請檢查網路後重試<br><button class="btn" onclick="startMatch()">重新載入</button></div>';});
 };
 
@@ -850,27 +854,28 @@ function renderOrder(){
  phase='order'; orderFirst=0;
  const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,idx:f.cards.indexOf(c)};});
  // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
- $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗</b></div>
+ $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
  <div class="drawgrid" style="grid-template-columns:1fr 1fr" id="orderGrid"></div>
  <button class="btn ghost" onclick="orderFirst=1-orderFirst;drawOrder()">交換順序</button>
  <button class="btn" onclick="confirmOrder()">就這樣，開打</button>
+ <button class="btn ghost" onclick="clearTimeout(battleTimer);renderSelect()">返回重選鬥士</button>
  ${teamBox(1,'對手隊伍（牌序公開）')}`;
  window._starts=starts; drawOrder();
 }
 window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  $('#orderGrid').innerHTML=s.map((c,i)=>`<div class="dcard" style="border-color:${fcolor(c.owner)}">
  <div class="who">第 ${i+1} 張・${fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
-window.confirmOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
+window.confirmOrder=()=>{ if(phase!=='order')return; const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
  state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
 function stepDelay(ev){ let ms=SPEED_MS[speedMode];
  const txt=(ev||[]).join('');
  if(/羈絆|格擋成功|取消|觀眾起鬨|濕滑|熱浪|主動|被動|怒氣滿/.test(txt)) ms+=speedMode==='fast'?250:550;
  return ms; }
-function scheduleNext(ms){ clearTimeout(battleTimer); if(!paused&&!koLocked) battleTimer=setTimeout(nextStep,ms); }
+function scheduleNext(ms){ clearTimeout(battleTimer); if(!paused&&!koLocked&&phase==='battle') battleTimer=setTimeout(nextStep,ms); }
 window.setSpeed=m=>{ if(!SPEED_MS[m])return 0; speedMode=m;
  try{localStorage.setItem('tagSpeed',m);}catch(e){}
  if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return SPEED_MS[m]; };
-window.togglePause=()=>{ if(koLocked)return paused; paused=!paused;
+window.togglePause=()=>{ if(koLocked||phase!=='battle')return paused; paused=!paused;
  if(paused)clearTimeout(battleTimer); else scheduleNext(600);
  if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
 window.advanceNow=()=>{ if(phase!=='battle')return; if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} clearTimeout(battleTimer); nextStep(); };
@@ -921,7 +926,7 @@ function renderBattle(ca,cb){
  scrollStripsToCurrent();
 }
 function nextStep(){
- if(koLocked)return;
+ if(koLocked||phase!=='battle')return;
  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
  if(stepIdx>=len){endBattle();return;}
  const ca=state.teams[0].deck[stepIdx], cb=state.teams[1].deck[stepIdx];
@@ -934,7 +939,7 @@ function nextStep(){
  else if(stepIdx>=len){clearTimeout(battleTimer);battleTimer=setTimeout(endBattle,stepDelay(ev));}
  else scheduleNext(stepDelay(ev));
 }
-window.skipBattle=()=>{ if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} clearTimeout(battleTimer); paused=false;
+window.skipBattle=()=>{ if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} if(phase!=='battle')return; clearTimeout(battleTimer); paused=false;
  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
  while(stepIdx<len){ const ca=state.teams[0].deck[stepIdx],cb=state.teams[1].deck[stepIdx];
    lastEvents=C.resolveStep(state,stepIdx); logLines.push(...lastEvents); stepIdx++;
@@ -943,6 +948,7 @@ window.skipBattle=()=>{ if(koLocked){clearTimeout(battleTimer);renderResult(koLo
 function endBattle(){
  if(koLocked){renderResult(koLocked);return;}
  if(C.koCheck(state)){koLocked=C.koCheck(state);renderResult(koLocked);return;}
+ if(state.round>=40){const w=C.timeoutWinner(state);logLines.push('打滿 40 輪沒人倒下，比兩隊總生命判勝負');renderResult(w);return;}
  phase='build'; chosen=null; pendingPos=null; swappedThisBuild=false; swapMode=false;
  drawn=C.drawBuild(state.teams[0],rng);
  aiDrawn=C.drawBuild(state.teams[1],rng);
@@ -955,7 +961,7 @@ function renderBuild(){
  const t=state.teams[0];
  $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽3選1放<b>頭</b>或<b>尾</b>・任一人倒下就輸</div>
  ${teamBox(1,'對手隊伍')}
- <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=${i};renderBuild()">
+ <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=chosen===${i}?null:${i};if(chosen===null)pendingPos=null;renderBuild()">
    <div class="who">${c.support?fname(sel[1]).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c,c.support&&sel[1]?bustSrc(sel[1]):cardImg(c))}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
    <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
  ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！發動後不能反悔（也可先留著）</div>
@@ -972,16 +978,18 @@ function renderBuild(){
  ${teamBox(0,'我的隊伍')}
  ${deckZone()}`;
 }
-window.armFighter=i=>{ const f=state.teams[0].fighters[i];
+window.armFighter=i=>{ if(phase!=='build')return; const f=state.teams[0].fighters[i];
  if(C.armActive(state.teams[0],i)){ logLines.push(`我方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); renderBuild(); } };
-window.doBondSwap=idx=>{ const d=state.teams[0].deck;
+window.doBondSwap=idx=>{ if(phase!=='build'||!swapMode)return; const d=state.teams[0].deck;
  if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
   logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
-window.insertCard=headTail=>{window.LeSfx&&LeSfx.play('connect');
- const card=drawn[chosen]; if(card.support)card.supportOwner=sel[1]||sel[0];
+window.insertCard=headTail=>{ if(phase!=='build'||chosen===null||!drawn||!drawn[chosen]||!aiPick||!aiDrawn)return;
+ window.LeSfx&&LeSfx.play('connect'); phase='inserting';
+ const card=drawn[chosen]; const _chosen=chosen; chosen=null; pendingPos=null;
+ if(card.support)card.supportOwner=sel[1]||sel[0];
  const pos=headTail===0?0:state.teams[0].deck.length;
  state.teams[0].deck.splice(pos,0,card);
- C.returnBuild(state.teams[0],drawn,chosen);
+ C.returnBuild(state.teams[0],drawn,_chosen);
  logLines.push(`我方構築：「${card.n}」放${headTail===0?'頭':'尾'}`);
  // AI 同步構築
  (aiPick.act||[]).forEach(i=>{ const f=state.teams[1].fighters[i];
@@ -1006,7 +1014,7 @@ function renderResult(w){ document.body.classList.remove('battle-mode'); documen
  ${deckZone()}`;
  const rl=document.getElementById('resultLog'); if(rl)rl.scrollTop=rl.scrollHeight; // 致勝一擊在最後，捲到底看得到
 }
-window.rematch=()=>{ const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
+window.rematch=()=>{ if(phase!=='result')return; const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
  state=C.newMatch(idsA,idsB,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`]; sel=idsA; renderOrder(); };
 // ---- 試跑/截圖模式 ----
@@ -1299,7 +1307,7 @@ function tagBgm(src){try{_bgmWant=src;if(_bgmSrc===src&&_bgm&&!_bgm.paused)retur
    const sc=document.createElement('script');sc.src=(isSel?'music-tag-select.js':'music-tag-battle.js')+'?v=20261228i';
    sc.onload=start;sc.onerror=()=>_bgmPlay(src,src);document.head.appendChild(sc);};
  // 首屏不載音樂（9.4MB->72秒loop約0.85MB），第一次點擊才載，符合自動播放限制
- document.addEventListener('pointerdown',load,{once:true});
+ if(window._bgmGestured)load();else if(!window._bgmArm){window._bgmArm=true;document.addEventListener('pointerdown',()=>{window._bgmGestured=true;if(_bgmWant)tagBgm(_bgmWant)},{once:true});}
 }catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else _bgm.play().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else if(_bgmWant===_bgmSrc)_bgm.play().catch(()=>{})});
 </script></body></html>
