@@ -461,7 +461,7 @@ function scrollStripsToCurrent(){
   if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
 }
 function renderSelect(){
- phase='select';
+ phase='select'; tagBgm('tag-select.mp3');
  $('#app').innerHTML=`<div class="note">選 2 位鬥士組隊。牌序就是你的戰術：構築的新卡只能放牌庫<b>最前面</b>或<b>最後面</b>，不能改中段——中段要靠羈絆換位（相鄰兩張互換）來精準修正。羈絆只靠<b>格擋成功</b>累積，滿 3 可用。每位鬥士有被動（常駐）和主動技：自己受傷累積<b>怒氣</b>（每受 3 點 +1，滿 3），構築階段可發動蓄勢，下一輪戰鬥觸發。</div>
  <div class="grid" style="margin-top:12px">${C.FIGHTERS.map(f=>`
   <div class="fcard${sel.includes(f.id)?' sel':''}" onclick="toggleSel('${f.id}')">${portrait(f.id)}
@@ -526,7 +526,7 @@ window.togglePause=()=>{ paused=!paused;
  if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
 window.advanceNow=()=>{ if(phase!=='battle')return; clearTimeout(battleTimer); nextStep(); };
 function startBattle(){
- phase='battle'; stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
+ phase='battle'; tagBgm('tag-battle.mp3'); stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
  C.startRound(state);
  renderBattle(null,null);
  scheduleNext(700);
@@ -767,4 +767,4 @@ function play(name,vol){if(off())return;var map={click:[0,1,.5],flip:[1,1.1,.6],
 window.LeSfx={play:play};
 document.addEventListener('pointerdown',function(e){var el=e.target.closest&&e.target.closest('button,[role=button],.card,.die');if(el)play((el.dataset&&el.dataset.sfx)||'click')},true);
 })();
-</script></body></html>
+</script><script>let _bgm=null,_bgmSrc='';function tagBgm(src){try{if(_bgmSrc===src&&_bgm&&!_bgm.paused)return;if(_bgm)_bgm.pause();_bgmSrc=src;_bgm=new Audio(src);_bgm.loop=true;_bgm.volume=.32;_bgm.play().catch(()=>{document.addEventListener('pointerdown',function h(){_bgm&&_bgm.play().catch(()=>{});document.removeEventListener('pointerdown',h)},{once:true})})}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else _bgm.play().catch(()=>{})});</script></body></html>
