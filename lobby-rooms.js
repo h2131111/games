@@ -17,7 +17,8 @@ var GAMES={dnd:{name:'異界冒險團',icon:'🐉',max:8,coverIdx:0},
   dice:{name:'鍛骰之路',icon:'🎲',max:4,coverIdx:4},
   chen:{name:'沉鐘戰線',icon:'🔔',max:6,coverIdx:5},
   nextstation:{name:'觀光路線規劃師',icon:'🚇',max:6,coverIdx:6},
-  diceking:{name:'骰王爭霸',icon:'👑',max:6,coverIdx:7}};
+  diceking:{name:'骰王爭霸',icon:'👑',max:6,coverIdx:7},
+  wugang:{name:'霧港拍賣夜',icon:'🔨',max:8,coverIdx:9}};
 var rooms={};        /* code -> {code,host,game,players,max,status,locked,seen,src} */
 var filter='all';
 var sb=null,channel=null,channelState='init',trackedKey='',lastTrackJson='';
