@@ -142,7 +142,10 @@ async function init(){
       await onSession(s2.data.session?s2.data.session.user:null)}catch(e){}
   },4000);
   document.addEventListener('visibilitychange',function(){
-    if(!document.hidden&&me){beat();poll()}});
+    /* 切出去先打一次 presence（背景 interval 會被節流），回來立刻補打+poll，
+       朋友那邊不會把切出去的房主看成離線/遊戲中消失 */
+    if(me){beat();if(!document.hidden)poll()}});
+  window.addEventListener('pagehide',function(){if(me)beat()});
   autoJoin();
 }
 async function loadMe(){
@@ -168,7 +171,7 @@ async function loadMe(){
 }
 function startLoops(){
   beat();poll();
-  clearInterval(beatTimer);beatTimer=setInterval(beat,30000);
+  clearInterval(beatTimer);beatTimer=setInterval(beat,20000);
   clearInterval(pollTimer);pollTimer=setInterval(poll,5000);
 }
 async function beat(){
@@ -205,6 +208,12 @@ async function showInvite(iv){
 }
 /* ---------- 邀請連結自動進房 ---------- */
 function autoJoin(){
+  /* 房主切出去再回來變客人根因（2026-12-29）：平台房帶 room+host=1 進遊戲，
+     這裡不分身分就自動點「加入」，joinRoom 會 destroy 房主 peer 變客人。
+     host=1／single=1 一律不自動加入；客人由各款 lobby-room-param 自己加入，
+     這裡只當邀請連結（無 host 參數）的備援。 */
+  var _q=new URLSearchParams(location.search);
+  if(_q.get('host')==='1'||_q.get('single')==='1')return;
   var m=/[?&]room=(\d{4})/.exec(location.search);if(!m||GAME==='hub')return;
   var code=m[1],tries=0;
   var name=(myProfile&&myProfile.display_name)||'';

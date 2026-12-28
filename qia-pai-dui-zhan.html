@@ -3778,7 +3778,7 @@ function afterChange(){
     view=publicState(myId);
     Object.keys(guestConns).forEach(function(pid){
       var g=guestConns[pid];
-      if(g.conn&&g.conn.open)g.conn.send({t:"state",state:publicState(g.playerId),backup:{lobby:lobby,state:publicState(g.playerId)}});
+      if(g.conn&&g.conn.open)g.conn.send({t:"state",epoch:(lobby&&lobby.epoch)||0,state:publicState(g.playerId),backup:{lobby:lobby,state:publicState(g.playerId)}});
     });
     G.fx=[];
   }else if(mode==="solo"){
@@ -3838,6 +3838,14 @@ function armOrderTimer(){
 }
 /* ================= PeerJS 連線 ================= */
 function peerAvailable(){return typeof Peer!=="undefined"}
+/* 座位隨機碼（2026-12-29）：每房一組不可猜座位碼存 sessionStorage，
+   重連/換房主憑碼回原席；房主只存雜湊，廣播不送原碼，別人冒充不了 */
+window.__seatToken=function(){
+ try{var k="leyou-seat-card-"+(roomCode||"x"),v=sessionStorage.getItem(k);
+  if(!v){var a=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.floor(Math.random()*256)});
+   v=Array.prototype.map.call(a,function(b){return ("0"+b.toString(16)).slice(-2)}).join("");sessionStorage.setItem(k,v);}
+  return v;}catch(e){return "seat-"+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
+window.__seatHash=function(t){var h=5381,str=String(t||"");for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return "sh"+h.toString(36)+str.length};
 function cleanupPeer(){
   if(peer){try{peer.destroy()}catch(e){} peer=null}
   hostConn=null; guestConns={};
@@ -3884,7 +3892,10 @@ function createRoom(){
   window.__hostPeerOpen=false;
   peer.on("open",function(){window.__hostPeerOpen=true;renderLobby();maybeSingleStart()});
   peer.on("error",function(err){
-    if(err.type==="unavailable-id"){if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
+    if(err.type==="unavailable-id"){
+      if(typeof G!=="undefined"&&G){/* 切出去期間已換房主：舊房主降級憑座位碼接回，不搶房 */
+        mode="guest";joinState="";toast("房主已由隊友接手，你接回原座位");joinRoom(roomCode);return;}
+      if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
     toast("連線錯誤："+err.type);
   });
   peer.on("connection",function(conn){attachBladeHostConn(conn)});
@@ -3913,7 +3924,7 @@ function guestLostHost(){
    probe.on("open",function(){
     var c=probe.connect("le-card-duel-"+roomCode,{reliable:true});
     c.on("open",function(){c.send({t:"join",id:myId,acct:window.LeSlots?LeSlots.accountId():null,
-      name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()})});
+      name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins(),seat:window.__seatToken()})});
     c.on("data",function(msg){
       if(!done&&(msg.t==="joined"||msg.t==="state"||msg.t==="lobby")){
         done=true;peer=probe;hostConn=c;migrating=false;joinState="joined";
@@ -3928,7 +3939,7 @@ function guestLostHost(){
 function promoteBladeHost(){
   if(mode!=="guest"||!lobby)return;
   mode="host";migrating=false;guestConns={};
-  lobby=JSON.parse(JSON.stringify(lobby));
+  lobby=JSON.parse(JSON.stringify(lobby));lobby.epoch=(lobby.epoch||0)+1;window.__hostEpoch=lobby.epoch;
   lobby.players.forEach(function(x){
     if(x.id===myId){x.host=true;x.isAI=false;x.name=x.name.replace(/（AI接手）$/,"")}
     else if(x.host){x.host=false;x.isAI=true;x.aiDiff="normal";
@@ -3981,18 +3992,24 @@ function promoteBladeHost(){
       if(G){afterChange()}
       else{showLobby();renderLobby();broadcastLobby();if(lobby&&lobby.bp)bpMaybeAI()}});
     peer.on("error",function(err){
-      if(err.type==="unavailable-id"&&tries<15){tries++;setTimeout(mk,2000)}
+      if(err.type==="unavailable-id"&&tries<3){tries++;setTimeout(mk,2000)}
+      else if(err.type==="unavailable-id"){/* 撞號=別人已搶到房主名，降級當客人接回，不做第二房主 */
+        mode="guest";migrating=false;joinState="";try{peer.destroy()}catch(e){}
+        toast("已有隊友接手當房主，你接回原座位");joinRoom(roomCode);}
       else toast("接手連線錯誤："+err.type)});
     peer.on("connection",function(conn){attachBladeHostConn(conn)});
   })();
 }
 function hostOnData(pid,conn,msg){
   if(!msg||!msg.t)return;
+  window.__guestSeen=window.__guestSeen||{};window.__guestSeen[pid]=Date.now();
+  if(msg.t==="pong")return;
   if(msg.t==="join"){
     if(!lobby)return;
     var jacct=msg.acct?String(msg.acct):null;
     /* 重複 join／重連同帳號：回到原席位，不再多佔一席（2026-12-22 全巡檢第4條） */
-    var exist=lobby.players.filter(function(p){return p.id===pid||(jacct&&p.acct===jacct)||(msg.id&&p.id===msg.id)})[0];
+    var _sh=msg.seat?window.__seatHash(msg.seat):null;
+    var exist=lobby.players.filter(function(p){return (_sh&&p.seatHash===_sh)||p.id===pid||(jacct&&p.acct===jacct)||(msg.id&&p.id===msg.id)})[0];
     if(exist){
       guestConns[conn.peer]={conn:conn,playerId:exist.id};
       if(exist.isAI&&!exist.host){exist.isAI=false;exist.name=exist.name.replace(/（AI接手）$/,"");
@@ -4009,7 +4026,7 @@ function hostOnData(pid,conn,msg){
     var jchar=CHARS[msg.char]?msg.char:"cat";
     if(window.LeSlots){var _cc=LeSlots.charFor('card',LeSlots.active('card'),jacct,String(msg.name||""));
       if(_cc&&CHARS[_cc]&&!lobby.players.some(function(p){return p.char===_cc}))jchar=_cc;}
-    lobby.players.push({id:pid,acct:jacct,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:guestSkinAllowed(jchar,msg.skin,jacct,msg.name,msg.skins),isAI:false,host:false,team:lobby.players.length%2});
+    lobby.players.push({id:pid,seatHash:_sh,acct:jacct,name:String(msg.name||"旅人").slice(0,10),prof:CHARS[jchar].prof,char:jchar,skin:guestSkinAllowed(jchar,msg.skin,jacct,msg.name,msg.skins),isAI:false,host:false,team:lobby.players.length%2});
     cardSlotSave();
     conn.send({t:"joined",yourId:pid,code:roomCode});
     broadcastLobby(); renderLobby(); maybeSingleStart();
@@ -4071,7 +4088,7 @@ function hostOnDisconnect(pid,fromConn){
 function broadcastLobby(){
   Object.keys(guestConns).forEach(function(k){
     var g=guestConns[k];
-    if(g.conn&&g.conn.open)g.conn.send({t:"lobby",lobby:lobby,backup:{lobby:lobby,state:null}});
+    if(g.conn&&g.conn.open)g.conn.send({t:"lobby",epoch:(lobby&&lobby.epoch)||0,lobby:lobby,backup:{lobby:lobby,state:null}});
   });
 }
 var joinState="",joinAt=0;
@@ -4092,7 +4109,7 @@ function joinRoom(code){
     var opened=false;
     hostConn.on("open",function(){
       opened=true; joinState="open";
-      hostConn.send({t:"join",id:myId,acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins()});
+      hostConn.send({t:"join",id:myId,acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),skins:unlockedSkins(),seat:window.__seatToken()});
     });
     hostConn.on("data",guestOnData);
     hostConn.on("close",function(){
@@ -4162,6 +4179,10 @@ return lb;
 function guestOnData(msg){
   if(window.__backToRoom)window.__backToRoom(msg);
   if(!msg||!msg.t)return;
+  window.__lastHostMsg=Date.now();
+  /* 舊房主切回來搶發的舊狀態直接丟：epoch 比現任房主舊就不收，一房一位房主 */
+  if(typeof msg.epoch==="number"){if(msg.epoch<(window.__hostEpoch||0))return;window.__hostEpoch=msg.epoch;}
+  if(msg.t==="ping"){if(hostConn&&hostConn.open)hostConn.send({t:"pong",epoch:msg.epoch||0});return;}
   if(msg.t==="joined"){joinState="joined";myId=msg.yourId;roomCode=msg.code;if(!view)showLobby()}
   else if(msg.t==="lobby"){if(msg.backup)lastBackup=msg.backup;if(view)return;lobby=sanitizeLobby(msg.lobby);if(lobby){showLobby();renderLobby()}}
   else if(msg.t==="started"){toast("這局已經開始，無法中途加入；等下一局或請房主回房間再進")}
@@ -6283,6 +6304,36 @@ try{if(!localStorage.getItem("leyou-blade-tutorial-seen")){var _tw=setInterval(f
  var _ac=afterChange;
  afterChange=function(){_ac();arm();};
  setInterval(arm,5000);
+})();
+</script>
+
+<script id="fix-blade-heartbeat-20261229">
+(function(){
+ /* 心跳（2026-12-29）：房主每5秒ping，客人回pong；客人20秒沒收到房主任何訊息
+    就走既有換房主流程（先探原房主，探不到才接手）；房主20秒沒收到客人訊息
+    視同斷線AI接手。切出去20秒只會留一位房主，舊房主回來降級接回。 */
+ setInterval(function(){
+  try{
+   if(typeof mode==="undefined")return;
+   if(mode==="host"&&typeof guestConns!=="undefined"){
+    window.__guestSeen=window.__guestSeen||{};
+    Object.keys(guestConns).forEach(function(k){var g=guestConns[k];if(!g||!g.conn)return;
+     if(g.conn.open){try{g.conn.send({t:"ping",epoch:(typeof lobby!=="undefined"&&lobby&&lobby.epoch)||0})}catch(e){}}
+     var seen=window.__guestSeen[g.playerId];
+     if(seen&&Date.now()-seen>20000&&typeof G!=="undefined"&&G){
+      delete window.__guestSeen[g.playerId];
+      try{g.conn.close()}catch(e){}
+      if(typeof hostOnDisconnect==="function")hostOnDisconnect(g.playerId,g.conn);
+     }});
+   }else if(mode==="guest"&&typeof joinState!=="undefined"&&joinState==="joined"){
+    if(window.__lastHostMsg&&Date.now()-window.__lastHostMsg>20000&&
+       !(typeof view!=="undefined"&&view&&view.phase==="over")){
+     window.__lastHostMsg=Date.now(); /* 防連環觸發，guestLostHost 內也有 migrating 鎖 */
+     if(typeof guestLostHost==="function")guestLostHost();
+    }
+   }
+  }catch(e){}
+ },5000);
 })();
 </script>
 </body>
