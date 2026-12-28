@@ -1078,7 +1078,7 @@ function scoreGap(st){
  var ss=st.players.map(function(p){return scoreOf(st,p)});
  return Math.max.apply(null,ss)-Math.min.apply(null,ss);
 }
-function addLog(st,t,k){st.log.push({t:t,k:k||""});if(st.log.length>40)st.log=st.log.slice(-40)}
+function addLog(st,t,k){st.log.push({t:t,k:k||""});if(st.log.length>240)st.log=st.log.slice(-240) /* 紀錄保留全場(原40條會丟前段) */}
 function gainRes(p,g){
  if(!g)return;
  p.ore+=g.ore||0;p.moon+=g.moon||0;p.star+=g.star||0;p.vp+=g.vp||0;
@@ -2223,7 +2223,7 @@ function startGame(){
  broadcastView();onView();scheduleAI();scheduleRouteTimeout();
 }
 function viewFor(pid){
-var v=clone(G);v.myId=pid;v.gameKey=gameKey;
+var v=clone(G);v.myId=pid;v.gameKey=gameKey;delete v.seed; /* 保密:種子不外送,防推算後續抽牌 */
  v.players.forEach(function(p){ /* 密令遮蔽：別人看不到你的密令與選項（結局才公開） */
 if(p.id!==pid&&v.phase!=="over"){p.secret=null;p.secretOptions=[];p.secretDone=false;}
 });
@@ -2799,7 +2799,7 @@ $("overSub").textContent="10 輪結束・總分＝⭐分（含公開目標/密�
   return '<div class="rank"><img src="'+charImg(p.char,p.skin)+'" alt="">'
    +'<div class="grow"><b>'+(i+1)+". "+esc(p.name)+(p.id===myId?"（我）":"")+"</b>"
  +'<div class="sub" style="margin:2px 0">⛏'+p.ore+" 🌙"+p.moon+" ✨"+p.star+"・升級面 "+p.upgraded+"・偷到 "+p.steals+"・被偷 "+p.stolen
-+"<br>📜委託 "+(p.deliveries||0)+" 單 +"+(p.deliveryPts||0)+" 分・🧹清倉 +"+clearancePts(p)+" 分（剩 "+resTotal(p)+" 資源，每 "+clearanceDiv(p)+" 換 1 分）"
++"<br>🧮⭐分 "+p.vp+"（含委託 "+(p.deliveryPts||0)+"）＋終局卡 "+endValue(view,p)+"＋清倉 "+clearancePts(p)+"＝"+scoreOf(view,p)+" 分"+"<br>📜委託 "+(p.deliveries||0)+" 單 +"+(p.deliveryPts||0)+" 分・🧹清倉 +"+clearancePts(p)+" 分（剩 "+resTotal(p)+" 資源，每 "+clearanceDiv(p)+" 換 1 分）"
 +(routeOf(p)?"<br>🔨流派「"+routeOf(p).nm+"」":"")
 +(p.secret&&goalOf(p.secret)?"<br>🤫密令「"+goalOf(p.secret).nm+"」"+(p.secretDone?"達成 +"+secretPts(p):"未達成"):"")
 +"</div></div>"
@@ -3058,5 +3058,65 @@ img,video{max-width:100%}
 
 @media(min-width:1100px){.wrap{max-width:1240px}.cover{max-height:360px}}
 @media(orientation:landscape) and (max-height:540px){.cover{max-height:32dvh}}
-</style><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script></body>
+</style><script src="refresh-guard.js?v=1"></script><script src="sfx.js?v=1"></script>
+<style id="fix-duan-20261229">
+@media (orientation:landscape) and (max-height:560px){
+ #screen-game{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+ #screen-game .zoneShop,#screen-game .zoneMine,#screen-game .zonePlayers{overflow-y:auto;min-height:0}
+}
+</style>
+<script id="fix-duan-20261229-js">
+(function(){
+ /* 圖鑑入口:首頁教學旁加按鈕,列8鐵匠流派+6雙用面(資料取自遊戲本體,不另抄) */
+ var tb=document.getElementById("btn-tutorial");
+ if(tb&&!document.getElementById("btn-dex")){
+  var b=document.createElement("button");b.className="btn";b.id="btn-dex";b.textContent="圖鑑";
+  tb.parentNode.insertBefore(b,tb.nextSibling);
+  b.onclick=function(){
+   var h="<h2>📖 鍛造圖鑑</h2><div style='max-height:62dvh;overflow-y:auto;text-align:left;line-height:1.65;font-size:14px'>";
+   Object.keys(CHARS).forEach(function(k){
+    h+="<p><b>"+CHARS[k].emoji+" "+esc(CHARS[k].name)+"</b> "+esc(CHARS[k].tag)+"<br>"
+     +(ROUTES[k]||[]).map(function(r){return "🔨「"+esc(r.nm)+"」"+esc(r.desc)}).join("<br>")+"</p>";});
+   h+="<p><b>🔀 雙用面（擲到收手後二選一）</b><br>"
+    +Object.keys(DUALS).map(function(k){return esc(DUALS[k].nm)+"："+DUALS[k].opts.map(dualOptWords).join(" ／ ")}).join("<br>")+"</p></div>"
+    +"<button class='btn pri' id='dex-close' style='width:100%;margin-top:12px'>關閉</button>";
+   openModal(h);document.getElementById("dex-close").onclick=closeModal;};
+ }
+ /* 時限:房主權威,真人久未行動自動代行一步(不轉AI席,下回合照常自己玩)
+    密令30秒選第一個;雙用/偷/裂面/擠位60秒;擲骰/選購90秒收手/結束回合 */
+ var timer=null,key="";
+ function actor(){
+  if(typeof G==="undefined"||!G||mode==="guest"||G.phase==="over")return null;
+  if(G.phase==="goalpick"){var p=G.players.filter(function(x){return !x.isAI&&!x.secret&&x.secretOptions&&x.secretOptions.length})[0];
+   return p?{pid:p.id,ms:30000,act:{k:"secret",goal:p.secretOptions[0]}}:null;}
+  if(G.crackQueue&&G.crackQueue.length){var cp=pById(G,G.crackQueue[0].pid);
+   return cp&&!cp.isAI?{pid:cp.id,ms:60000,act:{k:"crack",choice:cp.moon>=2?"purify":"corrupt"}}:null;}
+  if(G.bumpQueue&&G.bumpQueue.length){var bp=pById(G,G.bumpQueue[0].pid);
+   return bp&&!bp.isAI?{pid:bp.id,ms:60000,act:{k:"bump",die:0}}:null;}
+  if(G.phase==="dual"&&G.duals&&G.duals.length){var dp=pById(G,G.duals[0].pid);
+   if(!dp||dp.isAI)return null;var ch=dualOptOk(dp,DUALS[G.duals[0].face].opts[0])?0:1;
+   return{pid:dp.id,ms:60000,act:{k:"dual",choice:ch}};}
+  if(G.phase==="attack"&&G.attacks&&G.attacks.length){var ap=pById(G,G.attacks[0].pid);
+   if(!ap||ap.isAI)return null;var tg=stealTargets(G,ap.id);
+   return tg.length?{pid:ap.id,ms:60000,act:{k:"attack",target:tg[0].id}}:null;}
+  if(G.pending){var pp=pById(G,G.pending.pid);if(!pp||pp.isAI)return null;
+   if(G.pending.kind==="steal"){var t2=stealTargets(G,pp.id);
+    return t2.length?{pid:pp.id,ms:60000,act:{k:"steal",target:t2[0].id}}:null;}
+   return null;}
+  var cur=curPlayer(G);if(!cur||cur.isAI)return null;
+  if(G.phase==="roll")return{pid:cur.id,ms:90000,act:{k:"settle"}};
+  if(G.phase==="shop")return{pid:cur.id,ms:90000,act:{k:"end"}};
+  return null;}
+ function arm(){
+  var a=actor();var k=a?[G.phase,G.round,G.turnIdx,a.pid,G.log.length].join("-"):"";
+  if(k===key)return;key=k;clearTimeout(timer);if(!a)return;
+  timer=setTimeout(function(){key="";if(!actor())return;
+   addLog(G,"⏱ "+pById(G,a.pid).name+" 超時未行動，自動代行一步","bad");
+   hostAct(a.pid,a.act);arm();},a.ms);}
+ var _bv=broadcastView;
+ broadcastView=function(){_bv();arm();};
+ setInterval(arm,5000);
+})();
+</script>
+</body>
 </html>
