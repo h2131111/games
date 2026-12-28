@@ -1,0 +1,18 @@
+name: delete-yuanan-images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove yuanan images moved to games-yuanan
+        run: |
+          git rm -r --quiet img/city2 img/city3 img/city4 img/city5 img/city6 img/city7 img/city8 img/city9 img/city10 img/yunJiao || true
+          git rm --quiet img/c*-s*.jpg || true
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git commit -m "Move yuanan images to games-yuanan repo" || echo "nothing to commit"
+          git push
