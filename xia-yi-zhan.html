@@ -187,7 +187,7 @@ button.goalchip:active{background:#fdf3d8}
  <div id="mapCtl">
   <div class="modes"><button id="btn-mode-vote">投票選圖</button><button id="btn-mode-host">房主選圖</button></div>
   <div class="modes"><button id="btn-game-standard">標準四回合</button><button id="btn-game-full">六線完整版</button></div>
-  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button><button id="btn-tutorial">教學</button><button id="btn-history">紀錄</button></div>
+  <div class="specrow"><button id="btn-special">特殊站模組（環都）：關</button><button id="btn-special-detail">詳情</button><button id="btn-tutorial">教學</button><button id="btn-history">紀錄</button><button id="btn-dex">地圖圖鑑</button></div>
   <div id="mapHint"></div>
   <div class="row"><button id="btn-map-leave">離開</button><button class="primary grow" id="btn-map-start">開始</button><button class="grow" id="btn-single-force">不等了，用目前人數開始</button></div>
  </div>
@@ -199,7 +199,7 @@ button.goalchip:active{background:#fdf3d8}
   <div id="ctlRow">
    <span class="chip" id="roundInfo"></span>
    <div id="card">按「翻牌」開始</div>
-   <span class="chip">綠牌 <span id="greens">○○○○○○○○</span></span>
+   <span class="chip" id="timerChip" title="每張牌 90 秒，未放自動跳過；房主 90 秒未翻自動翻">⏱ --</span><span class="chip">綠牌 <span id="greens">○○○○○○○○</span></span>
    <button id="btn-flip">翻牌</button>
    <button id="btn-skip" disabled>跳過這張</button><button id="btn-rest" class="hidden">休息回頭</button><button id="btn-spec-use" class="hidden">特殊效果</button>
    <span class="zoom"><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="還原">⌂</button></span>
@@ -241,6 +241,7 @@ button.goalchip:active{background:#fdf3d8}
 <div class="modal" id="rulesModal"><div class="box">
  <div class="row"><h2 class="grow" style="margin:0">規則書</h2><button id="rulesDetail">詳細版</button><button id="rulesSimple">簡潔版</button><button id="rulesClose">關閉</button></div>
  <div id="rulesBody"></div></div></div>
+<div class="modal" id="dexOpen" role="dialog" aria-modal="true" aria-labelledby="dexTitle"><div class="box"><h2 id="dexTitle">地圖圖鑑・八張地圖</h2><div id="dexBody"></div><div class="row" style="margin-top:12px"><button class="primary grow" id="btn-dex-close">關閉</button></div></div></div>
 <div class="modal" id="historyOpen" role="dialog" aria-modal="true"><div class="box"><h2>對局紀錄</h2><div id="historyBody"></div><div class="row" style="margin-top:12px"><button id="btn-history-clear">清除紀錄</button><button class="primary grow" id="btn-history-close">關閉</button></div></div></div>
 <div id="toast"></div>
 <script>
@@ -331,7 +332,7 @@ function newPlayer(p,i,penCount,penOrder){const pen=penFor(i,0,penCount||4,penOr
 function newGame(players,mapId,special,gameMode){mapId=mapId||'wuhe';setMap(mapId);players=players.slice(0,6);
  const full=gameMode==='full',rounds=full?6:4,penCount=(full||players.length>4)?6:4;activePenCount=penCount;
  const penOrder=penCount===6?shuffle([0,1,2,3,4,5]).slice(0,players.length):players.map((_,i)=>i);
- return{seed:Math.floor(Math.random()*1e9)+1,map:mapId,gameMode:full?'full':'standard',rounds:rounds,penCount:penCount,penOrder:penOrder,players:assignColors(players).map((p,i)=>newPlayer(p,i,penCount,penOrder)),round:0,
+ return{seed:Math.floor(Math.random()*1e9)+1,startedAt:Date.now(),totalFlips:0,deadline:null,map:mapId,gameMode:full?'full':'standard',rounds:rounds,penCount:penCount,penOrder:penOrder,players:assignColors(players).map((p,i)=>newPlayer(p,i,penCount,penOrder)),round:0,
   deck:makeDeck(mapId),idx:0,greens:0,played:0,flips:0,card:null,branch:false,phase:(mapId==='huandu'&&special)?"special":"goals",acted:{},
   special:mapId==='huandu'&&!!special,
   specPairs:mapId==='huandu'&&special?(()=>{const sy=shuffle([0,1,2,3]).concat(shuffle([0,1,2,3])),ef=shuffle(SPEC_EFF.slice()).concat(shuffle(SPEC_EFF.slice()));
@@ -340,7 +341,7 @@ function newGame(players,mapId,special,gameMode){mapId=mapId||'wuhe';setMap(mapI
    :['easy','mid','hard'].map(t=>shuffle((mapId==='huadu'?HUADU_GOALS:mapId==='baodao'?BAODAO_GOALS:mapId==='gangwan'?GANGWAN_GOALS:mapId==='shuixiang'?SHUIXIANG_GOALS:mapId==='silu'?SILU_GOALS:mapId==='xueyuan'?XUEYUAN_GOALS:GOAL_POOL).filter(g=>g.tier===t))[0].id),
   log:(mapId==='huandu'&&special)?"先看特殊站模組。":mapId==='huandu'?"先看委託目標。":"先看共同目標。"};}
 function specialHTML(g){
- const pairs=g&&g.specPairs?'<p><b>本局配對</b>：'+g.specPairs.map((x,i)=>'第'+(i+1)+'輪 '+SYM[x.sym]+'・'+x.effName).join('　')+'</p>':'';
+ const pairs=g&&g.specPairs?'<p><b>配對（逐輪揭曉，未來輪次不外送）</b>：'+g.specPairs.map((x,i)=>'第'+(i+1)+'輪 '+(x.redacted?'？・未揭曉':SYM[x.sym]+'・'+x.effName)).join('　')+'</p>':'';
  return '<p>特殊站：符號 4 種＋效果 4 種。每輪配對 1 個符號＋1 個效果（標準四回合用 4 組；六線完整版用 6 組，符號與效果會重複出現）。地圖上本輪符號的站有<b>橘圈＋★</b>。</p>'
  +'<p>本輪每次翻到配對符號牌，可選用效果（按下方「特殊」按鈕切換用／不用；萬用牌不觸發）：</p>'
  +'<table><tr><td><b>分岔</b></td><td>這張可從本線任一站分岔延伸</td></tr>'
@@ -927,7 +928,7 @@ function doFlip(g){try{window.LeSfx&&LeSfx.play("flip")}catch(e){}
  if(g.phase!=="waitFlip")return false;
  while(true){
   if(g.idx>=g.deck.length){endRound(g);return true}
-  const card=g.deck[g.idx++];g.flips=(g.flips||0)+1;
+  const card=g.deck[g.idx++];g.flips=(g.flips||0)+1;g.totalFlips=(g.totalFlips||0)+1;
   if(card.c==='switch'){
    if(g.played<2&&g.map!=='huandu'){g.card=card;g.log="本輪可行動牌未滿兩張，翻到換筆先忽略，再翻一張。";continue}
    if(g.map==='huandu'&&(g.flips<=2||g.idx>=g.deck.length)){
@@ -1292,6 +1293,7 @@ function fitView(){const b=$('board');
 function drawExpansionStarts(){if(activePenCount<=4)return;MAP.starts.slice(4,6).forEach((st,k)=>{const r=k+4,p=P[st];if(!p)return;
  el('circle',{cx:p[0],cy:p[1],r:.30,fill:'none',stroke:COLORS[r],'stroke-width':.055,'stroke-dasharray':'.09 .06','pointer-events':'none'});
  const t=el('text',{x:p[0],y:p[1]-.36,'font-size':.19,'text-anchor':'middle','font-weight':900,fill:COLORS[r],stroke:'#fffdf4','stroke-width':.055,'paint-order':'stroke','pointer-events':'none'});t.textContent='擴充起點'})}
+let dyn=null;
 function drawAll(){svg.innerHTML='';drawBase();dyn=el('g',{});drawStations();drawExpansionStarts();updateLegend()}
 fitView();drawAll();[120,400,900,1800].forEach(t=>setTimeout(()=>{if(!viewDirty&&!$('scr-game').classList.contains('hidden')){fitView();drawAll();render()}},t));
 window.addEventListener('resize',()=>{if(!viewDirty&&!$('scr-game').classList.contains('hidden')){fitView();drawAll();render()}});
@@ -1326,6 +1328,7 @@ function readName(){myName=($("inp-name").value||"玩家").slice(0,8);localStora
 function meOf(g){return g.players.find(p=>p.id===myId)||g.players[0]}
 function render(){
  const g=view||G;if(!g)return;
+ if(mode!=="guest")armPlannerTimer();
  if(g.map&&(g.map!==curMapId||adj.length!==MAP.pts.length))setMap(g.map); /* 客人首進霧河：curMapId 預設 wuhe 但 adj 未初始化，必須補 setMap */
  activePenCount=g.penCount||4;const me=meOf(g),sc=scoreOf(g,me);
  /* 特殊站彈窗（進地圖前，全桌跳） */
@@ -1449,7 +1452,7 @@ function showEnd(g){
  $('endTitle').textContent='結算・'+(g.map==='huandu'?'環都'+(g.special?'（特殊站）':''):g.map==='huadu'?'花都':g.map==='baodao'?'寶島':g.map==='gangwan'?'港灣':g.map==='shuixiang'?'水鄉':g.map==='silu'?'絲路':g.map==='xueyuan'?'雪原':'霧河');
  const rows=g.players.map((p,i)=>({p,i,f:scoreOf(g,p)})).sort((a,b)=>b.f.total-a.f.total||Math.max(...b.f.lm)-Math.max(...a.f.lm)||a.i-b.i);
  rows.forEach((r,i)=>{r.rank=i&&r.f.total===rows[i-1].f.total&&Math.max(...r.f.lm)===Math.max(...rows[i-1].f.lm)?rows[i-1].rank:i+1});
- $('endBody').innerHTML='<div class="ranksummary">'+rows.map(r=>`<div class="rs" style="border-left-color:${pColor(r.p,r.i)}"><span>第 ${r.rank} 名</span>${pDot(r.p,r.i)}<span class="nm">${esc(r.p.name)}${r.p.isAI?'(AI)':''}</span><span>${r.f.total} 分</span></div>`).join('')+'</div>'+rows.map(r=>{const f=r.f;return `<div class="rank" style="border-left-color:${pColor(r.p,r.i)}"><h3>第 ${r.rank} 名・${pDot(r.p,r.i)} <span style="color:${pColor(r.p,r.i)}">${esc(r.p.name)}</span>${r.p.isAI?'(AI)':''}　${f.total} 分</h3><table>
+ $('endBody').innerHTML='<p class="muted">本局 '+(g.startedAt?Math.max(1,Math.round((Date.now()-g.startedAt)/60000))+' 分鐘・':'')+'共翻 '+(g.totalFlips||0)+' 張牌・完成一局樂幣 +40（每人一次）</p><div class="ranksummary">'+rows.map(r=>`<div class="rs" style="border-left-color:${pColor(r.p,r.i)}"><span>第 ${r.rank} 名</span>${pDot(r.p,r.i)}<span class="nm">${esc(r.p.name)}${r.p.isAI?'(AI)':''}</span><span>${r.f.total} 分</span></div>`).join('')+'</div>'+rows.map(r=>{const f=r.f;return `<div class="rank" style="border-left-color:${pColor(r.p,r.i)}"><h3>第 ${r.rank} 名・${pDot(r.p,r.i)} <span style="color:${pColor(r.p,r.i)}">${esc(r.p.name)}</span>${r.p.isAI?'(AI)':''}　${f.total} 分</h3><table>
   ${(f.lmColors||[0,1,2,3]).map(j=>`<tr><td style="color:${COLORS[j]}">${CNAMES[j]}（區數×單區最多）</td><td>${f.lm[j]}</td></tr>`).join('')}
   ${g.map==='huandu'
    ?`<tr><td>觀光印章 ${f.stampCount} 個（外圍5／角落10）</td><td>+${f.stamps}</td></tr>
@@ -1653,7 +1656,48 @@ function renderLobby(){
  $("btn-start").disabled=mode!=="host"||!allReady;
  $("btn-addai").disabled=mode!=="host"||lobby.players.length>=6;
  $("lobbyMsg").textContent=mode==="host"?("把房號給朋友，最多 6 人。"+(allReady?"全員已準備，可以開始。":"等全員準備。")):"按「準備」，等房主開始…"}
-function broadcast(){if(mode!=="host")return;Object.values(conns).forEach(c=>{if(c.open)c.send({t:"state",lobby:lobby,view:G})})}
+/* 保密（2026-12-29）：逐收件人脫敏——未翻牌組只給張數（null 佔位）、未來輪次 specPairs 不送、
+   特殊站確認前 goals 不送（確認後共同目標公開，全桌一樣即各自目標）。backup 同樣脫敏，
+   接手房主依已知牌組組成重洗剩餘牌、未來配對/未揭目標重抽，原內容不外洩。 */
+function viewFor(g,viewerId){if(!g)return null;const v=JSON.parse(JSON.stringify(g));
+ v.deck=(g.deck||[]).map((c,i)=>i<g.idx?c:null);v.deckLeft=Math.max(0,(g.deck||[]).length-g.idx);
+ if(v.specPairs)v.specPairs=v.specPairs.map((x,i)=>i<=g.round?x:{redacted:1});
+ if(g.phase==="special")v.goals=[];
+ return v}
+function backupFor(viewerId){return{lobby:lobby,view:viewFor(G,viewerId)}}
+let lastBackup=null;
+function restoreFromBackup(){const b=lastBackup;if(!b||!b.view)return false;
+ G=JSON.parse(JSON.stringify(b.view));view=G;setMap(G.map);
+ /* 重洗剩餘牌：本輪牌組組成扣掉已翻前綴 */
+ const pool=makeDeck(G.map);
+ (G.deck||[]).slice(0,G.idx).forEach(c=>{if(!c)return;const i=pool.findIndex(x=>x.c===c.c&&x.g===c.g);if(i>=0)pool.splice(i,1)});
+ const left=shuffle(pool);
+ G.deck=(G.deck||[]).map((c,i)=>i<G.idx?c:(left.shift()||c));
+ if(G.specPairs)G.specPairs=G.specPairs.map(x=>x.redacted?(()=>{const e=SPEC_EFF[Math.floor(Math.random()*SPEC_EFF.length)];return{sym:Math.floor(Math.random()*4),eff:e.id,effName:e.name}})():x);
+ if(G.phase==="special"&&(!G.goals||!G.goals.length))
+  G.goals=G.map==='huandu'?shuffle(HUANDU_GOALS.slice()).slice(0,2).map(x=>x.id)
+   :['easy','mid','hard'].map(t=>shuffle((G.map==='huadu'?HUADU_GOALS:G.map==='baodao'?BAODAO_GOALS:G.map==='gangwan'?GANGWAN_GOALS:G.map==='shuixiang'?SHUIXIANG_GOALS:G.map==='silu'?SILU_GOALS:G.map==='xueyuan'?XUEYUAN_GOALS:GOAL_POOL).filter(x=>x.tier===t))[0].id);
+ return true}
+function broadcast(){if(mode!=="host")return;armPlannerTimer();
+ Object.entries(conns).forEach(([peerId,c])=>{if(c.open)c.send({t:"state",lobby:lobby,view:viewFor(G,c._pid),backup:G?backupFor(c._pid):null})})}
+/* 時限（2026-12-29）：每張牌 90 秒，未放真人自動跳過；waitFlip 房主 90 秒未翻自動翻；
+   special/goals 120 秒自動推進。房主權威計時，deadline 公開給全桌倒數。 */
+let _timerSig="";
+function armPlannerTimer(){if(mode==="guest"||!G||G.phase==="over"){if(G)G.deadline=null;_timerSig="";return}
+ const sig=[G.phase,G.round,G.idx,G.flips].join(":");
+ if(sig!==_timerSig){_timerSig=sig;
+  G.deadline=Date.now()+((G.phase==="special"||G.phase==="goals")?120000:90000)}}
+setInterval(()=>{const tc=document.getElementById("timerChip");
+ const g=view||G;
+ if(tc)tc.textContent=g&&g.deadline&&g.phase!=="over"?"⏱ "+Math.max(0,Math.ceil((g.deadline-Date.now())/1000))+" 秒":"⏱ --";
+ if(mode==="guest"||!G||!G.deadline||Date.now()<G.deadline||G.phase==="over")return;
+ G.deadline=null;_timerSig="";
+ if(G.phase==="special"){G.phase="goals";broadcast();render();return}
+ if(G.phase==="goals"){G.phase="waitFlip";G.log="看你這回合拿的筆色，從同色「起」出發，按翻牌。";broadcast();render();return}
+ if(G.phase==="waitFlip"){if(doFlip(G)){broadcast();render()}return}
+ if(G.phase==="play"){let acted=false;
+  G.players.forEach(p=>{if(!p.isAI&&!G.acted[p.id]){if(humanAct(G,p,{pass:true}))acted=true}});
+  if(acted){toast("時限到，未放的玩家自動跳過這張");broadcast();render()}}},500);
 
 function attachHostConn(conn){conn.on("data",msg=>hostMsg(conn,msg));conn.on("close",()=>{
   if(conns[conn.peer]===conn)delete conns[conn.peer];
@@ -1672,11 +1716,12 @@ function attachHostConn(conn){conn.on("data",msg=>hostMsg(conn,msg));conn.on("cl
    if(gp){gp.isAI=true;if(G.phase==="play"&&!G.acted[gp.id])aiAct(G,gp);checkAll(G)}
    toast(p.name+" 斷線逾時，AI 接手");broadcast();render()},30000)})}
 function guestData(msg){
-   if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;migrating=false;
+   if(msg.t==="welcome"){myId=msg.id;lobby=msg.lobby;migrating=false;if(msg.backup)lastBackup=msg.backup;
+     if(msg.view){view=msg.view;G=view;show("scr-game");render();return}
      if(pendingVote&&hostConn&&hostConn.open)hostConn.send({t:"vote",map:pendingVote});
      if(lobby&&lobby.mapPick){show("scr-maps");renderMaps()}
      else if(SINGLE){show("scr-maps");renderMaps()}else{show("scr-lobby");renderLobby()}}
-   else if(msg.t==="state"){lobby=msg.lobby;migrating=false;
+   else if(msg.t==="state"){lobby=msg.lobby;migrating=false;if(msg.backup)lastBackup=msg.backup;
      if(msg.view){view=msg.view;G=view;show("scr-game");render()}
      else if(lobby&&lobby.mapPick){G=null;view=null;show("scr-maps");renderMaps()}
      else if(SINGLE){show("scr-maps");renderMaps()}
@@ -1701,6 +1746,7 @@ function guestLostHost(){
 function promotePlannerHost(){
   if(mode!=="guest"||!lobby)return;
   mode="host";migrating=false;conns={};
+  if(G)restoreFromBackup(); /* 脫敏 backup 還原：剩餘牌重洗、未來配對重抽 */
   lobby.players.forEach(x=>{if(x.id===myId){x.host=true;x.isAI=false;x.disconnected=false}
    else if(x.host){x.host=false;x.isAI=true;x.disconnected=false}});
   if(G)G.players.forEach(x=>{const lp=lobby.players.find(y=>y.id===x.id);if(lp)x.isAI=lp.isAI});
@@ -1749,12 +1795,12 @@ function hostMsg(conn,msg){
    clearTimeout(graceTimers[exist.id]);exist.disconnected=false;
    if(exist.isAI){exist.isAI=false;const gp=G&&G.players.find(x=>x.id===exist.id);if(gp)gp.isAI=false;
      toast(exist.name+" 重連回座")}
-   conn.send({t:"welcome",id:exist.id,lobby:lobby});broadcast();
+   conn.send({t:"welcome",id:exist.id,lobby:lobby,view:viewFor(G,exist.id),backup:G?backupFor(exist.id):null});broadcast();
    if(G)render();else if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby();return}
   if(G&&G.phase!=="over"||lobby.players.length>=6){conn.send({t:"full"});return}
   conn._pid=msg.id;conns[conn.peer]=conn;
   if(!lobby.players.some(p=>p.id===msg.id))lobby.players.push({id:msg.id,name:String(msg.name||"客人").slice(0,8),isAI:false,host:false,colorIdx:nextColorIdx(lobby.players),ready:false});
-  conn.send({t:"welcome",id:msg.id,lobby:lobby});broadcast();
+  conn.send({t:"welcome",id:msg.id,lobby:lobby,view:viewFor(G,msg.id),backup:G?backupFor(msg.id):null});broadcast();
   if(lobby.mapPick){renderMaps();maybeSingleAuto()}else renderLobby()}
  else if(msg.t==="ready"&&lobby&&!G){const p=lobby.players.find(x=>x.id===conn._pid);if(p&&!p.isAI){p.ready=!!msg.ready;broadcast();renderLobby()}}
  else if(msg.t==="vote"&&lobby&&lobby.mapPick&&lobby.mapPick.mode==="vote"){
@@ -1772,7 +1818,7 @@ function sendAct(act){
 const TUT_STEPS=[
  {t:"畫出你的觀光路線",b:"<p>每回合你拿一支筆色，從同色的<b>「起點」</b>出發畫一條路線；下一回合換色、換起點。標準四回合畫 4 色，六線完整版畫 6 色；5–6 人標準版每人從六色中畫四色。</p><p>每條線主分＝<b>經過區數 × 單區最多站</b>：跨越多區、又在同一區多停幾站，分數才高。同色同區（紅框標註）兩邊站數一起算。</p>"},
  {t:"翻牌，連同符號的站",b:"<p>全桌翻同一張牌、同時行動。點地圖上<b>發光的路段</b>，從你路線的<b>頭或尾</b>連到同符號的站；接不到可以<b>跳過這張</b>。不可回本線已到過的站、同段不可重複走。</p><p>萬用牌連任一符號；⇄ 換筆讓下一段可從本線任一站分岔（本輪可行動牌未滿兩張時翻到換筆先忽略）。</p>"},
- {t:"綠牌決定回合長度",b:"<p>牌上帶<b>綠點</b>的是綠牌：七圖翻到第 <b>8 張綠牌</b>、畫完該段，本回合結束換筆（環都牌組較小，翻到第 5 張綠牌結束）。</p><p>全員都行動完才翻下一張，沒有計時器、不用搶快。</p>"},
+ {t:"綠牌決定回合長度",b:"<p>牌上帶<b>綠點</b>的是綠牌：七圖翻到第 <b>8 張綠牌</b>、畫完該段，本回合結束換筆（環都牌組較小，翻到第 5 張綠牌結束）。</p><p>全員都行動完才翻下一張；每張牌 90 秒，未放自動跳過，房主 90 秒未翻自動翻——不用搶快，但別讓全桌等。未翻的牌與未來輪次配對不會先送到客人裝置。</p>"},
  {t:"這些站加分，漏接扣分",b:"<p>★ 主題點每座 <b>+2</b>；休息站小屋 <b>+3</b>（花都城門 +2／廣場 +3、絲路驛站 +3／中驛 +4、雪原與港灣山頂每站 +6）。多條線在<b>熱鬧站</b>（紅圈）相遇：2 線 +1／3 線 +5／4 線 +12／5 線 +22／6 線 +35。走金色<b>大道</b>每段 +1（每線最多 +4）。</p><p>紅旗<b>必接站</b>漏接每座 <b>−3</b>（寶島無必接；雪原四座溫泉是必接）。環都另有觀光印章（外圍 +5／角落 +10）與綠環漏接 −3/站。</p>"},
  {t:"休息回頭（救命招）",b:"<p>你的線端停在<b>休息站</b>、而這張牌接不到任何站時，可按「<b>休息回頭</b>」：這張牌作廢，下一張沿原線回頭到前一站（不需符號符合）。</p><p>回頭後該休息站不計分；每條線每回合最多用一次。</p>"},
  {t:"先看目標，再開始規劃",b:"<p>教學關閉後會跳出本局<b>共同目標</b>（環都叫<b>委託</b>）：全桌一樣、各自追求。七圖易／中／難各 1 個，完成 +8／+12／+16；完成 2 個額外 +6、3 個全完成額外 +15（不疊加）。環都委託抽 2 張、完成各 +10。點目標卡可看圖解詳解。</p><p>總分最高者勝；同分先比單線最高分，再同分並列。完成一局 +40 樂幣。沒有建議路線——取捨自己判斷。</p>"},
@@ -1796,6 +1842,12 @@ function maybeShowTutorial(g){
  tutShownSeed=g.seed;openTutorial(false)}
 $("btn-tutorial").onclick=()=>openTutorial(true);
 $("btn-history").onclick=()=>{renderHistory();$("historyOpen").classList.add("on")};
+$("btn-dex").onclick=()=>{$("dexBody").innerHTML=MAP_LIST.map(m=>{
+  const pool=m.id==='huandu'?HUANDU_GOALS:m.id==='huadu'?HUADU_GOALS:m.id==='baodao'?BAODAO_GOALS:m.id==='gangwan'?GANGWAN_GOALS:m.id==='shuixiang'?SHUIXIANG_GOALS:m.id==='silu'?SILU_GOALS:m.id==='xueyuan'?XUEYUAN_GOALS:GOAL_POOL;
+  return `<div style="border-bottom:1px solid #e3d8bd;padding:8px 0"><b>${esc(m.name)}</b>・${esc(m.info)}<br><span class="muted">${m.id==='huandu'?'委託池 '+pool.length+' 張抽 2 公開，各 +10':'目標池 '+pool.length+' 個（易／中／難各抽 1，完成 +8／+12／+16）'}：${pool.map(x=>esc(x.name)).join('、')}</span></div>`}).join('')
+  +'<p class="muted">點選圖頁地圖卡看地形預覽；開局後點目標卡看圖解詳解。</p>';
+  $("dexOpen").classList.add("on")};
+$("btn-dex-close").onclick=()=>$("dexOpen").classList.remove("on");
 $("btn-history-close").onclick=()=>$("historyOpen").classList.remove("on");
 $("btn-history-clear").onclick=()=>{if(!confirm("清除這台裝置的對局紀錄？"))return;try{localStorage.removeItem(HISTORY_KEY)}catch(e){}renderHistory()};
 $("btn-tut-skip").onclick=closeTutorial;
@@ -1840,7 +1892,7 @@ $("btn-rest").onclick=()=>sendAct({rest:true});
 function goalPoolText(pool){return['easy','mid','hard'].map(t=>({easy:'易',mid:'中',hard:'難'}[t])+'：'+pool.filter(g=>g.tier===t).map(g=>g.name+'（'+g.desc+'）').join('、')).join('；')}
 const RULES_COMMON=
 '<h3>怎麼進來</h3><p>平台房間：房主選《觀光路線規劃師》與設定（地圖／模式／AI），全員準備按開始直達選圖，不用再建第二間房；舊房號入口僅備用。</p>'+
-'<h3>人數、模式與換筆</h3><p>1–6 人，八張地圖都支援。標準四回合：1–4 人四色四起點，5–6 人加綠／橘兩色與兩個擴充起點、每人畫六色中的四色。六線完整版：六回合、六色六起點、每人全畫。六色模式隨機分配起筆色，每回合換色，從同色「起點」開始（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張。無搶快獎勵、無計時器；同總分先比單線最高分。</p>'+
+'<h3>人數、模式與換筆</h3><p>1–6 人，八張地圖都支援。標準四回合：1–4 人四色四起點，5–6 人加綠／橘兩色與兩個擴充起點、每人畫六色中的四色。六線完整版：六回合、六色六起點、每人全畫。六色模式隨機分配起筆色，每回合換色，從同色「起點」開始（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張。無搶快獎勵；每張牌 90 秒，未放自動跳過，房主 90 秒未翻自動翻，開局目標畫面 120 秒自動開始。同總分先比單線最高分。</p>'+
 '<h3>選地圖</h3><p>投票選圖（最高票，平票房主投的優先）或房主選圖；模式由房主切換，成員看得到。AI 不投票。</p>'+
 '<h3>七圖共通流程</h3><p>霧河／花都／寶島／港灣／水鄉／絲路／雪原：每輪 19 張牌隨機洗牌（四符號各 4、萬用 2、換筆 1；10 張綠牌），翻到第 8 張綠牌畫完該段本輪結束。從路線<b>頭尾任一端</b>沿虛線連同符號站，可跳過；不可回本線已到站、同段不可重複。萬用連任一符號；換筆讓下一段可從本線任一站分岔（本輪可行動牌未滿兩張時翻到忽略）。</p>'+
 '<h3>七圖共通計分</h3><p>每線主分＝<b>經過區數 × 單區最多站</b>。主題點★每座 +2；休息站小屋（花都城門 +2、廣場 +3；絲路驛站 +3、中驛 +4；其餘 +3）；雪原山頂每站 +6、港灣山頂 +6。必接站（紅旗）漏接每座 −3（寶島無必接；雪原四座溫泉是必接）。</p>'+
@@ -1860,10 +1912,10 @@ const RULES_DETAIL=RULES_COMMON+
 '<h3>絲路</h3><p>配件：46 個觀景點、85 段可建路線、8 區（綠洲區／北漠／東北漠／西域／商道區／東域／西南漠／南漠）。主商道斜貫，驛站休息站沿道；西端與東南同為綠洲區（紅框）。</p><p>目標池——'+goalPoolText(SILU_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
 '<h3>雪原</h3><p>配件：43 個觀景點、88 段可建路線、9 區（山頂／西稜區／東纜車區／中坡西／中坡東／谷底西／冰湖區／谷底東／溫泉鄉）。山脊牆只有西稜步道與東纜車兩條上山路，山頂三峰成環＋山頂休息站；山頂每站 +6，四角溫泉漏接 −3。</p><p>目標池——'+goalPoolText(XUEYUAN_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
 '<h3>環都（照原版玩法）</h3><p>52 個觀景點、13 區、綠環 8 站、地標牌 11 張（四符號各 2、萬用 2、轉換 1；5 張綠牌），翻到第 5 張綠牌結束本輪。委託抽 2 張公開各 +10。起點固定，不可交叉、不可穿綠環，進出中央須經環線站。萬用可雙軌沿既有段平行畫；轉換立刻再翻一張分岔（本輪前兩次翻牌翻到忽略）。每線主分＝區數×單區最多站；印章外圍 5／角落 10；交會含綠環 3線5／4線15／5線30（2線0；六線完整版 3線4／4線10／5線18／6線28／含環7線40）；綠環漏接 −3/站。藍色起點在外西南區。</p>';
-const RULES_SPECIAL='<h3>環都特殊站模組（選用）</h3>'+specialHTML(null);
+const RULES_SPECIAL='<h3>環都特殊站模組（選用）</h3>'+specialHTML(null)+'<h3>保密、斷線與接手</h3><p>客人只收到已翻的牌與本輪配對：未翻牌組、未來輪次配對、特殊站確認前的目標都不外送。斷線座位保留 30 秒，重連回原座；逾時 AI 接手。房主斷線由在線最久的客人接手，剩餘牌依已知組成重洗、未來配對重抽，原順序不外洩。</p>';
 const RULES_SIMPLE=
 '<h3>怎麼進來</h3><p>平台房間：房主選《觀光路線規劃師》與設定，全員準備按開始直達選圖，不用再建第二間房。</p>'+
-'<h3>怎麼玩</h3><p>1–6 人，八張地圖。標準四回合（5–6 人每人畫六色中的四色）；六線完整版六回合、每人全畫。每回合換筆色，從同色「起點」出發（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張；無計時器，同總分先比單線最高分。</p>'+
+'<h3>怎麼玩</h3><p>1–6 人，八張地圖。標準四回合（5–6 人每人畫六色中的四色）；六線完整版六回合、每人全畫。每回合換筆色，從同色「起點」出發（你的起點會發亮浮動）。全桌翻同一張牌同時行動，全部放完才翻下一張；每張牌 90 秒未放自動跳過，同總分先比單線最高分。</p>'+
 '<p>七圖（霧河／花都／寶島／港灣／水鄉／絲路／雪原）：每輪 19 張牌（四符號各 4、萬用 2、換筆 1），翻到第 8 張綠牌本輪結束。從路線<b>頭尾任一端</b>沿虛線連同符號站，可跳過；不可回本線已到站、同段不可重複。萬用連任一符號；換筆讓下一段可從本線任一站分岔。</p>'+
 '<h3>計分（七圖）</h3><p>每線主分＝<b>經過區數 × 單區最多站</b>。主題點★每座 +2；休息站小屋 +3（花都城門 +2、廣場 +3；絲路驛站 +3、中驛 +4）；雪原／港灣山頂每站 +6。必接站（紅旗）漏接每座 −3（寶島無必接；雪原四座溫泉是必接）。</p>'+
 '<p><b>熱鬧站交會</b>：紅圈站多線相遇，2 線 +1／3 線 +5／4 線 +12／5 線 +22／6 線 +35。<b>大道</b>（金色粗虛線）每段 +1、每線最多 +4。</p>'+
