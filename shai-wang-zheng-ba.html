@@ -50,7 +50,7 @@
 </style></head><body><div class="wrap">
 <section id="home"><div class="hero"><img src="dice-img/cover.jpg" onerror="this.style.display='none'"><div class="t"><h1>骰王爭霸</h1><p>30位英雄（攻擊/爆發/輔助/回血/防禦/陷阱型）・每位27張牌組（專屬＋通用）・專屬骰面與招式・大招不可防</p><p>🪙 樂幣 <b id="coins">0</b></p></div></div>
 <div class="card"><div class="row"><input id="name" maxlength="8" placeholder="名字"><label>人數 <select id="count" onchange="syncModeOptions()"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>模式 <select id="mode" onchange="syncModeOptions()"><option value="ffa">混戰</option><option value="team">組隊</option><option value="tourney">淘汰賽（先贏3場）</option></select></label><label>AI <select id="aiLv"><option value="1">普通</option><option value="2">強</option></select></label></div>
-<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button class="ghost" onclick="openDiceTut()">教學</button><button class="ghost" onclick="openDex()">英雄圖鑑</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button><button class="ghost" onclick="joinSpectate()">觀戰加入</button><input id="rescueInput" maxlength="1" placeholder="救援碼1位數字(換裝置才填)" inputmode="numeric" style="width:170px"></div>
+<div class="row" style="margin-top:10px"><button id="soloBtn" onclick="soloStart()">單人＋AI補位</button><button id="createBtn" onclick="createRoom()">建立房間</button><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="4位房號" style="width:110px"><button id="joinBtn" class="ghost" onclick="joinRoom()">加入房間</button><input id="rescueInput" maxlength="1" placeholder="救援碼1位數字(換裝置才填)" inputmode="numeric" style="width:170px"></div>
 <p class="small" id="roomInfo">先進房再選英雄。2–6人，AI補位；5–6人只組隊不亂鬥（6人3v3、5人2v3）。每位英雄血量不同（混戰3–4人約七成，組隊2v2全額、5–6人約七成）；5人時2人隊補平衡：血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2。</p>
 <div class="row"><button id="startBtn" class="hidden" onclick="hostStart()">房主開始</button><span id="players"></span></div></div>
 <div id="singleBar" class="card hidden"></div><div id="bpPanel" class="card hidden"></div>
@@ -59,19 +59,12 @@
 <div class="card"><h3>規則</h3><p class="small">每位英雄有自己的27張牌組（攻擊/爆發型升級4種、輔助/回血/防禦/陷阱型升級5種，每種各2張，含防禦升級線；專屬行動每種1張＋通用牌11種各1張（解除/轉移狀態、擲骰賺錢、改骰面、直接防禦、再擲、賺戰鬥點），補足27張。回合：狀態結算→收入（+1戰鬥點、抽1牌，先手首回合除外）→主階段出牌/升級/賣牌→擲5顆專屬骰最多3次保留重擲，擲骰牌改骰加傷→選招式與目標→對方防禦結算前可出即時牌（減傷/閃避/反擊，隊友可替擋），再擲防禦骰→第二主階段→棄牌至6張。點手牌放大預覽，確認才出。改骰／重擲牌由玩家自行選骰：重擲2次可兩顆各重擲一次、或同一顆重擲兩次；雙百搭可兩顆各改一次、或同一顆改兩次（AI自動挑最佳）。對方防禦骰改「空」／重擲也由出牌者選哪一顆。占卜留牌、抽牌後棄牌、被迫棄牌、手牌上限棄牌、移除／轉移哪個狀態、目標敵人／隊友、採集抽牌或回血、調和藥劑回血或護盾、墨衡防禦「藥」回血或減傷、赫爾魔血用不用、薇拉盾擊轉多少護盾、武器棄哪張牌，全由玩家自行選，沒選程式不自動代選（AI自動）。升級牌永久生效，同名第二張升Ⅱ級，滿級可賣1戰鬥點。升級Ⅱ級多數有特殊效果、少數純數值，跟技能本身附帶效果分開寫在英雄板（本身附帶／Ⅱ級特殊）。邊框分時機：金=升級、藍=主階段、橘=擲骰、紅=即時，技能名下左邊是牌種、右邊是費用，右下角編號旁標專屬牌。戰鬥點上限15，起手4牌、2戰鬥點。傷害分五種：普通（可擲防禦骰、可加成）、不可防（不擲防禦骰，但即時牌/護盾可擋、可加成）、真傷（不擲防禦骰、攻擊加成不能改，即時牌/護盾可擋）、附屬傷害（打其他敵人、不擲防禦骰、固定值不加成、不算攻擊）、大招（五顆6，完全不可擋不可回應）。真傷/不可防基礎傷害比普通招低；爆發型（白羽、赫爾、影刃、達克、燼玥、剎那）普通招命中蓄1顆「蓄勢」（上限2），真傷/不可防招自行選花幾顆、每顆傷害+2；也可花蓄勢用第二用途(不限次數,每種效果設整場上限):白羽花1顆重擲1顆攻擊骰(整場2顆)、赫爾花1顆移除1個負面狀態(整場2個)、影刃花2顆本次受傷-2(血量18以下或致命時、整場總減2,大招不能減)、達克花2顆第二主階段選2護盾(照角色護盾上限,最高10)或回1血(單次上限1、不超過起始血量、整場限用1次),保命型要蓄滿、跟加傷取捨、燼玥花1顆抽1牌(手牌2張以下、整場1張)、剎那花1顆+2戰鬥點(上限15、整場+4),花不花全由玩家選。附屬傷害主傷高或好抽的招只1點。輔助型好抽期望低的才補傷（曜澄淨光6傷不可防），輔助效果二選一（淨光打人或淨化、墨衡調和藥劑回血或護盾），不全面加傷。望舒「月夢」、諾亞「星軌」token可給隊友：組隊時普通招命中蓄1顆（自己上限2），主階段自行選給哪位隊友，給的次數不限、隊友最多囤2顆，隊友自行選何時花（月夢重擲1顆攻擊骰、星軌本次受傷-2，大招不能減）；沒隊友不蓄。升級費用依增傷期望定價：好抽招+2/+3傷與全招+2傷的升級線I級2戰鬥點、II級3戰鬥點，其餘升級多為2點、強防禦3點。每位6招普通技能（門檻分好抽1、常用2、特色2、強招1，英雄板格子標示）＋大招＋防禦＋被動，每位不同，血量歸零淘汰。30位都有專屬武器，開局就持有、別人不能拿：英雄板武器格點開預覽效果與代價，確認才發動；舊20位每回合限1次，新10位每2回合限1次（森語、璃音、墨衡每3回合限1次）。武器不改大招，目標／棄牌／骰子由玩家自行選。凍結累積2層觸發少重擲＋2傷，燃燒會解凍。暈眩：該回合少1次重擲、招式傷害-1，暈過後免疫暈眩1回合不連控。護盾上限10（薇拉/磐守/塞蓮升級後達10），回血不超過起始血量。5–6人只組隊不亂鬥（6人3v3、5人2v3）；5人時2人隊每回合少1次行動，開局固定補平衡：血量×1.4（七成→約滿血）、+4戰鬥點（起手6點）、+2手牌（起手6張）、普通/不可防招傷害+2（真傷/大招不加），資源怎麼花由玩家自行決定。混戰（3–4人）打中血量最高的領先者（唯一）得1戰鬥點，每回合限1次。1v1後手開局+1戰鬥點補償先手優勢。強武器（直接加傷/真傷/控制）都要付代價：戰鬥點、棄牌、自傷或冷卻，沒有免費引擎。防拖疲勞：第15回合結束後，第16回合開始每回合全員受1、2、3…點疲勞傷害（不可防、護盾不擋），逐回合加傷；同歸於盡時疲勞前血量比例高者勝，比例相同和局。</p></div></section>
 
 <section id="game" class="hidden"><div class="arena"><img class="bg" src="dice-img/arena.jpg" onerror="this.style.display='none'"><div class="fighters" id="fighters"></div></div>
-<div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="openDiceTut()">教學</button><button class="ghost" onclick="leaveGame()">離開</button></div>
+<div class="card"><div class="row"><b id="turnInfo"></b><span id="phaseInfo"></span><span id="cpInfo"></span><button class="ghost" onclick="backRoom()" id="backBtn">🏠 回平台房間換遊戲</button><button class="ghost" onclick="leaveGame()">離開</button></div>
 <div id="targetRow" class="row"></div><h3>骰子（全員都看得到）</h3><p class="small" id="diceInfo"></p><div class="dice" id="dice"></div><div id="defDiceView"></div><div class="row" id="actionRow" style="margin-top:8px"><button id="rollBtn" onclick="act('roll')">擲骰</button><button id="passiveBtn" class="ghost" onclick="previewPassive()">被動</button><button id="weaponBtn" class="ghost" onclick="previewWeapon()">專屬武器</button><button id="burstBtn" class="ghost" onclick="previewBurst()">蓄勢第二用途</button><button id="giftBtn" class="ghost" onclick="previewGift()">輔助token</button><button id="toAbilBtn" onclick="act('toAbility')">選招式</button><button id="defBtn" onclick="act('defense')">擲防禦骰</button><button id="endBtn" onclick="act('endTurn')">結束回合</button></div>
-<h3>英雄板招式（預覽，確認才打）</h3><div id="boardInfo"></div><div class="abil" id="abils"></div><div id="preview" class="card hidden"></div><div id="spectateCard" class="card hidden"></div><div id="specBar" class="card hidden"></div><div id="endStats" class="card hidden"></div>
+<h3>英雄板招式（預覽，確認才打）</h3><div id="boardInfo"></div><div class="abil" id="abils"></div><div id="preview" class="card hidden"></div><div id="spectateCard" class="card hidden"></div>
 <h3>手牌（點牌放大預覽，確認才出）</h3><div class="hand" id="hand"></div><h3>紀錄</h3><div class="log" id="log"></div></div></section>
 </div>
-<div id="dexModal" class="hidden" style="position:fixed;inset:0;background:rgba(20,12,6,.78);z-index:61;overflow:auto;padding:14px"><div class="card" style="max-width:760px;margin:0 auto"><div class="row"><h2 style="margin:0;flex:1">英雄圖鑑・30 位</h2><button class="ghost" onclick="document.getElementById('dexModal').classList.add('hidden')">關閉</button></div><div id="dexBody"></div></div></div>
 <div id="cardModal" class="hidden" onclick="if(event.target===this)closeCard()"><div id="cardModalBox"></div></div>
-<div id="diceTut" style="position:fixed;inset:0;background:rgba(20,12,6,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:14px" onclick="if(event.target===this)closeDiceTut()">
-<div class="card" style="max-width:520px;width:100%;max-height:90dvh;overflow:auto">
-<p class="small" id="diceTutNo"></p><h2 id="diceTutTitle" style="margin:4px 0"></h2><div id="diceTutBody"></div>
-<div class="row" style="margin-top:14px"><button class="ghost" onclick="closeDiceTut()">跳過教學</button>
-<button class="ghost" id="diceTutPrev" onclick="stepDiceTut(-1)">上一步</button>
-<button id="diceTutNext" onclick="stepDiceTut(1)">下一步</button></div></div></div>
 <script>
 /*CORE_START*/
 function A(n,req,dmg,o){return Object.assign({n,req,dmg:dmg||0},o||{})}
@@ -584,7 +577,7 @@ function applyOutnumberedBonus(players,mode){
   for(let i=0;i<OUTNUMBERED.hand;i++)if(q.deck.length)q.hand.push(q.deck.pop());
   q.outnumberedDmg=OUTNUMBERED.dmg});
  return small}
-function newPlayer(name,heroId,isAI,team,scale){let h=HEROES[heroId],hp=Math.round(h.hp*(scale||1));return{name,heroId,isAI:!!isAI,team,hp,maxHp:hp,healCap:hp,cp:2,hand:[],deck:makeDeck(heroId),discard:[],status:{},shield:0,upLevels:{},alive:true,mirror:0,sporeUsed:0,quench:0,rerollPenalty:0,maxRolls:3,starUsed:0,tideUsed:false,nextDmg:0,nextPierce:0,nextBurn:0,nextStun:0,nextPoison:0,nextUndef:false,straightDmg:0,straightStun:false,dmgVsStatus:0,dmgVsPoison:0,atkDebuff:0,defBonusNext:0,defDiceNext:0,reduceNext:0,halveNext:false,evadeNext:false,counterNext:null,undyingNext:false,forceBackstabNext:false,healOnHitNext:0,shieldLater:0,noAttack:false,noAttackNext:false,usedEvadeOnce:false,nextDefEmpty:false,nextDefReroll:false,starBonus:0,lastDice:[],nextExpire:false,reverseScale:0,reverseUsedTurn:false,featherUsed:false,hurtSinceEnd:false,spring:0,springDoubleNext:false,mist:heroId===28,mistTimer:0,shieldGainedTurn:0,sellBonusUsed:0,sellDoubleNext:false,weaponUsedTurn:false,weaponUses:0,weaponCooldown:0,noInstTurn:false,defDicePenalty:0,purePartNext:0,freezeNext:0,evadeCapNext:0,reduceCapNext:0,bet:null,wShieldBreak:0,wCollatTarget:null,wBell:null,wStoneWing:false,wSporeTrap:false,wEmptyNext:false,wBloodCup:false,wFlower:false,wVuln:0,wMoonBet:false,wMoonDraw:0,wAtkDebuffNext:0,wLockPending:null,wLockTarget:null,dealtThisTurn:0,leaderRewardUsed:false,stunImmune:0,burstToken:0,supportToken:0,giftMoon:0,giftStar:0,outnumberedDmg:0,usedOnce:{},stats:{dmg:0,taken:0,heal:0,kills:0,cards:0,ults:0}}}
+function newPlayer(name,heroId,isAI,team,scale){let h=HEROES[heroId],hp=Math.round(h.hp*(scale||1));return{name,heroId,isAI:!!isAI,team,hp,maxHp:hp,healCap:hp,cp:2,hand:[],deck:makeDeck(heroId),discard:[],status:{},shield:0,upLevels:{},alive:true,mirror:0,sporeUsed:0,quench:0,rerollPenalty:0,maxRolls:3,starUsed:0,tideUsed:false,nextDmg:0,nextPierce:0,nextBurn:0,nextStun:0,nextPoison:0,nextUndef:false,straightDmg:0,straightStun:false,dmgVsStatus:0,dmgVsPoison:0,atkDebuff:0,defBonusNext:0,defDiceNext:0,reduceNext:0,halveNext:false,evadeNext:false,counterNext:null,undyingNext:false,forceBackstabNext:false,healOnHitNext:0,shieldLater:0,noAttack:false,noAttackNext:false,usedEvadeOnce:false,nextDefEmpty:false,nextDefReroll:false,starBonus:0,lastDice:[],nextExpire:false,reverseScale:0,reverseUsedTurn:false,featherUsed:false,hurtSinceEnd:false,spring:0,springDoubleNext:false,mist:heroId===28,mistTimer:0,shieldGainedTurn:0,sellBonusUsed:0,sellDoubleNext:false,weaponUsedTurn:false,weaponUses:0,weaponCooldown:0,noInstTurn:false,defDicePenalty:0,purePartNext:0,freezeNext:0,evadeCapNext:0,reduceCapNext:0,bet:null,wShieldBreak:0,wCollatTarget:null,wBell:null,wStoneWing:false,wSporeTrap:false,wEmptyNext:false,wBloodCup:false,wFlower:false,wVuln:0,wMoonBet:false,wMoonDraw:0,wAtkDebuffNext:0,wLockPending:null,wLockTarget:null,dealtThisTurn:0,leaderRewardUsed:false,stunImmune:0,burstToken:0,supportToken:0,giftMoon:0,giftStar:0,outnumberedDmg:0,usedOnce:{}}}
 function counts(dice){let c={};dice.forEach(d=>c[d.sym]=(c[d.sym]||0)+1);return c}
 function parseReq(req){if(req==="U")return{ult:true};if(req[0]==="S")return{straight:+req[1]};if(req[0]==="K")return{kind:+req[1]};let o={},re=/(.)(\d)/g,m;while(m=re.exec(req))o[m[1]]=+m[2];return{syms:o}}
 function reqText(ab){let r=parseReq(ab.req);if(r.ult)return"五顆 6";if(r.straight)return"連號 "+r.straight+" 顆";if(r.kind)return"同點 "+r.kind+" 顆";return Object.entries(r.syms).map(([k,v])=>v+" 顆「"+k+"」").join("＋")}
@@ -805,7 +798,7 @@ function defenseExpect(p){let h=HEROES[p.heroId],d=h.defense,per=0,fc=counts(h.f
  add(d.prevent,h.name==="磐守");add(d.heal);add(d.shieldGain);add(d.choiceHealPrevent);
  return defenseDiceCount(p)*per/6}
 function effectiveHp(p){return p.maxHp+shieldCap(p)+defenseExpect(p)}
-function applyHeal(p,amount,log){if(amount<=0||!p.alive)return;let before=p.hp;p.hp=Math.min(p.healCap,p.hp+amount);if(p.stats)p.stats.heal+=p.hp-before;let overflow=amount-(p.hp-before);
+function applyHeal(p,amount,log){if(amount<=0||!p.alive)return;let before=p.hp;p.hp=Math.min(p.healCap,p.hp+amount);let overflow=amount-(p.hp-before);
  if(overflow>0&&HEROES[p.heroId].name==="塞蓮"){p.shield=Math.min(shieldCap(p),p.shield+overflow);if(log)log(p.name+" 治療溢出轉護盾 +"+overflow)}
  if(log&&p.hp>before)log(p.name+" 回血 "+(p.hp-before))}
 function applyShield(p,amount){if(amount<=0)return;
@@ -883,7 +876,7 @@ function applyFreeze(target,amt,log,source){if(!amt||!target.alive)return;
   let fd=2+(source&&heroName(source)==="凜雪"&&upLv(source,1)>=1?2:0);
   target.hp-=fd;target.hurtSinceEnd=true;log(target.name+" 凍結觸發：受傷 "+fd+"，下回合少 1 次重擲")}}
 function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let from=players[fromIdx],t=players[toIdx],fh=HEROES[from.heroId];
- ctx=ctx||{};let _tAlive=t.alive;
+ ctx=ctx||{};
  /* 玩家主動權：真人被迫棄牌/選狀態/選回血或護盾時不自動代選，排入 choiceQueue 等本人選（AI/模擬維持自動） */
  let deferQ=(q)=>{if(ctx.deferChoices&&ctx.choiceQueue){ctx.choiceQueue.push(q);return true}return false};
  let forcedDiscard=(player,idx,reason)=>{if(!player.hand.length||player.hp<=0)return;
@@ -1127,8 +1120,6 @@ function resolveAttack(players,fromIdx,toIdx,ab,dmgBase,defInfo,log,ctx){let fro
    if(ab.freezeAll)applyFreeze(q,ab.freezeAll,log,from)}});
  if(ab.freezeAll&&coll<=0)applyFreeze(t,ab.freezeAll,log,from);
  players.forEach(q=>{if(q.hp<=0&&q.alive){q.hp=0;q.alive=false;log(q.name+" 淘汰")}});
- if(from.stats){from.stats.dmg+=dealt;if(ab.ult)from.stats.ults++}if(t.stats)t.stats.taken+=dealt;
- if(_tAlive&&!t.alive&&from.stats)from.stats.kills++;
  return dealt}
 function upkeep(p,log){let s=p.status;
  if(s.burn){p.hp-=2;p.hurtSinceEnd=true;s.burn--;log(p.name+" 燃燒 -2");if(s.burn<=0)delete s.burn}
@@ -2159,18 +2150,10 @@ return `<button class="pick ${h.id===selHero?'sel':''}" ${dis?'disabled style="o
 const AI_NAMES=["阿鐵","小葵","阿嵐","小雪","阿墨","小羽","阿璃","小燼","阿霧","小汐","阿諾","小鈴"];
 function aiNameFor(ps,heroId){let used=new Set(ps.map(p=>p.name));for(let k=0;k<AI_NAMES.length;k++){let n=AI_NAMES[(heroId+k*5+ps.length)%AI_NAMES.length];if(!used.has(n))return n}return AI_NAMES[heroId%AI_NAMES.length]+"・"+HEROES[heroId].name}
 function myName(){let n=($("name").value||"旅人").slice(0,8);localStorage.setItem("leyou-name",n);return n}
-function openDex(){const el=document.getElementById("dexBody");
- el.innerHTML=HEROES.map((h,i)=>"<div style='border-bottom:1px solid rgba(255,233,184,.25);padding:10px 0'>"
-  +"<b>"+h.name+"</b>・"+(HERO_TYPES[i]||"")+"・"+h.race+"・血量 "+h.hp+"<br>"
-  +"<span class='small'>骰面："+h.faces.join(" ")+"｜被動「"+h.passive.n+"」"+h.passive.desc+"｜防禦「"+h.defense.n+"」"+h.defense.dice+" 顆</span><br>"
-  +"<span class='small'>招式："+h.abilities.map(a=>a.n+"（"+a.req+(a.dmg?"・"+a.dmg+"傷":"")+"）").join("、")+"</span>"
-  +(h.weapon?"<br><span class='small'>專屬武器「"+h.weapon.n+"」"+h.weapon.desc+"</span>":"")
-  +"</div>").join("");
- document.getElementById("dexModal").classList.remove("hidden")}
-function soloStart(){if(guestMode||(state&&!state.over))return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
+function soloStart(){if(guestMode)return;isHost=true;myIdx=0;let n=+$("count").value,mode=$("mode").value;if(mode==="tourney"){startGame([{name:myName(),heroId:selHero,isAI:false},{name:"AI對手",heroId:(selHero+1+Math.floor(Math.random()*29))%30,isAI:true}],"ffa");return}
  let ps=[{name:myName(),heroId:selHero,isAI:false}];let used=new Set([selHero]);while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}startGame(ps,mode)}
 function syncModeOptions(){if(guestMode)return;let n=+$("count").value,ffa=$("mode").querySelector('option[value="ffa"]'),tou=$("mode").querySelector('option[value="tourney"]');ffa.disabled=n>=5;tou.disabled=n>=5;ffa.textContent=n>=5?"混戰（5–6人不可選）":"混戰";if(n>=5&&$("mode").value!=="team")$("mode").value="team"}
-function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);list=dcDedupeHeroes(list);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),hostIdx:0,players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);q.joinedAt=p.joinedAt||(Date.now()+i);q.wasHuman=!p.isAI;q.offline=false;q.offlineSince=null;q.takeover=false;q.left=false;q.seatHash=p.seatHash||null;q.rescueHash=null;q.rescueUsed=false;return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins,diceView:null,defDiceView:null,cardView:null,spectators:[],startedAt:Date.now(),deadline:null,deadlineActor:null};
+function startGame(list,mode){if(list.length>=5)mode="team";let scale=hpScale(list.length,mode);list=dcDedupeHeroes(list);state={gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),hostIdx:0,players:list.map((p,i)=>{let q=newPlayer(p.name,p.heroId,p.isAI,mode==="team"?(i%2):i,scale);q.hand=q.deck.splice(0,4);q.joinedAt=p.joinedAt||(Date.now()+i);q.wasHuman=!p.isAI;q.offline=false;q.offlineSince=null;q.takeover=false;q.left=false;q.seatHash=p.seatHash||null;q.rescueHash=null;q.rescueUsed=false;return q}),mode,turn:0,round:1,fatigueWinnerTeam:null,fatigueDraw:false,phase:"main",dice:[],rolls:0,target:1,pending:null,pendingChoices:[],defChoice:null,defHealChoice:null,afterChoices:null,log:[],over:false,firstTurn:true,tourneyWins,diceView:null,defDiceView:null,cardView:null};
  secondPlayerBonus(state.players);let smallTeam=applyOutnumberedBonus(state.players,mode);
  log(`開局 ${list.length}人，血量照各英雄（比例 ${Math.round(scale*100)}%）。${list.length===2?"後手+1戰鬥點補償先手優勢。":""}${smallTeam!=null?"5人2v3：2人隊補平衡——血量×1.4（約滿血）、開局+4戰鬥點、+2手牌、普通/不可防招傷害+2（真傷/大招不加）。":""}`);$("home").classList.add("hidden");$("game").classList.remove("hidden");if(isHost)dcIssueRescueCodes();dcRecordTourneyUsed();sync();render();maybeAI();dcStartWatch()}
 function log(s){state.log.unshift(s);state.log=state.log.slice(0,80)}
@@ -2224,7 +2207,6 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
    let _pc=state.players[actor]&&state.players[actor].hand[idx];
    let ctx=ctxFor(actor);let r=playCard(ctx,idx,choice);
    if(!r.ok){if(actor===myIdx)log("不能出牌："+r.reason);else return}
-   if(r.ok&&state.players[actor].stats)state.players[actor].stats.cards++;
    if(_pc)state.cardView={actor,idx,card:cardSnap(_pc),diceSel:choice&&choice.changes?{changes:choice.changes}:null,played:true};
    mergeChoices(ctx.choiceQueue)}
  else if(type==="sell"){if(actor!==state.turn||!["main","main2","roll","ability"].includes(state.phase))return;
@@ -2330,7 +2312,7 @@ function doAct(type,data,actor){if(!state||state.over)return;let p=cur();
    else if(q.type==="look3"){if(!Number.isInteger(data)||!q.cards[data])return;
     let keep=q.cards[data],rest=q.cards.filter((c,i)=>i!==data);
     pl.hand.push(keep);pl.deck.unshift(...rest);
-    log(pl.name+" 占卜自行選留 1 張，其餘放牌庫底")}
+    log(pl.name+" 占卜自行選留「"+keep.n+"」，其餘放牌庫底")}
    else if(q.type==="cleanse"){if(!pl.status[data])return;
     delete pl.status[data];
     if(data==="poison"){delete pl.status.poisonPerm;delete pl.status.poisonCp}
@@ -2371,12 +2353,7 @@ function finishEndTurn(){let p=cur();
      checkOver();if(state.over){sync();render();return}
      if(!cur().alive){do{state.turn=(state.turn+1)%state.players.length}while(!cur().alive)}}
    startTurn()}
-let _actGuard={};
-function act(type,data){
- if(["playCard","sell","roll","ability","defense","endTurn","weapon","burstSecond","giveToken","giftToken","passive","choice","defChoice","defHealChoice"].includes(type)){
-  let k=type+":"+JSON.stringify(data==null?null:data),now=Date.now();
-  if(_actGuard[k]&&now-_actGuard[k]<800)return;_actGuard[k]=now}
- if(type==="endTurn"&&state&&state.turn===myIdx&&state.phase==="main"&&!confirm("還沒擲骰就結束回合？這回合不會攻擊。"))return;if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
+function act(type,data){if(type==="endTurn"&&state&&state.turn===myIdx&&state.phase==="main"&&!confirm("還沒擲骰就結束回合？這回合不會攻擊。"))return;if(!isHost){if(conn)conn.send({t:"act",type,data,actor:myIdx});return}
  if(!state)return;
  if(["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(type)){doAct(type,data,myIdx);return}
  if(cur().isAI)return;doAct(type,data,myIdx)}
@@ -2432,21 +2409,12 @@ function maybeAI(){if(!isHost||!state||state.over)return;
 let _voiceTeamSent='x';
 function reportVoiceTeam(){let team=null;if(state&&state.mode==="team"&&state.players&&state.players[myIdx]){let tm=state.players[myIdx].team;if(tm===0||tm===1)team=tm}
 if(team===_voiceTeamSent)return;_voiceTeamSent=team;try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'leyou-voice-team',team:team},'*')}catch(e){}}
-let _shaiMusicState='';
-function render(){if(!state)return;
- try{if(window.LeMusic){let want=state.over?'settle':'battle';
-  if(want!==_shaiMusicState){_shaiMusicState=want;
-   if(want==='settle'){let me=state.players[myIdx];
-    LeMusic.settle(!!(me&&!state.fatigueDraw&&(me.alive
-     ||state.fatigueWinnerTeam===me.team
-     ||state.players.some(q=>q.alive&&q.team===me.team))))}
-   else LeMusic.play('battle')}}}catch(e){}reportVoiceTeam();dcSaveSession();dcUpdateBar();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
+function render(){if(!state)return;reportVoiceTeam();dcSaveSession();dcUpdateBar();if(state.over&&!state.fatigueDraw)award(state.players.find(q=>q.alive)||state.players.filter(q=>q.team===state.fatigueWinnerTeam).sort((a,b)=>b.hp/b.maxHp-a.hp/a.maxHp)[0]);let p=cur();
  $("fighters").innerHTML=state.players.map((q,i)=>`<div class="fighter ${i===myIdx?'':'enemy'} ${q.alive?'':'dead'}"><img alt="${HEROES[q.heroId].name}" src="${HEROES[q.heroId].img}" onerror="this.onerror=null;this.src='dice-img/arena.jpg'"><div class="tag"><b>${q.name}</b> ${HEROES[q.heroId].name}<br>❤️${q.hp}/${q.maxHp} 🛡️${q.shield} ⚡${q.cp} ${Object.keys(q.status).filter(k=>!["poisonPerm","poisonCp"].includes(k)).map(k=>(STATUS_ZH[k]||k)+(k==="freeze"?q.status.freeze+"層":"")).join("、")}${q.mist?" 霧隱":""}${q.spring?" 彈簧"+q.spring:""}${q.reverseScale?" 逆鱗+"+q.reverseScale:""}${HEROES[q.heroId].type==="爆發型"?" 蓄勢"+(q.burstToken||0)+"/2":""}${SUPPORT_GIFT[HEROES[q.heroId].name]?" "+SUPPORT_GIFT[HEROES[q.heroId].name].n+"蓄"+(q.supportToken||0)+"/2":""}${q.giftMoon?" 月夢"+q.giftMoon+"/2":""}${q.giftStar?" 星軌"+q.giftStar+"/2":""}${q.outnumberedDmg?" 以少打多招+2":""}${dcSeatLabel(q)}<br>🂠手牌${q.hand.length} ${DECKS[q.heroId].slice(0,2).map((c,sl)=>upLv(q,sl)?"⬆"+c.n.replace("・強化","")+" "+["","Ⅰ","Ⅱ"][upLv(q,sl)]:"").filter(Boolean).join(" ")}<div class="hpbar"><i style="width:${Math.max(0,q.hp/q.maxHp*100)}%"></i></div></div></div>`).join("");
  $("turnInfo").textContent=(state.over?"結束":"第"+(state.round||1)+"回合・輪到："+p.name)+((state.round||1)>=16?"・疲勞 "+fatigueDamageForRound(state.round)+" 傷/回合":(state.round||1)===15?"・下回合起疲勞加傷":"");$("phaseInfo").textContent="階段："+({main:"主階段",roll:"擲骰 "+state.rolls+"/"+p.maxRolls,ability:"選招式",defense:"防禦",main2:"第二主階段"})[state.phase];
  $("cpInfo").textContent="戰鬥點 "+p.cp+"・升級："+(allUpgradeCards(p.heroId).map(({card:c,slot})=>c.n+" "+["未升級","Ⅰ級","Ⅱ級"][upLv(p,slot)]).join("、"));
  $("targetRow").innerHTML="<span>目標：</span>"+state.players.map((q,i)=>q.alive&&q.team!==p.team?`<button ${myIdx===state.turn?'':'disabled'} class="${state.target===i?'':'ghost'}" onclick="act('target',${i})">${q.name}</button>`:"").join("");
- {let dv=state.diceView;if(dv&&dv.seq!==_diceAnimSeq){let _first=_diceAnimSeq===-1;_diceAnimSeq=dv.seq;_diceAnimUntil=Date.now()+700;
-   if(!_first)try{window.LeSfx&&LeSfx.play(dv.kind==='roll'?'dice':dv.kind==='keep'?'lock':'magic')}catch(e){}}
+ {let dv=state.diceView;if(dv&&dv.seq!==_diceAnimSeq){_diceAnimSeq=dv.seq;_diceAnimUntil=Date.now()+700}
   let anim=dv&&Date.now()<_diceAnimUntil;
   $("diceInfo").textContent=state.dice.length?((dv&&dv.label?dv.label+"。":"")+"目前："+state.dice.map(d=>d.sym+d.num+(d.keep?"🔒":"")).join(" ")+"・鎖定 "+state.dice.filter(d=>d.keep).length+"/"+state.dice.length+" 顆"+(myIdx===state.turn&&!p.isAI?"（點骰鎖定，再點放下）":"")):("輪到 "+p.name+"，尚未擲骰");
   $("dice").innerHTML=state.dice.map((d,i)=>`<button class="die ${d.keep?'keep':''} ${myIdx===state.turn&&!p.isAI?'':'viewonly'} ${anim&&dv.rolled.includes(i)?(dv.kind==='roll'?'rolling':'changed'):''}" title="${d.keep?'已鎖定':''}" ${myIdx===state.turn&&!p.isAI?`onclick="act('keep',${i})"`:''}>${d.sym}<small>${d.num}${d.keep?'・🔒已鎖定':''}</small></button>`).join("")||"<span class='small'>尚未擲骰</span>";
@@ -2503,8 +2471,8 @@ function render(){if(!state)return;
    `<div class="dice" style="margin-top:8px">${dc.dice.map((d,i)=>
     `<button class="die" ${mine2?"":"disabled"} onclick="act('defChoice',${i})">${d.sym}<small>${d.num}・第${i+1}顆</small></button>`).join("")}</div>`+
    (mine2?"":`<p class="small">等 ${state.players[dc.chooser].name} 選擇…</p>`)}
- let handP=myIdx>=0?(state.players[myIdx]||p):null;
- $("hand").innerHTML=!handP?"<span class='small'>觀眾席：各玩家手牌張數 "+state.players.map(q=>q.name+" "+q.hand.length+"張").join("、")+"（內容不公開）</span>":handP.hand.map((c,i)=>cardHTML(c,i,false).replace('class="tcard','class="tcard'+(state.cardView&&state.cardView.actor===myIdx&&state.cardView.idx===i&&!state.cardView.played?' viewing':''))).join("")||"<span class='small'>沒有手牌</span>";
+ let handP=state.players[myIdx]||p;
+ $("hand").innerHTML=handP.hand.map((c,i)=>cardHTML(c,i,false).replace('class="tcard','class="tcard'+(state.cardView&&state.cardView.actor===myIdx&&state.cardView.idx===i&&!state.cardView.played?' viewing':''))).join("")||"<span class='small'>沒有手牌</span>";
  {let cv=state.cardView,sp=$("spectateCard");
   if(cv&&cv.card){let who=state.players[cv.actor],h=HEROES[who.heroId];
    let sel=cv.diceSel&&cv.diceSel.changes&&cv.diceSel.changes.length?"改骰選擇："+cv.diceSel.changes.map((ch,j)=>"第"+(j+1)+"次選第"+(ch.die+1)+"顆"+(ch.num?"→"+h.faces[ch.num-1]+ch.num:"")+(ch.targetDie!=null?"↔對方第"+(ch.targetDie+1)+"顆":"")).join("；"):""; 
@@ -2517,21 +2485,6 @@ function render(){if(!state)return;
  if(state.peek&&state.peek.for===myIdx){$("preview").classList.remove("hidden");
   $("preview").innerHTML="👁 "+state.peek.text+' <button class="ghost" onclick="document.getElementById(\'preview\').classList.add(\'hidden\')">知道了</button>'}
  $("log").innerHTML=state.log.map(s=>"<div>"+s+"</div>").join("");
- {const sb=$("specBar"),names=state.spectators||[];
-  if(names.length||myIdx<0){sb.classList.remove("hidden");
-   sb.innerHTML="<b>👀 觀眾席</b> "+(names.length?names.map(n=>"<span class='tag'>"+n+"</span>").join(" "):"（尚無觀眾）")
-    +(myIdx<0?' <span class="row" style="display:inline-flex;gap:6px;margin-left:8px">'+["加油！","好招！","太刺激了！","穩住！"].map(t=>'<button class="ghost" onclick="cheer(\''+t+'\')">'+t+"</button>").join("")+"</span>":"")}
-  else{sb.classList.add("hidden");sb.innerHTML=""}}
- {const es=$("endStats");
-  if(state.over){es.classList.remove("hidden");
-   const rows=state.players.map((q,i)=>({q,i,st:q.stats||{dmg:0,taken:0,heal:0,kills:0,cards:0,ults:0}}))
-    .sort((a,b)=>b.st.dmg-a.st.dmg||b.st.kills-a.st.kills);
-   const me=state.players[myIdx];
-   const coinTxt=myIdx<0?"觀眾不發樂幣":me&&me.left?"中途退出，樂幣不領":me&&me.takeoverAtEnd?"AI 接手打完，樂幣不領（打完前重連才領）":"樂幣：勝隊 +90／敗隊 +40（每局一次）";
-   es.innerHTML="<h3>結算數據・第 "+(state.round||1)+" 回合結束"+(state.startedAt?"・用時 "+Math.max(1,Math.round((Date.now()-state.startedAt)/60000))+" 分鐘":"")+"</h3>"
-    +"<p class='small'>"+coinTxt+"・招式傷害/承傷/回血/擊殺/出牌/大招</p>"
-    +rows.map((r,ri)=>"<div class='row' style='justify-content:space-between;border-bottom:1px solid rgba(255,233,184,.2);padding:6px 0'><span>"+(ri===0&&r.st.dmg>0?"🏅 ":"")+r.q.name+"（"+HEROES[r.q.heroId].name+"）"+(r.q.alive?"":"・已淘汰")+"</span><span>傷害 "+r.st.dmg+"・承傷 "+r.st.taken+"・回血 "+r.st.heal+"・擊殺 "+r.st.kills+"・出牌 "+r.st.cards+"・大招 "+r.st.ults+"</span></div>").join("")}
-  else{es.classList.add("hidden");es.innerHTML=""}}
  $("backBtn").style.display=roomCode?"":"none"}
 function preview(i){let p=cur(),a=HEROES[p.heroId].abilities[i],t=state.players[state.target];pendingAbil=i;
  let extra=(a.pure||a.ult)?0:(p.reverseScale||0)+(p.spring?p.spring*(a.springDouble?2:1):0)
@@ -2559,49 +2512,8 @@ function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[nu
  window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode));peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
  peer.on("connection",c=>hostConnHandler(c));
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
-
-/* 手牌不外洩（2026-12-28）：逐收件人脫敏——他人手牌/牌庫只給張數（null佔位），
-   占卜待選牌、peek 只給本人，座位/救援 hash 不外送。接手時依張數重抽。 */
-function viewFor(idx){
-  let v=JSON.parse(JSON.stringify(state));
-  v.players.forEach((q,i)=>{
-    if(i!==idx){
-      q.hand=Array(q.hand.length).fill(null);
-      q.deck=Array(q.deck.length).fill(null);
-    }else{
-      q.deck=Array(q.deck.length).fill(null);
-    }
-    q.seatHash=null;q.rescueHash=null;
-  });
-  if(Array.isArray(v.pendingChoices))v.pendingChoices.forEach(q=>{
-    if(q.player!==idx){if(q.cards)q.cards=q.cards.map(()=>null);q.reason=null}
-  });
-  if(v.peek&&v.peek.for!==idx)v.peek=null;
-  if(v.cardView&&!v.cardView.played&&v.cardView.actor!==idx)v.cardView=null; /* 正在選的未打出牌不外洩，打出後才公開 */
-  return v;
-}
-function dcRedrawHidden(){
-  if(!state)return;
-  state.players.forEach(q=>{
-    let needHand=q.hand.some(c=>!c),needDeck=q.deck.some(c=>!c);
-    if(!needHand&&!needDeck)return;
-    let pool=makeDeck(q.heroId);
-    let remove=cards=>{(cards||[]).forEach(c=>{if(!c)return;
-      let i=pool.findIndex(x=>x.n===c.n&&x.slot===c.slot);if(i>=0)pool.splice(i,1)})};
-    remove(q.discard);
-    if(!needHand)remove(q.hand);
-    if(needHand)q.hand=pool.splice(0,q.hand.length);
-    if(needDeck)q.deck=pool.splice(0,q.deck.length);
-  });
-}
-function hostConnHandler(c){conns.push(c);c.on("close",()=>{if(c._spec&&state&&state.spectators){state.spectators=state.spectators.filter(n=>n!==c._specName);sync();render()}if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){dcMarkOffline(c._idx)}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp","cheer"].includes(d.t))return;
-if(d.t==="cheer"){if(c._spec&&["加油！","好招！","太刺激了！","穩住！"].includes(d.text)&&state){log("👀 觀眾 "+(c._specName||"觀眾")+"："+d.text);sync();render()}return}
-if(d.t==="join"&&d.spectate){c._spec=true;c._specName=String(d.name||"觀眾").slice(0,8);
- if(state){state.spectators=[...new Set([...(state.spectators||[]),c._specName])];log("👀 "+c._specName+" 進觀眾席（看不到未揭曉手牌）")}
- c.send({t:"joined",idx:-1,code:roomCode,spectate:true});
- if(state)c.send({t:"state",state:viewFor(-1)});else c.send({t:"lobby",lobby:pubLobby(lobby)});
- if(state){sync();render()}return}if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
-if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:viewFor(c._idx)});return}
+function hostConnHandler(c){conns.push(c);c.on("close",()=>{if(state&&c._idx!=null&&state.players[c._idx]&&!state.over&&!conns.some(o=>o!==c&&o._idx===c._idx&&o.open)){dcMarkOffline(c._idx)}});c.on("data",d=>{if(!d||!["join","quit","act","pick","bp"].includes(d.t))return;if(d.t==="join"){let tok=(typeof d.token==="string"&&d.token.length>=16&&d.token.length<=80)?d.token:null;
+if(c._idx!=null){c.send({t:"joined",idx:c._idx,code:roomCode});if(state)c.send({t:"state",state:JSON.parse(JSON.stringify(state))});return}
 let seat=tok?seatTokens.indexOf(tok):-1;
 if(seat<0&&state&&tok)seat=state.players.findIndex(q=>q.wasHuman&&q.seatHash&&q.seatHash===dcHash(tok));
 if(seat<0&&state&&d.rescue)seat=state.players.findIndex(q=>q.wasHuman&&q.rescueHash&&!q.rescueUsed&&q.rescueHash===dcHash(dcNormRescue(d.rescue)));
@@ -2609,8 +2521,8 @@ if(seat>=0&&(state||seat>0)){if(state&&(!state.players[seat]||!state.players[sea
 conns.forEach(o=>{if(o!==c&&o._idx===seat){o._idx=null;try{o.close()}catch(e){}}});c._idx=seat;if(tok)seatTokens[seat]=tok;
 if(state){let q=state.players[seat];let wasTake=q.takeover;q.offline=false;q.offlineSince=null;q.takeover=false;q.isAI=false;if(tok)q.seatHash=dcHash(tok);
  if(d.rescue&&q.rescueHash===dcHash(dcNormRescue(d.rescue))){q.rescueUsed=true;dcIssueRescueFor(seat,c)}
- log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:viewFor(seat)});sync();render()}
-else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,seat))lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby:pubLobby(lobby)});if(bpState)c.send({t:"bp",bp:bpState,lobby:pubLobby(lobby)});showLobby();broadcast({t:"lobby",lobby})}return}
+ log(q.name+(wasTake?" 重連回原座，AI 接手結束":" 重連回原座"));c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"state",state:JSON.parse(JSON.stringify(state))});sync();render()}
+else{lobby[seat].name=String(d.name||lobby[seat].name).slice(0,8);if(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30&&!heroTakenBy(d.heroId,seat))lobby[seat].heroId=d.heroId;c.send({t:"joined",idx:seat,code:roomCode});c.send({t:"lobby",lobby});if(bpState)c.send({t:"bp",bp:bpState,lobby});showLobby();broadcast({t:"lobby",lobby})}return}
 if(state||bpState){c.send({t:"full"});return}if(SINGLE&&lobby.filter(p=>!p.isAI).length>=SINGLE.humans){c.send({t:"full"});return}if(lobby.length>=6){c.send({t:"full"});return}
 let _hid=(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0;if(heroTakenBy(_hid,-1)||(isTourney()&&Array.isArray(d.tourneyUsed)&&d.tourneyUsed.includes(_hid)))_hid=dcFirstFreeHero(d.tourneyUsed);lobby.push({name:String(d.name||"玩家").slice(0,8),heroId:_hid,isAI:false,ready:false,joinedAt:Date.now(),seatHash:tok?dcHash(tok):null,tourneyUsed:Array.isArray(d.tourneyUsed)?d.tourneyUsed:[]});seatTokens.push(tok);c._idx=lobby.length-1;c.send({t:"joined",idx:lobby.length-1,code:roomCode});showLobby();broadcast({t:"lobby",lobby});maybeSingleStart()}
   else if(d.t==="pick"){let actor=c._idx;if(actor!=null&&lobby[actor]&&!lobby[actor].isAI&&!state&&!bpState){if(Array.isArray(d.tourneyUsed))lobby[actor].tourneyUsed=d.tourneyUsed;
@@ -2621,51 +2533,19 @@ let _hid=(Number.isInteger(d.heroId)&&d.heroId>=0&&d.heroId<30)?d.heroId:0;if(he
   else if(d.t==="act"){let actor=c._idx;if(state&&actor!=null&&state.players[actor]&&!state.players[actor].isAI&&(state.turn===actor||["playCard","sell","defense","weapon","burstSecond","giveToken","giftToken","defChoice","defHealChoice","choice","passive","viewCard"].includes(d.type)))doAct(d.type,d.data,actor)}})}
 function seatToken(){let k="diceking-seat-"+roomCode,v=null;try{v=localStorage.getItem(k)}catch(e){}
  if(!v){v="s"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);try{localStorage.setItem(k,v)}catch(e){}}return v}
-let spectating=false;
-function joinSpectate(){spectating=true;joinRoom()}
-function cheer(txt){if(conn&&conn.open)conn.send({t:"cheer",text:txt})}
 function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true;isHost=false;lockGuestControls();roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房號要4位數字";return}
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
- peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:spectating?null:seatToken(),rescue:spectating?null:dcMyRescue(),spectate:!!spectating,tourneyUsed:isTourney()?tourneyUsedMine():[]}));
+ peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:seatToken(),rescue:dcMyRescue(),tourneyUsed:isTourney()?tourneyUsedMine():[]}));
   conn.on("close",()=>{dcGuestHostLost();if(intentionalLeave||reconnectTries>=99||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"）";setTimeout(()=>{if(!intentionalLeave&&!isHost)joinRoom(roomCode,true)},1500)});
-  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;if(d.spectate)spectating=true;$("roomInfo").textContent=d.spectate?"觀眾席：看完整對戰與紀錄，看不到未揭曉手牌，可按加油":SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
+  conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;$("roomInfo").textContent=SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
    else if(d.t==="full"){reconnectTries=99;if(!SINGLE){guestMode=false;isHost=true;lockGuestControls()}$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
    else if(d.t==="rescue"){dcSaveMyRescue(d.code)}else if(d.t==="state"){state=d.state;dcStartWatch();dcRecordTourneyUsed();reconnectTries=0;$("home").classList.add("hidden");$("game").classList.remove("hidden");render()}
    else if(d.t==="back"){markQuit();location.href="index.html?room="+roomCode+"&name="+encodeURIComponent(myName())+"&host=0"}})});
  peer.on("error",e=>$("roomInfo").textContent="連線錯誤："+e.type)}
 function showLobby(){$("players").textContent="玩家："+lobby.map(p=>p.name+"（"+HEROES[p.heroId].name+"）").join("、");renderHeroes();singleUI()}
-function pubLobby(lb){return (lb||[]).map(q=>({...q,seatHash:null}))}
-function broadcast(d){if(d&&d.lobby)d={...d,lobby:pubLobby(d.lobby)};conns.forEach(c=>{try{c.send(d)}catch(e){}})}
-/* 時限（2026-12-29）：每個決策階段 120 秒（防禦/待選/回合），逾時自動推進不卡局：
-   防禦自動擲、待選取預設、回合自動結束。deadline 公開倒數。 */
-let _dlSig="";
-function deadlineActor(){if(!state||state.over)return null;
- if(state.pendingChoices&&state.pendingChoices.length)return state.pendingChoices[0].player;
- if(state.defChoice)return state.defChoice.chooser;
- if(state.defHealChoice)return state.defHealChoice.chooser;
- if(state.phase==="defense"&&state.pending)return state.pending.to;
- return state.turn}
-function armTurnTimer(){if(!isHost||!state||state.over){if(state){state.deadline=null;state.deadlineActor=null}_dlSig="";return}
- const a=deadlineActor(),q=state.players[a];
- if(a==null||!q||q.isAI||q.left){state.deadline=null;state.deadlineActor=null;_dlSig="";return}
- const sig=[a,state.phase,state.round,state.turn,state.pending?state.pending.to:-1,
-   state.pendingChoices&&state.pendingChoices[0]?state.pendingChoices[0].type:""].join(":");
- if(sig!==_dlSig){_dlSig=sig;state.deadline=Date.now()+120000;state.deadlineActor=a}}
-setInterval(()=>{const el=document.getElementById("phaseInfo");
- if(state&&state.deadline&&el&&!state.over){const left=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
-  const q=state.players[state.deadlineActor];
-  if(q)el.textContent=el.textContent.replace(/・⏱.*$/,"")+"・⏱ "+q.name+" "+left+" 秒"}
- if(!isHost||!state||state.over||!state.deadline||Date.now()<state.deadline)return;
- const a=state.deadlineActor;state.deadline=null;_dlSig="";
- log("⏱ 時限到，自動推進（"+(state.players[a]?state.players[a].name:"")+"）");
- if(state.pendingChoices&&state.pendingChoices.length){const q0=state.pendingChoices[0];
-   doAct("choice",q0.type==="cleanse"?["burn","poison","stun","freeze"].find(k=>state.players[q0.player].status[k]):q0.type==="healShield"?"heal":0,q0.player)}
- else if(state.defChoice)doAct("defChoice",0,state.defChoice.chooser);
- else if(state.defHealChoice)doAct("defHealChoice",0,state.defHealChoice.chooser);
- else if(state.phase==="defense"&&state.pending)doAct("defense",null,state.pending.to);
- else doAct("endTurn",null,state.turn)},500);
-function sync(){armTurnTimer();if(isHost&&state)conns.forEach(c=>{if(c._idx!=null)try{c.send({t:"state",state:viewFor(c._idx)})}catch(e){}else if(c._spec)try{c.send({t:"state",state:viewFor(-1)})}catch(e){}})}
-function hostStart(){if(state&&!state.over)return;if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
+function broadcast(d){conns.forEach(c=>{try{c.send(d)}catch(e){}})}
+function sync(){if(isHost&&state)broadcast({t:"state",state:JSON.parse(JSON.stringify(state))})}
+function hostStart(){if(SINGLE){maybeSingleStart(true);return}if(guestMode||!isHost)return;let n=Math.max(lobby.length,+$("count").value),mode=$("mode").value;let ps=[...lobby];let used=new Set(ps.map(p=>p.heroId));
  while(ps.length<n){let h;do{h=Math.floor(Math.random()*30)}while(used.has(h));used.add(h);ps.push({name:aiNameFor(ps,h),heroId:h,isAI:true})}
  startGame(ps,mode==="tourney"?"ffa":mode)}
 
@@ -2864,7 +2744,7 @@ function dcGuestHostLost(){if(isHost||!state||state.over||intentionalLeave)retur
 function dcBecomeHost(){if(!state||state.over)return;let old=state.hostIdx||0;
  isHost=true;guestMode=false;lockGuestControls();state.hostIdx=myIdx;conns=[];
  let oq=state.players[old];if(oq&&oq.wasHuman&&!oq.left){oq.offline=true;oq.offlineSince=oq.offlineSince||Date.now();oq.takeover=true;oq.isAI=true}
- dcRedrawHidden();log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手；他人手牌／牌庫已依張數重抽（原內容不外洩）");
+ log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手");
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
  let tryPeer=()=>{peer=new Peer(peerId(roomCode));
   peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;$("roomInfo").textContent="你已接任房主，房號 "+roomCode;sync();render();maybeAI();if(state.phase==="defense")aiDefenseStep()});
@@ -2888,7 +2768,7 @@ function dcRestoreSession(){try{let s=JSON.parse(localStorage.getItem("diceking-
  joinRoom(roomCode,true);return true}catch(e){return false}}
 setTimeout(()=>{if(!state)dcRestoreSession()},300);
 
-</script><script src="rulebook.js"></script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="sfx.js?v=1"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
+</script><script src="rulebook.js"></script><style>/*骰王:規則書籤不蓋內文 縮小移左下半透明*/#rbBtn{top:auto;bottom:10px;left:0;padding:7px 5px;font-size:12px;opacity:.72}#rbBtn:hover,#rbBtn:focus-visible,#rbBtn:active{opacity:1}</style><style>/*防誤觸:下拉重整/邊緣返回*/
 html,body{overscroll-behavior:none!important}
 *{overscroll-behavior:contain}
 </style>
@@ -3006,45 +2886,6 @@ html,body{overscroll-behavior:none!important}
 }
 @media(max-width:950px) and (max-height:600px) and (orientation:landscape){
  #game .fighter img{height:88px}.tag{font-size:12px}
-}
-</style>
-<script>
-document.addEventListener('pointerdown',function(){
- try{if(window.LeMusic&&!state)LeMusic.play('select')}catch(e){}},{capture:true});
-</script>
-<script>
-const DICE_TUT=[
- {t:"一回合怎麼走",b:"<p>狀態結算 → 收入（+1 戰鬥點、抽 1 牌，先手首回合除外）→ <b>主階段</b>出牌／升級／賣牌 → <b>擲 5 顆專屬骰</b>選招式攻擊 → 對方防禦結算 → <b>第二主階段</b>再出牌 → 結束回合，手牌超過 6 張要棄到 6 張（每棄 1 張 +1 戰鬥點）。</p><p>起手 4 張牌、2 戰鬥點，戰鬥點上限 15。</p>"},
- {t:"擲骰：鎖定與重擲",b:"<p>每回合最多擲 <b>3 次</b>。點骰子<b>鎖定</b>想留的（發金光），再按擲骰只重擲沒鎖的；再點一次放下。</p><p>全員都看得到你的骰面、鎖了哪幾顆。湊招式需要的骰面，或用改骰／重擲牌調整——改哪顆由你自己選，程式不代選。</p>"},
- {t:"選招式打人",b:"<p>按「選招式」後，英雄板上<b>亮起</b>的招式是骰面與戰鬥點都夠的；點招式預覽、選目標，確認才打。沒亮就是條件不夠。</p><p>傷害分五種：<b>普通</b>（可擲防禦骰）、<b>不可防</b>與<b>真傷</b>（不擲防禦骰，即時牌／護盾可擋）、<b>附屬傷害</b>（固定值打其他敵人）、<b>大招</b>（五顆 6，完全不可擋不可回應）。</p>"},
- {t:"被打時怎麼防",b:"<p>輪到你防禦時，先想想有沒有<b>即時牌</b>（減傷／閃避／反擊，組隊時隊友也可替擋），再按「擲防禦骰」——防禦骰面照英雄板上的防禦表減傷。</p><p>護盾先擋傷害（上限 10），回血不超過起始血量。</p>"},
- {t:"牌與升級",b:"<p>點手牌放大預覽，<b>確認才出</b>，取消不花費用；賣牌 +1 戰鬥點。金邊是升級牌（永久生效，同名第二張升Ⅱ級，滿級可賣）、藍邊主階段、橘邊擲骰時、紅邊即時。</p><p>占卜留哪張、棄哪張、移除哪個狀態、目標選誰——全部你自己選，沒選不會自動代選。別人點牌預覽時你也看得到他看的牌。</p>"},
- {t:"勝負與疲勞",b:"<p>血量歸零淘汰；混戰活到最後、組隊滅掉對方全隊獲勝。拖太久會痛：第 <b>16 回合</b>起每回合疲勞傷害遞增，逼大家分出勝負。</p><p>凍結累積 2 層少重擲又多受傷、燃燒會解凍；暈眩少 1 次重擲且招式傷害 −1，暈過後免疫暈眩 1 回合。每個決策階段 120 秒，逾時自動推進不卡局。朋友可用房號「觀戰加入」進觀眾席加油，看不到未揭曉手牌。忘記細節看下方規則書，英雄圖鑑在首頁。</p>"}];
-let _diceTutIdx=0;
-function renderDiceTut(){const st=DICE_TUT[_diceTutIdx];
- document.getElementById('diceTutNo').textContent='教學 '+(_diceTutIdx+1)+' / '+DICE_TUT.length;
- document.getElementById('diceTutTitle').textContent=st.t;
- document.getElementById('diceTutBody').innerHTML=st.b;
- document.getElementById('diceTutPrev').disabled=_diceTutIdx===0;
- document.getElementById('diceTutNext').textContent=_diceTutIdx<DICE_TUT.length-1?'下一步':'開始玩'}
-function openDiceTut(){_diceTutIdx=0;renderDiceTut();document.getElementById('diceTut').style.display='flex'}
-function closeDiceTut(){document.getElementById('diceTut').style.display='none';
- try{localStorage.setItem('leyou-diceking-tutorial-seen','1')}catch(e){}}
-function stepDiceTut(d){const n=_diceTutIdx+d;
- if(n<0)return;if(n>=DICE_TUT.length){closeDiceTut();return}_diceTutIdx=n;renderDiceTut()}
-/* 首次開局自動跳教學一次（本機旗標；之後按「教學」重看） */
-(function(){let seen=false;try{seen=!!localStorage.getItem('leyou-diceking-tutorial-seen')}catch(e){}
- if(seen)return;const iv=setInterval(()=>{try{
-  if(typeof state!=='undefined'&&state&&!state.over){clearInterval(iv);openDiceTut()}
- }catch(e){clearInterval(iv)}},600);
- setTimeout(()=>clearInterval(iv),120000)})();
-</script>
-<style>/*一屏補齊2026-12-29:手機直屏對局 shell 固定 100dvh,卡片區內捲,手牌/行動黏底*/
-@media(max-width:700px) and (orientation:portrait){
- #game:not(.hidden){height:calc(100dvh - 16px);display:flex;flex-direction:column;overflow:hidden}
- #game .arena{flex:none;min-height:0}.fighters{min-height:0;padding:6px}.fighter img{height:84px}
- #game>.card{flex:1;min-height:0;overflow-y:auto;margin:6px 0}
- .hand{position:sticky;bottom:0;background:rgba(43,29,18,.97);z-index:24;padding:6px 2px}
 }
 </style>
 </body></html>

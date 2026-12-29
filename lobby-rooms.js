@@ -17,9 +17,7 @@ var GAMES={dnd:{name:'異界冒險團',icon:'🐉',max:8,coverIdx:0},
   dice:{name:'鍛骰之路',icon:'🎲',max:4,coverIdx:4},
   chen:{name:'沉鐘戰線',icon:'🔔',max:6,coverIdx:5},
   nextstation:{name:'觀光路線規劃師',icon:'🚇',max:6,coverIdx:6},
-  diceking:{name:'骰王爭霸',icon:'👑',max:6,coverIdx:7},
-  tag:{name:'雙星之契',icon:'⭐',max:1,coverIdx:8},
-  wugang:{name:'霧港拍賣夜',icon:'🔨',max:8,coverIdx:10}};
+  diceking:{name:'骰王爭霸',icon:'👑',max:6,coverIdx:7}};
 var rooms={};        /* code -> {code,host,game,players,max,status,locked,seen,src} */
 var filter='all';
 var sb=null,channel=null,channelState='init',trackedKey='',lastTrackJson='';
@@ -88,7 +86,7 @@ function render(){
     var badge=full?'<span class="lrBadge full">已滿</span>'
       :(r.status==='playing'?'<span class="lrBadge play">遊戲中</span>':'<span class="lrBadge wait">等待中</span>');
     return '<div class="lrRoom" data-code="'+r.code+'">'+
-      (cover?'<img alt="" src="'+cover+'" onerror="if(this.src.indexOf(\'games-yuanan\')>-1&&!this.dataset.fb){this.dataset.fb=1;this.src=\'img/cover.jpg\'}else this.style.opacity=0">':'<div class="lrIcon">'+g.icon+'</div>')+
+      (cover?'<img alt="" src="'+cover+'">':'<div class="lrIcon">'+g.icon+'</div>')+
       '<div class="lrInfo"><div class="lrName">'+esc(g.name)+(r.locked?' 🔒':'')+'</div>'+
       '<div class="lrMeta">房號 '+r.code+' · '+r.players+'/'+r.max+' 人</div>'+
       '<div class="lrHost">👑 '+esc(r.host)+' 的房間</div>'+
