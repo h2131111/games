@@ -1474,10 +1474,14 @@ function showEnd(g){
  $('btn-again').disabled=mode==="guest";
  $('btn-again').textContent=mode==="guest"?"等房主重開":"再來一局";
  $('endModal').classList.add('on');
- try{const k="nextstation-award-"+g.seed;
-  if(!localStorage.getItem(k)){localStorage.setItem(k,"1");
+ try{const k="leyou-coins-awards-planner";let done=[];try{done=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}if(!Array.isArray(done))done=[];
+  /* 舊版 nextstation-award-<seed> 遷移進固定清單，清單進 save-sync 雲端同步，換裝置不重領 */
+  for(let i=0;i<localStorage.length;i++){const ok=localStorage.key(i);if(ok&&ok.indexOf("nextstation-award-")===0){const sd=ok.slice(18);if(done.indexOf(sd)<0)done.push(sd)}}
+  const seed=String(g.seed);
+  if(done.indexOf(seed)<0){done.push(seed);localStorage.setItem(k,JSON.stringify(done.slice(-200)));
    const coins=parseInt(localStorage.getItem("leyou-coins")||"300",10);
-   localStorage.setItem("leyou-coins",String(coins+40));toast("完成一局，樂幣 +40")}}catch(e){}}
+   localStorage.setItem("leyou-coins",String(coins+40));toast("完成一局，樂幣 +40")}
+  else localStorage.setItem(k,JSON.stringify(done.slice(-200)))}catch(e){}}
 
 /* ---------- 選地圖（投票／房主選；環都霧河花都寶島港灣水鄉絲路雪原八張全可玩） ---------- */
 const MAP_LIST=[

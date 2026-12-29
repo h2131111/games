@@ -3918,7 +3918,7 @@ function guestSkinAllowed(charId,skinIdx,acct,name,owned){
   if(a.indexOf("24174eae")===0||nm==="h2131111")return idx;
   var un=Array.isArray(owned)?owned.slice(0,300):[];
   if(un.indexOf(charId+":"+idx)>=0||(idx===1&&un.indexOf(charId)>=0))return idx;
-  if(isFemaleThreeOnly(charId)&&idx===4&&(un.indexOf(charId+":5")>=0||un.indexOf(charId+":4")>=0))return idx;
+  if(charId!=="cat"&&isFemaleThreeOnly(charId)&&idx===4&&(un.indexOf(charId+":5")>=0||un.indexOf(charId+":4")>=0))return idx;
   return def;
 }
 function createRoom(){
@@ -5541,7 +5541,7 @@ function leOwnerAll(){try{var p=JSON.parse(localStorage.getItem('leyou-profile')
  localStorage.setItem("leyou-niya-swim-open-v1","1");}catch(e){}})();
 function skinUnlocked(key,idx){if(leOwnerAll())return true;
  if(CHARS[key]&&CHARS[key].skins[idx]&&CHARS[key].skins[idx].price===0)return true;
- var un=unlockedSkins();if(un.indexOf(key+":"+idx)>=0||(idx===1&&un.indexOf(key)>=0))return true;if(isFemaleThreeOnly(key)&&idx===4&&(un.indexOf(key+":5")>=0||un.indexOf(key+":4")>=0))return true;return false}
+ var un=unlockedSkins();if(un.indexOf(key+":"+idx)>=0||(idx===1&&un.indexOf(key)>=0))return true;if(key!=="cat"&&isFemaleThreeOnly(key)&&idx===4&&(un.indexOf(key+":5")>=0||un.indexOf(key+":4")>=0))return true; /* 妮亞泳裝cat:5與蕾絲cat:4各自購買，不連帶解鎖 */return false}
 function mySkinFor(key){var def=(typeof SKIN_DEFAULT!=="undefined"&&SKIN_DEFAULT[key]!=null)?SKIN_DEFAULT[key]:0;var sel=skinSelMap()[key];var idx=sel==null?def:clampSkin(sel);if(isFemaleThreeOnly(key)&&idx===5&&!(key==="cat"&&skinUnlocked(key,5)))idx=4;if(CHARS[key]&&idx>=CHARS[key].skins.length)idx=def;return skinUnlocked(key,idx)?idx:def}
 function setSkinSel(key,idx){try{var o=skinSelMap();o[key]=clampSkin(idx);localStorage.setItem("leyou-card-skin-sel",JSON.stringify(o))}catch(e){}}
 function charImg(ch,skinIdx){var s=ch.skins&&ch.skins[Math.min(clampSkin(skinIdx),ch.skins.length-1)];return s?s.img:ch.img}

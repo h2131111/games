@@ -1016,6 +1016,7 @@ window.__chenSingleState=()=>SINGLE?{humans:PARTY.humans,ai:PARTY.ai,ain:SINGLE.
  arrived:SINGLE_STATE.arrived,aiAdded:SINGLE_STATE.aiAdded,started:SINGLE_STATE.started,obj:SINGLE_STATE.obj,
  names:{...SINGLE_STATE.names},phase:S?S.phase:null}:null;
 function startChapter(obj){
+ if(!S.gameKey)S.gameKey="ch1-"+Date.now()+"-"+Math.random().toString(36).slice(2,10); /* 本局固定去重鍵，結算重入/重整不重領 */
  S.obj=obj;S.phase="build";S.buildIdx=0;
  heroes().forEach(u=>{u.deck=poolFor(u.id).concat(chosenLevelCards(u.id)).map(d=>makeCard(u.id,d));
   u.hand=[];u.discard=[];u.lost=[];u.exclude=[];shuffle(u.deck);drawHand(u);});
@@ -2251,7 +2252,7 @@ function finish(win,text){
  $("endTitle").textContent=win?"本章完成":"本章失敗";
  $("endText").textContent=text+"（第 "+S.round+" 輪・"+S.party.total+" 人隊伍：真人 "+S.party.humans+"＋AI "+S.party.ai+"・敵人等級 Lv"+S.foeLevel+"）";
 if(win){S.gold+=8;S.xp+=10;}
- var _coinAward=win?150:50;try{var _ck="leyou-coins-awards-chenzhong",_done=JSON.parse(localStorage.getItem(_ck)||"[]");var _gid="ch1-"+Date.now()+"-"+S.round;_done.push(_gid);localStorage.setItem(_ck,JSON.stringify(_done.slice(-50)));localStorage.setItem("leyou-coins",String((parseInt(localStorage.getItem("leyou-coins")||"300",10)||300)+_coinAward));}catch(e){_coinAward=0;}
+ var _coinAward=win?150:50;try{var _ck="leyou-coins-awards-chenzhong",_done=JSON.parse(localStorage.getItem(_ck)||"[]");if(!Array.isArray(_done))_done=[];var _gid=S.gameKey||("ch1-legacy-"+S.round);if(_done.indexOf(_gid)>=0){_coinAward=0;}else{_done.push(_gid);localStorage.setItem(_ck,JSON.stringify(_done.slice(-50)));localStorage.setItem("leyou-coins",String((parseInt(localStorage.getItem("leyou-coins")||"300",10)||300)+_coinAward));}}catch(e){_coinAward=0;}
  SAVE.gold+=S.gold;SAVE.xp+=S.xp;if(win)SAVE.ch1=true;
  const levelLog=[];
  heroes().forEach(u=>{const before=levelOf(u.id);
