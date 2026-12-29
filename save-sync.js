@@ -18,15 +18,17 @@ var KEYS=[
  /* 刃與契戰績/連勝/AI難度 */
  'leyou-card-hero-stats','leyou-card-streak','leyou-card-ai-diff',
  /* 每日登入/遊玩/獎勵去重（防換裝置重領） */
- 'leyou-daily','leyou-plays','leyou-coins-awarded','leyou-coins-awards-hezuo','leyou-coins-awards-shop',
+ 'leyou-daily','leyou-coins-daily-v1','leyou-plays','leyou-coins-awarded','leyou-coins-awards-hezuo','leyou-coins-awards-shop',
+ 'leyou-coins-awards-wugang','leyou-coins-awards-dice','leyou-coins-awards-chenzhong','leyou-card-daily-coins','leyou-shuangxing-last-award','leyou-shuangxing-unlock',
  /* 五儲存格（四款團名/時間/成員ID/快照）＋遠岸存檔 */
- 'leyou-slots-v1','leyou-yuanan-save-v1','leyou-yuanan-unlock','leyou-shuangxing-unlock','leyou-yuanan-skins','leyou-yuanan-skin-sel',
+ 'leyou-slots-v1','leyou-yuanan-save-v1','leyou-yuanan-unlock','leyou-yuanan-skins','leyou-yuanan-skin-sel',
  /* 名字 */
  'leyou-room-name','dczpt_name'
 ];
 var UNION={'leyou-owned-frames':1,'leyou-owned-skins':1,'leyou-owned-bubbles':1,
  'leyou-skins-hezuo':1,'leyou-card-skins':1,'leyou-dice-skins':1,'dczpt_cleared_v1':1,
- 'leyou-shuangxing-unlock':1,'leyou-coins-awarded':1,'leyou-coins-awards-hezuo':1,'leyou-coins-awards-shop':1};
+ 'leyou-shuangxing-unlock':1,'leyou-coins-awarded':1,'leyou-coins-awards-hezuo':1,'leyou-coins-awards-shop':1,
+ 'leyou-coins-awards-wugang':1,'leyou-coins-awards-dice':1,'leyou-coins-awards-chenzhong':1};
 var META_KEY='leyou-save-meta';
 var sb=null,userId=null,ready=false,suppress=false,pushTimer=null,lastPushedJson=null,syncing=false;
 var origSet=Storage.prototype.setItem,origRemove=Storage.prototype.removeItem;
@@ -69,6 +71,16 @@ function mergeKey(k,local,lt,cloud,ct){
     return{v:JSON.stringify({unlocked:unlocked,sel:sel}),t:Math.max(lt||0,ct||0)};}
   if(UNION[k])return{v:unionVal(local,cloud),t:Math.max(lt||0,ct||0)};
   if(k==='leyou-card-hero-stats'||k==='leyou-plays')return{v:maxDeep(local,cloud),t:Math.max(lt||0,ct||0)};
+  if(k==='leyou-coins-daily-v1'||k==='leyou-card-daily-coins'||/^leyou-coins-awards-/.test(k)){
+    var x=parse(local),y=parse(cloud);
+    if(x&&y&&typeof x==='object'&&typeof y==='object'&&x.date&&y.date){
+      if(x.date!==y.date)return x.date>y.date?{v:local,t:lt}:{v:cloud,t:ct};
+      var o={};Object.keys(y).forEach(function(f){o[f]=y[f]});Object.keys(x).forEach(function(f){o[f]=x[f]});
+      ['claimed','got','count'].forEach(function(f){if(typeof x[f]==='number'||typeof y[f]==='number')o[f]=Math.max(x[f]||0,y[f]||0)});
+      ['keys','claimed'].forEach(function(f){if(Array.isArray(x[f])||Array.isArray(y[f])){
+        var seen={},arr=[];([].concat(y[f]||[],x[f]||[])).forEach(function(v){if(!seen[v]){seen[v]=1;arr.push(v)}});o[f]=arr;}});
+      if(x.loginDate===x.date||y.loginDate===y.date)o.loginDate=x.date;
+      return{v:JSON.stringify(o),t:Math.max(lt||0,ct||0)};}}
   if(k==='leyou-daily'){
     var dl=Date.parse(local),dc=Date.parse(cloud);
     if(!isNaN(dl)&&!isNaN(dc))return dl>=dc?{v:local,t:lt}:{v:cloud,t:ct};}
