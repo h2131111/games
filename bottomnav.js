@@ -43,7 +43,7 @@ function collapsed(){try{return localStorage.getItem('leyou-nav-collapsed')==='1
 function setCollapsed(v){try{localStorage.setItem('leyou-nav-collapsed',v?'1':'0')}catch(e){}
  document.body.classList.toggle('leNavCollapsed',v);arrow.textContent=v?'▲':'▼';apply();}
 var tempExpand=false;
-function autoCollapse(){try{return !!(window.__leNavAutoCollapse&&window.__leNavAutoCollapse())}catch(e){return false}}
+function autoCollapse(){try{if(window.__leNavAutoCollapse&&window.__leNavAutoCollapse())return true;var fw=document.getElementById('frameWrap');return !!(fw&&fw.style.display==='block')}catch(e){return false}} /* online27-43 房間頁進遊戲底欄自動收起，不蓋遊戲底部56px；箭頭可展開 */
 function roomShellOpen(){var w=document.getElementById('roomFrameWrap');return !!(w&&w.classList.contains('open'))}
 function shellGame(){ /* 房間殼裡已進遊戲：維持遊戲中自動收起 */
  if(!roomShellOpen())return false;
