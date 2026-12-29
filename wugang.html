@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online11-local（觀戰席/遺物圖鑑/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online12（半拆封效果露兩字或明寫未知、不留空白；前版 online11 觀戰席/遺物圖鑑/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
 <style>
 body{margin:0;font-family:sans-serif;color:#f3ead8;background:#0d1620}
 .wrap{max-width:480px;margin:auto;min-height:100dvh;background:linear-gradient(rgba(10,18,28,.55),rgba(10,18,28,.9)),radial-gradient(ellipse at 50% 18%,#24384e,#0d1620 70%);padding:14px;box-sizing:border-box}
@@ -335,7 +335,7 @@ function stripImg(r){let o={...r};delete o.img;return o}
 function sanitizeOwned(r,isMe){return{di:r.di,school:r.school,name:r.name,icon:r.icon,pts:r.pts,curse:!!r.curse,cond:r.cond,key:r.key,fx:isMe?r.fx:(r.curse?'☠️ 詛咒遺物。代價只有得標者知道，別人看不到。':r.fx),curseKind:isMe?(r.curseKind||null):null,curseLeft:isMe?r.curseLeft:undefined}}
 function sanitizePair(r,viewer){let seal=viewer?effSeal(viewer,r):r.seal;
  if(seal==='unknown')return{seal:'unknown',di:0,school:0};
- if(seal==='half')return{seal:'half',di:r.di,school:r.school,src:r.src,heat:r.heat,cond:r.cond,est:r.est,hint:r.hint,aura:r.aura,halfFx:r.halfFx,fxText:(r.halfFx&&!r.curse&&r.fx!=='無')?r.fx.slice(0,2)+'████':'未知'};
+ if(seal==='half')return{seal:'half',di:r.di,school:r.school,src:r.src,heat:r.heat,cond:r.cond,est:r.est,hint:r.hint,aura:r.aura,halfFx:r.halfFx,fxText:(r.halfFx&&!r.curse&&r.fx&&r.fx!=='無'&&r.fx.length>=2)?r.fx.slice(0,2)+'████':'未知'}; // 半拆封兩種都明示：露效果前兩字＋遮罩，或寫「未知」，永不空白
  return{seal:'open',di:r.di,school:r.school,name:r.name,icon:r.icon,pts:r.pts,cond:r.cond,fx:r.curse?'未知':r.fx}}
 function sanitizeResult(res,viewerId){return{k:res.k,winnerId:res.winnerId,winnerName:res.winnerName,bids:res.bids,item:sanitizeOwned(res.item,res.winnerId===viewerId)}}
 function makeView(S,viewerId){let viewer=S.players.find(p=>p.id===viewerId);
@@ -471,8 +471,8 @@ function promoteToHost(){if(!lastBackup)return;mode='host';S=restoreBackup(lastB
 function cardHTML(r,k){let me=meView();let canBid=view.phase==='bid'&&me&&!me.submitted;
  let inner='';
  if(r.seal==='unknown')inner='<div class="seal">完全未知 · 霧封死了</div><img class="relicimg" style="filter:brightness(0) blur(2px);opacity:.85" src="'+imgOf(r)+'"><div class="nm">？？？</div><div><small>效果：未知</small></div>';
- else if(r.seal==='half')inner='<div class="seal">半拆封</div><div class="relicwrap"><img class="relicimg halfsil" src="'+imgOf(r)+'" alt="半拆封剪影"></div><div class="nm">？？？</div><div class="clues">'+schools[r.school]+icons[r.school]+' · 來源：'+esc(r.src)+' 市場：'+esc(r.heat)+'<br>品相：'+esc(r.cond)+' 估價：'+r.est[0]+'~'+r.est[1]+'分<br>份量：'+esc(r.hint)+'<br>氣息：'+esc(r.aura)+'<br>效果：'+esc(r.fxText)+'</div>';
- else inner='<div class="seal">全開</div><div class="relicwrap"><img class="relicimg" src="'+imgOf(r)+'" alt="'+esc(r.name)+'"><div class="cond cond-'+esc(r.cond)+'"></div></div><div class="nm">'+esc(r.icon)+' '+esc(r.name)+'</div><div class="clues">'+schools[r.school]+'流派 · '+r.pts+'分<br>效果：'+esc(r.fx)+'</div>';
+ else if(r.seal==='half'){let fxTxt=(r.fxText&&String(r.fxText).trim())?String(r.fxText):'未知';let leaked=fxTxt.includes('████');inner='<div class="seal">半拆封 · '+(leaked?'效果露兩字':'效果未知')+'</div><div class="relicwrap"><img class="relicimg halfsil" src="'+imgOf(r)+'" alt="半拆封剪影"></div><div class="nm">？？？</div><div class="clues">'+schools[r.school]+icons[r.school]+' · 來源：'+esc(r.src||'未知')+' 市場：'+esc(r.heat||'未知')+'<br>品相：'+esc(r.cond||'未知')+' 估價：'+(r.est?r.est[0]+'~'+r.est[1]:'未知')+'分<br>份量：'+esc(r.hint||'未知')+'<br>氣息：'+esc(r.aura||'未知')+'<br>效果：'+esc(fxTxt)+(leaked?'（只露前兩字）':'（半拆封未露出）')+'</div>'}
+ else inner='<div class="seal">全開</div><div class="relicwrap"><img class="relicimg" src="'+imgOf(r)+'" alt="'+esc(r.name)+'"><div class="cond cond-'+esc(r.cond)+'"></div></div><div class="nm">'+esc(r.icon)+' '+esc(r.name)+'</div><div class="clues">'+schools[r.school]+'流派 · '+r.pts+'分<br>效果：'+esc(r.fx||'未知')+'</div>';
  let stepper=canBid?'<div class="stepper"><button data-step="'+k+':-1">-1</button><div class="bv" id="bv'+k+'">'+myBids[k]+'</div><button data-step="'+k+':1">+1</button><button class="all" data-all="'+k+'">全押</button></div>':'';
  return '<div class="pcard" id="pcard'+k+'">'+inner+stepper+'</div>'}
 function awardWugangCoins(){if(!view||view.phase!=='over'||!view.gameId||coinAwardFor===view.gameId)return;coinAwardFor=view.gameId;
