@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online17（C家清單：換房主版號探測、房主重整快照回復、斷線逾30秒回座、矮螢幕送出鍵、開標先看全員出價再拆封、120件改名配圖、8人座位4x2、出價數字28px封標狀態、封派解除生效、樂幣台北換日；前版 online16 拍賣師進場說話/aiSay上台詞條、遺物玻璃展示台聚光去背感放大、結算對帳攤開不藏摺疊、同分揭曉明寫、教學改版面內不遮擋、按鈕44px、topbar不拆詞；前版 online15 半拆封黑色剪影只看輪廓邊光、全開彩色效果全文分數詛咒都看得到、完全未知霧遮更黑、標籤白話；前版 online14 拿掉價值範圍與熱度欄位、只留品相氣息等模糊線索、客人資料不外洩；前版 online13 移除遊戲內圖鑑入口、遺物資料與生成邏輯保留；前版 online12 半拆封效果露兩字或明寫未知、不留空白；前版 online11 觀戰席/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online18（機制必修：詛咒解除鈕移出價區上方+剩餘輪數、解除1格燈塔成套免費、未解每輪扣2分、心跳10秒房主異常斷線接手+舊房主探測降級、分數0-16拉開、線索份量氣息品相與真值相關、半拆封露字可露詛咒、AI出價貼近價值看線索、成套獎勵調降、剩行動換分上限10、市集成套得標返還1格、噬藏真隨機、規則書補齊；前版 online17 C家清單：換房主版號探測、房主重整快照回復、斷線逾30秒回座、矮螢幕送出鍵、開標先看全員出價再拆封、120件改名配圖、8人座位4x2、出價數字28px封標狀態、封派解除生效、樂幣台北換日；前版 online16 拍賣師進場說話/aiSay上台詞條、遺物玻璃展示台聚光去背感放大、結算對帳攤開不藏摺疊、同分揭曉明寫、教學改版面內不遮擋、按鈕44px、topbar不拆詞；前版 online15 半拆封黑色剪影只看輪廓邊光、全開彩色效果全文分數詛咒都看得到、完全未知霧遮更黑、標籤白話；前版 online14 拿掉價值範圍與熱度欄位、只留品相氣息等模糊線索、客人資料不外洩；前版 online13 移除遊戲內圖鑑入口、遺物資料與生成邏輯保留；前版 online12 半拆封效果露兩字或明寫未知、不留空白；前版 online11 觀戰席/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
 <style>
 body{margin:0;font-family:sans-serif;color:#f3ead8;background:#0d1620}
 .wrap{max-width:480px;margin:auto;min-height:100dvh;background:linear-gradient(rgba(10,18,28,.55),rgba(10,18,28,.9)),radial-gradient(ellipse at 50% 18%,#24384e,#0d1620 70%);padding:14px;box-sizing:border-box}
@@ -236,6 +236,9 @@ small,#bidbox small,#reveal .say,#aucsay .who{font-size:12px}
  .pcard .clues{max-height:8dvh;overflow:auto}
  #bidbox small{display:none}
 }
+#liftbox{display:none;flex:none;margin:5px 0}
+#liftbox .btn{background:#8e2f3f;color:#fff;font-size:16px;padding:10px}
+@media(max-height:720px){#liftbox .btn{padding:8px;font-size:15px}}
 </style></head>
 <body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>霧港拍賣夜</h1><span style="white-space:nowrap"><button class="btn" id="rulesbtn" style="float:none;white-space:nowrap">規則書</button><button class="btn" id="musicbtn" style="float:none;white-space:nowrap">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span></div><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
@@ -244,6 +247,7 @@ small,#bidbox small,#reveal .say,#aucsay .who{font-size:12px}
 <div id="statusStrip"></div>
 <div class="card" id="waitPanel"></div>
 <div id="pair"></div>
+<div id="liftbox"></div>
 <div class="card" id="bidbox"><div>兩件同時出價（付籌碼）：合計 <b id="bidv">0</b> 格 <span id="sealstate">未封標</span> <span id="debt"></span></div>
 <small>得標付一半現在扣、下一輪再扣一半；整輪都出0付看戲費1格，有出價沒得標不付。</small>
 <button class="btn" id="go">送出出價</button></div>
@@ -276,17 +280,17 @@ DEFS.forEach((list,si)=>list.forEach((d,di)=>{if(RELIC_NAMES[si]&&RELIC_NAMES[si
 let relics=[];
 // 半拆封只給模糊感覺：份量感覺與氣息都帶誤導，不寫約幾分、不寫代價
 function fuzzyFeel(pts){let r=Math.random();
- if(pts>=8)return r<.65?'強大氣息，沉甸甸的':r<.9?'不輕不重':'輕飄飄的';
- if(pts>=5)return r<.4?'強大氣息':r<.8?'不輕不重':'輕飄飄的';
- if(pts>=4)return r<.2?'強大氣息':r<.7?'不輕不重':'輕飄飄的';
- return r<.1?'強大氣息':r<.45?'不輕不重':'輕飄飄的'}
+ // 份量與真分數相關（online18）：強大≈11-16分、不輕不重≈5-10、輕飄飄≈0-4，留約三成誤導
+ if(pts>=11)return r<.7?'強大氣息，沉甸甸的':r<.92?'不輕不重':'輕飄飄的';
+ if(pts>=5)return r<.18?'強大氣息':r<.85?'不輕不重':'輕飄飄的';
+ return r<.05?'強大氣息':r<.3?'不輕不重':'輕飄飄的'}
 function fuzzyAura(curse,special){let pool=['神秘的氣息','疑似有什麼','感覺藏著什麼','沒什麼特別感覺','有點說不上來','氣息未知，什麼都感覺不到','好像有、好像沒有','霧太濃，感覺被遮住了','安靜得有點奇怪'];
  // 更糊弄：氣息與真身幾乎脫鉤，未知/被遮住佔大宗；詛咒只極輕微偏神秘，疑似有什麼多半是假的
- let w=[1,1,1,1.2,1.2,2.2,1.4,1.6,1];if(curse){w[0]+=.3;w[8]+=.3}if(special){w[0]+=.2}
+ let w=[1,1,1,1.2,1.2,2.2,1.4,1.6,1];if(curse){w[0]+=1.2;w[8]+=1.2;w[3]*=.4}else{w[3]+=1}if(special){w[0]+=.2}
  let t=w.reduce((a,b)=>a+b,0),r=Math.random()*t;
  for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[5]}
 function buildRelics(){let rs=[];
-DEFS.forEach((list,s)=>list.forEach((d,di)=>{let pts=Math.max(2,Math.min(9,d[2]+Math.floor(Math.random()*5)-2));let curse=Math.random()<(pts>=7?.35:pts>=5?.18:.07);let fx=['無',''];if(!curse&&Math.random()<(pts<=4?.7:.3))fx=GEN_FX[s][Math.floor(Math.random()*3)];if(curse)fx=['詛咒','curse'];let cond=['完好','蒙塵','裂紋','霧纏'][Math.floor(Math.random()*4)];rs.push({di,img:IMGS[s+'-'+di],name:d[0],icon:d[1],pts,fx:fx[0],key:fx[1],school:s,curse,cond,src:['沉船打撈','夜鴉密藏','市集典當','燈塔保管','霧獸巢穴','無名委託'][Math.floor(Math.random()*6)],hint:fuzzyFeel(pts),aura:fuzzyAura(curse,!!fx[1]),halfFx:Math.random()<.5})}));
+DEFS.forEach((list,s)=>list.forEach((d,di)=>{let base=d[2];let pts=Math.max(0,Math.min(16,[0,0,0,2,4,6,9,13,16][base]+Math.floor(Math.random()*3)-1));let curse=Math.random()<(base>=7?.35:base>=5?.18:.07);let fx=['無',''];if(!curse&&Math.random()<(base<=4?.42:.18))fx=GEN_FX[s][Math.floor(Math.random()*3)];if(curse)fx=['詛咒','curse'];let cond=pts>=11?(Math.random()<.6?'完好':['蒙塵','霧纏'][Math.floor(Math.random()*2)]):pts<=4?(Math.random()<.6?'裂紋':'蒙塵'):['完好','蒙塵','裂紋','霧纏'][Math.floor(Math.random()*4)];rs.push({di,img:IMGS[s+'-'+di],name:d[0],icon:d[1],pts,fx:fx[0],key:fx[1],school:s,curse,cond,src:['沉船打撈','夜鴉密藏','市集典當','燈塔保管','霧獸巢穴','無名委託'][Math.floor(Math.random()*6)],hint:fuzzyFeel(pts),aura:fuzzyAura(curse,!!fx[1]),halfFx:Math.random()<.5})}));
 
 // 詛咒代價6種：只有得標者知道，別人看不到
 const CURSES={
@@ -338,7 +342,7 @@ $('spots').onclick=endSpot;
 
 // ---- 計分（沿用正版）----
 function has(p,key){return(p.own||[]).some(r=>r.key===key)}
-const SET_TABLES=[[0,0,3,7],[0,0,3,7,12],[0,0,4,9],[0,0,4,9,15],[0,0,3,7,12],[0,0,3,8]];
+const SET_TABLES=[[0,0,2,3],[0,0,2,3,5],[0,0,2,4],[0,0,2,4,6],[0,0,2,3,5],[0,0,2,3]]; // online18 成套獎勵調降，數量流不再壓過看線索
 const SET_CAPS=[3,4,3,4,4,3];
 function schoolCount(p,s){return p.own.filter(r=>r.school===s).length}
 function setBonusForCount(c,s=0){let cap=SET_CAPS[s],tab=SET_TABLES[s];if(c<=cap)return tab[c]||0;return tab[cap]+setBonusForCount(c-cap,s)}
@@ -347,40 +351,42 @@ function hasCurse(p,k){return p.own.some(r=>r.curseKind===k)}
 function schoolSetActive(p,s){return effCount(p,s)>=2&&!(p.locked||[]).includes(s)}
 function setBonus(p){let b=0;for(let s=0;s<6;s++){if((p.locked||[]).includes(s))continue;b+=setBonusForCount(effCount(p,s),s)}return b}
 function wreckBonus(p){return schoolSetActive(p,3)?schoolCount(p,3):0}
-function schoolFxText(p){let t=[];if(schoolSetActive(p,0))t.push('🌊潮汐成套：每輪+1行動');if(schoolSetActive(p,1))t.push('🐦‍⬛夜鴉成套：看得到AI出價範圍');if(schoolSetActive(p,2))t.push('🦑霧獸成套：免看戲費');if(schoolSetActive(p,3))t.push('⚓沉船成套：沉船遺物每件+1分');if(schoolSetActive(p,4))t.push('🗼燈塔成套：詛咒解除只要2格');if(schoolSetActive(p,5))t.push('⚖️市集成套：得標返還1格');return t}
+function schoolFxText(p){let t=[];if(schoolSetActive(p,0))t.push('🌊潮汐成套：每輪+1行動');if(schoolSetActive(p,1))t.push('🐦‍⬛夜鴉成套：看得到AI出價範圍');if(schoolSetActive(p,2))t.push('🦑霧獸成套：免看戲費');if(schoolSetActive(p,3))t.push('⚓沉船成套：沉船遺物每件+1分');if(schoolSetActive(p,4))t.push('🗼燈塔成套：詛咒解除免費');if(schoolSetActive(p,5))t.push('⚖️市集成套：得標返還1格');return t}
 function setBonusDetail(p){let parts=[];for(let s=0;s<6;s++){let c=effCount(p,s),b=(p.locked||[]).includes(s)?0:setBonusForCount(c,s);if(c>=2)parts.push(schools[s]+c+'件 +'+b+(c>SET_CAPS[s]?'（含第二套'+(c-SET_CAPS[s])+'件）':''))}return parts}
 function relicPts(p){return p.own.reduce((t,r)=>t+r.pts,0)}
 function gainIfWin(p,r){if(!r||r.school===undefined)return 0;let c=effCount(p,r.school);return setBonusForCount(c+1,r.school)-setBonusForCount(c,r.school)}
 function echoBonus(p){return has(p,'echo')&&setBonus(p)>0?2:0}
 function liveScore(p){let cross=[0,1,2,3,4,5].every(s=>schoolCount(p,s)>=1)?5:0;return relicPts(p)+setBonus(p)+wreckBonus(p)+echoBonus(p)+cross}
 function saltBonus(p){return has(p,'salt')?3:0}
-const ACTION_CONV_CAP=5;
+const ACTION_CONV_CAP=10; // online18 剩行動換分上限10，囤行動有價值、亂出價有代價
 function convCap(p){return ACTION_CONV_CAP+(has(p,'hoard')?3:0)}
 function actionConv(p){return Math.min(Math.max(0,p.a-(p.lock||0)),convCap(p))} // 結算扣掉還欠的下一輪標金(lock)，對帳才對得起來
-function curseDebt(p){return p.own.reduce((t,r)=>t+(r.curseKind?Math.max(0,r.curseLeft??3):0),0)}
+function curseDebt(p){return p.own.reduce((t,r)=>t+(r.curseKind?Math.max(0,r.curseLeft??3)*2:0),0)} // 未解除每剩1輪扣2分
 function finalScore(p){return liveScore(p)+actionConv(p)+saltBonus(p)-curseDebt(p)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 // ---- AI ----
 let AIDIFF=SINGLE?SINGLE.aidiff:'normal';
 function effSeal(p,r){if(hasCurse(p,'blind'))return r.seal==='open'?'half':'unknown';return r.seal==='unknown'&&has(p,'scout')?'half':r.seal}
-function perceivedPts(p,r){let seal=effSeal(p,r);if(seal==='open')return r.pts;if(seal==='half'){if(r.aura.includes('未知')||r.aura.includes('遮住'))return 4;return r.hint.includes('強大')?6:r.hint.includes('不輕不重')?4:3}return 4}
+function perceivedPts(p,r){let seal=effSeal(p,r);if(seal==='open')return r.pts-(r.curse?4:0);if(seal==='half'){let v=r.hint.includes('強大')?12:r.hint.includes('不輕不重')?7:3;if(r.cond==='完好')v+=1;if(r.cond==='裂紋')v-=1;if(r.aura.includes('神秘')||r.aura.includes('安靜'))v-=2;if(r.halfFx&&r.curse)v-=5;else if(r.halfFx&&r.key)v+=1;return v}return 5}
 function isKeyFor(p,r,round){let pp=perceivedPts(p,r);if(effSeal(p,r)==='unknown')return false;return pp>=8||gainIfWin(p,r)>=3||(round>=6&&pp>=5)||(schoolCount(p,r.school)>=2&&pp>=4)}
-function aiEstimate(p,r,round){let pp=perceivedPts(p,r),gain=effSeal(p,r)==='unknown'?0:gainIfWin(p,r);let valueCap=Math.round(pp+gain+3);let v;
- if(isKeyFor(p,r,round)){let f=p.type==='turtle'?.75:p.type==='imp'?.75:.7;if(hasCurse(p,'blind'))f-=.15;v=Math.max(0,Math.min(p.a,valueCap,Math.round(p.a*f)))}
- else if(p.type==='turtle'){if(round<3&&pp<=3&&effSeal(p,r)!=='unknown'&&schoolCount(p,r.school)===0)v=0;else{let x=pp/2+(effSeal(p,r)==='unknown'?0:schoolCount(p,r.school)*.8)+gain*.5;v=Math.max(0,Math.min(6,p.a,Math.round(x)))}}
- else{let x=pp/2+(effSeal(p,r)==='unknown'?0:schoolCount(p,r.school))+(p.type==='imp'?.3:0);if(hasCurse(p,'blind'))x-=1;if(p.a>=10&&round>=3)x+=2;v=Math.max(0,Math.min(5,p.a,Math.round(x)))}
- if(AIDIFF==='weak')v=Math.round(v*.75);if(AIDIFF==='strong')v=Math.min(valueCap,Math.round(v*1.15));return v}
-function aiLift(p){let c=p.own.find(r=>r.curseKind);let lc=schoolSetActive(p,4)?2:3;if(c&&p.a>=lc+2){p.a-=lc;clearCurse(p,c)}}
+function aiEstimate(p,r,round){let pp=perceivedPts(p,r),gain=effSeal(p,r)==='unknown'?0:gainIfWin(p,r);
+ // online18 AI看線索出價貼近價值：輸標免費、囤行動換分上限10，保守出價只會被盲目平分撿走
+ let v=pp+gain;if(effSeal(p,r)==='open'&&r.key)v+=1;
+ let f=p.type==='turtle'?.85:p.type==='imp'?1.05:.95;if(hasCurse(p,'blind'))f-=.1;
+ if(AIDIFF==='weak')f*=.75;if(AIDIFF==='strong')f=Math.min(1.1,f*1.12);
+ return Math.max(0,Math.round(v*f))}
+function liftCostOf(p){return schoolSetActive(p,4)?0:1}
+function aiLift(p){let c=p.own.find(r=>r.curseKind);let lc=liftCostOf(p);if(c&&p.a>=lc){p.a-=lc;clearCurse(p,c)}}
 function aiBidPair(S,p){aiLift(p);let est=S.pair.map(r=>{let e=aiEstimate(p,r,S.round);let j=p.type==='imp'?Math.round(Math.random()*2-1)+(Math.random()<.25?1:0):p.type==='turtle'?0:Math.round(Math.random()*1.5-.5);if(AIDIFF==='weak')j+=Math.round(Math.random()*2-1);let factor={2:.85,3:.92,4:1,5:1.12,6:1.25,7:1.35,8:1.45}[S.players.length]||1;let v=Math.round((e+j)*factor);if(p.type==='turtle'&&S.players.length>=4&&v>0)v+=1;return Math.max(0,v)});
- let reserve=S.round>=8||S.players.length>=6?0:(p.type==='turtle'?2:1);let cap=Math.max(0,p.a-reserve);let sum=est[0]+est[1];
+ let reserve=0;let cap=Math.max(0,p.a-reserve);let sum=est[0]+est[1];
  if(sum>cap&&sum>0){est=est.map(e=>Math.floor(e*cap/sum));while(est[0]+est[1]<cap&&est[0]+est[1]<sum)est[est[0]>=est[1]?0:1]++}
  return est}
 function aiSay(p,bid){if(p.type==='imp')return bid>=6?'阿浪全押拍桌':bid>=4?'阿浪拍桌：「這件我要定了！」':bid>=2?'阿浪：「先喊再說！」':'阿浪抓頭：「這次先忍住…」';if(p.type==='calc')return bid>=6?'霧婆推滿信封':bid>=4?'霧婆瞇眼：「算過了，值這個價。」':bid>=2?'霧婆：「不多不少。」':'霧婆搖頭：「不划算。」';if(p.type==='turtle')return bid>=6?'老燈把囤的全推上桌':bid>=3?'老燈手抖：「破例一次。」':bid>=1?'老燈縮著：「意思意思。」':'老燈：「我看戲就好。」';return ''}
 
 // ---- 核心結算（host與模擬共用）----
 function clearCurse(p,r){let k=r.curseKind;delete r.curseKind;r.curse=false;r.fx='無';if(k==='lockSchool'&&!p.own.some(x=>x.curseKind==='lockSchool'&&x.school===r.school))p.locked=(p.locked||[]).filter(x=>x!==r.school)}
-function refill(S){S.players.forEach(p=>{if(hasCurse(p,'discard')){let idx=p.own.findIndex(r=>!r.curse);if(idx>=0)p.own.splice(idx,1)}
+function refill(S){S.players.forEach(p=>{if(hasCurse(p,'discard')){let cand=p.own.map((r,i)=>r.curse?-1:i).filter(i=>i>=0);if(cand.length)p.own.splice(cand[Math.floor(Math.random()*cand.length)],1)} // 噬藏真隨機
  let drain=p.own.filter(r=>r.curseKind==='drain').length;
  p.own.forEach(r=>{if(r.curseKind){r.curseLeft=(r.curseLeft??3)-1;if(r.curseLeft<=0)clearCurse(p,r)}});
  p.a=Math.max(0,Math.min(CAP,p.a+(S.players.length>=7?1:2)+(has(p,'tide')?1:0)+(schoolSetActive(p,0)?1:0)-p.lock-drain));p.lock=0})}
@@ -389,9 +395,9 @@ function settlePair(S,bidsById){let results=[],wonIds=new Set();
   // 全零流標：沒人出價就沒人得標（舊版隨機一位免費拿走、還不用付看戲費）；同分(>0)隨機一位得標、付自己標金
   if(m<=0){results.push({k,winnerId:null,winnerName:'流標',bids:S.players.map((q,i)=>({id:q.id,name:q.name,type:q.type,bid:bids[i]})),item:got});return}
   let tied=bids.map((b,i)=>b===m?i:-1).filter(i=>i>=0);let win=tied[Math.floor(Math.random()*tied.length)];let p=S.players[win];wonIds.add(p.id);
-  let hadRefund=has(p,'refund'),now=Math.ceil(bids[win]/2),later=bids[win]-now;if(has(p,'watch'))later=Math.max(0,later-1);
+  let refundN=(has(p,'refund')?1:0)+(schoolSetActive(p,5)?1:0),now=Math.ceil(bids[win]/2),later=bids[win]-now;if(has(p,'watch'))later=Math.max(0,later-1); // 市集成套得標返還1格（與找零錢袋可疊）
   p.a=Math.max(0,p.a-now);p.lock+=later;if(got.curseKind)got.curseLeft=3;p.own.push(got);
-  if(hadRefund)p.a=Math.min(CAP,p.a+1);
+  if(refundN)p.a=Math.min(CAP,p.a+refundN);
   if(got.curse&&got.curseKind&&has(p,'guard')&&!p.guardUsed){p.guardUsed=true;got.curseKind=null;got.fx='無聲爪抵銷了詛咒代價（只有你知道）。'}
   if(got.curseKind==='doublePay')p.a=Math.max(0,p.a-bids[win]);
   if(got.curseKind==='lockSchool'&&!p.locked.includes(got.school))p.locked.push(got.school);
@@ -410,7 +416,7 @@ function stripImg(r){let o={...r};delete o.img;return o}
 function sanitizeOwned(r,isMe){return{di:r.di,school:r.school,name:r.name,icon:r.icon,pts:r.pts,curse:!!r.curse,cond:r.cond,key:r.key,fx:isMe?r.fx:(r.curse?'☠️ 詛咒遺物。代價只有得標者知道，別人看不到。':r.fx),curseKind:isMe?(r.curseKind||null):null,curseLeft:isMe?r.curseLeft:undefined}}
 function sanitizePair(r,viewer){let seal=viewer?effSeal(viewer,r):r.seal;
  if(seal==='unknown')return{seal:'unknown',di:0,school:0};
- if(seal==='half')return{seal:'half',di:r.di,school:r.school,src:r.src,cond:r.cond,hint:r.hint,aura:r.aura,halfFx:r.halfFx,fxText:(r.halfFx&&!r.curse&&r.fx&&r.fx!=='無'&&r.fx.length>=2)?r.fx.slice(0,2)+'████':'未知'}; // 半拆封兩種都明示：露效果前兩字＋遮罩，或寫「未知」，永不空白
+ if(seal==='half')return{seal:'half',di:r.di,school:r.school,src:r.src,cond:r.cond,hint:r.hint,aura:r.aura,halfFx:r.halfFx,fxText:r.halfFx?(r.curse?'詛咒████':(r.fx&&r.fx!=='無'?r.fx.slice(0,2)+'████':'無特████')):'未知'}; // 半拆封兩種都明示：露效果前兩字＋遮罩，或寫「未知」，永不空白
  return{seal:'open',di:r.di,school:r.school,name:r.name,icon:r.icon,pts:r.pts,cond:r.cond,curse:!!r.curse,fx:r.fx||'無'}} // 全開：效果全文、分數、詛咒與否都看得到
 function sanitizeResult(res,viewerId){return{k:res.k,winnerId:res.winnerId,winnerName:res.winnerName,bids:res.bids,item:sanitizeOwned(res.item,res.winnerId===viewerId)}}
 function makeView(S,viewerId){let viewer=S.players.find(p=>p.id===viewerId);
@@ -437,7 +443,7 @@ function restoreBackup(b){let S=b.S;
 let mode='solo'; // solo|host|guest
 let S=null,bids={},acks=new Set(),view=null,myBids=[0,0],viewRound=-1,shownRevealRound=-1,modalQueue=[],ackSent=false;
 let peer=null,hostConn=null,guestConns={},joinedHumans=[],expectedHumans=SINGLE?SINGLE.humans:1,manualAI=-1,started=false;
-let spectators=[],specCheer='',disconnectTimers={},revealTimer=null,bidTimer=null,lastBackup=null,migrating=false,coinAwardFor=null,coinAwardInfo=null,againSent=false,lastLiftAt=0,hostVer=1;
+let spectators=[],specCheer='',disconnectTimers={},revealTimer=null,bidTimer=null,lastBackup=null,migrating=false,coinAwardFor=null,coinAwardInfo=null,againSent=false,lastLiftAt=0,hostVer=1,lastHostMsg=Date.now(),hiddenAt=0;
 function hostPeerId(v){return 'le-wugang-'+ROOM+((v||hostVer)>1?'-v'+(v||hostVer):'')}
 function persistHost(){if(mode!=='host'||!ROOM||!started||!S||S.phase==='wait')return;try{sessionStorage.setItem('wugang-host-'+ROOM,JSON.stringify({ts:Date.now(),hostVer,S,bids,acks:[...acks],joinedHumans},(k,v)=>k==='img'?undefined:v))}catch(e){}}
 function persistBackup(){if(!ROOM||!lastBackup)return;try{sessionStorage.setItem('wugang-backup-'+ROOM,JSON.stringify({ts:Date.now(),backup:lastBackup}))}catch(e){}}
@@ -473,7 +479,7 @@ function submitBids(b){let me=meView();if(!me||view.phase!=='bid'||me.submitted)
 function liftCurse(){let now=Date.now();if(now-lastLiftAt<800)return;lastLiftAt=now; // 連點防呆：一次只解一件
  if(mode==='guest'){if(hostConn&&hostConn.open)hostConn.send({t:'lift'});return}
  let p=S.players.find(x=>x.id===clientId);hostLift(p)}
-function hostLift(p){if(!p||!S||S.phase!=='bid')return;let now=Date.now();if(p._liftAt&&now-p._liftAt<800)return;p._liftAt=now;let c=p.own.find(r=>r.curseKind);let cost=schoolSetActive(p,4)?2:3;if(!c||p.a<cost)return;p.a-=cost;clearCurse(p,c);broadcastState()}
+function hostLift(p){if(!p||!S||S.phase!=='bid')return;let now=Date.now();if(p._liftAt&&now-p._liftAt<800)return;p._liftAt=now;let c=p.own.find(r=>r.curseKind);let cost=liftCostOf(p);if(!c||p.a<cost)return;p.a-=cost;clearCurse(p,c);broadcastState()}
 function restartGame(){if(!view||view.phase!=='over'||againSent)return;againSent=true;
  if(mode==='guest'){if(hostConn&&hostConn.open)hostConn.send({t:'again'});render();return}
  if(S&&!SINGLE)joinedHumans=S.players.filter(p=>p.type==='human'&&p.connected!==false).map(p=>({id:p.id,name:p.name,joinSeq:p.joinSeq}));
@@ -490,7 +496,8 @@ function waitState(){S={phase:'wait',round:0,players:joinedHumans.map((h,i)=>({i
 
 // ---- PeerJS ----
 function hostOnJoin(conn,msg){let id=String(msg.clientId||conn.peer);let name=String(msg.name||'玩家').slice(0,8);
- guestConns[id]=conn;conn.__cid=id;
+ if(msg.probe){conn.__cid=id;if(S)conn.send({t:'state',view:makeView(S,id),backup:null});return}
+ guestConns[id]=conn;conn.__cid=id;conn.__lastPing=Date.now();
  if(msg.spectator){if(!spectators.some(x=>x.id===id))spectators.push({id,name});if(S)conn.send({t:'state',view:makeView(S,id),backup:null});broadcastState();return}
  let exist=joinedHumans.find(h=>h.id===id);
  if(!exist){if(started){conn.send({t:'err',msg:'這局已經開始，無法中途加入'});return}
@@ -506,7 +513,9 @@ function hostOnData(conn,msg){if(!msg||!msg.t)return;let id=conn.__cid;
  else if(msg.t==='ack'&&S&&S.phase==='reveal')hostAck(id);
  else if(msg.t==='lift'){let p=S&&S.players.find(x=>x.id===id);hostLift(p)}
  else if(msg.t==='again'&&S&&S.phase==='over')restartGame();
- else if(msg.t==='cheer'){specCheer='觀眾席：'+String(msg.c||'').slice(0,12);broadcastState()}}
+ else if(msg.t==='cheer'){specCheer='觀眾席：'+String(msg.c||'').slice(0,12);broadcastState()}
+ else if(msg.t==='ping'){conn.__lastPing=Date.now();try{conn.send({t:'pong'})}catch(e){}
+  let p=S&&S.players.find(x=>x.id===id);if(p&&p.connected===false){p.connected=true;clearTimeout(disconnectTimers[id]);broadcastState()}}}
 function hostOnClose(conn){let id=conn.__cid;if(!id)return;delete guestConns[id];spectators=spectators.filter(x=>x.id!==id);if(!S||!started)return;let p=S.players.find(x=>x.id===id);if(!p)return;p.connected=false;broadcastState();
  clearTimeout(disconnectTimers[id]);disconnectTimers[id]=setTimeout(()=>{if(p.connected)return;p.aiTakeover=true;
   if(S.phase==='bid'&&!p.submitted){bids[p.id]=aiBidPair(S,p);p.submitted=true}
@@ -514,15 +523,18 @@ function hostOnClose(conn){let id=conn.__cid;if(!id)return;delete guestConns[id]
   broadcastState();hostCheckAll();if(S.phase==='reveal')hostAck(p.id)},30000)}
 function createHostPeer(retries=0){peer=new Peer(hostPeerId(),PEER_OPTS);window.__hostPeerOpen=false;
  peer.on('open',()=>{window.__hostPeerOpen=true;if(mode==='host'&&!started){waitState();if(SINGLE&&joinedHumans.length>=expectedHumans)startGame()}if(migrating){migrating=false;broadcastState()}});
- peer.on('connection',conn=>{conn.on('data',m=>hostOnData(conn,m));conn.on('close',()=>hostOnClose(conn))});
+ peer.on('connection',conn=>{conn.on('data',m=>hostOnData(conn,m));conn.on('close',()=>hostOnClose(conn));conn.on('error',()=>hostOnClose(conn));try{conn.peerConnection&&conn.peerConnection.addEventListener('iceconnectionstatechange',()=>{let st=conn.peerConnection.iceConnectionState;if(st==='failed'||st==='closed')hostOnClose(conn)})}catch(e){}});
  peer.on('error',e=>{if(e.type==='unavailable-id'&&retries<15)setTimeout(()=>createHostPeer(retries+1),2000);else $('auctioneer').textContent='連線錯誤：'+e.type})}
 function connectGuest(attempt=0){peer=new Peer(undefined,PEER_OPTS);
- peer.on('open',()=>{let conn=peer.connect(hostPeerId((attempt%3)+1),{reliable:true});hostConn=conn;let got=false;
+ peer.on('open',()=>{let conn=peer.connect(hostPeerId(attempt===0?hostVer:((attempt%3)+1)),{reliable:true});hostConn=conn;let got=false;
   conn.on('open',()=>conn.send({t:'join',clientId,name:MYNAME,spectator:IS_SPEC}));
-  conn.on('data',m=>{if(!m)return;if(m.t==='state'){got=true;migrating=false;view=m.view;if(m.view.hostVer)hostVer=m.view.hostVer;lastBackup=m.backup||lastBackup;persistBackup();render();maybeRevealModal()}else if(m.t==='err'){$('auctioneer').textContent=m.msg}else if(m.t==='bidreject'){let me=meView();if(me)me.submitted=false;render();$('auctioneer').textContent='出價超過行動上限被退回，請調整後再送出。'}});
+  conn.on('data',m=>{if(!m)return;lastHostMsg=Date.now();if(m.t==='ping'||m.t==='pong')return;if(m.t==='state'){got=true;migrating=false;view=m.view;if(m.view.hostVer)hostVer=m.view.hostVer;lastBackup=m.backup||lastBackup;persistBackup();render();maybeRevealModal()}else if(m.t==='err'){$('auctioneer').textContent=m.msg}else if(m.t==='bidreject'){let me=meView();if(me)me.submitted=false;render();$('auctioneer').textContent='出價超過行動上限被退回，請調整後再送出。'}});
   conn.on('close',()=>{if(view&&view.phase!=='over')guestLostHost()});
+  conn.on('error',()=>{if(view&&view.phase!=='over')guestLostHost()});
+  try{conn.peerConnection&&conn.peerConnection.addEventListener('iceconnectionstatechange',()=>{let st=conn.peerConnection.iceConnectionState;if((st==='failed'||st==='closed')&&view&&view.phase!=='over')guestLostHost()})}catch(e){}
   setTimeout(()=>{if(!got&&attempt<8&&mode==='guest'&&!migrating){try{peer.destroy()}catch(e){}connectGuest(attempt+1)}},3500)});
- peer.on('error',e=>{if(e.type==='peer-unavailable'&&attempt<8&&!migrating)setTimeout(()=>connectGuest(attempt+1),2000)})}
+ peer.on('disconnected',()=>{if(view&&view.phase!=='over')guestLostHost()});
+ peer.on('error',e=>{if(e.type==='peer-unavailable'&&attempt<8&&!migrating)setTimeout(()=>connectGuest(attempt+1),2000);else if(view&&view.phase!=='over'&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'))guestLostHost()})}
 function guestLostHost(){if(migrating)return;
  if(!lastBackup){try{let sv=JSON.parse(sessionStorage.getItem('wugang-backup-'+ROOM)||'null');if(sv&&Date.now()-sv.ts<7200000)lastBackup=sv.backup}catch(e){}}
  if(!lastBackup)return;migrating=true;
@@ -531,16 +543,16 @@ function guestLostHost(){if(migrating)return;
  let vers=[hostVer+1,hostVer+2,hostVer];
  function probeRound(round){
   if(!migrating)return;
-  if(round>=3){promoteToHost();return}
+  if(round>=(seq<=1?1:3)){promoteToHost();return} // 最久在線客人探一輪就接手，不等40秒
   let vi=0;
   function probeNext(){
    if(!migrating)return;
    if(vi>=vers.length){setTimeout(()=>probeRound(round+1),800);return}
    let v=vers[vi++];let probe=new Peer(undefined,PEER_OPTS);let done=false;
-   let timer=setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}probeNext()}},2600);
+   let timer=setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}probeNext()}},1500);
    probe.on('open',()=>{let c=probe.connect(hostPeerId(v),{reliable:true});
     c.on('open',()=>{c.send({t:'join',clientId,name:MYNAME,spectator:IS_SPEC})});
-    c.on('data',m=>{if(m&&m.t==='bidreject'){let me2=meView();if(me2)me2.submitted=false;render()}
+    c.on('data',m=>{lastHostMsg=Date.now();if(m&&(m.t==='ping'||m.t==='pong'))return;if(m&&m.t==='bidreject'){let me2=meView();if(me2)me2.submitted=false;render()}
      else if(m&&m.t==='state'&&!done){done=true;clearTimeout(timer);peer=probe;hostConn=c;migrating=false;view=m.view;if(m.view.hostVer)hostVer=m.view.hostVer;lastBackup=m.backup||lastBackup;persistBackup();
       c.on('close',()=>{if(view&&view.phase!=='over')guestLostHost()});render();maybeRevealModal()}});
     c.on('error',()=>{if(!done){done=true;clearTimeout(timer);try{probe.destroy()}catch(e){}probeNext()}})});
@@ -609,10 +621,10 @@ function render(){if(!view)return;let me=meView();if(IS_SPEC){$('spot').style.di
   +(schoolFxText(me).length?'<br>成套效果：'+schoolFxText(me).join('；'):'')+'<div class="schools">'+schools.map((n,s)=>'<span>'+icons[s]+n+' '+schoolCount(me,s)+'</span>').join('')+'</div></div>'
   +(me.own.length?'<div class="row">'+me.own.map((r,i)=>'<div class="mini s'+r.school+(r.curse?' curse':'')+'" data-i="'+i+'"><img class="miniimg" src="'+imgOf(r)+'" alt="'+esc(r.name)+'"><div class="mn">'+esc(r.name)+'</div><div class="mp">'+r.pts+' 分</div><small>'+schools[r.school]+(r.curse?' · 詛咒':'')+'</small></div>').join('')+'</div>':'<small>還沒拿到遺物。</small>');
   document.querySelectorAll('.mini').forEach(el=>el.onclick=()=>showBig(me.own[+el.dataset.i],'你的收藏','關閉'));
-  let cursed=me.own.find(r=>r.curseKind);
-  if(cursed&&view.phase==='bid'){let cost=schoolSetActive(me,4)?2:3;let b=document.createElement('button');b.className='btn';b.textContent='花'+cost+'格行動解除詛咒（'+cursed.name+'）';b.disabled=me.a<cost;b.onclick=liftCurse;$('collection').appendChild(b)}
+  let cursed=me.own.find(r=>r.curseKind);let lb=$('liftbox');
+  if(cursed&&view.phase==='bid'){let cost=liftCostOf(me);lb.style.display='block';lb.innerHTML='';let b=document.createElement('button');b.className='btn';b.id='liftbtn';b.textContent=(cost===0?'免費解除詛咒（燈塔成套）':'花'+cost+'格行動解除詛咒')+'（'+cursed.name+'・剩'+Math.max(0,cursed.curseLeft??3)+'輪）';b.disabled=me.a<cost;b.onclick=liftCurse;lb.appendChild(b)}else{lb.style.display='none';lb.innerHTML=''}
  }
- let rules='同分最高隨機一位得標（付自己標金）；一件全員出0就流標沒人得標。一晚10輪、每輪2件同時出價共20件，1–8人（AI可補位）。行動上限16格、每輪回2格（7–8人每輪回1格、開局5格）；得標付標金一半現在扣、下一輪再扣一半；整輪兩件都出0才付看戲費1格，有出價沒得標不付（看戲債沒得標付2格只一次）；詛咒解除3格、燈塔成套2格，未解除的詛咒輪數結算扣分。遺物分＋成套分＋沉船/回響/六派齊全加分＋剩行動換分（扣掉還欠的下一輪標金後每格1分、最多5分，有船長錢袋上限+3）＋鹽晶心+3－未解除詛咒輪數。出價時限90秒，逾時以0／0送出不卡局。斷線30秒內重連回原座位，逾時AI接手；房主斷線由最久在線的客人接手當房主。全開彩色全圖，效果全文、分數、是不是詛咒都看得到；半拆封圖是黑色剪影只看得到輪廓邊緣，效果未知或只露前兩字，靠品相、份量、氣息猜；完全未知只剩霧影。結算發樂幣（贏依對手數60起、輸20，每日前6局全額之後保底10，同一局不重複領）。';
+ let rules='10輪後總分最高贏。一晚10輪、每輪2件同時出價共20件，1–8人（AI可補位）。遺物分數0–16分：全開都看得到，半拆封只看黑色輪廓、品相、份量、氣息猜（強大氣息多半高分、輕飄飄多半低分，神秘氣息小心詛咒），效果露兩字也可能露到「詛咒」，完全未知只剩霧影。同分最高隨機一位得標（付自己標金）；全員出0流標。行動上限16格、每輪回2格（7–8人每輪回1格、開局5格）；得標付一半現在扣、下一輪再扣一半；整輪兩件都出0付看戲費1格，有出價沒得標不付。成套分數：潮汐/夜鴉/燈塔2件+2、3件+3、4件+5；霧獸2件+2、3件+4；沉船2件+2、3件+4、4件+6；市集2件+2、3件+3（第二套照表再算）。六派成套效果：潮汐每輪+1行動、夜鴉看AI出價範圍、霧獸免看戲費、沉船每件+1分、燈塔詛咒解除免費、市集得標返還1格。詛咒3輪後自動消失；解除花1格（燈塔成套免費），結算時還沒解除的每剩1輪扣2分。剩餘行動換分：扣掉還欠的下一輪標金後每格1分、最多10分（船長錢袋上限+3）。總分＝遺物分＋成套＋沉船/回響/六派齊全＋剩行動換分＋鹽晶心3－詛咒未解扣分。出價時限90秒逾時0/0。斷線30秒回原座位、逾時AI接手；房主異常斷線10秒心跳無訊息由客人接手。結算發樂幣（贏依對手數60起、輸20，每日前6局全額之後保底10，同局不重領）。';
  if(view.phase==='over'){let rank=[...view.players].sort((a,b)=>b.final-a.final);
   $('log').innerHTML='結算對帳：<br>'+rank.map(p=>esc(p.name)+' <b>'+p.final+' 分</b>＝遺物 '+p.relicPts+'＋成套 '+p.setBonus+(p.wreck?'＋沉船 '+p.wreck:'')+(p.echo?'＋回響 '+p.echo:'')+(p.cross?'＋六派齊全 '+p.cross:'')+'＋剩行動換分 '+p.conv+(p.salt?'＋鹽晶心 '+p.salt:'')+(p.debt?'－詛咒未解 '+p.debt:'')+'（'+p.own.length+'件）').join('<br>')+(coinAwardInfo?'<br><br>🪙 樂幣 +'+coinAwardInfo.amount+' '+esc(coinAwardInfo.note)+(coinAwardInfo.balance!=null?'・餘額 '+coinAwardInfo.balance:''):'')+'<br><br>'+rules+musicCredit();
  }else $('log').innerHTML=rules+(view.results?'<br>上一輪：'+view.results.map(r=>r.winnerId?esc(r.winnerName)+' 拿到「'+esc(r.item.name)+'」':'「'+esc(r.item.name)+'」流標').join('；'):'')+musicCredit();
@@ -647,7 +659,37 @@ window.__wg={get view(){return view},get mode(){return mode},submit:submitBids,s
 
 function specCheerSend(c){if(hostConn&&hostConn.open)hostConn.send({t:'cheer',c})}
 function showOverlay(html){if($('bigmodal').classList.contains('show'))return;let bc=$('bigcard');bc.className='bigcard';bc.innerHTML=html+'<button class="btn" id="bigok">關閉</button>';$('bigmodal').classList.add('show');$('bigok').onclick=()=>$('bigmodal').classList.remove('show')}
-$('rulesbtn').onclick=()=>showOverlay('<div class="nm">規則書</div><div style="text-align:left;line-height:1.7;font-size:14px">一晚 10 輪、每輪 2 件同時出價共 20 件，1–8 人（AI 可補位）。同分最高隨機一位得標付自己標金；全員出 0 流標。得標付一半現在扣、下一輪再扣一半；整輪都出 0 付看戲費 1 格，有出價沒得標不付。行動上限 16、每輪回 2（7–8 人回 1、開局 5）。詛咒解除 3 格（燈塔成套 2 格），未解除輪數結算扣分。出價時限 90 秒逾時 0/0。斷線 30 秒回原座位，逾時 AI 接手；房主斷線最久在線客人接手。觀眾看不到未揭曉出價。全開彩色全圖，效果全文、分數、是不是詛咒都看得到；半拆封圖是黑色剪影只看得到輪廓邊緣，效果未知或只露前兩字，靠品相、份量、氣息猜；完全未知只剩霧影。結算發樂幣同局只領一次。</div>');
+$('rulesbtn').onclick=()=>showOverlay('<div class="nm">規則書</div><div style="text-align:left;line-height:1.7;font-size:14px;max-height:62dvh;overflow:auto"><b>10輪後總分最高贏。</b><br>一晚10輪、每輪2件同時出價共20件，1–8人（AI可補位）。<br><b>看線索：</b>遺物0–16分。全開都看得到；半拆封只看黑色輪廓、品相、份量、氣息猜——強大氣息多半高分、輕飄飄多半低分、神秘氣息小心詛咒，效果露兩字也可能露到「詛咒」；完全未知只剩霧影。<br><b>出價：</b>同分最高隨機一位得標付自己標金，全員出0流標。得標付一半現在扣、下一輪再扣一半；整輪都出0付看戲費1格，有出價沒得標不付。行動上限16、每輪回2（7–8人回1、開局5），出價90秒逾時0/0。<br><b>成套分數：</b>潮汐/夜鴉/燈塔 2件+2、3件+3、4件+5；霧獸 2件+2、3件+4；沉船 2件+2、3件+4、4件+6；市集 2件+2、3件+3。第二套照表再算。<br><b>六派成套效果：</b>潮汐每輪+1行動；夜鴉看得到AI出價範圍；霧獸免看戲費；沉船遺物每件+1分；燈塔詛咒解除免費；市集得標返還1格。<br><b>詛咒：</b>3輪後自動消失。解除花1格行動（燈塔成套免費），按鈕在出價區上方。結算時還沒解除的，每剩1輪扣2分。<br><b>結算：</b>剩餘行動換分，扣掉還欠的下一輪標金後每格1分、最多10分（船長錢袋上限+3）。總分＝遺物分＋成套＋沉船/回響/六派齊全＋剩行動換分＋鹽晶心3－詛咒未解扣分。<br><b>斷線：</b>30秒內回原座位，逾時AI接手；房主異常斷線10秒心跳無訊息，客人接手當房主。觀眾看不到未揭曉出價。結算發樂幣同局只領一次。</div>');
+// ---- 心跳（online18）：房主異常斷線（關頁/斷網不觸發close）客人10秒無訊息就接手；客人無心跳房主標斷線 ----
+setInterval(()=>{
+ if(mode==='host'&&started){
+  Object.values(guestConns).forEach(c=>{if(c.open){try{c.send({t:'ping'})}catch(e){}}});
+  Object.entries(guestConns).forEach(([id,c])=>{
+   if(c.__lastPing&&Date.now()-c.__lastPing>10000){
+    let p=S&&S.players.find(x=>x.id===id);
+    if(p&&p.connected!==false)hostOnClose(c);
+   }
+  });
+ }
+ if(mode==='guest'){
+  if(hostConn&&hostConn.open){try{hostConn.send({t:'ping'})}catch(e){}}
+  if(view&&view.phase!=='over'&&!migrating&&Date.now()-lastHostMsg>10000)guestLostHost();
+ }
+},2000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){hiddenAt=Date.now();return}
+ lastHostMsg=Date.now(); // 自己切回來先給12秒，不要誤判房主斷線
+ if(mode==='host'&&started&&ROOM&&Date.now()-hiddenAt>8000){
+  // 舊房主回來探測：已有更新版房主就降級加入，不分裂成兩房
+  [hostVer+1,hostVer+2].forEach(v=>{let probe=new Peer(undefined,PEER_OPTS);let done=false;
+   let timer=setTimeout(()=>{if(!done){done=true;try{probe.destroy()}catch(e){}}},3000);
+   probe.on('open',()=>{let c=probe.connect(hostPeerId(v),{reliable:true});
+    c.on('open',()=>c.send({t:'join',clientId:clientId+'-probe',name:MYNAME,probe:true}));
+    c.on('data',m=>{if(done||!m||m.t!=='state')return;done=true;clearTimeout(timer);
+     if(m.view.hostVer>hostVer){try{peer&&peer.destroy()}catch(e){}mode='guest';hostVer=m.view.hostVer;migrating=false;lastHostMsg=Date.now();connectGuest(0)}
+     try{probe.destroy()}catch(e){}})});
+   probe.on('error',()=>{if(!done){done=true;clearTimeout(timer)}})})}
+});
 // ---- 啟動 ----
 if(!ROOM){mode='solo';joinedHumans=[{id:clientId,name:'你',joinSeq:0}];SINGLE=null;manualAI=3;startGame()}
 else if(IS_HOST){mode='host';joinedHumans=[{id:clientId,name:MYNAME,joinSeq:0}];let restored=false;try{let sv=JSON.parse(sessionStorage.getItem('wugang-host-'+ROOM)||'null');if(sv&&sv.S&&Date.now()-sv.ts<7200000&&sv.S.phase!=='wait'&&sv.S.players&&sv.S.players.some(p=>p.id===clientId)){S=sv.S;bids=sv.bids||{};acks=new Set(sv.acks||[]);joinedHumans=sv.joinedHumans||joinedHumans;hostVer=sv.hostVer||1;started=true;restored=true;S.relics.forEach(r=>r.img=IMGS[r.school+'-'+r.di]);S.players.forEach(p=>p.own.forEach(r=>r.img=IMGS[r.school+'-'+r.di]));S.pair=S.phase==='over'?[]:S.relics.slice(S.round*2,S.round*2+2);if(S.phase==='bid'&&(!S.bidDeadline||S.bidDeadline<Date.now()))S.bidDeadline=Date.now()+90000;}}catch(e){}if(restored){createHostPeer();broadcastState();hostCheckAll();if(S.phase==='reveal'){clearTimeout(revealTimer);revealTimer=setTimeout(hostAdvance,30000)}}else{waitState();createHostPeer()}}
