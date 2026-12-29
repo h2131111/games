@@ -362,7 +362,88 @@ body.in-frame .wrap{padding-left:32px}
  #collection .mini .mn{word-break:break-all}
  #pair{grid-row:6}#collection{grid-row:6;align-self:start}#bidbox{grid-row:7}#reveal{grid-row:7;align-self:start}#schoolrow{grid-row:8}#liftbox{grid-row:8}details.card{grid-row:9}
 }
-</style></head>
+</style><style>
+/* 2026-12-30 夜巡橫屏修（online27 之上最小 diff，集中此一區塊）：844x390 一屏
+   狀態列全寬、左欄遺物卡（圖左文右）、右欄出價+拍賣師條、底列收藏；直屏不動 */
+@media(orientation:landscape) and (max-height:520px){
+ .wrap{max-width:none;width:100%;height:100dvh;box-sizing:border-box;display:grid;overflow-y:auto;overflow-x:hidden;
+  grid-template-columns:minmax(0,1.85fr) minmax(215px,.85fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  gap:4px 8px;padding:5px 10px calc(5px + env(safe-area-inset-bottom))}
+ .wrap>*{min-width:0;margin-top:0;margin-bottom:0}
+ .wrap>div:first-child{grid-row:1;grid-column:1;align-self:center}
+ h1{font-size:17px!important}
+ #rulesbtn,#musicbtn{height:44px;min-height:44px;box-sizing:border-box;padding:6px 10px!important;font-size:12.5px!important}
+ #musvol{width:52px!important;height:44px;margin:0;vertical-align:middle}
+ .topbar{grid-row:1;grid-column:2;height:auto;min-height:44px;margin:0;padding:4px 8px;font-size:12.5px;line-height:1.3;white-space:nowrap}
+ #aucbar{display:flex!important;grid-row:3;grid-column:2;align-self:end;gap:8px;margin:0}
+ #aucimg{width:44px;height:48px}
+ #aucsay{min-height:0;padding:4px 8px}
+ #aucsay .who{display:inline;margin-right:6px;font-size:10.5px!important}
+ #auctioneer{display:inline;font-size:11.5px;line-height:1.3}
+ #schoolrow{display:none!important} /* 六派件數收藏列 breakdown 已有，橫屏不重複佔高 */
+ #statusStrip{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0;align-self:start}
+ .pchip{padding:3px 7px;font-size:10.5px!important;line-height:1.25;white-space:normal}
+ .pchip b{display:inline;white-space:nowrap}
+ .pchip .ln,.pchip .score{display:inline-block;white-space:nowrap;margin-left:4px}
+ body.p8 #statusStrip{grid-template-columns:repeat(8,1fr)}
+ body.p8 .pcard .relicimg{height:min(118px,30dvh)!important}
+ body.p8 .pcard .unknownq{margin:24px 0}
+ body.spot-on .pcard .relicimg{height:min(138px,35dvh)!important}
+ body.spot-on #soloRestart{display:none!important}
+ #pair{grid-row:3;grid-column:1;gap:8px;align-self:stretch;min-height:0}
+ .pcard{display:grid;grid-template-columns:minmax(100px,42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  column-gap:7px;padding:4px 7px;align-content:start}
+ .pcard:has(>.icon),.pcard:has(>.nm:first-child){display:block}
+ .pcard .seal{grid-row:1;grid-column:1/-1;justify-self:center;margin:0 0 2px;padding:1px 9px;font-size:11px;white-space:nowrap}
+ .pcard .relicwrap{grid-row:2/4;grid-column:1;align-self:start;margin:0!important;padding:5px 5px 9px!important}
+ .pcard .relicimg{height:min(138px,35dvh)!important;width:100%;max-width:100%;object-fit:contain}
+ .pcard .unknownq{font-size:44px;margin:34px 0}
+ .pcard .nm{grid-row:2;grid-column:2;margin-top:0!important;font-size:16px;line-height:1.25;text-align:left}
+ .pcard .clues{grid-row:3;grid-column:2;margin-top:3px;padding:7px 9px;font-size:11.5px!important;line-height:1.42;
+  max-height:none!important;overflow:visible!important;line-break:strict;overflow-wrap:break-word;align-self:start}
+ .pcard>div:not(.seal):not(.relicwrap):not(.clues):not(.stepper):not(.nm){grid-row:3;grid-column:2;text-align:left}
+ .stepper{grid-row:4;grid-column:1/-1;margin-top:4px;grid-template-columns:44px 1fr 44px 52px}
+ .stepper button,.stepper button.all{min-width:44px;min-height:44px;padding:0}
+ .stepper .bv{font-size:24px}
+ #bidbox{grid-row:3;grid-column:2;align-self:start;position:relative;padding:7px 10px;font-size:12.5px;line-height:1.4;word-break:keep-all}
+ #bidbox small{display:block;font-size:10.5px!important;line-height:1.35;margin:3px 0}
+ #bidbox .btn{min-height:44px;padding:8px;font-size:16px}
+ #liftbox{grid-row:4;grid-column:2;align-self:end;margin:0;position:relative;z-index:8;background:#101d2b;border-radius:12px}
+ #liftbox .btn{min-height:44px;font-size:12.5px;padding:6px 8px;line-height:1.35}
+ #collection{grid-row:4;grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:5px 152px 5px 8px;font-size:11px;line-height:1.35;overflow:hidden}
+ #collection>b{white-space:nowrap}
+ #collection .breakdown{flex:0 1 auto;min-width:0;font-size:11px;line-height:1.35}
+ #collection .schools{display:inline-flex;margin-left:6px}
+ #collection .row{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;padding:2px}
+ #collection .mini{flex:0 0 76px;padding:3px 4px}
+ #collection .miniimg{height:18px}
+ #collection .mini .mn{display:block;font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #collection .mini .mp{display:block;font-size:10.5px;line-height:1.25;white-space:nowrap}
+ #collection .mini small{display:none}
+ #soloRestart{grid-row:4;grid-column:2;justify-self:end;align-self:end;z-index:7;min-height:44px;margin:0!important;padding:6px 12px!important;font-size:12.5px!important}
+ #spot{grid-row:4;grid-column:1/-1;align-self:end;z-index:40;margin:0;padding:6px 10px!important;font-size:13px}
+ body.spot-on #spot{display:flex!important;align-items:center;gap:10px}
+ #spot #spott{flex:1;min-width:0;line-height:1.35}
+ #spot .btn{width:auto;min-height:44px;padding:6px 14px;margin:0!important;display:inline-block}
+ #notice{grid-row:2;grid-column:1/-1;z-index:41;align-self:start;margin:0}
+ #waitPanel{grid-row:3;grid-column:1/-1;align-self:center;z-index:5}
+ #reveal{grid-row:4;grid-column:1/-1;align-self:end;z-index:8;max-height:52dvh;overflow:auto;padding:7px 10px}
+ details.card{display:none}
+ .pcard:has(>.icon){padding:6px 12px;overflow-y:auto}
+ .pcard .icon{font-size:30px!important;line-height:1.1}
+ .pcard .breakdown{font-size:12px;line-height:1.45;margin:4px 0!important}
+ #againBtn{min-height:44px;padding:8px;font-size:15px}
+ .bigcard{max-height:calc(100dvh - 16px)}
+}
+@media(orientation:landscape) and (max-height:380px){
+ .wrap{gap:3px 8px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ #aucimg{width:32px;height:36px}
+ .pcard .relicimg{height:min(84px,22dvh)!important}
+ .pcard .clues{line-height:1.3}
+ #collection .miniimg{height:18px}
+}
+</style>
+</head>
 <body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>霧港拍賣夜</h1><span style="white-space:nowrap"><button class="btn" id="rulesbtn" style="float:none;white-space:nowrap">規則書</button><button class="btn" id="musicbtn" style="float:none;white-space:nowrap">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span></div><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
 <div id="spot" style="position:fixed;inset:auto 12px 35vh 12px;background:#162636;border:1px solid #c9a45c;border-radius:16px;padding:16px;z-index:50"><b id="spott">目標：10輪總分最高贏</b><br><button class="btn" id="spotb">好</button><button class="btn" id="spots">跳過教學</button></div>
