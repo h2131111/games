@@ -259,7 +259,11 @@ small,#bidbox small,#reveal .say,#aucsay .who{font-size:12px}
 #bidbox{position:sticky;bottom:0;z-index:20;background:#101d2b;box-shadow:0 -8px 18px rgba(0,0,0,.55)}
 #schoolrow{white-space:normal!important;overflow:visible!important;line-height:1.5;word-break:keep-all}
 details.card,#log{background:#0d1826!important}
-#bigmodal{background:rgba(4,8,14,.88)}
+#bigmodal{background:rgba(4,8,14,.88);z-index:100}
+/* online23 Claude逐句：modal蓋過sticky出價區，規則書/收藏大卡出價中可按 */
+#debt details.aihint{display:inline-block;font-size:11.5px;line-height:1.45}
+#debt details.aihint summary{cursor:pointer;color:#9fd0e8;white-space:nowrap}
+@media(max-height:720px){#debt details.aihint{font-size:11px}.pcard .relicimg{height:7.5dvh!important}.pcard .clues{font-size:10.5px;line-height:1.35}.pcard{padding:6px}}
 .bigcard{background:#14263a}
 .bigcard .owner{position:relative;z-index:3;margin:2px 0 10px;line-height:1.4}
 .bigcard .vitrine{margin-top:2px}
@@ -287,7 +291,7 @@ details.card,#log{background:#0d1826!important}
 </div>
 <div class="modal" id="bigmodal"><div class="bigcard" id="bigcard"></div></div>
 <script src="peerjs.min.js"></script>
-<script src="wugang-auctioneer.js?v=20261229online16"></script><script src="wugang-img1.js?v=20261229crop"></script><script src="wugang-img2.js?v=20261229crop"></script><script>const IMGS=window.WG_IMGS||{};
+<script src="wugang-auctioneer.js?v=20261229online16"></script><script src="wugang-img1.js?v=20261229online23"></script><script src="wugang-img2.js?v=20261229online23"></script><script>const IMGS=window.WG_IMGS||{};
 const schools=['潮汐','夜鴉','霧獸','沉船','燈塔','市集'],icons=['🌊','🐦‍⬛','🦑','⚓','🗼','⚖️'];
 const CURSE_NAMES={drain:'蝕心',lockSchool:'封派',discard:'噬藏',doublePay:'倍償',blind:'盲霧',noSet:'孤品',feeDouble:'看戲債'}; // 全域：解除鈕顯示詛咒名+效果用（CURSES在buildRelics內不可外引）
 
@@ -665,7 +669,7 @@ let _prevPhase=null;function render(){if(!view)return;if(view.phase==='lift'&&_p
  document.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{let k=+b.dataset.all;setMyBid(k,me.a-myBids[1-k])});
  let bb=$('bidbox');bb.style.display=(view.phase==='bid'&&me&&!me.submitted)?'block':'none';let ss=$('sealstate');if(ss)ss.textContent=(me&&me.submitted)?'已封標送出':'未封標';
  $('bidv').textContent=myBids[0]+myBids[1];
- if(view.aiHint&&view.aiHint.length)$('debt').textContent='夜鴉成套預估AI出價：'+view.aiHint.map(h=>h.name+' 第1件約'+h.ranges[0][0]+'~'+h.ranges[0][1]+'、第2件約'+h.ranges[1][0]+'~'+h.ranges[1][1]).join('；')+'　';else $('debt').textContent=(myBids[0]+myBids[1])?'（合計得標最多現在扣'+(Math.ceil(myBids[0]/2)+Math.ceil(myBids[1]/2))+'，下一輪再扣'+(Math.floor(myBids[0]/2)+Math.floor(myBids[1]/2))+'）':'';
+ if(view.aiHint&&view.aiHint.length)$('debt').innerHTML='<details class="aihint"><summary>🐦‍⬛夜鴉預估AI出價（點開）</summary>'+view.aiHint.map(h=>esc(h.name)+' ①'+h.ranges[0][0]+'~'+h.ranges[0][1]+' ②'+h.ranges[1][0]+'~'+h.ranges[1][1]).join('；')+'</details>';else $('debt').textContent=(myBids[0]+myBids[1])?'（合計得標最多現在扣'+(Math.ceil(myBids[0]/2)+Math.ceil(myBids[1]/2))+'，下一輪再扣'+(Math.floor(myBids[0]/2)+Math.floor(myBids[1]/2))+'）':'';
  let rv=$('reveal');
  if(view.phase==='reveal'&&view.results){rv.style.display='block';
   $('revealBody').innerHTML=view.results.map(res=>'<div><b>第'+(res.k+1)+'件「'+esc(res.item.name)+'」'+res.item.pts+'分 → '+(res.winnerId?esc(res.winnerName)+' 得標'+(res.bids.filter(b=>b.bid===Math.max(...res.bids.map(x=>x.bid))).length>1?'（同分最高，隨機一位得標，付自己標金）':''):'全員出0，流標沒人得標')+'</b><table><tr>'+res.bids.map(b=>'<th>'+esc(b.name)+'</th>').join('')+'</tr><tr>'+res.bids.map(b=>'<td'+(b.id===res.winnerId?' style="color:#e8c87a;font-weight:900"':'')+'>'+b.bid+'格'+(b.type&&b.type!=='human'?'<div class="say">'+esc(aiSay({type:b.type},b.bid))+'</div>':'')+'</td>').join('')+'</tr></table></div>').join('');
