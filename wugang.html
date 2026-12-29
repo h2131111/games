@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online12（半拆封效果露兩字或明寫未知、不留空白；前版 online11 觀戰席/遺物圖鑑/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>霧港拍賣夜</title><!-- 霧港拍賣夜 唯一正版 wugang.html v2026-12-29-online13（移除遊戲內圖鑑入口、遺物資料與生成邏輯保留；前版 online12 半拆封效果露兩字或明寫未知、不留空白；前版 online11 觀戰席/規則書入口；前版：aiSay揭曉/s4s5底色/結算對帳/同分全零流標/教學不遮擋/音樂預設開+滑桿/收藏單內捲/再來一局；封標不外洩）：真連線1-8人+AI補位、每輪2件同時出價。舊範例檔 wugang-v9.html 等不要再改、不要拿舊版覆蓋本檔。 -->
 <style>
 body{margin:0;font-family:sans-serif;color:#f3ead8;background:#0d1620}
 .wrap{max-width:480px;margin:auto;min-height:100dvh;background:linear-gradient(rgba(10,18,28,.55),rgba(10,18,28,.9)),radial-gradient(ellipse at 50% 18%,#24384e,#0d1620 70%);padding:14px;box-sizing:border-box}
@@ -129,6 +129,10 @@ h1{display:inline-block}
 #spot{bottom:calc(8px + env(safe-area-inset-bottom))!important;padding:10px 14px!important}
 #spot .btn{padding:9px;margin-top:6px}
 details.card{flex:none;padding:6px 10px}
+/* online13 標題列一排：規則書/音樂/音量小按鈕，不疊大按鈕 */
+h1{font-size:19px!important;letter-spacing:.12em!important}
+#rulesbtn,#musicbtn{width:auto!important;padding:6px 10px!important;font-size:13px!important;margin:0 4px 0 0!important;display:inline-block!important;vertical-align:middle}
+#musvol{width:56px!important;vertical-align:middle}
 </style>
 <style>
 /* v2026-12-28-online8 連線版版面：390x844一屏，2件並排+8人狀態列 */
@@ -162,11 +166,11 @@ details.card{flex:none;padding:6px 10px}
 #spot{bottom:calc(8px + env(safe-area-inset-bottom))!important;padding:8px 12px!important;font-size:14px}
 #spot .btn{width:auto;padding:7px 16px;margin:6px 6px 0 0;display:inline-block}
 #musicbtn{margin-top:0!important;float:none!important}#spot{z-index:8!important}
-#musvol{width:76px;vertical-align:middle;accent-color:#d9b45b}
+#musvol{width:104px;vertical-align:middle;accent-color:#d9b45b}
 #reveal .say{font-size:11px;color:#cbb;line-height:1.3}
 </style></head>
 <body><div class="wrap">
-<h1>霧港拍賣夜</h1><span style="float:right"><button class="btn" id="dexbtn" style="float:none">遺物圖鑑</button><button class="btn" id="rulesbtn" style="float:none">規則書</button><button class="btn" id="musicbtn" style="float:none">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>霧港拍賣夜</h1><span style="white-space:nowrap"><button class="btn" id="rulesbtn" style="float:none;white-space:nowrap">規則書</button><button class="btn" id="musicbtn" style="float:none;white-space:nowrap">音樂：開</button><input type="range" id="musvol" min="0" max="100" value="45" aria-label="音樂音量"></span></div><div class="topbar" id="topbar">連線準備中…</div><div id="info"></div>
 <div id="spot" style="position:fixed;inset:auto 12px 35vh 12px;background:#162636;border:1px solid #c9a45c;border-radius:16px;padding:16px;z-index:50"><b id="spott">目標：10輪總分最高贏</b><br><button class="btn" id="spotb">好</button><button class="btn" id="spots">跳過教學</button></div>
 <div id="auctioneer"></div>
 <div id="statusStrip"></div>
@@ -555,7 +559,6 @@ window.__wg={get view(){return view},get mode(){return mode},submit:submitBids,s
 
 function specCheerSend(c){if(hostConn&&hostConn.open)hostConn.send({t:'cheer',c})}
 function showOverlay(html){if($('bigmodal').classList.contains('show'))return;let bc=$('bigcard');bc.className='bigcard';bc.innerHTML=html+'<button class="btn" id="bigok">關閉</button>';$('bigmodal').classList.add('show');$('bigok').onclick=()=>$('bigmodal').classList.remove('show')}
-$('dexbtn').onclick=()=>showOverlay('<div class="nm">遺物圖鑑（120 件）</div><small>每局每件分數/效果/詛咒重抽，圖鑑只看流派身分，不洩本局真值。</small>'+schools.map((n,si)=>'<div style="text-align:left;margin:8px 0"><b>'+icons[si]+n+'流派</b>：'+DEFS[si].map(d=>esc(d[0])).join('、')+'</div>').join(''));
 $('rulesbtn').onclick=()=>showOverlay('<div class="nm">規則書</div><div style="text-align:left;line-height:1.7;font-size:14px">一晚 10 輪、每輪 2 件同時出價共 20 件，1–8 人（AI 可補位）。同分最高隨機一位得標付自己標金；全員出 0 流標。得標付一半現在扣、下一輪再扣一半；整輪都出 0 付看戲費 1 格，有出價沒得標不付。行動上限 16、每輪回 2（7–8 人回 1、開局 5）。詛咒解除 3 格（燈塔成套 2 格），未解除輪數結算扣分。出價時限 90 秒逾時 0/0。斷線 30 秒回原座位，逾時 AI 接手；房主斷線最久在線客人接手。觀眾看不到未揭曉出價。結算發樂幣同局只領一次。</div>');
 // ---- 啟動 ----
 if(!ROOM){mode='solo';joinedHumans=[{id:clientId,name:'你',joinSeq:0}];SINGLE=null;manualAI=3;startGame()}
