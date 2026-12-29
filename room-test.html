@@ -1227,7 +1227,7 @@ function enterRoomUI(){notifyParent('leyou-room-state');
   saveRoomRestore();
   if(isHost&&window.__restoreGame&&!curGame){var _g=window.__restoreGame;window.__restoreGame=null;
    pickedGame=_g;slotPickedFor=_g;lastGame=_g;
-   setTimeout(function(){if(isHost&&roomCode&&!curGame)enterGame(_g)},700);}
+   setTimeout(function(){if(isHost&&roomCode&&!curGame){enterGame(_g);if(_g==='wugang')broadcast({type:'game',game:_g,settings:curSettings||gameSettings,humans:curHumans||roster.length,session:wgSession})}},700);}
   $('scrHome').classList.add('hidden');$('scrRoom').classList.remove('hidden');try{var _w=$('scrRoom').querySelector('.wrap')||document.querySelector('.wrap');if(_w)_w.scrollTop=0;window.scrollTo(0,0)}catch(e){}
   var _bc=$('btnCreate');if(_bc){_bc.disabled=false;_bc.textContent='建立房間（當房主）'}
   $('roomCodeShow').textContent=roomCode;
@@ -1321,11 +1321,12 @@ $('btnJoin').onclick=function(){
   if(!window.__joinStartedAt)window.__joinStartedAt=Date.now();
   var __reusePeer=!!(peer&&!peer.destroyed&&myId); /* online28 #1 殼重連沿用同一peer，語音通話不被銷毀 */
   if(!__reusePeer)peer=new Peer(SIG);
+  var __attempt=window.__joinAttempt={known:__knownRoom,joined:false,to:null};
   var joined=false,stage='connecting';err('加入房間 '+roomCode+' 中…');
   var to=setTimeout(function(){if(!joined){joinBusy=false;window.__joinStartedAt=0;err(stage==='connecting'?'連線服務沒回應，請確認網路後再加入。':'房主沒有回應：房間可能已關閉，或房主切到背景。請房主回到房間頁後再加入。')}},__knownRoom?30000:10000);__attempt.to=to;
-  var __onPeerOpen=function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
+  var __onPeerOpen=function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
       hostConn.on('open',function(){
-        joined=true;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);
+        joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);
         hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});
         roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];
         enterRoomUI();log('已加入房間 '+roomCode+'，等房主選遊戲');
