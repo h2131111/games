@@ -76,7 +76,7 @@ function apply(){
  var show=!framed&&!effCollapsed;
  nav.classList.toggle('hide',!show);
  nav.classList.toggle('leNavRoom',ig);
- document.body.classList.toggle('leInGame',ig);
+ if(!/room-test\.html$/.test(location.pathname))document.body.classList.toggle('leInGame',ig); /*2026-12-29 房間頁 leInGame=已進遊戲由房間自己管;底欄誤切會藏#mainWrap造成700ms閃爍*/
  document.body.classList.toggle('leInRoom',ig);
  window.__leProtectedRoom=ig;
  arrow.style.display=framed?'none':'block';
