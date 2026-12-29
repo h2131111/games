@@ -154,7 +154,8 @@ h1{font-size:21px;margin:2px 0 0}.sub{font-size:11.5px;margin-bottom:6px}
 .headcell .hn{font-size:10.5px;font-weight:700;padding:2px 0 3px;white-space:nowrap;overflow:hidden}
 .headcell.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.4)}
 .headcell .ord{position:absolute}
-.sel-note{font-size:11.5px;color:#b9a8cf;text-align:center;line-height:1.5}
+.sel-note{font-size:11.5px;color:#b9a8cf;text-align:center;line-height:1.5;padding:0 8px;box-sizing:border-box}
+.wrap{padding-bottom:96px!important}
 .btn{padding:11px;margin-top:8px;font-size:15.5px}
 body.compact h1,body.compact .sub{display:none}
 body.compact .wrap{padding:6px 10px 10px}
@@ -783,7 +784,8 @@ function scrollStripsToCurrent(){
 /* 英雄解鎖：開局5隻，其餘樂幣買（與四人版共用 leyou-shuangxing-unlock） */
 const STARTER=['goro','rin','light','guide','chef'];
 const HERO_PRICE={wave:300,cat:300,drum:300,bell:300,market:500,crow:500,dice:500,detective:500,traveler:500,zero:800,shadow:800,druid:800,yuu:1200,auction:1200,star:1200};
-function myUnlocked(){try{const a=JSON.parse(localStorage.getItem('leyou-shuangxing-unlock')||'[]');
+function isOwnerAll(){try{const p=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(!p)return false;const id=String(p.id||p.uid||'').toLowerCase(),nm=String(p.name||'').trim().toLowerCase();return id.indexOf('24174eae')===0||nm==='h2131111';}catch(e){return false;}} /* 平台主全開 */
+function myUnlocked(){if(isOwnerAll())return C.FIGHTERS.map(f=>f.id);try{const a=JSON.parse(localStorage.getItem('leyou-shuangxing-unlock')||'[]');
  return [...new Set([...STARTER,...(Array.isArray(a)?a:[]).filter(id=>HERO_PRICE[id])])];}catch(e){return STARTER.slice();}}
 function myCoins(){const v=parseInt(localStorage.getItem('leyou-coins')||'300',10);return isNaN(v)?300:v;}
 function buyHero(id){const price=HERO_PRICE[id];if(!price||myUnlocked().includes(id))return;
@@ -801,7 +803,7 @@ function renderSelect(){
   return `<div class="sel-slot filled" onclick="toggleSel('${f.id}')"><img src="${bustSrc(f.id)}" onerror="this.style.display='none'">
   <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・命 ${f.hp}・力 ${f.power}</div>
   <div class="sk">被動「${f.passive.name}」${f.passive.desc.replace(/力量 \+(\d)/g,'<span class=nowrap>力量 +$1</span>')}<br>主動「${f.active.name}」${f.active.desc}</div></div></div>`;};
- $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）<br>你已解鎖 ${myUnlocked().length}/20 位・樂幣 ${myCoins()}（開局 5 隻，灰色未解鎖點了可用樂幣買）</div>
+ $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）<br>${isOwnerAll()?'主人帳號・20 位全開':('你已解鎖 '+myUnlocked().length+'/20 位・樂幣 '+myCoins()+'（開局 5 隻，灰色未解鎖點了可用樂幣買）')}</div>
  <div class="sel-top">${slot(0)}${slot(1)}</div>
  <div class="headgrid">${C.FIGHTERS.map(f=>`
   <div class="headcell${sel.includes(f.id)?' sel':''}" ${myUnlocked().includes(f.id)?'':`style="opacity:.45;filter:grayscale(.9)"`} onclick="toggleSel('${f.id}')">

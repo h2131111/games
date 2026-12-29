@@ -26,7 +26,7 @@ var css='#leNav{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex
 /* 房間殼 #roomFrameWrap z-index:9996 蓋住導覽列：房間開啟時導覽列浮到殼上層，房間畫面縮出底欄高度不被擋 */
 +'body.leRoomShellOpen #leNav{z-index:10001}body.leRoomShellOpen #leNavArrow{z-index:10002}body.leRoomShellOpen #leNavSheet{z-index:10003}'
 +'body.leRoomShellOpen .frModal,body.leRoomShellOpen #dmPanel,body.leRoomShellOpen #leSoundBack,body.leRoomShellOpen .modal{z-index:10003!important}'
-+'body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(62px + env(safe-area-inset-bottom))}'
++'body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(62px + env(safe-area-inset-bottom))}body.leRoomShellOpen.leNavCollapsed #roomFrameWrap{bottom:0}body.leRoomShellOpen #leFsBtn{display:none!important}'
 /*landscape-fix*/+'@media (orientation:landscape) and (max-height:540px){#leNav button{padding:4px 0 3px;font-size:11px}#leNav .ic{display:inline;font-size:15px;margin-right:5px}#leNav .ic svg{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin:0}body.leNavOn{padding-bottom:calc(34px + env(safe-area-inset-bottom))}#leNavArrow{bottom:calc(40px + env(safe-area-inset-bottom))}body.leRoomShellOpen.leNavOn #roomFrameWrap{bottom:calc(34px + env(safe-area-inset-bottom))}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var nav=document.createElement('nav');nav.id='leNav';nav.setAttribute('aria-label','底部導覽');
