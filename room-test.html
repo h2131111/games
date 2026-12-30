@@ -1100,11 +1100,11 @@ function applyState(msg,fromId){
   else if(msg.type==='typing'){setTyping(fromId,!!msg.on)}
   else if(msg.type==='chat'){setTyping(fromId,false);showMsgBubble(fromId,msg.text);if(fromId!==myId){chatAdd(nameOf(fromId),msg.text);if(isEmojiOnly(msg.text))showEmojiOnSlot(fromId,msg.text)}}
   else if(msg.type==='sticker'){if(fromId!==myId){chatAddSticker(nameOf(fromId),msg.idx);showStickerOnSlot(fromId,msg.idx)}}
-  else if(msg.type==='game'){var _sameGame=(curGame===msg.game&&(!msg.session||msg.session===wgSession));pickedGame=msg.game;lastGame=msg.game;lastPickMode=pickMode; /* online28 #1/#2 同局重連不重載iframe斷語音；新session才進新局 */
+  else if(msg.type==='game'){var _sameGame=(curGame===msg.game&&(msg.game!=='wugang'&&msg.run?msg.run===guestRun:(!msg.session||msg.session===wgSession)));guestRun=msg.run||'';pickedGame=msg.game;lastGame=msg.game;lastPickMode=pickMode; /* online28 #1/#2 同局重連不重載iframe斷語音；新session才進新局 */
     try{localStorage.setItem('leyou-slot-choice',JSON.stringify({game:msg.game,slot:msg.slot||1,team:msg.team||'',at:Date.now()}))}catch(e){}
     if(window.LeSlots&&msg.slot)LeSlots.setActive(msg.game,msg.slot);
     curSettings=msg.settings||gameSettings;curHumans=msg.humans||roster.length||1;if(msg.session)wgSession=msg.session;if(!_sameGame)enterGame(msg.game);else{showGameUI();log('已在同一局，殼重連不重載遊戲、語音不斷')}}
-  else if(msg.type==='gameCode'){if(msg.session)wgSession=msg.session;if(curGame===msg.game)guestEnterGameRoom(msg.game,msg.code)} /* 已回房間就忽略遲到的 gameCode，別把客人又拉進遊戲 */
+  else if(msg.type==='gameCode'){if(msg.session)wgSession=msg.session;if(msg.run)guestRun=msg.run;if(curGame===msg.game)guestEnterGameRoom(msg.game,msg.code)} /* 已回房間就忽略遲到的 gameCode，別把客人又拉進遊戲 */
   else if(msg.type==='lobby'){backToLobby()}
   else if(msg.type==='bye'){log(nameOf(fromId)+' 離開了')}
   else if(msg.type==='reject'){
@@ -1219,15 +1219,19 @@ function setupPeerCommon(){
 function notifyParent(t){try{if(window.parent!==window)parent.postMessage({type:t,inRoom:t==='leyou-room-state',code:roomCode||''},location.origin)}catch(e){}}
 /* 刷新不跳掉：房間狀態存 sessionStorage（同分頁刷新保留），大廳載入時自動回同房號 */
 var intentionalLeave=false;var createBusy=false,joinBusy=false; /* auto 加入有兩處 script 會點 btnJoin，防重複進房佔兩席 */
-function saveRoomRestore(){try{if(roomCode)sessionStorage.setItem('leyou-room-restore',JSON.stringify({code:roomCode,host:!!isHost,pw:roomPw||'',game:curGame||window.__restoreGame||null,wgSession:wgSession||'',at:Date.now()}))}catch(e){}}
+/* 2026-12-30：每次開局給一個編號。朋友斷線連回房間時，編號相同就是同一局，不重載他的遊戲頁；
+   房主重整時也記得這局原本幾個人、什麼設定，不會變成 1 人局把朋友擋在外面。 */
+var gameRun='',guestRun='',loadedRun='',loadedCode='';
+function newRun(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function saveRoomRestore(){try{if(roomCode)sessionStorage.setItem('leyou-room-restore',JSON.stringify({code:roomCode,host:!!isHost,pw:roomPw||'',game:curGame||window.__restoreGame||null,wgSession:wgSession||'',run:gameRun,humans:curSettings?curHumans:0,settings:curSettings||null,at:Date.now()}))}catch(e){}}
 function clearRoomRestore(){try{sessionStorage.removeItem('leyou-room-restore')}catch(e){}window.__restoreGame=null}
 function enterRoomUI(){notifyParent('leyou-room-state');
   try{var _rs=JSON.parse(sessionStorage.getItem('leyou-room-restore')||'null');
-   if(_rs&&_rs.code===roomCode&&_rs.game&&!curGame){window.__restoreGame=_rs.game;if(_rs.wgSession)wgSession=_rs.wgSession}}catch(e){}
+   if(_rs&&_rs.code===roomCode&&_rs.game&&!curGame){window.__restoreGame=_rs.game;if(_rs.wgSession)wgSession=_rs.wgSession;if(isHost){gameRun=RELOAD_WITH_HOST[_rs.game]?newRun():(_rs.run||newRun());if(_rs.settings&&_rs.humans){curSettings=_rs.settings;curHumans=_rs.humans}}}}catch(e){}
   saveRoomRestore();
   if(isHost&&window.__restoreGame&&!curGame){var _g=window.__restoreGame;window.__restoreGame=null;
    pickedGame=_g;slotPickedFor=_g;lastGame=_g;
-   setTimeout(function(){if(isHost&&roomCode&&!curGame){enterGame(_g);if(_g==='wugang')broadcast({type:'game',game:_g,settings:curSettings||gameSettings,humans:curHumans||roster.length,session:wgSession})}},700);}
+   setTimeout(function(){if(isHost&&roomCode&&!curGame){enterGame(_g);if(_g==='wugang')broadcast({type:'game',game:_g,settings:curSettings||gameSettings,humans:curHumans||roster.length,session:wgSession,run:gameRun})}},700);}
   $('scrHome').classList.add('hidden');$('scrRoom').classList.remove('hidden');try{var _w=$('scrRoom').querySelector('.wrap')||document.querySelector('.wrap');if(_w)_w.scrollTop=0;window.scrollTo(0,0)}catch(e){}
   var _bc=$('btnCreate');if(_bc){_bc.disabled=false;_bc.textContent='建立房間（當房主）'}
   $('roomCodeShow').textContent=roomCode;
@@ -1281,7 +1285,7 @@ $('btnCreate').onclick=function(){
         conn.send({type:'pick',game:pickedGame});
         conn.send({type:'pickMode',mode:pickMode,game:pickedGame});
         Object.keys(votes).forEach(function(vid){conn.send({type:'vote',game:votes[vid],from:vid})});
-        if(curGame){conn.send({type:'game',game:curGame,settings:curSettings||gameSettings,humans:curHumans||roster.length,session:wgSession});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent,session:wgSession})} /* online27 #7 重連客人拿到設定/session */
+        if(curGame){conn.send({type:'game',game:curGame,settings:curSettings||gameSettings,humans:curHumans||roster.length,session:wgSession,run:gameRun});if(gameCodeSent)conn.send({type:'gameCode',game:curGame,code:gameCodeSent,session:wgSession,run:gameRun})} /* online27 #7 重連客人拿到設定/session */
       }else if(msg.type==='ping'){try{conn.send({type:'pong',publicRoom:roomPublic,locked:!!roomPw})}catch(e){}}
       else if(msg.type==='vote'){
         applyState(msg,conn.peer);
@@ -1324,9 +1328,9 @@ $('btnJoin').onclick=function(){
   var __attempt=window.__joinAttempt={known:__knownRoom,joined:false,to:null};
   var joined=false,stage='connecting';err('加入房間 '+roomCode+' 中…');
   var to=setTimeout(function(){if(!joined){joinBusy=false;window.__joinStartedAt=0;err(stage==='connecting'?'連線服務沒回應，請確認網路後再加入。':'房主沒有回應：房間可能已關閉，或房主切到背景。請房主回到房間頁後再加入。')}},__knownRoom?30000:10000);__attempt.to=to;
-  var __onPeerOpen=function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
+  var __onPeerOpen=function(id){myId=id;stage='waiting-host';getMic();{hostConn=peer.connect(PREFIX+roomCode,{reliable:true});setTimeout(function(){if(!joined&&hostConn&&!hostConn.open){try{hostConn.close()}catch(e){}hostConn=peer.connect(PREFIX+roomCode,{reliable:true});hostConn.on('open',function(){joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;shellGap=window.__rejoining?Date.now()-(window.__lastPong||Date.now()):0;window.__lastPong=Date.now();window.__joinStartedAt=0;clearTimeout(to);err('');hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];enterRoomUI();log('已加入房間 '+roomCode)});hostConn.on('data',function(msg){applyState(msg,msg.from||'host')})}},9000);
       hostConn.on('open',function(){
-        joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;window.__joinStartedAt=0;clearTimeout(to);
+        joined=true;joinBusy=false;__attempt.joined=true;window.__joinTry=0;shellGap=window.__rejoining?Date.now()-(window.__lastPong||Date.now()):0;window.__lastPong=Date.now();window.__joinStartedAt=0;clearTimeout(to);
         hostConn.send({type:'hello',name:myName,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ava:myAva,acct:myAcct(),pw:roomPw});
         roster=[{id:myId,name:myName,host:false,mic:micOn&&!micDenied,hear:hearOn,team:myTeam,ready:false,ava:myAva,acct:myAcct()}];
         enterRoomUI();log('已加入房間 '+roomCode+'，等房主選遊戲');
@@ -1342,7 +1346,7 @@ $('btnJoin').onclick=function(){
           if(intentionalLeave||kicked){clearInterval(iv);window.__rejoining=false;return}
           if(joinBusy)return; /* online27 #7 加入進行中不銷毀重來 */
           tries++;
-          if(tries>(curGame==='wugang'?80:16)){clearInterval(iv);window.__rejoining=false;
+          if(!curGame&&tries>16){clearInterval(iv);window.__rejoining=false;
             if(!intentionalLeave){err('重連不到房主，確認房主還在房間後再加入。');leaveRoom()}return} /* online27 #5 霧港重連上限80次不40秒踢人 */
           /* online28 #1 不銷毀peer：語音在殼peer上，銷毀就斷話；只重連資料連線 */
           if(peer&&peer.disconnected){try{peer.reconnect()}catch(e){}}
@@ -1417,8 +1421,8 @@ function startPickedGame(){
   lastGame=g.id;lastPickMode=pickMode;
   var _sm=/–(\d+) 人/.exec(g.info||'');if(_sm)gameSettings.aiCount=Math.max(1,Math.min(gameSettings.aiCount||1,parseInt(_sm[1],10)-1)); /* AI 不超過遊戲上限 */
   log('房主開始《'+g.name+'》'+slotLabel(g.id)+'，全員進遊戲');
-  curSettings=gameSettings;curHumans=roster.length||1;if(g.id==='wugang')wgSession=String(Date.now())+'-'+Math.random().toString(36).slice(2,7); /* online28 #2 新局新session(防同毫秒撞號)，iframe不吃舊結局 */
-  broadcast({type:'game',game:g.id,settings:gameSettings,humans:curHumans,session:wgSession,slot:window.LeSlots?LeSlots.active(g.id):1,
+  gameRun=newRun();curSettings=gameSettings;curHumans=roster.length||1;if(g.id==='wugang')wgSession=String(Date.now())+'-'+Math.random().toString(36).slice(2,7); /* online28 #2 新局新session(防同毫秒撞號)，iframe不吃舊結局 */
+  broadcast({type:'game',game:g.id,settings:gameSettings,humans:curHumans,session:wgSession,run:gameRun,slot:window.LeSlots?LeSlots.active(g.id):1,
     team:window.LeSlots?(LeSlots.slot(g.id,LeSlots.active(g.id)).teamName||''):''});
   enterGame(g.id);
 }
@@ -1621,7 +1625,7 @@ function enterGame(gameId){
   if(isHost){
     $('waitOverlay').style.display='none';
     if(!curSettings){curSettings=gameSettings;curHumans=roster.length||1}
-    fr.src=((g.id==='tag'&&roster.length>1)?'tag-team-4p.html':g.file)+'?room='+roomCode+'&host=1&name='+encodeURIComponent(myName||'')+settingsQS(gameId)+(gameId==='wugang'?'&names='+encodeURIComponent(roster.map(function(r){return r.name}).join('|')):'')+(gameId==='wugang'&&wgSession?'&wgs='+wgSession:''); /* online28 #8 名單給霧港佔位席 */
+    fr.src=((g.id==='tag'&&Math.max(roster.length,curHumans||1)>1)?'tag-team-4p.html':g.file)+'?room='+roomCode+'&host=1&name='+encodeURIComponent(myName||'')+settingsQS(gameId)+(gameId==='wugang'?'&names='+encodeURIComponent(roster.map(function(r){return r.name}).join('|')):'')+(gameId==='wugang'&&wgSession?'&wgs='+wgSession:''); /* online28 #8 名單給霧港佔位席 */
     log('房主沿用平台房號 '+roomCode+' 自動進遊戲房，不用再建一次');
     watchHostGameCode(g);
   }else{
@@ -1644,7 +1648,7 @@ function watchHostGameCode(g){
       log('偵測到遊戲房號 '+code+'，通知朋友自動進房');
       setTimeout(function(){
         if(curGame!==g.id)return; /* 已回房間/換遊戲，遲到的通知不要再送 */
-        broadcast({type:'gameCode',game:g.id,code:code,session:wgSession});
+        broadcast({type:'gameCode',game:g.id,code:code,session:wgSession,run:gameRun});
         log('已通知朋友進遊戲房 '+code);
       },g.id==='wugang'?0:2500); /* online28 #3 房主peer已註冊才偵測到，立即通知客人 */
     }
@@ -1663,8 +1667,38 @@ function detectGameCode(){
   }catch(e){}
   return '';
 }
-function guestEnterGameRoom(gameId,code){
+/* 2026-12-30：沉鐘戰線、鐘樓公館、雙星之契沒有下面那串畫面代號，朋友早就連上了遮罩還蓋兩分鐘。
+   改讀這三款自己的連線狀態：真的收到房主的畫面才算進去，還在連線或找不到房間都不算。 */
+function gameSaysInside(id,cw,d){
+  try{
+    if(id==='tag')return cw.eval("typeof O!=='undefined'&&!!O&&!!O.view");
+    if(id==='escape')return cw.eval("typeof ui!=='undefined'&&(ui.screen==='lobby'||ui.screen==='game'||/人數已滿|已經開始/.test(ui.err||''))"); /* 被擋下也要收，讓他看到原因 */
+    if(id==='chen')return Array.prototype.some.call(d.body.children,function(e){
+      return e.tagName==='DIV'&&e.style.position==='sticky'&&/^(沉鐘戰線・|房間 )/.test(e.textContent)&&!/連線中/.test(e.textContent)});
+  }catch(e){}
+  return false;
+}
+/* 沉鐘戰線、鐘樓公館、遠岸旅人斷線後自己不會接回來：遊戲連線真的斷了、或房主重整過才重載；其他遊戲自己會接，不要動 */
+var RELOAD_WITH_HOST={chen:1,escape:1,yuanan:1},gameLostTimer=null,shellGap=0;
+function gameLost(id){
+  try{var cw=$('gameFrame').contentWindow;
+    if(id==='escape')return cw.eval("!!hostConn&&!hostConn.open&&!me.isHost");
+    if(id==='yuanan')return cw.eval("role==='guest'&&!!hostConn&&!hostConn.open");
+    if(id==='chen')return shellGap>12000; /* 這款看不到連線狀態，用失聯多久判斷 */
+  }catch(e){}
+  return false;
+}
+function watchGameLost(gameId,code){
+  clearInterval(gameLostTimer);if(!RELOAD_WITH_HOST[gameId])return;
+  var n=0,run=guestRun;
+  gameLostTimer=setInterval(function(){
+    if(++n>25||curGame!==gameId||guestRun!==run){clearInterval(gameLostTimer);return}
+    if(gameLost(gameId)){clearInterval(gameLostTimer);shellGap=0;log('遊戲連線斷了，重新進原本這一局');guestEnterGameRoom(gameId,code,true)}
+  },2000);
+}
+function guestEnterGameRoom(gameId,code,force){
   var g=GAMES.filter(function(x){return x.id===gameId})[0];if(!g)return;
+  if(!force&&gameId!=='wugang'&&curGame===gameId&&guestRun&&guestRun===loadedRun&&loadedCode===code&&$('gameFrame').src.indexOf('room='+code)>-1){log('已在同一局，連回房間不重載遊戲');watchGameLost(gameId,code);return}
   if(gameId==='wugang'){try{var _cw=$('gameFrame').contentWindow;if(_cw&&_cw.__wg&&_cw.__wg.view&&_cw.location.search.indexOf('wgs='+wgSession)>-1){$('waitOverlay').style.display='none';log('已在霧港局內，殼重連不重載遊戲');return}}catch(e){}} /* online27 #6 */
   if(curGame!==gameId)enterGame(gameId);
   gameCodeSent=code;
@@ -1672,8 +1706,10 @@ function guestEnterGameRoom(gameId,code){
   $('btnRejoin').style.display='none';
   $('waitOverlay').style.display='flex';
   var __targetSrc=((g.id==='tag'&&roster.length>1)?'tag-team-4p.html':g.file)+'?room='+code+'&name='+encodeURIComponent(myName||'')+settingsQS(gameId)+(gameId==='wugang'?'&names='+encodeURIComponent(roster.map(function(r){return r.name}).join('|')):'')+(gameId==='wugang'&&wgSession?'&wgs='+wgSession:'');
+  var __oldDoc=null;try{__oldDoc=$('gameFrame').contentDocument}catch(e){} /* 重進時舊頁面還沒換掉，不能拿它當「已進去」 */
   if($('gameFrame').src.indexOf(__targetSrc.split('?')[0])>-1&&wgSession&&$('gameFrame').src.indexOf('wgs='+wgSession)>-1&&$('gameFrame').src.indexOf('room='+code)>-1){log('iframe已在同局載入中，不重載、語音不斷')} /* online28 #1 */
   else $('gameFrame').src=__targetSrc;
+  loadedRun=guestRun;loadedCode=code;
   log('自動進遊戲房 '+code+'（語音在殼上，不受影響）');
   shellDriveJoin(g,code);
   /* 等客人真的進到遊戲大廳/對局才收遮罩；固定 3.5 秒就收會露出遊戲首頁的房號輸入框，
@@ -1688,7 +1724,8 @@ function guestEnterGameRoom(gameId,code){
         inside=inside||ids.some(function(id){var el=d.getElementById(id);if(!el)return false; /* online28 #3 就緒判定不被覆寫，遊戲一就緒即收遮罩 */
           var st=cw.getComputedStyle?cw.getComputedStyle(el):null;
           return !el.classList.contains('hidden')&&(!st||(st.display!=='none'&&st.visibility!=='hidden'));});
-        if(!inside&&d.querySelector){var bpEl=d.querySelector('.bp-grid,[data-bp-char]');if(bpEl)inside=true;}}
+        if(!inside&&d.querySelector){var bpEl=d.querySelector('.bp-grid,[data-bp-char]');if(bpEl)inside=true;}
+        if(!inside&&d!==__oldDoc&&gameSaysInside(g.id,cw,d))inside=true;}
     }catch(e){}
     if(inside||_wt>(g.id==='wugang'?50:600)){clearInterval(window.__waitPoll);$('waitOverlay').style.display='none';return} /* online28 #3 200ms輪詢、霧港遮罩上限10秒、就緒即收 */
     if(_wt===(g.id==='wugang'?30:40)){$('waitText').textContent='還在自動連線《'+g.name+'》…不用輸入房號；太久沒進去可按下面重進';
@@ -1718,7 +1755,7 @@ function shellDriveJoin(g,code){
   },400);
 }
 $('btnRejoin').onclick=function(){
-  if(curGame&&gameCodeSent)guestEnterGameRoom(curGame,gameCodeSent);
+  if(curGame&&gameCodeSent)guestEnterGameRoom(curGame,gameCodeSent,true);
 };
 $('tbLobby').onclick=function(){
   if(!isHost)return;
