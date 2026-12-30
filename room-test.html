@@ -428,6 +428,7 @@ var GAMES=[
  {id:'tag',name:'雙星之契',info:'1–4 人 · 搭檔牌組對決',file:'tag-team-sample.html',icon:'⭐',bg:'linear-gradient(135deg,#1b2340,#c9a45c)',cover:'https://h2131111.github.io/games-shuangxing/splash/goro.webp'},
  {id:'wugang',name:'霧港拍賣夜',info:'1–8 人 · 暗標拍賣 · 約 15 分鐘',file:'wugang.html',icon:'🔨',bg:'linear-gradient(135deg,#16324f,#c9a45c)',cover:'wugang-cover.webp'},
  {id:'qiang',name:'搶燈祭',info:'1–1 人 · 你＋3 位 AI · 反應搶燈',file:'qiang-deng-ji.html',icon:'🏮',bg:'linear-gradient(135deg,#1b1035,#6b4fc4)'},
+  {id:'qiangda',name:'搶答祭',info:'1–1 人 · 你＋AI 小燈 · 60 題搶答',file:'qiang-da-ji.html',icon:'🔔',bg:'linear-gradient(135deg,#1a1430,#7c3aed)'},
 ];
 var PREFIX='leyou-room-';
 var SIG=(function(){var q=new URLSearchParams(location.search).get('sig')||'';var m=/^([\w.-]+):(\d+)$/.exec(q);return m?{host:m[1],port:+m[2],path:'/peerjs',config:{iceServers:[]}}:undefined})(); /* 本機測試信令用，正式版走 PeerJS 雲端 */
@@ -833,7 +834,7 @@ function showReveal(gameId,tally,tie,onDone){
 function renderModes(){
   var counts=voteCounts(),lead=pickMode==='vote'?leadingGame():null;
   $('modeList').innerHTML=GAMES.map(function(g){
-    var artSrc=(window.ROOM_ART&&ROOM_ART[g.id])||g.cover;var pos={dnd:'50% 22%',escape:'34% 64%',card:'50% 30%',yuanan:'50% 40%',dice:'50% 38%',tag:'50% 30%',wugang:'50% 62%'}[g.id]||'50% 42%';var art=artSrc?'<img class="cover'+(g.id==='card'?' bright-blade':g.id==='dice'?' bright-forge':'')+'" style="object-position:'+pos+'" src="'+artSrc+'" onerror="if(this.src.indexOf(\'games-yuanan\')>-1&&!this.dataset.fb){this.dataset.fb=1;this.src=\'img/cover.jpg\'}else this.style.opacity=0">':(g.id==='qiang'?'<div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 65% 80% at 50% 40%,rgba(245,158,11,.42),transparent 65%),linear-gradient(180deg,#241447,#120a26)"><span style="position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:72px;line-height:1;filter:drop-shadow(0 0 22px rgba(245,158,11,.8))">🏮</span><span style="position:absolute;left:10%;top:12%;font-size:28px">🌙</span><span style="position:absolute;right:12%;top:14%;font-size:24px">⭐</span></div>':'');
+    var artSrc=(window.ROOM_ART&&ROOM_ART[g.id])||g.cover;var pos={dnd:'50% 22%',escape:'34% 64%',card:'50% 30%',yuanan:'50% 40%',dice:'50% 38%',tag:'50% 30%',wugang:'50% 62%'}[g.id]||'50% 42%';var art=artSrc?'<img class="cover'+(g.id==='card'?' bright-blade':g.id==='dice'?' bright-forge':'')+'" style="object-position:'+pos+'" src="'+artSrc+'" onerror="if(this.src.indexOf(\'games-yuanan\')>-1&&!this.dataset.fb){this.dataset.fb=1;this.src=\'img/cover.jpg\'}else this.style.opacity=0">':((g.id==='qiang'||g.id==='qiangda')?'<div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 65% 80% at 50% 40%,rgba(245,158,11,.42),transparent 65%),linear-gradient(180deg,#241447,#120a26)"><span style="position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:72px;line-height:1;filter:drop-shadow(0 0 22px rgba(245,158,11,.8))">'+(g.id==='qiangda'?'🔔':'🏮')+'</span><span style="position:absolute;left:10%;top:12%;font-size:28px">🌙</span><span style="position:absolute;right:12%;top:14%;font-size:24px">⭐</span></div>':'');
     var sel=pickMode==='vote'?(myVote===g.id):(pickedGame===g.id);
     var badge='',pick='',names='';
     if(pickMode==='vote'){
@@ -886,8 +887,8 @@ function renderModes(){
   try{renderMembers()}catch(e){}
   renderGameSettings();
 }
-var SINGLE_GAMES={card:1,chen:1,dice:1,escape:1,dnd:1,nextstation:1,diceking:1,yuanan:1,tag:1,wugang:1,qiang:1};
-var GAME_SET_LABEL={card:'《刃與契》',chen:'《沉鐘戰線》',dice:'《鍛骰之路》',escape:'《鐘樓公館》',dnd:'《異界冒險團》',nextstation:'《觀光路線規劃師》',diceking:'《骰王爭霸》',yuanan:'《遠岸旅人》',tag:'《雙星之契》',wugang:'《霧港拍賣夜》',qiang:'《搶燈祭》'};
+var SINGLE_GAMES={card:1,chen:1,dice:1,escape:1,dnd:1,nextstation:1,diceking:1,yuanan:1,tag:1,wugang:1,qiang:1,qiangda:1};
+var GAME_SET_LABEL={card:'《刃與契》',chen:'《沉鐘戰線》',dice:'《鍛骰之路》',escape:'《鐘樓公館》',dnd:'《異界冒險團》',nextstation:'《觀光路線規劃師》',diceking:'《骰王爭霸》',yuanan:'《遠岸旅人》',tag:'《雙星之契》',wugang:'《霧港拍賣夜》',qiang:'《搶燈祭》',qiangda:'《搶答祭》'};
 var gsOpen=false; /* 2026-12-28 遊戲設定預設收起，點設定鈕才展開 */
 function renderGameSettings(){
   var el=$('gameSettings');if(!el)return;
@@ -906,13 +907,14 @@ function renderGameSettings(){
   if(gid==='yuanan')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">存檔在遊戲內由房主選，不放平台面板；客人跟隨。</div>';
    if(gid==='tag')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">1–4 人：1 人單人對 AI，2–4 人自動進四人連線組隊。選兩位鬥士組牌，單人只能放頭尾。</div>';
    if(gid==='qiang')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">單人：你＋3 位 AI 反應搶燈，房間只能 1 人開始。燈亮搶同圖案，搶對 +2、搶錯 −1，先到 30 分贏。</div>';
-  if(gid!=='escape'&&gid!=='tag'&&gid!=='qiang'){var _gm=GAMES.filter(function(x){return x.id===gid})[0],_mm=/–(\d+) 人/.exec((_gm&&_gm.info)||''),_maxAi=Math.max(1,(_mm?parseInt(_mm[1],10):8)-1),_aiOpts=[]; /* AI 人數照遊戲上限補滿（異界8人→7位） */
+   if(gid==='qiangda')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">單人：你＋AI 小燈搶答，房間只能 1 人開始。60 題點 A/B/C/D，越快分越高、按錯扣 50，比總分。</div>';
+  if(gid!=='escape'&&gid!=='tag'&&gid!=='qiang'&&gid!=='qiangda'){var _gm=GAMES.filter(function(x){return x.id===gid})[0],_mm=/–(\d+) 人/.exec((_gm&&_gm.info)||''),_maxAi=Math.max(1,(_mm?parseInt(_mm[1],10):8)-1),_aiOpts=[]; /* AI 人數照遊戲上限補滿（異界8人→7位） */
     for(var _ai=1;_ai<=_maxAi;_ai++)_aiOpts.push([_ai,_ai+' 位']);
     body+=seg('AI',[[true,'加 AI'],[false,'不加 AI']],'aiOn')
     +(gs.aiOn?seg('AI 人數',_aiOpts,'aiCount')
       +((gid==='diceking'||gid==='yuanan')?'':seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff')):'');}
   else if(gid==='escape')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">合作逃脫，真人一起進場，不加 AI。</div>';
-  var _sum=gid==='tag'?'1–4 人':gid==='qiang'?'單人＋3 AI':gid==='escape'?'真人合作':(gs.aiOn?('加 AI '+Math.min(gs.aiCount||1,7)+' 位'+((gid==='diceking'||gid==='yuanan')?'':'・'+({weak:'弱',normal:'中',strong:'強'}[gs.aiDiff]||'中'))):'不加 AI');
+  var _sum=gid==='tag'?'1–4 人':gid==='qiang'?'單人＋3 AI':gid==='qiangda'?'單人＋AI 小燈':gid==='escape'?'真人合作':(gs.aiOn?('加 AI '+Math.min(gs.aiCount||1,7)+' 位'+((gid==='diceking'||gid==='yuanan')?'':'・'+({weak:'弱',normal:'中',strong:'強'}[gs.aiDiff]||'中'))):'不加 AI');
   el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:8px 12px;margin:8px 0">'
     +'<button id="gsToggle" aria-expanded="'+gsOpen+'" style="width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;padding:6px 0;cursor:pointer;text-align:left;color:#5a3d1e;font:inherit"><span style="font-weight:900">'+(pickMode==='vote'?'遊戲設定（揭曉後套用）':GAME_SET_LABEL[gid]+'遊戲設定')+(isHost?'':'（房主設定）')+'</span><span style="flex:1;font-size:12.5px;font-weight:700;color:#8a6a3a">'+_sum+'</span><span style="font-size:15px;font-weight:900">'+(gsOpen?'▾ 收起':'▸ 設定')+'</span></button>'
     +(gsOpen?('<div class="gsBody">'+body+'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>'):'')+'</div>';
