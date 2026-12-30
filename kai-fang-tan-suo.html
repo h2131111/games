@@ -7053,11 +7053,11 @@ html,body{overscroll-behavior:none!important}
 (function(){
  var STEPS=[
   {target:"heroStartBtn",t:"1・先按「開始遊戲」",b:"黃框圈住的就是「開始遊戲」，先按它進房間。進房後再點一位旅人看他的故事，選好後按準備按鈕。朋友一起玩時，每個人選不同旅人；全員選好就會出發，不用再開第二個房間。"},
-  {target:"saveBox",t:"2・醒來先看三件事",b:"進地圖先看：剩下幾天、體力多少、背包有什麼。體力歸零會倒下，天數用完這趟就結算，所以別亂跑。"},
-  {target:"heroStartBtn",t:"3・點相鄰的格子移動",b:"點你旁邊亮起來的格子就能走過去探索。走到事件格會跳出選擇，先讀完再選，有些選擇會扣體力或給道具，選了不能反悔。"},
-  {target:"coinBox",t:"4・骰子要自己指派",b:"遇到需要判定的事會擲骰：把骰子點放到你想做的行動上，點數越大越穩，確認後按「確認指派並結算」。不確定就先放最大的那顆。"},
-  {target:"heroContinueBtn",t:"5・吃東西、休息、回住處",b:"體力低就吃背包裡的食物，或找地方休息／紮營。天快黑、體力見底時先回住處，不要貪一格，倒下會損失進度。"},
-  {target:"heroStoryBtn",t:"6・目標：往上走，帶遺物回家",b:"一層一層往上探索，收集遺物與材料。通關或天數到都會結算：樂幣與材料會保留，下次從存檔接著玩，越玩越強。斷線別關頁面，30 秒內重連回原座，逾時 AI 先接手。"}
+  {target:null,t:"2・醒來先看三件事",b:"進地圖先看：剩下幾天、體力多少、背包有什麼。體力歸零會倒下，天數用完這趟就結算，所以別亂跑。"},
+  {target:null,t:"3・點相鄰的格子移動",b:"點你旁邊亮起來的格子就能走過去探索。走到事件格會跳出選擇，先讀完再選，有些選擇會扣體力或給道具，選了不能反悔。"},
+  {target:null,t:"4・骰子要自己指派",b:"遇到需要判定的事會擲骰：把骰子點放到你想做的行動上，點數越大越穩，確認後按「確認指派並結算」。不確定就先放最大的那顆。"},
+  {target:null,t:"5・吃東西、休息、回住處",b:"體力低就吃背包裡的食物，或找地方休息／紮營。天快黑、體力見底時先回住處，不要貪一格，倒下會損失進度。"},
+  {target:null,t:"6・目標：往上走，帶遺物回家",b:"一層一層往上探索，收集遺物與材料。通關或天數到都會結算：樂幣與材料會保留，下次從存檔接著玩，越玩越強。斷線別關頁面，30 秒內重連回原座，逾時 AI 先接手。"}
  ];
  var idx=0,mask=null;
  function seen(){try{return localStorage.getItem("leyou-yuanan-tutorial-seen")==="1"}catch(e){return false}}
@@ -7067,7 +7067,8 @@ html,body{overscroll-behavior:none!important}
   var st=STEPS[idx],last=idx===STEPS.length-1;
   var spot="";
   var el=st.target?document.getElementById(st.target):null;
-  if(el){var r=el.getBoundingClientRect();if(r.width&&r.height){var pad=8;spot='<div aria-hidden="true" style="position:fixed;left:'+Math.max(4,r.left-pad)+'px;top:'+Math.max(4,r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px;border:3px solid #ffd97a;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,12,.72),0 0 24px rgba(255,217,122,.9);pointer-events:none"></div>';}}
+  mask.style.alignItems="flex-end";
+  if(el){var r=el.getBoundingClientRect();if(r.width&&r.height){if(r.top+r.height/2>window.innerHeight/2)mask.style.alignItems="flex-start";var pad=8;spot='<div aria-hidden="true" style="position:fixed;left:'+Math.max(4,r.left-pad)+'px;top:'+Math.max(4,r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px;border:3px solid #ffd97a;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,6,12,.72),0 0 24px rgba(255,217,122,.9);pointer-events:none"></div>';}}
   mask.innerHTML=spot+'<div role="dialog" aria-label="新手教學" style="position:relative;z-index:1;background:#1d1826;color:#f5ead2;border:1px solid rgba(232,195,122,.5);border-radius:16px;max-width:520px;width:92vw;max-height:88dvh;overflow-y:auto;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.6)">'
    +'<div style="font-size:12px;opacity:.75">新手教學 '+(idx+1)+' / '+STEPS.length+'</div>'
    +'<h2 style="margin:8px 0">'+st.t+'</h2><p style="line-height:1.75;margin:0 0 16px">'+st.b+'</p>'
@@ -7080,7 +7081,7 @@ html,body{overscroll-behavior:none!important}
   mask.querySelector("#yaTutNext").onclick=function(){if(last)close();else{idx++;draw();}};
  }
  function open(){if(mask)return;idx=0;mask=document.createElement("div");
-  mask.style.cssText="position:fixed;inset:0;z-index:9996;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding:16px 0 calc(16px + env(safe-area-inset-bottom))";
+  mask.style.cssText="position:fixed;inset:0;z-index:9996;background:rgba(8,6,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 0 calc(16px + env(safe-area-inset-bottom))";
   document.body.appendChild(mask);draw();}
  var btn=document.getElementById("heroTutBtn");if(btn)btn.onclick=open;
  if(!seen())setTimeout(open,600);
