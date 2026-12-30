@@ -3767,7 +3767,8 @@ function aiTakeTurn(){
   if(!p.isAI||!p.alive)return;
   aiBusy=true;
   function step(){
-    if(!G||G.phase!=="play"||cur().id!==p.id||!p.alive){aiBusy=false;afterChange();return}
+    if(!G||G.phase!=="play"||cur().id!==p.id||!p.alive||!p.isAI){aiBusy=false;afterChange();return}
+    if(p._restoredHuman&&window.__restoreGraceUntil&&Date.now()<window.__restoreGraceUntil){setTimeout(step,1000);return}
     if(aiStepOnce(p)){afterChange();setTimeout(step,800);return}
     engineEndTurn(p.id);
     aiBusy=false;
@@ -3818,7 +3819,7 @@ function afterChange(){
   }else if(mode==="solo"){
     view=publicState(myId); G.fx=[];
   }
-  renderGame();reportVoiceTeam();
+  renderGame();reportVoiceTeam();saveBladeSnap();
   if(view&&view.phase==="route"){
     if(window._routeTimerKey!=="route"){window._routeTimerKey="route";
       window._routeDeadline=Date.now()+30000;
@@ -3890,6 +3891,50 @@ function cleanupPeer(){
   if(peer){try{peer.destroy()}catch(e){} peer=null}
   hostConn=null; guestConns={};
 }
+function stripAISuffix(n){return String(n||"").replace(/(（AI接手）)+$/,"")}
+function addAISuffix(n){return stripAISuffix(n)+"（AI接手）"}
+/* peer disconnected 重連:信令斷了自動 reconnect 搶回原 id;搶不到(unavailable-id)走各 peer 既有 error 處理降級/重試 */
+function attachPeerReconnect(pr){if(!pr||pr.__rc)return;pr.__rc=true;var tries=0;
+ pr.on("disconnected",function(){if(pr.destroyed)return;
+  var go=function(){if(pr.destroyed||!pr.disconnected)return;try{pr.reconnect()}catch(e){}
+   if(++tries<5)setTimeout(go,2000*tries)};setTimeout(go,800)});}
+/* snapshot(sessionStorage):房主存 lobby+G,客人存 lobby+backup;reload 恢復/回座/接手,不分房不洗大廳 */
+var _bladeSnapAt=0;
+function saveBladeSnap(force){if(!roomCode||mode==="solo")return;var now=Date.now();
+ if(!force&&now-_bladeSnapAt<800)return;_bladeSnapAt=now;
+ try{sessionStorage.setItem("leyou-blade-snap-"+roomCode,JSON.stringify({at:now,mode:mode,myId:myId,
+  epoch:(lobby&&lobby.epoch)||window.__hostEpoch||0,lobby:lobby?window.__publicLobby(lobby):null,
+  backup:lastBackup||null,G:mode==="host"?G:null}))}catch(e){}}
+function loadBladeSnap(code){try{var s=JSON.parse(sessionStorage.getItem("leyou-blade-snap-"+code)||"null");
+ if(!s||Date.now()-s.at>15*60*1000)return null;
+ var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{};
+ var ph=s.G?s.G.phase:(s.backup&&s.backup.state?s.backup.state.phase:null);
+ var mid=["contract","contract2","route","order","mulligan","play"].indexOf(ph)>=0;
+ if(nav.type!=="reload"&&!(mid&&Date.now()-s.at<3*60*1000))return null;
+ return s}catch(e){return null}}
+function clearBladeSnap(){try{if(roomCode)sessionStorage.removeItem("leyou-blade-snap-"+roomCode)}catch(e){}}
+/* 舊房主回來探測 epoch:連回房號問現任 epoch,比自己新就降級憑座位碼回座,不雙房主分叉 */
+var _epochProbing=false;
+function probeEpoch(){if(mode!=="host"||!roomCode||_epochProbing||!peerAvailable())return;_epochProbing=true;
+ var mine=(lobby&&lobby.epoch)||0,probe;
+ try{probe=new Peer()}catch(e){_epochProbing=false;return}
+ attachPeerReconnect(probe);
+ var done=function(){_epochProbing=false;try{probe.destroy()}catch(e){}};
+ probe.on("open",function(){var c=probe.connect("le-card-duel-"+roomCode,{reliable:true});
+  c.on("open",function(){c.send({t:"epochProbe",epoch:mine})});
+  c.on("data",function(m){if(m&&m.t==="epoch"){var ep=m.epoch||0;done();
+   if(ep>mine&&mode==="host"){toast("房主已由隊友接手，你接回原座位");bladeDemoteToGuest()}}});
+  setTimeout(done,3000)});
+ probe.on("error",done);}
+function bladeDemoteToGuest(){if(mode!=="host")return;
+ Object.keys(guestConns).forEach(function(k){try{guestConns[k].conn.close()}catch(e){}});
+ guestConns={};mode="guest";joinState="";migrating=false;aiBusy=false;
+ try{clearTimeout(bpTimer)}catch(e){}
+ joinRoom(roomCode);
+ /* 降級加入失敗(對方也消失)就搶回房主並 snapshot 恢復,不卡死 */
+ window.__demoteFallbacks=(window.__demoteFallbacks||0)+1;
+ if(window.__demoteFallbacks<=3)setTimeout(function(){
+  if(mode==="guest"&&joinState!=="joined"&&!migrating)createRoom()},9000);}
 window.resetPickState=function(){window.__pickSent=false;window.__pickSending=false;window.__pendingPick=null;window.__pendingPickTimeout=false;clearTimeout(window.__pendingPickTimer)};
 window.__resetPick=window.resetPickState;
 window.__armPickTimer=function(){clearTimeout(window.__pendingPickTimer);
@@ -3934,16 +3979,37 @@ function createRoom(){
   window.resetPickState();
   cleanupPeer(); mode="host"; myId="host";
   roomCode=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
-  lobby={code:roomCode,bpOn:!!(SINGLE&&SINGLE.bp),bp:null,single:SINGLE||null,teamMode:SINGLE?!!SINGLE.team:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",seatHash:window.__seatHash(window.__seatToken()),acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};cardSlotSave();
-  showLobby(); toast(SINGLE?"正在連線，馬上開始…":"正在建立房間…");
-  peer=new Peer("le-card-duel-"+roomCode);
+  var _snap=loadBladeSnap(roomCode),_restored=false;
+  if(_snap&&_snap.mode==="host"&&_snap.lobby&&_snap.lobby.players&&_snap.lobby.players.length){
+    lobby=_snap.lobby;G=_snap.G||null;_restored=true;
+    lobby.epoch=_snap.epoch||lobby.epoch||0;window.__hostEpoch=lobby.epoch;
+    lobby.players.forEach(function(x){if(x.id==="host"){x.host=true;x.isAI=false;x.name=stripAISuffix(x.name);
+      x.seatHash=window.__seatHash(window.__seatToken());x.acct=window.LeSlots?LeSlots.accountId():null}});
+    if(G){window.__restoreGraceUntil=Date.now()+8000;
+      G.players.forEach(function(pl){if(pl.id!=="host"&&!pl.isAI)pl._restoredHuman=true});}
+  }else{G=null;
+    lobby={code:roomCode,bpOn:!!(SINGLE&&SINGLE.bp),bp:null,single:SINGLE||null,teamMode:SINGLE?!!SINGLE.team:!!((window.LeSlots?(LeSlots.slot('card',LeSlots.active('card')).data||{}):{}).teamMode),players:[{id:"host",seatHash:window.__seatHash(window.__seatToken()),acct:window.LeSlots?LeSlots.accountId():null,name:myName,prof:myProf,char:myChar,skin:mySkinFor(myChar),isAI:false,host:true,team:0}]};
+  }
+  cardSlotSave();
+  if(G){$("screen-home").classList.add("hidden");$("screen-lobby").classList.add("hidden");$("screen-game").classList.remove("hidden");view=publicState(myId);renderGame();if(view.phase==="over")showGameOver()}
+  else showLobby();
+  toast(_restored?"恢復上一局中…":SINGLE?"正在連線，馬上開始…":"正在建立房間…");
+  peer=new Peer("le-card-duel-"+roomCode);attachPeerReconnect(peer);
   window.__hostPeerOpen=false;
-  peer.on("open",function(){window.__hostPeerOpen=true;renderLobby();maybeSingleStart()});
+  peer.on("open",function(){window.__hostPeerOpen=true;
+    if(G){afterChange()}else{renderLobby();broadcastLobby();maybeSingleStart();
+      if(lobby&&lobby.bp){bpArmTimer();bpMaybeAI()}}
+    setTimeout(probeEpoch,2000)});
   peer.on("error",function(err){
     if(err.type==="unavailable-id"){
-      if(typeof G!=="undefined"&&G){/* 切出去期間已換房主：舊房主降級憑座位碼接回，不搶房 */
-        window.resetPickState();window.__hostEpoch=(lobby&&lobby.epoch)||0;mode="guest";joinState="";toast("房主已由隊友接手，你接回原座位");joinRoom(roomCode);return;}
-      if(window.__lobbyRoom){setTimeout(createRoom,2200)}else createRoom();return}
+      /* 房號已被現任房主佔著(客人已接手或舊連線未釋放):降級憑座位碼回座,不分房;
+         對局中降級先清選角待送並記 epoch;降級加入失敗由 bladeDemoteToGuest 9 秒後搶回恢復
+         (含舊連線未釋放的情況,不必原地重試 createRoom 撞號) */
+      if(window.__lobbyRoom||G||(lobby&&lobby.players.length>1)){
+        if(typeof G!=="undefined"&&G){window.resetPickState();window.__hostEpoch=(lobby&&lobby.epoch)||0;
+          toast("房主已由隊友接手，你接回原座位")}
+        bladeDemoteToGuest();return}
+      createRoom();return}
     toast("連線錯誤："+err.type);
   });
   peer.on("connection",function(conn){attachBladeHostConn(conn)});
@@ -3953,21 +4019,22 @@ function attachBladeHostConn(conn){
   var _opened=false;
   function _onOpen(){if(_opened)return;_opened=true;
     var pid="g"+(uidSeq++);
-    guestConns[conn.peer]={conn:conn,playerId:pid};
+    guestConns[conn.peer]={conn:conn,playerId:pid,since:Date.now()};
     conn.on("data",function(msg){var g=guestConns[conn.peer];hostOnData(g?g.playerId:pid,conn,msg)});
-    conn.on("close",function(){var g=guestConns[conn.peer];delete guestConns[conn.peer];hostOnDisconnect(g?g.playerId:pid,conn)});
+    conn.on("close",function(){if(conn.__probe)return;var g=guestConns[conn.peer];delete guestConns[conn.peer];hostOnDisconnect(g?g.playerId:pid,conn)});
   }
   conn.on("open",_onOpen); if(conn.open)_onOpen();
 }
 function guestLostHost(){
   if(String(myId).indexOf("spec-")===0){toast("房主斷線，觀戰結束；等新房主接手後重新加入觀戰");return} /* 觀眾不接手當房主 */
   if(migrating||mode!=="guest")return;
-  if(view&&view.phase==="over")return;
-  migrating=true;toast("房主斷線，嘗試接回／換人當房主…");
+  migrating=true; /* 結算階段房主斷線也要接手,否則沒人能再來一局 */toast("房主斷線，嘗試接回／換人當房主…");
   var humans=lobby?lobby.players.filter(function(x){return !x.isAI&&!x.host}):[];
   var rank=0;humans.forEach(function(x,i){if(x.id===myId)rank=i});
   setTimeout(function(){if(!migrating||mode!=="guest")return;
-   var probe;try{probe=new Peer()}catch(e){promoteBladeHost();return}
+   attemptProbe(0);
+   function attemptProbe(n){
+   var probe;try{probe=new Peer()}catch(e){promoteBladeHost();return}attachPeerReconnect(probe);
    var done=false;
    probe.on("open",function(){
     var c=probe.connect("le-card-duel-"+roomCode,{reliable:true});
@@ -3976,25 +4043,34 @@ function guestLostHost(){
       if(window.__pendingPick&&!window.__pickSent){var _pp2=window.__pendingPick;window.__pickSending=false;setTimeout(function(){if(c.open){c.send(_pp2);window.__pickSending=true}},300);}});
     c.on("data",function(msg){
       if(!done&&(msg.t==="joined"||msg.t==="state"||msg.t==="lobby")){
-        done=true;peer=probe;hostConn=c;migrating=false;joinState="joined";
+        done=true;var _oldPeer=peer;peer=probe;hostConn=c;migrating=false;joinState="joined";
+        if(_oldPeer&&_oldPeer!==probe)setTimeout(function(){try{_oldPeer.destroy()}catch(e){}},300);
         c.on("data",guestOnData);
         c.on("close",function(){window.__pickSending=false;guestLostHost()});
         guestOnData(msg);toast("已接回房間")}});
-    setTimeout(function(){if(!done){done=true;try{probe.destroy()}catch(e){}promoteBladeHost()}},3000);
+    setTimeout(function(){if(!done){done=true;try{probe.destroy()}catch(e){}
+      /* 房主 reload 中可能還沒搶回房號:再探一輪才接手,不搶快分叉 */
+      if(n<1)setTimeout(function(){if(migrating&&mode==="guest")attemptProbe(1)},3000);
+      else promoteBladeHost()}},3000);
    });
-   probe.on("error",function(){if(!done){done=true;promoteBladeHost()}});
+   probe.on("error",function(){if(!done){done=true;try{probe.destroy()}catch(e){}
+     if(n<1)setTimeout(function(){if(migrating&&mode==="guest")attemptProbe(1)},3000);
+     else promoteBladeHost()}});
+   }
   },1500+rank*5000);
 }
 function promoteBladeHost(){
   if(mode!=="guest"||!lobby)return;
   mode="host";migrating=false;guestConns={};
-  lobby=JSON.parse(JSON.stringify(lobby));lobby.epoch=(lobby.epoch||0)+1;window.__hostEpoch=lobby.epoch;
+  var _srcLobby=(lastBackup&&lastBackup.lobby)?sanitizeLobby(JSON.parse(JSON.stringify(lastBackup.lobby))):null;
+  lobby=_srcLobby||JSON.parse(JSON.stringify(lobby));
+  lobby.epoch=Math.max(lobby.epoch||0,window.__hostEpoch||0)+1;window.__hostEpoch=lobby.epoch;
   lobby.players.forEach(function(x){
-    if(x.id===myId){x.host=true;x.isAI=false;x.seatHash=window.__seatHash(window.__seatToken());x.name=x.name.replace(/（AI接手）$/,"")}
-    else if(x.host){x.host=false;x.isAI=true;x.aiDiff="normal";
-      x.name=x.name.replace(/（AI接手）$/,"")+"（AI接手）"}});
-  if(lastBackup&&lastBackup.state){
-    var st=lastBackup.state;
+    if(x.id===myId){x.host=true;x.isAI=false;x.disconnected=false;x.seatHash=window.__seatHash(window.__seatToken());x.name=stripAISuffix(x.name)}
+    else if(x.host){x.host=false;x.isAI=true;x.aiDiff="normal";x.name=addAISuffix(x.name)}});
+  var _st=(lastBackup&&lastBackup.state)||(view&&view.phase==="over"?view:null);
+  if(_st){
+    var st=_st;
     var players=st.players.map(function(sp){
       var lp=lobby.players.filter(function(y){return y.id===sp.id})[0]||{};
       var pl=newPlayer(sp.id,lp.name||sp.name,sp.prof,!!lp.isAI,sp.char,sp.skin,sp.aiDiff,sp.team);
@@ -4035,7 +4111,7 @@ function promoteBladeHost(){
   if(peer)try{peer.destroy()}catch(e){}
   var tries=0;
   (function mk(){
-    peer=new Peer("le-card-duel-"+roomCode);
+    peer=new Peer("le-card-duel-"+roomCode);attachPeerReconnect(peer);
     window.__hostPeerOpen=false;
     peer.on("open",function(){window.__hostPeerOpen=true;toast("你已接手當房主，遊戲繼續");
       if(G){afterChange()}
@@ -4051,6 +4127,9 @@ function promoteBladeHost(){
 }
 function hostOnData(pid,conn,msg){
   if(!msg||!msg.t)return;
+  if(msg.t==="epochProbe"){conn.__probe=true;delete guestConns[conn.peer];
+    try{conn.send({t:"epoch",epoch:(lobby&&lobby.epoch)||0})}catch(e){}
+    setTimeout(function(){try{conn.close()}catch(e){}},250);return}
   window.__guestSeen=window.__guestSeen||{};window.__guestSeen[pid]=Date.now();
   if(msg.t==="pong")return;
   if(msg.t==="join"){
@@ -4071,12 +4150,14 @@ function hostOnData(pid,conn,msg){
     }
     if(exist){
       Object.keys(guestConns).forEach(function(k){var g=guestConns[k];if(g.playerId===exist.id&&g.conn!==conn){delete guestConns[k];try{g.conn.close()}catch(e){}}});
-      guestConns[conn.peer]={conn:conn,playerId:exist.id};
-      if(exist.isAI&&!exist.host){exist.isAI=false;exist.name=exist.name.replace(/（AI接手）$/,"");
-        if(G){var gp0=byId(exist.id);if(gp0){gp0.isAI=false;gp0.name=exist.name}}}
+      guestConns[conn.peer]={conn:conn,playerId:exist.id,since:Date.now()};
+      window.__guestSeen=window.__guestSeen||{};window.__guestSeen[exist.id]=Date.now(); /* 新連線寬限:舊 seen 過期不可誤殺剛接回的人 */
+      exist.disconnected=false;
+      if(exist.isAI||/（AI接手）$/.test(exist.name)){exist.isAI=false;exist.name=stripAISuffix(exist.name);
+        if(G){var gp0=byId(exist.id);if(gp0){gp0.isAI=false;gp0.name=exist.name;gp0._restoredHuman=false}}}
       conn.send({t:"joined",yourId:exist.id,code:roomCode});
-      if(G)conn.send({t:"state",state:publicState(exist.id),backup:{lobby:window.__publicLobby(lobby),state:publicState(exist.id)}});
-      else{conn.send({t:"lobby",lobby:window.__publicLobby(lobby),backup:{lobby:window.__publicLobby(lobby),state:null}});broadcastLobby();renderLobby()}
+      if(G)conn.send({t:"state",epoch:(lobby&&lobby.epoch)||0,state:publicState(exist.id),backup:{lobby:window.__publicLobby(lobby),state:publicState(exist.id)}});
+      else{conn.send({t:"lobby",epoch:(lobby&&lobby.epoch)||0,lobby:window.__publicLobby(lobby),backup:{lobby:window.__publicLobby(lobby),state:null}});broadcastLobby();renderLobby()}
       return;
     }
     /* 開局後（或 BP 中）遲到入座：擋下並提示，不加席、不廣播大廳拉回其他人 */
@@ -4121,15 +4202,21 @@ function hostOnDisconnect(pid,fromConn){
   if(stillConnected)return;
   if(lobby&&!G&&lobby.bp){
     var bpP=lobby.players.filter(function(x){return x.id===pid})[0];
-    if(bpP){bpP.isAI=true;bpP.aiDiff="normal";bpP.name=bpP.name+"（AI接手）"}
+    if(bpP){bpP.isAI=true;bpP.disconnected=true;bpP.aiDiff="normal";bpP.name=addAISuffix(bpP.name)}
     broadcastLobby(); renderLobby(); bpMaybeAI();
   }else if(lobby&&!G){
-    lobby.players=lobby.players.filter(function(x){return x.id!==pid});
+    /* 大廳斷線先保留座位 45 秒等 reload 回來憑座位碼接回,不直接刪席洗掉 lobby */
+    var lp=lobby.players.filter(function(x){return x.id===pid})[0];
+    if(lp&&!lp.host){lp.isAI=true;lp.disconnected=true;lp.aiDiff="normal";lp.name=addAISuffix(lp.name);
+      var _lb=lobby;setTimeout(function(){if(lobby===_lb&&!G&&lp.disconnected&&!lobby.bp){
+        lobby.players=lobby.players.filter(function(x){return x.id!==pid});broadcastLobby();renderLobby()}},45000)}
     broadcastLobby(); renderLobby();
   }else if(G){
     var p=byId(pid);
     if(p&&p.alive&&!p.isAI){
-      p.isAI=true; p.aiDiff="normal"; p.name=p.name+"（AI接手）";
+      p.isAI=true; p.aiDiff="normal"; p.name=addAISuffix(p.name);
+      var _lp2=lobby?lobby.players.filter(function(x){return x.id===pid})[0]:null;
+      if(_lp2){_lp2.isAI=true;_lp2.disconnected=true;_lp2.name=p.name}
       log("<b>"+esc(p.name)+"</b> 斷線，由 AI 接手。");
       if(G.phase==="mulligan"&&!p.mulliganDone){aiMulligan(p);p.mulliganDone=true;
         if(G.players.every(function(pl){return pl.mulliganDone})){finishStart();return}}
@@ -4145,7 +4232,7 @@ function hostOnDisconnect(pid,fromConn){
     }
   }
 }
-function broadcastLobby(){
+function broadcastLobby(){saveBladeSnap(true);
   Object.keys(guestConns).forEach(function(k){
     var g=guestConns[k];
     if(g.conn&&g.conn.open)g.conn.send({t:"lobby",epoch:(lobby&&lobby.epoch)||0,lobby:window.__publicLobby(lobby),backup:{lobby:window.__publicLobby(lobby),state:null}});
@@ -4160,8 +4247,15 @@ function joinRoom(code){
      同房號連線中（12 秒內）或已加入就直接沿用，不重連。 */
   if(mode==="guest"&&roomCode===code&&peer&&!peer.destroyed&&
      (joinState==="joined"||joinState==="open"||(joinState==="connecting"&&Date.now()-joinAt<12000)))return;
+  if(migrating)return;
   if(roomCode&&roomCode!==code){window.resetPickState();lobby=null;view=null;}
   cleanupPeer(); mode="guest"; roomCode=code; joinState="connecting"; joinAt=Date.now();
+  var _snap2=loadBladeSnap(code);
+  if(_snap2&&_snap2.backup&&_snap2.backup.lobby){
+    var _seat=_snap2.backup.lobby.players.filter(function(x){return x.id===_snap2.myId})[0];
+    if(_seat){lobby=sanitizeLobby(JSON.parse(JSON.stringify(_snap2.backup.lobby)));
+      lastBackup=_snap2.backup;myId=_snap2.myId;window.__hostEpoch=_snap2.epoch||0;
+      if(_snap2.backup.state)view=sanitizeState(JSON.parse(JSON.stringify(_snap2.backup.state)));}}
   try{var _ci=document.getElementById("inp-code");if(_ci)_ci.value=code;}catch(e){}
   toast(SINGLE?"正在連線，馬上開始…":"正在連線到房間 "+code+"…");
   if(!lobby){try{
@@ -4173,7 +4267,7 @@ function joinRoom(code){
     if(_lb){_lb.innerHTML='<button class="bigbtn" id="btn-reconnect">重新連線</button>';
       document.getElementById("btn-reconnect").onclick=function(){joinState="";joinRoom(code)};}
   }catch(e){}}
-  peer=new Peer();
+  peer=new Peer();attachPeerReconnect(peer);
   peer.on("open",function(){
     hostConn=peer.connect("le-card-duel-"+code,{reliable:true});
     var opened=false;
@@ -4197,7 +4291,9 @@ function joinRoom(code){
   });
   peer.on("error",function(err){
     joinState="failed";
-    if(err.type==="peer-unavailable")toast("房主遊戲房還在開，自動重連中，不用輸入房號");
+    if(err.type==="peer-unavailable"){
+      if(lastBackup&&lobby){toast("房主不在，嘗試接手…");setTimeout(function(){guestLostHost()},600)}
+      else toast("房主遊戲房還在開，自動重連中，不用輸入房號");}
     else toast("連線錯誤："+err.type);
   });
 }
@@ -4242,7 +4338,7 @@ return st;
 }
 function sanitizeLobby(lb){
 if(!lb||!Array.isArray(lb.players))return null;
-lb.code=String(lb.code||"").slice(0,8); lb.teamMode=!!lb.teamMode; lb.bpOn=!!lb.bpOn; lb.single=(lb.single&&typeof lb.single==="object")?{humans:Math.max(1,Math.min(4,parseInt(lb.single.humans,10)||1)),bp:!!lb.single.bp,team:!!lb.single.team,ai:!!lb.single.ai,ain:Math.max(0,Math.min(3,parseInt(lb.single.ain,10)||0)),aidiff:["weak","normal","strong"].indexOf(lb.single.aidiff)>=0?lb.single.aidiff:"normal"}:null;
+lb.code=String(lb.code||"").slice(0,8); lb.epoch=Math.max(0,parseInt(lb.epoch,10)||0); lb.teamMode=!!lb.teamMode; lb.bpOn=!!lb.bpOn; lb.single=(lb.single&&typeof lb.single==="object")?{humans:Math.max(1,Math.min(4,parseInt(lb.single.humans,10)||1)),bp:!!lb.single.bp,team:!!lb.single.team,ai:!!lb.single.ai,ain:Math.max(0,Math.min(3,parseInt(lb.single.ain,10)||0)),aidiff:["weak","normal","strong"].indexOf(lb.single.aidiff)>=0?lb.single.aidiff:"normal"}:null;
 lb.bp=(lb.bp&&typeof lb.bp==="object")?{stage:lb.bp.stage==="pick"?"pick":"ban",
  order:Array.isArray(lb.bp.order)?lb.bp.order.slice(0,4).map(function(x){return String(x).slice(0,40)}):[],
  idx:Math.max(0,parseInt(lb.bp.idx,10)||0),
@@ -4251,6 +4347,7 @@ lb.bp=(lb.bp&&typeof lb.bp==="object")?{stage:lb.bp.stage==="pick"?"pick":"ban",
 lb.players=lb.players.slice(0,4).map(function(p){p=p||{};
 var chId=CHARS[p.char]?p.char:"cat";
 return {id:String(p.id||"").slice(0,40),name:String(p.name||"旅人").slice(0,20),
+seatHash:typeof p.seatHash==="string"?p.seatHash.slice(0,80):null,disconnected:!!p.disconnected,
 prof:CHARS[chId].prof,char:chId,skin:clampSkin(p.skin),isAI:!!p.isAI,host:!!p.host,readyPick:!!p.readyPick,aiDiff:(p.aiDiff==="weak"||p.aiDiff==="strong")?p.aiDiff:"normal",team:(p.team===0||p.team===1)?p.team:null}});
 return lb;
 }
@@ -4262,11 +4359,17 @@ function guestOnData(msg){
   if(typeof msg.epoch==="number"){if(msg.epoch<(window.__hostEpoch||0))return;window.__hostEpoch=msg.epoch;}
   if(msg.t==="ping"){if(hostConn&&hostConn.open)hostConn.send({t:"pong",epoch:msg.epoch||0});return;}
   if(msg.t==="joined"){joinState="joined";myId=msg.yourId;roomCode=msg.code;if(!view)showLobby()}
-  else if(msg.t==="lobby"){if(msg.backup)lastBackup=msg.backup;if(view&&view.phase!=="over"&&!msg.backToRoom)return;lobby=sanitizeLobby(msg.lobby);if(view&&lobby){view=null;window.resetPickState();}
+  else if(msg.t==="lobby"){if(msg.backup)lastBackup=msg.backup;
+    /* 房主 reload/重置回大廳時客人跟著回大廳,不卡在舊對戰畫面分房:
+       broadcastLobby 與房主 lobby 直送都只在房主 !G 時發,對局中收到 lobby 即房主已回大廳,
+       不可擋下;同時同步選角待送狀態(readyPick 已確認/未確認清待送) */
+    var _hadView=!!view;view=null;hideOverlay();lobby=sanitizeLobby(msg.lobby);
+    if(_hadView&&lobby)window.resetPickState();
     if(lobby){var _me=lobby.players.filter(function(p){return p.id===myId})[0];
       if(_me&&_me.readyPick){window.__pickSent=true;window.__pickSending=false;window.__pendingPick=null;window.__pendingPickTimeout=false;clearTimeout(window.__pendingPickTimer)}
       else if(_me&&!_me.readyPick&&(window.__pickSent||window.__pickSending)){window.resetPickState()}
-      showLobby();renderLobby()}}
+      showLobby();renderLobby()}
+    saveBladeSnap(true)}
   else if(msg.t==="started"){toast("這局已經開始，無法中途加入；等下一局或請房主回房間再進")}
   else if(msg.t==="full"){toast("房間已滿（最多 4 人）")}
   else if(msg.t==="dup"){joinState="failed";toast("這個帳號已經在房間裡了，同帳號不能佔兩個座位；請用原本那個視窗，或等原座位斷線後再接回")}
@@ -4285,7 +4388,7 @@ function guestOnData(msg){
     $("screen-home").classList.add("hidden");
     $("screen-lobby").classList.add("hidden");
     $("screen-game").classList.remove("hidden");
-    renderGame(); armOrderTimer();
+    renderGame(); armOrderTimer(); saveBladeSnap();
     if(view.phase==="over")showGameOver(); else hideOverlay();
   }
 }
@@ -5407,7 +5510,7 @@ else if(owner!==myId&&!targeting){selSummonInfo={owner:owner,uid:uid};renderGame
 }
 function leaveGame(){
 window.resetPickState();window.__pickSending=false;
-cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false; endConfirm=false; voiceEnterDone=false; stopVoice(); resetZoom(true); syncBattleBg();
+clearBladeSnap();cleanupPeer(); G=null; view=null; lobby=null; selCard=-1; targeting=null; aiBusy=false; endConfirm=false; voiceEnterDone=false; stopVoice(); resetZoom(true); syncBattleBg();
 mode="solo"; myId="me"; joinState=""; migrating=false; lastBackup=null; coinAwarded=false; coinResult=null; statRecorded=false; statResult=null; gameOverSoundPlayed=false; settleMusicAt=0; selSkillInfo=null; selSummonInfo=null; mulliganSel=[]; peekPick=false;
 $("screen-game").classList.add("hidden");
 $("screen-lobby").classList.add("hidden");
@@ -6483,7 +6586,9 @@ function show(){
  var sel=steps[i][2],el=sel?document.querySelector(sel):null;
  if(el){hl=el;el.style.outline="3px solid #ffd76a";el.style.outlineOffset="2px";try{el.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}}
  box=document.createElement("div");box.id="leTutBox";
- box.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:560px;margin:0 auto;background:rgba(20,14,40,.97);color:#fff;border:1.5px solid #ffd76a;border-radius:14px;padding:14px 16px;font-family:inherit;box-shadow:0 14px 40px rgba(0,0,0,.6)";
+  var _r=el?el.getBoundingClientRect():null;
+  var _placeTop=_r&&(_r.top>window.innerHeight*0.42);
+  box.style.cssText="position:fixed;left:12px;right:12px;"+(_placeTop?"top:calc(10px + env(safe-area-inset-top,0px));bottom:auto":"bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto")+";z-index:9999;max-width:560px;max-height:42dvh;overflow-y:auto;margin:0 auto;background:rgba(20,14,40,.97);color:#fff;border:1.5px solid #ffd76a;border-radius:14px;padding:14px 16px;font-family:inherit;box-shadow:0 14px 40px rgba(0,0,0,.6)";
  box.innerHTML="<b>教學 "+(i+1)+"/"+steps.length+"　"+steps[i][0]+"</b><p style='margin:8px 0;line-height:1.55'>"+steps[i][1]+"</p>"
   +"<button id='leTutNext' style='padding:10px 20px;border-radius:9px;font-weight:900'>"+(i<steps.length-1?"下一步":"完成")+"</button> "
   +"<button id='leTutSkip' style='padding:10px 18px;border-radius:9px'>跳過</button>";
@@ -6554,22 +6659,24 @@ try{if(!localStorage.getItem("leyou-blade-tutorial-seen")){
  /* 心跳（2026-12-29）：房主每5秒ping，客人回pong；客人20秒沒收到房主任何訊息
     就走既有換房主流程（先探原房主，探不到才接手）；房主20秒沒收到客人訊息
     視同斷線AI接手。切出去20秒只會留一位房主，舊房主回來降級接回。 */
+ var _lastTick=Date.now();
  setInterval(function(){
   try{
+   var _gap=Date.now()-_lastTick;_lastTick=Date.now();
    if(typeof mode==="undefined")return;
+   if(_gap>8000&&mode==="host"&&typeof probeEpoch==="function")probeEpoch();
    if(mode==="host"&&typeof guestConns!=="undefined"){
     window.__guestSeen=window.__guestSeen||{};
     Object.keys(guestConns).forEach(function(k){var g=guestConns[k];if(!g||!g.conn)return;
      if(g.conn.open){try{g.conn.send({t:"ping",epoch:(typeof lobby!=="undefined"&&lobby&&lobby.epoch)||0})}catch(e){}}
      var seen=window.__guestSeen[g.playerId];
-     if(seen&&Date.now()-seen>20000&&typeof G!=="undefined"&&G){
+     if(seen&&Date.now()-seen>20000&&(!g.since||Date.now()-g.since>20000)&&typeof G!=="undefined"&&G){
       delete window.__guestSeen[g.playerId];
       try{g.conn.close()}catch(e){}
       if(typeof hostOnDisconnect==="function")hostOnDisconnect(g.playerId,g.conn);
      }});
    }else if(mode==="guest"&&typeof joinState!=="undefined"&&joinState==="joined"){
-    if(window.__lastHostMsg&&Date.now()-window.__lastHostMsg>20000&&
-       !(typeof view!=="undefined"&&view&&view.phase==="over")){
+    if(window.__lastHostMsg&&Date.now()-window.__lastHostMsg>20000){
      window.__lastHostMsg=Date.now(); /* 防連環觸發，guestLostHost 內也有 migrating 鎖 */
      if(typeof guestLostHost==="function")guestLostHost();
     }
