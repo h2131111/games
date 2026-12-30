@@ -37,14 +37,14 @@ let i=0,score=0,t0=0;
 function show(){if(i>=QS.length){document.getElementById('score').textContent='結局 總分 '+score+' 小燈分數 '+aiScore+' '+(score>aiScore?'你贏了':score<aiScore?'小燈贏了':'平手');return}
 document.getElementById('q').textContent=QS[i].q;t0=Date.now();
 document.getElementById('opts').innerHTML=QS[i].o.map((o,j)=>`<button onclick="ans(${j})">${'ABCD'[j]} ${o}</button>`).join('')}
-function ans(j){window._answered=true;clearTimeout(timer);const dt=(Date.now()-t0)/1000;let add=-50;if(j===QS[i].a){add=dt<=0.5?150:dt<=1?130:dt<=1.5?115:dt<=2?100:dt<=3?85:dt<=5?70:50}score+=add;const pop=document.getElementById('pop');pop.style.display='block';pop.textContent=dt.toFixed(1)+' 秒 '+(add>=0?'+':'')+add+' 總分 '+score;document.getElementById('total').textContent='總分 '+score;setTimeout(()=>{pop.style.display='none';i++;show()},1200)}
+function ans(j){if(window._answered)return;window._answered=true;clearTimeout(timer);const dt=(Date.now()-t0)/1000;let add=-50;if(j===QS[i].a){add=dt<=0.5?150:dt<=1?130:dt<=1.5?115:dt<=2?100:dt<=3?85:dt<=5?70:50}score+=add;const pop=document.getElementById('pop');pop.style.display='block';pop.textContent=dt.toFixed(1)+' 秒 '+(add>=0?'+':'')+add+' 總分 '+score;document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore;setTimeout(()=>{pop.style.display='none';i++;show()},1200)}
 
 let ts=0;const TS=['教學第1步：看描述與大圖案','教學第2步：點按 A/B/C/D','教學第3步：越快分越高，2秒線100分，按錯扣50','教學第4步：彈窗顯示秒數加減分，右上常駐總分'];
 function nextTeach(){ts++;if(ts>=TS.length){skipTeach()}else{document.getElementById('teachStep').textContent=TS[ts]}}
 function skipTeach(){document.getElementById('teachBox').style.display='none';show()}
 // AI對手與逾時10秒0分
 let aiScore=0;const aiName='小燈';let timer=null;
-const _show=show;show=function(){window._answered=false;if(i<QS.length){const _i=i;setTimeout(()=>{if(i===_i&&!window._answered){aiScore+=(Math.random()<0.7?50+Math.floor(Math.random()*80):-50);document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore}},1000+Math.random()*2000)};_show();document.getElementById('total').textContent='總分 '+score+' AI分數 '+aiScore;clearTimeout(timer);timer=setTimeout(()=>{if(i<QS.length){i++;show()}},10000)};
+const _show=show;show=function(){window._answered=false;if(i<QS.length){const _i=i;setTimeout(()=>{if(i===_i&&!window._answered){aiScore+=(Math.random()<0.7?50+Math.floor(Math.random()*80):-50);document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore}},1000+Math.random()*2000)};_show();document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore;clearTimeout(timer);timer=setTimeout(()=>{if(i<QS.length){i++;show()}},10000)};
 document.getElementById('total').textContent='小燈分數 0';
 </script>
 <script src="rulebook.js"></script>
