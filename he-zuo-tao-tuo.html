@@ -25,7 +25,7 @@
 <link rel="manifest" href="manifest.json?v=10">
 <meta name="color-scheme" content="dark">
 <title>合作逃脫・《鐘樓公館》</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="peerjs.min.js?v=20261230"></script>
 <script src="save-slots.js"></script>
 <style>
 :root{
@@ -427,7 +427,7 @@ button.shapecell:hover{border-color:var(--purple2)}
 .tile .tshape span{display:inline-block;line-height:1}
 .tile .tdots{font-size:10px;letter-spacing:1px;max-width:58px;line-height:1.25;text-align:center}
 </style>
-<script src="escape-img-1.js"></script><script src="escape-img-2.js"></script><script src="escape-img-3.js"></script><script src="escape-img-4.js"></script><script>(function(){var PH='data:image/gif;base64,R0lGODlhAQABAAAAACw=';window.__fixImgs=function(){document.querySelectorAll('img[data-phimg]').forEach(function(im){var n=im.getAttribute('data-phimg');if(window.__IMGS&&window.__IMGS[n]){im.removeAttribute('data-phimg');im.src=window.__IMGS[n];}});document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};function rw(html){return String(html).replace(/src=(["'])__IMG(\d+)__\1/g,'src=$1'+PH+'$1 data-phimg="$2"').replace(/url\((["']?)__IMG(\d+)__\1\)/g,function(m,q,n){return 'url('+((window.__IMGS&&window.__IMGS[n])||PH)+')';});}try{var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(d&&d.set&&d.configurable)Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){d.set.call(this,rw(v));}});}catch(e){}try{var ia=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(pos,html){return ia.call(this,pos,rw(html));};}catch(e){}new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style','data-phimg']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return (window.__IMGS&&window.__IMGS[n])||m;}));});window.__fixImgs();},800);})();</script><style>/*landscape-fix-2026-12-16*/@media (orientation:landscape) and (max-height:540px){
+<script src="escape-img-1.js?v=20261230"></script><script src="escape-img-2.js?v=20261230"></script><script src="escape-img-3.js?v=20261230"></script><script src="escape-img-4.js?v=20261230"></script><script>(function(){var PH='data:image/gif;base64,R0lGODlhAQABAAAAACw=';window.__fixImgs=function(){document.querySelectorAll('img[data-phimg]').forEach(function(im){var n=im.getAttribute('data-phimg');if(window.__IMGS&&window.__IMGS[n]){im.removeAttribute('data-phimg');im.src=window.__IMGS[n];}});document.querySelectorAll('img').forEach(function(im){var m=/__IMG(\d+)__/.exec(im.getAttribute('src')||'');if(m&&window.__IMGS&&window.__IMGS[m[1]])im.src=window.__IMGS[m[1]];});};function rw(html){return String(html).replace(/src=(["'])__IMG(\d+)__\1/g,'src=$1'+PH+'$1 data-phimg="$2"').replace(/url\((["']?)__IMG(\d+)__\1\)/g,function(m,q,n){return 'url('+((window.__IMGS&&window.__IMGS[n])||PH)+')';});}try{var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(d&&d.set&&d.configurable)Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){d.set.call(this,rw(v));}});}catch(e){}try{var ia=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(pos,html){return ia.call(this,pos,rw(html));};}catch(e){}new MutationObserver(function(){window.__fixImgs();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style','data-phimg']});document.addEventListener('DOMContentLoaded',window.__fixImgs);setInterval(function(){document.querySelectorAll('[style*="__IMG"]').forEach(function(el){el.setAttribute('style',el.getAttribute('style').replace(/__IMG(\d+)__/g,function(m,n){return (window.__IMGS&&window.__IMGS[n])||m;}));});window.__fixImgs();},800);})();</script><style>/*landscape-fix-2026-12-16*/@media (orientation:landscape) and (max-height:540px){
  .hero.cover img{max-height:52dvh;width:100%;object-fit:cover}
  .hero.cover .cap{padding:8px 18px 10px}.hero h1{font-size:24px}.hero p{font-size:13px}}</style><style id="art-bright-2026">
 body{background:#1a2440!important}
@@ -1995,9 +1995,40 @@ secs:Math.ceil((l.until-Date.now())/1000),mine:l.by===pid};}),
     split:(function(){var sp=splitState();return{cluePts:sp.cluePts,found:Object.keys(sp.found),dials:sp.dials.slice(),turns:sp.turns.slice(),mechOpen:sp.mechOpen,tries:sp.tries,fb:sp.fbBy[pid]||""};})()
   };
 }
-/* 鐘樓短局不存檔（2026-12-24）：存檔 UI 已拿掉，不再寫入/接續儲存格。 */
-function escapeSlotSave(){}
+/* 鐘樓短局不存檔（2026-12-24）：存檔 UI 已拿掉，不再寫入/接續儲存格。
+   房主快照（2026-12-30）：只供房主重新整理/鎖屏後用同房號接回本局，
+   不是存檔格；客人座位碼/帳號都在快照裡，接回時憑碼回原席。 */
+var ESC_SNAP_KEY="leyou-escape-host-snap-v1",_escSnapAt=0,_escSnapTimer=null;
+function escapeSnapSave(force){
+ if(!me.isHost||me.solo||!G||!me.roomCode)return;
+ var now=Date.now();
+ if(!force&&now-_escSnapAt<1500){if(!_escSnapTimer)_escSnapTimer=setTimeout(function(){_escSnapTimer=null;escapeSnapSave(true);},1600);return;}
+ if(_escSnapTimer){clearTimeout(_escSnapTimer);_escSnapTimer=null;}
+ _escSnapAt=now;
+ try{localStorage.setItem(ESC_SNAP_KEY,JSON.stringify({ts:now,code:me.roomCode,hostId:me.id,name:me.name,
+  remainingMs:G.phase==="playing"?Math.max(0,G.endsAt-now):0,G:G}));}catch(e){}
+}
+function escapeSnapLoad(code){
+ try{var s=JSON.parse(localStorage.getItem(ESC_SNAP_KEY)||"null");
+  if(!s||s.code!==code||!s.G||!Array.isArray(s.G.players)||!s.G.players.length)return null;
+  if(Date.now()-(s.ts||0)>2*3600000)return null;
+  if(s.G.phase!=="playing"&&s.G.phase!=="lobby")return null; /* 已結束不接回，開新局 */
+  if(!s.G.flags||!s.G.sub||!s.G.diff)return null;
+  return s;}catch(e){return null;}
+}
+function escapeSnapClear(){try{localStorage.removeItem(ESC_SNAP_KEY);}catch(e){}}
+function escapeSlotSave(){escapeSnapSave(false);}
 function escapeSlotRestore(){return false;}
+window.addEventListener("pagehide",function(){escapeSnapSave(true);});
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){escapeSnapSave(true);return;}
+ /* 鎖屏回來：重置心跳寬限，房主重播狀態、客人探測房主 */
+ window.__lastHostMsg=Date.now();
+ if(me.isHost&&G&&!me.solo)broadcast();
+ else if(!me.isHost&&!me.solo&&me.roomCode&&!window.__escapeLeave){
+  if(hostConn&&hostConn.open){try{hostConn.send({type:"pong"});}catch(e){}}
+  else if(ui.screen==="game"||ui.screen==="lobby")scheduleGuestReconnect(me.roomCode);}
+});
 function broadcast(){
   if(!G)return;
   escapeSlotSave();
@@ -2725,13 +2756,21 @@ function setupPeerEvents(){
     call.on("stream",function(st){attachAudio(st,call.peer);});
     call.on("close",function(){delete voiceCalls[call.peer];});
   });
+  peer.on("disconnected",function(){
+    /* 信令斷線（鎖屏/切網常見）：既有連線可能還在，先用同 id 重註冊，不要拆局 */
+    try{peer.reconnect();}catch(e){}
+    if(!me.isHost&&!me.solo&&(ui.screen==="game"||ui.screen==="lobby"))
+      setTimeout(function(){if(!window.__escapeLeave&&(!hostConn||!hostConn.open))scheduleGuestReconnect(me.roomCode);},4000);
+  });
   peer.on("error",function(err){
+    if(err&&(err.type==="network"||err.type==="server-error")){try{peer.reconnect();}catch(e){}}
     if(err&&err.type==="unavailable-id"&&me.isHost&&ui.screen==="home"){
       /* 房號撞號，換一個重試 */
       try{peer.destroy();}catch(e){}
       if(window.__lobbyRoom){setTimeout(function(){createRoom(true)},2200)}else createRoom(true);return;
     }
     if(err&&err.type==="peer-unavailable"){
+      if(!me.isHost&&(S||ui.screen==="game"||ui.screen==="lobby")){scheduleGuestReconnect(me.roomCode);return;}
       ui.joining=false;ui.err=SINGLE?"還在等房主準備，自動重試中…":"找不到這個房號，確認房主已建房、號碼沒打錯。";render();
     }
   });
@@ -2757,11 +2796,34 @@ window.__seatHash=function(t){var h=5381,str=String(t||"");for(var i=0;i<str.len
 function createRoom(retry){
   if(typeof Peer==="undefined"){ui.err="連線元件載入失敗，檢查網路後重新整理。";render();return;}
   var code=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
-  me.roomCode=code;me.isHost=true;me.solo=false;
+  me.roomCode=code;me.isHost=true;me.solo=false;window.__escapeLeave=false;
+  window.__escapeJoinGen=(window.__escapeJoinGen||0)+1;
   peer=new Peer(PEER_PREFIX+code);
   setupPeerEvents();
   peer.on("open",function(id){
     me.id=id;
+    var snap=escapeSnapLoad(code);
+    if(snap){
+      /* 房主重整接回：還原權威狀態，倒數以存檔當下剩餘時間續跑（離線期間不扣時），
+         客人標離線等他們憑座位碼/帳號自動重連回原席 */
+      G=snap.G;guestConns={};ui.difficulty=G.difficulty||ui.difficulty;
+      var hostFound=false;
+      G.players.forEach(function(p){
+        if(p.id===snap.hostId){p.id=me.id;p.name=me.name;p.connected=true;me.role=p.role;hostFound=true;}
+        else p.connected=false;
+      });
+      if(!hostFound)G.players.unshift({id:me.id,acct:window.LeSlots?LeSlots.accountId():null,name:me.name,
+        role:me.role,skin:skinSel(me.role),items:[],abilityLeft:roleById(me.role).uses,privateNotes:[],connected:true,ready:false});
+      if(G.phase==="playing"){
+        G.endsAt=Date.now()+Math.max(1000,snap.remainingMs||60000);
+        G.startedAt=G.endsAt-G.durationSec*1000;
+        ui.screen="game";startHostLoop();
+      }else ui.screen="lobby";
+      logMsg("🏰 房主回來了，本局已接回，隊友會自動重連回原座。","good");
+      broadcast();maybeSingleStart();
+      toast("已接回上一局，隊友自動重連中…");
+      return;
+    }
     withGenLoading(function(){
       G=newGame(ui.difficulty);
       addPlayer(me.id,me.name,me.role,skinSel(me.role),window.LeSlots?LeSlots.accountId():null);
@@ -2799,6 +2861,7 @@ function createRoom(retry){
       }
     });
     conn.on("close",function(){
+      if(guestConns[conn.peer]&&guestConns[conn.peer]!==conn)return; /* 舊連線關閉不踢已重連的新連線 */
       var p=playerById(conn.peer);
       if(p){p.connected=false;
         /* 斷線者已按的同步處作廢，需求處數改依在線人數，不卡死 */
@@ -2811,9 +2874,33 @@ dropOnDisconnect(p);}
     });
   });
 }
-function joinRoom(code){
+var _guestReTimer=null,_guestReTries=0;
+function scheduleGuestReconnect(code){
+  if(window.__escapeLeave||me.isHost||me.solo||!code||_guestReTimer)return;
+  _guestReTries++;
+  ui.joining=true;
+  /* 換房主接手基礎版：客人只有保密後 snapshot（無謎底/私人線索全貌），不能完整接手；
+     同房號持續探測等待並提示，原房主回來即憑座位碼接回原席，先別關頁面。 */
+  ui.err=_guestReTries>=6?"房主離線較久：同房號探測等待中，原房主回來會自動接回，先別關頁面。":"與房主連線中斷，自動重連回原座…";
+  if(ui.screen==="game"||ui.screen==="lobby")toast(ui.err);
+  render();
+  _guestReTimer=setTimeout(function(){
+    _guestReTimer=null;
+    if(window.__escapeLeave)return;
+    joinRoom(code,_guestReTries);
+  },_guestReTries>=6?8000:Math.min(1500*_guestReTries,6000));
+}
+function joinRoom(code,attempt){
   if(typeof Peer==="undefined"){ui.err="連線元件載入失敗，檢查網路後重新整理。";render();return;}
-  ui.joining=true;ui.err="";render();
+  if(!attempt)_guestReTries=0;
+  window.__escapeLeave=false;
+  var gen=window.__escapeJoinGen=(window.__escapeJoinGen||0)+1;
+  if(_guestReTimer){clearTimeout(_guestReTimer);_guestReTimer=null;}
+  try{if(hostConn)hostConn.close();}catch(e){}
+  try{if(peer)peer.destroy();}catch(e){}
+  hostConn=null;
+  window.__lastHostMsg=Date.now(); /* 重連寬限，心跳不要立刻再觸發 */
+  ui.joining=true;if(!attempt)ui.err="";render();
   me.isHost=false;me.solo=false;me.roomCode=code;
   peer=new Peer();
   setupPeerEvents();
@@ -2821,7 +2908,8 @@ function joinRoom(code){
     me.id=id;
     hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
     var timeout=setTimeout(function(){
-      if(ui.joining){ui.joining=false;ui.err=SINGLE?"連線逾時，自動重試中…":"連線逾時，確認房號與網路後再試。";render();}
+      if(gen!==window.__escapeJoinGen||window.__escapeLeave)return;
+      if(ui.joining){ui.err="連線逾時，自動重試中…";scheduleGuestReconnect(code);}
     },12000);
     hostConn.on("open",function(){
       hostConn.send({type:"hello",seat:window.__seatToken("escape",code),acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role),skins:unlockedSkins()});
@@ -2830,13 +2918,18 @@ function joinRoom(code){
       window.__lastHostMsg=Date.now();
       if(msg.type==="ping"){if(hostConn.open)hostConn.send({type:"pong"});return;}
       if(window.__backToRoom)window.__backToRoom(msg);
-      if(msg.type==="state"){ui.joining=false;clearTimeout(timeout);S=msg.state;onSnapshot();}
+      if(msg.type==="state"){ui.joining=false;_guestReTries=0;clearTimeout(timeout);S=msg.state;onSnapshot();}
       else if(msg.type==="toast")toast(msg.text);
       else if(msg.type==="reject"){ui.joining=false;clearTimeout(timeout);ui.err=msg.text;render();}
       else if(msg.type==="welcome"){me.roomCode=msg.roomCode;}
     });
     hostConn.on("close",function(){
-      if(ui.screen==="game"||ui.screen==="lobby")toast("與房主的連線中斷了");
+      if(gen!==window.__escapeJoinGen||window.__escapeLeave)return;
+      if(ui.screen==="game"||ui.screen==="lobby"||S)scheduleGuestReconnect(code);
+    });
+    hostConn.on("error",function(){
+      if(gen!==window.__escapeJoinGen||window.__escapeLeave)return;
+      if(ui.screen==="game"||ui.screen==="lobby"||S)scheduleGuestReconnect(code);
     });
   });
 }
@@ -2850,6 +2943,10 @@ function startSolo(){
   });
 }
 function backHome(){
+  window.__escapeLeave=true;
+  window.__escapeJoinGen=(window.__escapeJoinGen||0)+1;
+  if(_guestReTimer){clearTimeout(_guestReTimer);_guestReTimer=null;}
+  _guestReTries=0;escapeSnapClear();
   try{if(peer)peer.destroy();}catch(e){}
   peer=null;hostConn=null;guestConns={};G=null;S=null;
   me.isHost=false;me.solo=false;ui.screen="home";ui.err="";ui.joining=false;ui.selItems=[];
@@ -2857,11 +2954,16 @@ function backHome(){
 }
 function playAgain(){
   if(!me.isHost)return;
-  var players=G.players.map(function(p){return{id:p.id,name:p.name,role:p.role,skin:p.skin||0};});
+  /* 第二局保留 seatHash/acct/connected：客人中途斷線才能憑碼接回原席，不被當新玩家拒絕 */
+  var players=G.players.map(function(p){return{id:p.id,name:p.name,role:p.role,skin:p.skin||0,
+    acct:p.acct||null,seatHash:p.seatHash||null,connected:p.connected!==false};});
   withGenLoading(function(){
     G=newGame(ui.difficulty);
-    players.forEach(function(p){addPlayer(p.id,p.name,p.role,p.skin);});
-    ui.screen="lobby";ui.selItems=[];broadcast();
+    players.forEach(function(p){
+      var r=addPlayer(p.id,p.name,p.role,p.skin,p.acct);
+      r.player.seatHash=p.seatHash;r.player.connected=p.connected;
+    });
+    ui.screen="lobby";ui.selItems=[];broadcast();escapeSnapSave(true);
   });
 }
 
@@ -3587,7 +3689,7 @@ function renderTop(){
 function panoSrc(id){
   if(window.__ESC_PANO&&window.__ESC_PANO[id])return window.__ESC_PANO[id];
   if(!ui.panoLoading[id]){ui.panoLoading[id]=1;
-    var sc=document.createElement("script");sc.src="escape-pano/"+id+".js";
+    var sc=document.createElement("script");sc.src="escape-pano/"+id+".js?v=20261230";
     sc.onload=function(){render();};document.head.appendChild(sc);}
   return "";
 }
@@ -4091,17 +4193,56 @@ img,video{max-width:100%}
      var seen=window.__guestSeen[pid];
      if(seen&&Date.now()-seen>20000){delete window.__guestSeen[pid];try{c.close()}catch(e){}}
     });
-   }else if(!me.isHost&&typeof hostConn!=="undefined"&&hostConn&&hostConn.open){
-    if(window.__lastHostMsg&&Date.now()-window.__lastHostMsg>20000&&
-       typeof ui!=="undefined"&&(ui.screen==="game"||ui.screen==="lobby")){
+   }else if(!me.isHost&&typeof ui!=="undefined"&&(ui.screen==="game"||ui.screen==="lobby")&&!window.__escapeLeave){
+    if(window.__lastHostMsg&&Date.now()-window.__lastHostMsg>20000){
      window.__lastHostMsg=Date.now();
      if(typeof toast==="function")toast("房主沒回應，自動重連回原座…");
-     if(typeof joinRoom==="function")joinRoom(me.roomCode);
+     if(typeof scheduleGuestReconnect==="function")scheduleGuestReconnect(me.roomCode);
+     else if(typeof joinRoom==="function")joinRoom(me.roomCode);
     }
    }
   }catch(e){}
  },5000);
 })();
 </script>
+<style id="fix-clip-overlay-20261230">
+/* 文字裁切/浮層遮按鈕主要項：nowrap 列改可換行、裝飾浮層不擋點擊、固定浮層讓開底部按鈕 */
+html,body{overflow-x:clip}
+.wrap,.card,.puzzle,.side,.objective,.layout>div{min-width:0}
+.btn,.act,.stab,.rtab,.diffbtn,.iconbtn,.handle,.sym,.tile{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.topbar .in{flex-wrap:wrap}
+.topmeta{white-space:normal;flex:1 1 90px;min-width:0;overflow-wrap:anywhere}
+.timer{flex:none}
+.diffrow{flex-wrap:wrap!important}
+.sp-readybar{flex-wrap:wrap;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40}
+.sp-readybar .btn{white-space:normal;flex:1 1 auto;min-width:0}
+.sp-readybar .btn.primary{flex:2 1 140px}
+.wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:10005;pointer-events:none}
+.tutmask{z-index:10006}
+.skinmodal{z-index:10007}
+.skinmodal-close{z-index:4}
+.scene .shade,.hero .shade,.result .shade{pointer-events:none}
+.scene .cap{pointer-events:none}
+.zoomhint{max-width:calc(100% - 156px);white-space:normal;line-height:1.4}
+.codebig{font-size:clamp(30px,11vw,44px);letter-spacing:.18em;text-indent:.18em}
+.keypad input{letter-spacing:.25em;min-width:0}
+.chatbar input{min-width:0}
+.chatbar .btn{flex:none}
+.pchip{max-width:100%;overflow-wrap:anywhere}
+.lm-nm,.lm-tag,.lm-skin,.act .t,.act .d,.clue,.logline,.chatline,.objective,.note,.card h2{overflow-wrap:anywhere}
+.stab{min-width:0}
+.objective .hintbtn{max-width:100%;white-space:normal}
+.splitrow input{min-width:0}
+.splitrow button{flex:none}
+.dials{gap:8px;flex-wrap:wrap}
+input,select{max-width:100%}
+#leFixDex{bottom:calc(134px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:640px){
+ .topbar .in{flex-wrap:wrap}
+ .iconbtn{white-space:normal}
+ .diffbtn{white-space:normal}
+}
+</style>
 </body>
 </html>

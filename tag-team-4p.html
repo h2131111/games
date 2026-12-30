@@ -548,7 +548,8 @@ function leaveMatch(){
 function clearTimers(){clearInterval(timerId);timerId=null;clearTimeout(battleTimer);battleTimer=null;clearTimeout(buildEnterTimer);buildEnterTimer=null;clearTimeout(resultTimer);resultTimer=null;clearTimeout(vsTimer);clearInterval(mmTimer);mmTimer=null;mmToken++;}
 function resetMatch(){matchToken++;clearTimers();state=null;builds={};buildDraws={};pendingArm={};buildOrder=[];buildIdx=0;curDraw=null;curPick=null;curSlot=null;curSwap=null;curArm=false;logLines=[];stepIdx=0;koLocked=null;paused=false;speedMs=1300;markers=[0,0];buildLock=false;selectLock=false;buildStartedFor=null;selTurn=0;}
 function goMenu(){resetMatch();players=[0,1,2,3].map(i=>({seat:i,name:'P'+(i+1),team:i%2,fighter:null}));spectators=['觀眾甲','觀眾乙'];tourn=null;phase='team';renderTeam();}
-function bust(id){const T=window.TEMPLATE_ART||{};return (T[id]&&T[id].bust)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');}
+const BLANK_IMG='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+function bust(id){if(typeof id!=='string'||!C.FIGHTERS.some(f=>f.id===id))return BLANK_IMG;const T=window.TEMPLATE_ART||{};return (T[id]&&T[id].bust)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');}
 /* ---------- 英雄解鎖：開局5隻，其餘樂幣買（平台樂幣 leyou-coins，coins-sync 同步雲端；解鎖清單 save-sync 同步） ---------- */
 const STARTER=['goro','rin','light','guide','chef'];
 const HERO_PRICE={wave:300,cat:300,drum:300,bell:300,market:500,crow:500,dice:500,detective:500,traveler:500,zero:800,shadow:800,druid:800,yuu:1200,auction:1200,star:1200};
@@ -680,7 +681,7 @@ function renderDex(){const el=document.getElementById('dexOverlay');if(!el||!dex
  <button class="btn ghost" onclick="closeDex()">關閉圖鑑</button>`;}
 const _artLoaded=new Set();
 function loadCardArt(ids){return Promise.all([...new Set(ids)].map(id=>_artLoaded.has(id)?Promise.resolve():new Promise(res=>{const sc=document.createElement('script');sc.src='card-art-'+id+'.js?v=20261228h';sc.onload=()=>{_artLoaded.add(id);res();};sc.onerror=()=>res();document.head.appendChild(sc);})));}
-function cardImg(c){if(!c)return '';if(c.support)return bust(c.supportOwner);const a=(window.CARD_ART||{})[c.owner];return (a&&a[c.idx])||bust(c.owner);}
+function cardImg(c){if(!c||c.hidden)return BLANK_IMG;if(c.support)return bust(c.supportOwner);const a=(window.CARD_ART||{})[c.owner];return (a&&a[c.idx])||bust(c.owner);}
 function fxTxt(c){switch(c.k){
  case 'atk':return '攻擊：造成目前力量的傷害';
  case 'heavy':return '重擊：目前力量 +'+c.v+' 點傷害';
@@ -1358,13 +1359,38 @@ function makeView(G,viewerId){
 function backupOf(G){const b=clone({phase:G.phase,mode:G.mode,hostVer:G.hostVer||1,players:G.players,spectators:G.spectators,state:G.state,markers:G.markers,log:G.log,stepIdx:G.stepIdx,ko:G.ko,tourn:G.tourn,started:G.started});
  if(b.state)b.state.teams.forEach(t=>{t.pool=C.shuffle(t.pool,rng);t.pools=t.pools.map(p=>C.shuffle(p,rng));}); // 備份不洩抽牌順序
  return b;} // 不含 giftDraws/gifts/buildDraws/builds：換房主重做該階段，秘密不外洩
+/* 2026-12-30 snapshot:房主/下一位接手者把 backup 存 sessionStorage,reload 後恢復或降級回座,不洗回大廳 */
+let _snapAt=0,_snapPhase='';
+function saveSnap(force){if(!O||!O.room||O.room==='mm')return;const now=Date.now();const ph=(O.G&&O.G.phase)||(O.view&&O.view.phase)||'';
+ if(!force&&now-_snapAt<800&&ph===_snapPhase)return;_snapAt=now;_snapPhase=ph;
+ try{const bk=O.role==='host'&&O.G?backupOf(O.G):O.backup;if(!bk)return;
+  sessionStorage.setItem('shuangxing-snap-'+O.room,JSON.stringify({at:now,hostVer:O.hostVer||bk.hostVer||1,backup:bk}));}catch(e){}}
+function loadSnap(room){try{const s=JSON.parse(sessionStorage.getItem('shuangxing-snap-'+room)||'null');
+ if(!s||!s.backup||Date.now()-s.at>15*60*1000)return null;
+ const nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};
+ const mid=['gift','choose','vs','battle','build','bracket'].includes(s.backup.phase);
+ if(nav.type!=='reload'&&!(mid&&Date.now()-s.at<3*60*1000))return null;
+ const inGame=(s.backup.players||[]).some(x=>x.clientId===myClientId)||
+  (s.backup.tourn&&s.backup.tourn.entries||[]).some(x=>x.clientId===myClientId)||
+  (s.backup.spectators||[]).some(x=>x.id===myClientId);
+ return inGame?s:null;}catch(e){return null}}
+function clearLostBanner(){document.querySelectorAll('.losthost').forEach(e=>e.remove());}
+function attachPeerReconnect(peer){if(!peer||peer.__rc)return;peer.__rc=true;let tries=0;
+ peer.on('disconnected',()=>{if(peer.destroyed)return;const go=()=>{if(peer.destroyed||!peer.disconnected)return;
+   try{peer.reconnect();}catch(e){} if(++tries<5)setTimeout(go,2000*tries);};setTimeout(go,800);});}
+function restoreGFromBackup(b,ver){const G=newG(b.mode);Object.assign(G,{phase:b.phase,players:b.players,spectators:b.spectators,state:b.state,markers:b.markers,log:b.log,stepIdx:b.stepIdx,ko:b.ko,tourn:b.tourn,started:b.started});
+ G.hostVer=ver||b.hostVer||1;return G;}
+function resumePhaseTimers(G){if(G.phase==='gift'||G.phase==='choose')hostStartSelect();
+ else if(G.phase==='build')hostStartBuild();
+ else if(G.phase==='vs'){const Gv=G;setTimeout(()=>{if(O&&O.role==='host'&&O.G===Gv&&Gv.phase==='vs'){Gv.phase='battle';broadcast();hostScheduleStep();}},1500);}
+ else if(G.phase==='battle'&&!G.ko)hostScheduleStep();}
 function broadcast(){if(!O||O.role!=='host')return;const G=O.G;
  G.players.filter(p=>p.clientId===myClientId).forEach(p=>{p.connected=true;p.aiTakeover=false;}); // 房主自己不顯示斷線
  if(G.tourn)G.tourn.entries.filter(e=>e.clientId===myClientId).forEach(e=>e.connected=true);
  const bk=backupOf(G);
  const nextId=(G.players.filter(p=>p.clientId!==myClientId&&!p.ai&&p.connected!==false).sort((a,b)=>(a.joinSeq||0)-(b.joinSeq||0))[0]||{}).clientId;
  Object.entries(O.conns).forEach(([id,c])=>{if(c.open)try{c.send({t:'state',view:makeView(G,id),backup:id===nextId?bk:null});}catch(e){}}); // 完整備份只給下一位接手者，觀眾/其他對手拿不到未揭曉牌序
- applyView(makeView(G,myClientId),bk);}
+ applyView(makeView(G,myClientId),bk);saveSnap();}
 /* 心跳：房主每3秒發訊號，客人10秒沒收到就換房主；客人每3秒回訊號，房主10秒沒收到標斷線 */
 function peerIdFor(ver){return 'le-shuangxing-'+O.room+((ver||1)>1?'-'+ver:'');} // 換房主版本+1，新連線名 房號-2、房號-3…
 function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();if(!O.lastTick)O.lastTick=Date.now();
@@ -1377,14 +1403,14 @@ function startHeartbeat(){stopHeartbeat();if(!O)return;O.lastHostMsg=Date.now();
    const now=Date.now();Object.entries(O.conns).forEach(([id,c])=>{
     if(c.__lastSeen&&now-c.__lastSeen>10000&&!c.__dead){c.__dead=true;hostOnClose(c);}});}
   else if(O.hostConn&&O.hostConn.open&&!O.migrating){try{O.hostConn.send({t:'ping'});}catch(e){}
-   if(O.view&&O.view.phase!=='result'&&Date.now()-(O.lastHostMsg||0)>10000)guestLostHost();}
+   if(Date.now()-(O.lastHostMsg||0)>10000)guestLostHost(); /* 結算房主斷線也要有人接手再來一場 */}
  },3000);}
 function stopHeartbeat(){if(O&&O.hbTimer){clearInterval(O.hbTimer);O.hbTimer=null;}}
 /* ---------- 套用 view 到既有 UI 全域 ---------- */
 let lastViewKey='';
 function applyView(v,bk){if(!O)return;
  if(O.role==='host'&&O.hostClaimed&&v.hostVer&&v.hostVer<((O.G&&O.G.hostVer)||O.hostVer||1))return;
- O.view=v;if(v.hostVer)O.hostVer=v.hostVer;if(bk)O.backup=bk;
+ O.view=v;if(v.hostVer)O.hostVer=v.hostVer;if(bk)O.backup=bk;if(!O.migrating)clearLostBanner();saveSnap();
  players=v.players.length?v.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:p.ai,fighter:p.fighter,connected:p.connected})):players;
  spectators=v.spectators.slice();markers=v.markers.slice();logLines=v.log.slice();stepIdx=v.stepIdx;koLocked=v.ko;paused=v.paused;
  tourn=v.tourn?Object.assign(v.tourn,{current:v.tourn.current||null}):null;
@@ -1409,7 +1435,7 @@ function applyView(v,bk){if(!O)return;
     const el=document.querySelector('#mateIntent');if(el)el.textContent='隊友插第'+(mi.slot+1)+'位';
     if(!had&&document.querySelector('#deckPair'))renderSlots(players[myActive]);}} // 隊友晚送出：重畫牌序預覽，保留我的curPick/curSlot
   lastViewKey='';return;}
- const key=v.phase+'|'+v.stepIdx+'|'+v.log.length+'|'+JSON.stringify(v.submitted)+'|'+JSON.stringify(v.giftDone)+'|'+JSON.stringify(v.chooseDone)+'|'+v.players.map(p=>p.seat+p.team+p.fighter+p.connected).join(',')+'|'+v.spectators.join(',')+'|'+(v.ko||'')+'|'+v.paused+'|'+(v.tourn?JSON.stringify([v.tourn.qf,v.tourn.sf,v.tourn.fin,v.tourn.thirdRes,v.tourn.draws,v.tourn.current,v.tourn.solo,(v.tourn.entries||[]).map(e=>e.name+e.ai+e.connected)]):'');
+ const key=O.role+'|'+(O.hostClaimed?1:0)+'|'+v.phase+'|'+v.stepIdx+'|'+v.log.length+'|'+JSON.stringify(v.submitted)+'|'+JSON.stringify(v.giftDone)+'|'+JSON.stringify(v.chooseDone)+'|'+v.players.map(p=>p.seat+p.team+p.fighter+p.connected).join(',')+'|'+v.spectators.join(',')+'|'+(v.ko||'')+'|'+v.paused+'|'+(v.tourn?JSON.stringify([v.tourn.qf,v.tourn.sf,v.tourn.fin,v.tourn.thirdRes,v.tourn.draws,v.tourn.current,v.tourn.solo,(v.tourn.entries||[]).map(e=>e.name+e.ai+e.connected)]):'');
  if(key===lastViewKey&&v.phase!=='build')return;lastViewKey=key;
  renderOnline(v);}
 function myP(v){return v.players.find(p=>p.seat===v.mySeat);}
@@ -1717,7 +1743,8 @@ function hostOnJoin(conn,msg){if(!O||O.role!=='host'||!O.G)return;const G=O.G,id
   else{const seat=[0,1,2,3].find(s=>!seatPlayer(G,s));
    G.players.push({seat,name,team:seat%2,ai:false,clientId:id,connected:true,joinSeq:G.players.length,fighter:null,unlocked:cleanUnlocked(msg.unlocked)});
    G.players.sort((a,b)=>a.seat-b.seat);}}
- conn.send({t:'state',view:makeView(G,id),backup:backupOf(G)});broadcast();}
+ const _next=(G.players.filter(x=>x.clientId!==myClientId&&!x.ai&&x.connected!==false).sort((a,b)=>(a.joinSeq||0)-(b.joinSeq||0))[0]||{}).clientId;
+ conn.send({t:'state',view:makeView(G,id),backup:id===_next?backupOf(G):null});broadcast();}
 function hostOnClose(conn){if(!O||O.role!=='host'||!O.G)return;const id=conn.__cid;if(!id)return;if(O.conns[id]&&O.conns[id]!==conn)return; // 已有新連線接回，舊連線關閉不算斷線
  delete O.conns[id];const G=O.G;
  const p=G.players.find(x=>x.clientId===id)||(G.tourn?G.tourn.entries.find(e=>e.clientId===id):null);
@@ -1736,8 +1763,9 @@ function clearHostTimers(){if(!O)return;clearTimeout(O.phaseTimer);clearTimeout(
  if(typeof vsTimer!=='undefined')clearTimeout(vsTimer);}
 function createHostPeer(tries){tries=tries||0;if(!O||O.role!=='host'||!O.G)return;
  const ver=O.G.hostVer||1;O.hostClaimed=false; // 搶到連線名才算房主
- const peer=new Peer(peerIdFor(ver),PEER_OPTS);O.peer=peer;
- peer.on('open',()=>{if(!O||O.peer!==peer||O.role!=='host')return;O.hostClaimed=true;O.migrating=false;broadcast();});
+ const peer=new Peer(peerIdFor(ver),PEER_OPTS);O.peer=peer;attachPeerReconnect(peer);
+ peer.on('open',()=>{if(!O||O.peer!==peer||O.role!=='host')return;O.hostClaimed=true;O.migrating=false;clearLostBanner();broadcast();
+  setTimeout(()=>{if(O&&O.role==='host'&&O.peer===peer)checkNewerHost();},1500);});
  peer.on('connection',conn=>{conn.on('data',m=>{conn.__lastSeen=Date.now();
    if(!O||O.role!=='host'||!O.G)return; // 已降級：舊連線訊息不處理
    if(conn.__dead&&conn.__cid){conn.__dead=false;O.conns[conn.__cid]=conn;
@@ -1755,7 +1783,7 @@ function createHostPeer(tries){tries=tries||0;if(!O||O.role!=='host'||!O.G)retur
 function showRoomNotFound(){if(!O)return;stopHeartbeat();clearTimeout(O.migrateTimer);O.migrating=false;O.checkingVer=false;
  $('#app').innerHTML=`<h1>雙星之契連線</h1><div class="banner">找不到房間（房號 ${esc(O.room)}），請確認房號是否正確，或請朋友重新開房。</div>
  <button class="btn" onclick="exitOnline()">回模式選單</button>`;}
-function exitOnline(){stopHeartbeat();clearHostTimers();
+function exitOnline(){stopHeartbeat();clearHostTimers();try{if(O&&O.room)sessionStorage.removeItem('shuangxing-snap-'+O.room);}catch(e){}
  try{O&&O.peer&&O.peer.destroy();}catch(e){}
  O=null;window.ONLINE=false;lastViewKey='';goMenu();}
 /* 加入依序找房號第1/2/3版（房主換過人版本會+1），都找不到顯示找不到房間 */
@@ -1763,13 +1791,14 @@ function connectGuest(attempt){attempt=attempt||0;if(!O)return;
  const vers=O.joinVers||[O.hostVer||1];
  if(attempt>=vers.length){
   if(O.matchmaking&&(O.joinRetry=(O.joinRetry||0)+1)<=4){setTimeout(()=>connectGuest(0),1500);return;}
+  if(O.backup){guestLostHost();return;} /* reload 回來房主已不在:憑 snapshot 接手/等接手 */
   showRoomNotFound();return;}
  const app=$('#app');const b=app&&app.querySelector('.banner');
  if(b&&vers.length>1)b.textContent='連線進房中…房號 '+O.room+'（找第 '+vers[attempt]+' 版房主）';
  probeHost(vers[attempt],3000,null,()=>connectGuest(attempt+1));}
 /* 探測某版本房主：收到 state 就接管這條連線，之後每次 state 都 applyView（接手後畫面持續更新） */
 function probeHost(ver,timeoutMs,onState,onFail,opts){opts=opts||{};
- const probe=new Peer(undefined,PEER_OPTS);let settled=false;
+ const probe=new Peer(undefined,PEER_OPTS);attachPeerReconnect(probe);let settled=false;
  const fail=()=>{if(settled)return;settled=true;try{probe.destroy();}catch(e){}onFail&&onFail();};
  probe.on('open',()=>{const c=probe.connect(peerIdFor(ver),{reliable:true});
   c.on('open',()=>c.send({t:'join',clientId:myClientId,name:oName(),spectate:O.role==='spectator',unlocked:myUnlocked()}));
@@ -1781,7 +1810,7 @@ function probeHost(ver,timeoutMs,onState,onFail,opts){opts=opts||{};
       fail();return;} // 只比版本高才降級：同版/舊版不降，避免兩邊互降分裂
      if(!settled){settled=true;clearTimeout(tm);
      if(O.role==='host'){ // 舊房主降為一般玩家：清房主計時與接手計時，接回自己的座位
-      clearHostTimers();O.hostClaimed=false;
+      clearHostTimers();O.hostClaimed=false;lastViewKey='';clearLostBanner();
       const oldPeer=O.peer;O.conns={};O.G=null;
       O.role=(m.view.mySeat>=0)?'guest':'spectator';
       if(oldPeer&&oldPeer!==probe)setTimeout(()=>{try{oldPeer.destroy();}catch(e){}},300);}
@@ -1790,7 +1819,7 @@ function probeHost(ver,timeoutMs,onState,onFail,opts){opts=opts||{};
      if(prevPeer&&prevPeer!==probe)setTimeout(()=>{try{prevPeer.destroy();}catch(e){}},300);}
     applyView(m.view,m.backup);onState&&onState(m);} // 每次 state 都套用，不只第一筆
    else if(m.t==='err')alert(m.msg);});
-  c.on('close',()=>{if(O&&O.role!=='host'&&O.hostConn===c&&O.view&&O.view.phase!=='result')guestLostHost();});});
+  c.on('close',()=>{if(O&&O.role!=='host'&&O.hostConn===c&&O.view)guestLostHost();});});
  probe.on('error',()=>{if(!settled)fail();});
  const tm=setTimeout(fail,timeoutMs);}
 function probeVers(vers,i,onFail){if(i>=vers.length){onFail&&onFail();return;}
@@ -1805,29 +1834,35 @@ function checkNewerHost(rechecks){if(!O||O.role!=='host'||O.checkingVer)return;O
 function resumeGuest(){if(!O||O.role==='host'||O.checkingVer||O.migrating)return;O.checkingVer=true;
  const cur=O.hostVer||1;
  probeVers([cur,cur+1,cur+2],0,()=>{O.checkingVer=false;guestLostHost();});}
-function guestLostHost(){if(!O||O.role==='host'||O.migrating||!O.backup)return;O.migrating=true;
- const rank=(O.view&&O.view.takeoverRank!==undefined)?O.view.takeoverRank:99;
+function backupFromView(v){if(!v||!['result','lobby','bracket'].includes(v.phase))return null;
+ return{phase:v.phase,mode:v.mode,hostVer:v.hostVer||1,players:v.players.map(p=>({seat:p.seat,name:p.name,team:p.team,ai:p.ai,connected:p.connected,fighter:p.fighter,joinSeq:p.joinSeq,clientId:p.clientId})),
+  spectators:[],state:v.state||null,markers:v.markers||[0,0],log:v.log||[],stepIdx:v.stepIdx||0,ko:v.ko||null,tourn:v.tourn||null,started:v.phase!=='lobby'};}
+function guestLostHost(){if(!O||O.role==='host'||O.migrating)return;
+ if(!O.backup)O.backup=backupFromView(O.view);
+ if(!O.backup){resumeGuest();return;} /* 不是下一位接手者:繼續探新房主,不卡死 */
+ O.migrating=true;
+ const rank=(O.view&&O.view.takeoverRank!==undefined)?O.view.takeoverRank:takeoverRank(O.backup,myClientId);
  const eff=rank>=100?8+(rank-100):rank; // 觀眾最後接手
  const delay=800+eff*3500; // 報名順序依序接手
  const app=$('#app');if(app&&!app.querySelector('.losthost'))app.insertAdjacentHTML('afterbegin','<div class="banner losthost">跟房主斷線了，嘗試接回／換最久在線的人當房主…</div>');
  clearTimeout(O.migrateTimer);
  O.migrateTimer=setTimeout(()=>{if(!O||!O.migrating)return;
   const cur=O.hostVer||1;
-  probeVers([cur,cur+1,cur+2,cur,cur+1],0,()=>{if(O&&O.migrating)promoteToHost();});},delay);} // promote前再探一次原房主/新房主
+  const cyc=()=>probeVers([cur,cur+1,cur+2,cur,cur+1],0,()=>{
+    if(O&&O.migrating&&!O._migrateRetried){O._migrateRetried=true;setTimeout(()=>{if(O&&O.migrating)cyc();},3000);}
+    else if(O&&O.migrating)promoteToHost();});
+  O._migrateRetried=false;cyc();},delay);} // promote前探兩輪:房主reload搶回房號就回座,不搶快分叉
 function promoteToHost(){if(!O||O.role==='host'||!O.backup)return;const b=O.backup;
  const oldPeer=O.peer;O.hostConn=null; // 清舊房主連線：它之後關閉不可誤觸 guestLostHost
  O.role='host';O.conns={};O.discTimers={};O.checkingVer=false;O.migrating=false;
- const G=newG(b.mode);Object.assign(G,{phase:b.phase,players:b.players,spectators:b.spectators,state:b.state,markers:b.markers,log:b.log,stepIdx:b.stepIdx,ko:b.ko,tourn:b.tourn,started:b.started});
- G.hostVer=(b.hostVer||O.hostVer||1)+1;O.hostVer=G.hostVer; // 換房主版本號+1，新連線名 房號-2
+ const G=restoreGFromBackup(b,(b.hostVer||O.hostVer||1)+1);O.hostVer=G.hostVer; // 換房主版本號+1，新連線名 房號-2
+ clearLostBanner();lastViewKey='';
  O.G=G;
  G.players.forEach(p=>{if(p.clientId!==myClientId&&!p.ai)p.connected=false;else if(p.clientId===myClientId){p.connected=true;p.aiTakeover=false;}});
  if(G.tourn)G.tourn.entries.forEach(e=>{if(e.clientId!==myClientId&&!e.ai)e.connected=false;else if(e.clientId===myClientId)e.connected=true;});
- // 秘密階段重做：選角重抽、構築重抽（已送出的不洩漏也不沿用）
- if(G.phase==='gift'||G.phase==='choose'){hostStartSelect();}
- else if(G.phase==='build'){hostStartBuild();}
  createHostPeer();startHeartbeat();
  if(oldPeer&&oldPeer!==O.peer)setTimeout(()=>{try{oldPeer.destroy();}catch(e){}},300);
- if(G.phase==='battle'&&!G.ko)hostScheduleStep();
+ resumePhaseTimers(G); // 秘密階段重做選角/構築;vs/battle 續跑;result/bracket/lobby 直接廣播接手
  // 舊房主 30 秒沒回來 AI 接管其座位
  G.players.filter(p=>!p.ai&&p.clientId!==myClientId).forEach(p=>{
   const Gp=G;O.discTimers[p.clientId]=setTimeout(()=>{if(!O||O.role!=='host'||O.G!==Gp||p.connected)return;p.aiTakeover=true;
@@ -1838,11 +1873,21 @@ function promoteToHost(){if(!O||O.role==='host'||!O.backup)return;const b=O.back
 async function enterOnline(role,room,mode){try{await loadPeer()}catch(e){alert('連線元件載入失敗，請檢查網路再試');return}window.ONLINE=true;lastViewKey='';
  O={role,room:String(room),conns:{},discTimers:{},migrating:false,view:null,backup:null,G:null,peer:null,hostConn:null,hostVer:1};
  $('#app').innerHTML='<h1>雙星之契連線</h1><div class="banner">連線進房中…房號 '+esc(room)+'</div>'; // 先放進房中，房主 broadcast 畫房間蓋掉它（不可放最後蓋房間）
- if(role==='host'){O.G=newG(mode&&mode.startsWith('tourn')?'tourn':(mode||'team'));
-  if(O.G.mode==='tourn')O.G.tourn={solo:mode==='tourn-solo',entries:[{name:oName(),ai:false,clientId:myClientId,connected:true,joinSeq:0,unlocked:myUnlocked()}],qf:[null,null,null,null],sf:[null,null],fin:null,thirdRes:null,current:null,draws:{},used:{}};
-  else O.G.players=[{seat:0,name:oName(),team:0,ai:false,clientId:myClientId,connected:true,joinSeq:0,fighter:null,unlocked:myUnlocked()}];
-  createHostPeer();startHeartbeat();} // 搶到連線名（open）才 broadcast 畫房間
- else{O.joinVers=[1,2,3];connectGuest();startHeartbeat();}}
+ const snap=loadSnap(room);
+ if(role==='host'){
+  if(snap){O.G=restoreGFromBackup(snap.backup,snap.hostVer||snap.backup.hostVer||1);O.hostVer=O.G.hostVer;O.backup=snap.backup;
+   O.G.players.forEach(pl=>{pl.connected=pl.clientId===myClientId;if(pl.clientId===myClientId)pl.aiTakeover=false;});
+   if(O.G.tourn)O.G.tourn.entries.forEach(e=>{e.connected=e.clientId===myClientId;});
+   $('#app').innerHTML='<h1>雙星之契連線</h1><div class="banner">恢復上一局中…房號 '+esc(room)+'（若已有隊友接手，會自動降級回座）</div>';}
+  else{O.G=newG(mode&&mode.startsWith('tourn')?'tourn':(mode||'team'));
+   if(O.G.mode==='tourn')O.G.tourn={solo:mode==='tourn-solo',entries:[{name:oName(),ai:false,clientId:myClientId,connected:true,joinSeq:0,unlocked:myUnlocked()}],qf:[null,null,null,null],sf:[null,null],fin:null,thirdRes:null,current:null,draws:{},used:{}};
+   else O.G.players=[{seat:0,name:oName(),team:0,ai:false,clientId:myClientId,connected:true,joinSeq:0,fighter:null,unlocked:myUnlocked()}];}
+  createHostPeer();startHeartbeat();
+  if(snap)resumePhaseTimers(O.G);} // 搶到連線名（open）才 broadcast 畫房間
+ else{if(snap){O.backup=snap.backup;O.hostVer=snap.hostVer||snap.backup.hostVer||1;
+   O.joinVers=[O.hostVer,O.hostVer+1,O.hostVer+2];}
+  else O.joinVers=[1,2,3];
+  connectGuest();startHeartbeat();}}
 function renderOnlineEntry(mode){resetMatch();phase='team';
  const code=String(Math.floor(1000+Math.random()*9000));
  $('#app').innerHTML=`<h1>雙星之契・${mode==='tourn-solo'?'淘汰賽・單人制':mode==='tourn'?'淘汰賽・組隊制':'四人組隊'}連線</h1>
@@ -1887,7 +1932,7 @@ async function startOnlineMatchmaking(){try{await loadPeer()}catch(e){alert('連
   O.role='host';O.room='mm';O.G=newG('team');
   O.G.players=[{seat:0,name:oName(),team:0,ai:false,clientId:myClientId,connected:true,joinSeq:0,fighter:null,unlocked:myUnlocked()}];
   let claimed=false;
-  O.peer=new Peer(peerIdFor(1),PEER_OPTS);
+  O.peer=new Peer(peerIdFor(1),PEER_OPTS);attachPeerReconnect(O.peer);
   O.peer.on('open',()=>{claimed=true;if(txt)txt.textContent='匹配中…等其他玩家加入（'+(sbOk?'已進 Supabase 等待名單':'等待名單表未建，用匹配房')+'）';
    mmOnlineTimer=setInterval(()=>{if(tok!==mmToken){clearInterval(mmOnlineTimer);return;}
     const humans=O.G.players.filter(p=>!p.ai).length;

@@ -1,24 +1,88 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>搶燈祭</title>
-<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#1b1035;color:#fff;min-height:100dvh}main{max-width:520px;margin:auto;padding:16px}h1{text-align:center;margin:8px}.sub{text-align:center;color:#d8ccff}.card{background:#2b1b52;border:1px solid #6b4fc4;border-radius:18px;padding:14px;margin:12px 0}.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.score{background:#3a2568;border-radius:12px;padding:10px}.me{outline:2px solid #7dd3fc}.target{font-size:72px;text-align:center;min-height:96px}.prompt{text-align:center;font-size:20px;min-height:30px}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choices button{font-size:52px;padding:18px 0;border:0;border-radius:18px;background:#fff7d6;touch-action:manipulation}.choices button:active{transform:scale(.96)}button.main{width:100%;padding:14px;border:0;border-radius:14px;background:#f59e0b;color:#221100;font-size:18px;font-weight:700}.log{min-height:48px;color:#ffe9a8;text-align:center}.demo{text-align:center}.demo .big{font-size:64px}.demoChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.demoChoices span{font-size:48px;background:#fff7d6;border-radius:18px;padding:14px 0}.demoChoices .right{outline:5px solid #22c55e;animation:pulse .8s infinite alternate}@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}.latency{text-align:center;color:#a5f3fc}.rules{font-size:14px;line-height:1.7;color:#e9e2ff}@media(orientation:landscape){main{max-width:760px}.target{font-size:56px;min-height:72px}}</style></head>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#1b1035;color:#fff;min-height:100dvh}main{max-width:520px;margin:auto;padding:16px}h1{text-align:center;margin:8px}.sub{text-align:center;color:#d8ccff}.card{background:#2b1b52;border:1px solid #6b4fc4;border-radius:18px;padding:14px;margin:12px 0}.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.score{background:#3a2568;border-radius:12px;padding:10px}.me{outline:2px solid #7dd3fc}.target{font-size:72px;text-align:center;min-height:96px}.prompt{text-align:center;font-size:20px;min-height:30px}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choices button{font-size:52px;padding:18px 0;border:0;border-radius:18px;background:#fff7d6;touch-action:manipulation}.choices button:active{transform:scale(.96)}button.main{width:100%;padding:14px;border:0;border-radius:14px;background:#f59e0b;color:#221100;font-size:18px;font-weight:700}.log{min-height:48px;color:#ffe9a8;text-align:center}.demo{text-align:center}.demo .big{font-size:64px}.demoChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.demoChoices span{font-size:48px;background:#fff7d6;border-radius:18px;padding:14px 0}.demoChoices .right{outline:5px solid #22c55e;animation:pulse .8s infinite alternate}@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}.rules{font-size:14px;line-height:1.7;color:#e9e2ff}@media(orientation:landscape){main{max-width:760px}.target{font-size:56px;min-height:72px}}</style></head>
 <body><main><h1>搶燈祭</h1><div class="sub">你＋3 位 AI・反應搶燈</div>
-<div class="card demo" id="tutorial"><b>教學示範</b><div class="big">⭐</div><div>1. 上面亮什麼圖案<br>2. 下面立刻搶一樣的<br>3. 綠框就是正確答案</div><div class="demoChoices"><span>🏮</span><span class="right">⭐</span><span>🌙</span></div><div>搶對 +2，搶錯 −1，連搶對 3 次額外 +3</div><button class="main" id="teachStart">懂了，開始</button></div><div class="card latency" id="latency">連線延遲判斷中…</div><div class="card"><div id="round">第 0／30 回合</div><div class="scores" id="scores"></div></div>
+<div class="card demo" id="tutorial"><b>教學示範</b><div class="big">⭐</div><div>1. 上面亮什麼圖案<br>2. 下面立刻搶一樣的<br>3. 綠框就是正確答案</div><div class="demoChoices"><span>🏮</span><span class="right">⭐</span><span>🌙</span></div><div>搶對 +2，搶錯 −1，連搶對 3 次額外 +3</div><button class="main" id="teachStart">懂了，開始</button></div><div class="card"><div id="round">第 0／30 回合</div><div class="scores" id="scores"></div></div>
 <div class="card"><div class="prompt" id="prompt">按開始，燈亮就搶同圖案</div><div class="target" id="target">🏮</div><div class="choices" id="choices"></div><div class="log" id="log"></div><button class="main" id="start">開始一場</button></div>
-<div class="card rules"><b>鎖定規則</b><br>2–6 人（範例固定 4 人）；共 30 回合；圖案只有燈籠、星星、月亮。<br>搶對 +2，搶錯 −1；連搶對 3 次額外 +3。先到 30 分立刻贏；30 回合打完分數最高贏，同分並列。<br>AI 每回合延遲 0.7–1.8 秒才搶，不會瞬間作弊。</div>
+<div class="card rules"><b>鎖定規則</b><br>1 人＋3 位 AI（單機遊玩，沒有連線多人）；共 30 回合；圖案只有燈籠、星星、月亮。<br>搶對 +2，搶錯 −1；連搶對 3 次額外 +3。先到 30 分立刻贏；30 回合打完分數最高贏，同分並列。<br>AI 每回合延遲 0.7–1.8 秒才搶，不會瞬間作弊。</div>
 </main><script>
 const PAT=[{id:'lantern',icon:'🏮',name:'燈籠'},{id:'star',icon:'⭐',name:'星星'},{id:'moon',icon:'🌙',name:'月亮'}];
-let players,round,target,locked,timer,playing=false,shownAt=0;
+const SAVE_KEY='qiang-deng-ji-save-v1';
+let players,round=0,target=null,locked=true,playing=false,shownAt=0;
+let phase='idle'; // idle|prep|show|between|ended
+let choicesOrder=[],aiIdx=1;
+let timer=null,timerFn=null,timerEnd=0,timerRemain=0,paused=false,hiddenAt=0;
 const $=id=>document.getElementById(id);
-function reset(){players=[{name:'你',score:0,streak:0,me:true},{name:'AI 阿燈',score:0,streak:0},{name:'AI 小星',score:0,streak:0},{name:'AI 月月',score:0,streak:0}];round=0;playing=true;render();next()}
+function defaultPlayers(){return [{name:'你',score:0,streak:0,me:true},{name:'AI 阿燈',score:0,streak:0},{name:'AI 小星',score:0,streak:0},{name:'AI 月月',score:0,streak:0}]}
+function save(){try{const remain=timer?Math.max(0,timerEnd-performance.now()):timerRemain;
+ localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,players,round,targetId:target?target.id:null,locked,playing,phase,choices:choicesOrder,aiIdx,remain,log:$('log').textContent,prompt:$('prompt').textContent,savedAt:Date.now()}));}catch(e){}}
+function clearTimer(){if(timer){clearTimeout(timer);timer=null;}}
+function armTimer(){timerEnd=performance.now()+timerRemain;
+ timer=setTimeout(()=>{timer=null;const f=timerFn;timerFn=null;if(f)f();},timerRemain);}
+function schedule(fn,ms){clearTimer();timerFn=fn;timerRemain=Math.max(0,ms);
+ if(document.hidden){paused=true;save();return;}
+ paused=false;armTimer();save();}
+// 切到背景/鎖屏：暫停計時（準備、AI 搶燈、回合間隔都停），回來才繼續，反應時間也不把背景時間算進去
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){hiddenAt=performance.now();
+  if(timer){timerRemain=Math.max(0,timerEnd-hiddenAt);clearTimer();paused=true;}
+  save();
+ }else{
+  if(phase==='show'&&shownAt&&hiddenAt)shownAt+=performance.now()-hiddenAt;
+  hiddenAt=0;
+  if(paused&&timerFn&&playing){paused=false;armTimer();}
+ }});
+window.addEventListener('beforeunload',save);
+function reset(){players=defaultPlayers();round=0;playing=true;phase='idle';locked=true;target=null;choicesOrder=[];
+ $('log').textContent='';$('start').textContent='重新開始一場';render();next()}
 function render(){$('round').textContent=`第 ${round}／30 回合`;$('scores').innerHTML=players.map(p=>`<div class="score ${p.me?'me':''}">${p.name}<br><b>${p.score} 分</b>　連搶 ${p.streak}</div>`).join('')}
 function shuffled(a){return [...a].sort(()=>Math.random()-.5)}
-function next(){if(!playing)return;if(round>=30)return end();round++;locked=false;target=PAT[Math.floor(Math.random()*3)];$('target').textContent='…';$('prompt').textContent='準備…燈要亮了';$('choices').innerHTML='';render();
-setTimeout(()=>{if(!playing)return;$('target').textContent=target.icon;$('prompt').textContent=`搶「${target.name}」！`;
-shownAt=performance.now();$('choices').innerHTML=shuffled(PAT).map(p=>`<button aria-label="${p.name}" onclick="pick(0,'${p.id}')">${p.icon}</button>`).join('');
-const ai=1+Math.floor(Math.random()*3),delay=700+Math.random()*1100;timer=setTimeout(()=>pick(ai,target.id),delay);},650+Math.random()*700)}
-function pick(i,id){if(!playing||locked)return;locked=true;clearTimeout(timer);const p=players[i];const ms=Math.round(performance.now()-shownAt);const grade=ms<400?'反應很快':ms<900?'反應正常':'反應偏慢';
-if(id===target.id){p.score+=2;p.streak++;let extra='';if(p.streak%3===0){p.score+=3;extra='，連搶 3 次額外 +3'};$('log').textContent=`${p.name} 搶對 +2${extra}`}
-else{p.score-=1;p.streak=0;$('log').textContent=`${p.name} 搶錯 −1（${ms}ms，${grade}）`}
-render();if(p.score>=30)return end();setTimeout(next,850)}
-function end(){playing=false;const max=Math.max(...players.map(p=>p.score));const win=players.filter(p=>p.score===max).map(p=>p.name).join('、');$('prompt').textContent=`結束：${win} 贏（${max} 分）`;$('target').textContent='🎉';$('choices').innerHTML='';$('start').textContent='再玩一場'}
-$('start').onclick=()=>{$('tutorial').style.display='none';reset()};$('teachStart').onclick=()=>{$('tutorial').style.display='none';reset()};(async()=>{try{const t=performance.now();await fetch(location.href,{method:'HEAD',cache:'no-store'});const ms=Math.round(performance.now()-t);$('latency').textContent=`連線延遲 ${ms}ms：${ms<150?'順暢':ms<400?'可玩，搶燈以反應為主':'延遲偏高，可能慢半拍'}`}catch(e){$('latency').textContent='連線延遲：本機開啟無法測，上線後自動判斷'}})();players=[{name:'你',score:0,streak:0,me:true},{name:'AI 阿燈',score:0,streak:0},{name:'AI 小星',score:0,streak:0},{name:'AI 月月',score:0,streak:0}];round=0;render();
+function renderChoices(){$('choices').innerHTML=choicesOrder.map(id=>{const p=PAT.find(x=>x.id===id);return p?`<button aria-label="${p.name}" onclick="pick(0,'${p.id}')">${p.icon}</button>`:''}).join('')}
+function next(){if(!playing)return;if(round>=30)return end();round++;locked=true;phase='prep';
+ target=PAT[Math.floor(Math.random()*3)];choicesOrder=[];
+ $('target').textContent='…';$('prompt').textContent='準備…燈要亮了';$('choices').innerHTML='';render();
+ schedule(show,650+Math.random()*700)}
+function show(){if(!playing)return;phase='show';locked=false;
+ $('target').textContent=target.icon;$('prompt').textContent=`搶「${target.name}」！`;
+ shownAt=performance.now();choicesOrder=shuffled(PAT).map(p=>p.id);renderChoices();
+ aiIdx=1+Math.floor(Math.random()*3);
+ schedule(()=>pick(aiIdx,target.id),700+Math.random()*1100)}
+function pick(i,id){if(!playing||locked||phase!=='show')return;locked=true;clearTimer();timerFn=null;
+ const p=players[i];const ms=Math.round(performance.now()-shownAt);const grade=ms<400?'反應很快':ms<900?'反應正常':'反應偏慢';
+ if(id===target.id){p.score+=2;p.streak++;let extra='';if(p.streak%3===0){p.score+=3;extra='，連搶 3 次額外 +3'};$('log').textContent=`${p.name} 搶對 +2${extra}（${ms}ms，${grade}）`}
+ else{p.score-=1;p.streak=0;$('log').textContent=`${p.name} 搶錯 −1（${ms}ms，${grade}）`}
+ render();if(p.score>=30)return end();phase='between';schedule(next,850)}
+function end(){playing=false;phase='ended';locked=true;clearTimer();timerFn=null;
+ const max=Math.max(...players.map(p=>p.score));const win=players.filter(p=>p.score===max).map(p=>p.name).join('、');
+ $('prompt').textContent=`結束：${win} 贏（${max} 分）`;$('target').textContent='🎉';$('choices').innerHTML='';$('start').textContent='再玩一場';render();save()}
+// 重整恢復：分數/回合/階段/目標圖案/選項順序/AI 剩餘時間都存 localStorage，開頁接著打
+function restore(){let s=null;try{s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}
+ if(!s||!Array.isArray(s.players)||s.players.length!==4||typeof s.round!=='number'){players=defaultPlayers();round=0;render();return}
+ players=s.players.map((p,i)=>({name:String(p.name||defaultPlayers()[i].name),score:+p.score||0,streak:+p.streak||0,me:i===0}));
+ round=Math.min(30,Math.max(0,s.round|0));target=PAT.find(p=>p.id===s.targetId)||null;
+ locked=!!s.locked;playing=!!s.playing;phase=s.phase||'idle';
+ choicesOrder=Array.isArray(s.choices)?s.choices.filter(id=>PAT.some(p=>p.id===id)):[];
+ aiIdx=Math.min(3,Math.max(1,s.aiIdx|0||1));
+ $('log').textContent=s.log||'';
+ if(phase==='ended'||(!playing&&round>0)){render();end();return}
+ if(!playing||round===0){players=defaultPlayers();round=0;phase='idle';render();return}
+ $('tutorial').style.display='none';$('start').textContent='重新開始一場';render();
+ const remain=Math.max(0,+s.remain||0);
+ if(phase==='prep'){if(!target)target=PAT[Math.floor(Math.random()*3)];locked=true;
+  $('target').textContent='…';$('prompt').textContent='準備…燈要亮了';$('choices').innerHTML='';
+  schedule(show,remain||650)}
+ else if(phase==='show'&&target){locked=false;shownAt=performance.now();
+  $('target').textContent=target.icon;$('prompt').textContent=`搶「${target.name}」！`;
+  if(choicesOrder.length!==3)choicesOrder=shuffled(PAT).map(p=>p.id);
+  renderChoices();schedule(()=>pick(aiIdx,target.id),Math.min(1800,Math.max(250,remain||900)))}
+ else if(phase==='between'){locked=true;
+  if(target)$('target').textContent=target.icon;
+  $('prompt').textContent=s.prompt||'下一回合…';renderChoices();
+  schedule(next,remain||850)}
+ else{phase='idle';schedule(next,400)}}
+$('start').onclick=()=>{$('tutorial').style.display='none';reset()};
+$('teachStart').onclick=()=>{$('tutorial').style.display='none';reset()};
+window.__qiangState=()=>({round,phase,playing,locked,paused,target:target?target.id:null,
+ players:players.map(p=>({name:p.name,score:p.score,streak:p.streak})),
+ timerRemain:timer?Math.max(0,timerEnd-performance.now()):timerRemain});
+restore();
 </script></body></html>

@@ -96,7 +96,7 @@ h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color
 .playcard.side0{border-color:#3a7bd5!important;background:linear-gradient(180deg,rgba(58,123,213,.22),rgba(0,0,0,.35))}
 .playcard.side1{border-color:#e05a4e!important;background:linear-gradient(180deg,rgba(224,90,78,.22),rgba(0,0,0,.35))}
 .playcard.side0 .facbanner{background:#3a7bd5}.playcard.side1 .facbanner{background:#e05a4e}
-.deckzone{position:sticky;bottom:0;z-index:20;margin:12px -14px -28px;padding:6px 14px 12px;
+.deckzone{position:relative;z-index:1;/*2026-12-30 把手不黏底浮蓋確認/頭尾鈕,排在按鈕下方*/margin:12px -14px -28px;padding:6px 14px 12px;
  background:linear-gradient(180deg,rgba(20,15,30,.94),#140f1e 30%);border-top:1px solid #4a3a63}
 .deckzone.closed{padding:6px 14px}
 .deckhandle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;
@@ -728,9 +728,11 @@ window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
 
 /* 支援卡不用舊卡圖：維持搭檔胸像特寫（cardImg 依 supportOwner/第二位鬥士） */
 const TART=()=>window.TEMPLATE_ART||{};
-const splashSrc=id=>(TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp');
-const bustSrc=id=>(TART()[id]&&TART()[id].bust)||((window.CARD_ART||{})[id]&&(window.CARD_ART||{})[id][0])||splashSrc(id);
-function cardImg(c){if(!c)return '';if(c.support||!c.owner)return bustSrc(c.supportOwner||sel[1]||sel[0]||'rin');let idx=(typeof c.idx==='number')?c.idx:-1;if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}const a=(window.CARD_ART||{})[c.owner];return (a&&idx>=0&&a[idx])||splashSrc(c.owner);}
+const BLANK_IMG='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const validFighterId=id=>typeof id==='string'&&C.FIGHTERS.some(f=>f.id===id);
+const splashSrc=id=>!validFighterId(id)?BLANK_IMG:((TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp'));
+const bustSrc=id=>!validFighterId(id)?BLANK_IMG:((TART()[id]&&TART()[id].bust)||((window.CARD_ART||{})[id]&&(window.CARD_ART||{})[id][0])||splashSrc(id));
+function cardImg(c){if(!c||c.hidden)return BLANK_IMG;if(c.support||!c.owner)return bustSrc(c.supportOwner||sel[1]||sel[0]||'rin');let idx=(typeof c.idx==='number')?c.idx:-1;if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}const a=(window.CARD_ART||{})[c.owner];return (a&&idx>=0&&a[idx])||splashSrc(c.owner);}
 /* 逐卡焦點 data-focus：key=<owner><卡序01-10>（rin01=起手式・燕返）。預設偏上 50% 30%；
    owner 層依構圖（臉上、道具中下）微調，特殊卡再覆寫：rin01 劍在下半要入框、drum 鼓/chef 鍋盤在下方不可消失。 */
 const CARD_FOCUS_OWNER={goro:'50% 38%',rin:'50% 40%',zero:'50% 40%',yuu:'50% 35%',wave:'50% 35%',light:'50% 38%',market:'50% 42%',crow:'50% 38%',bell:'50% 45%',dice:'50% 45%',guide:'50% 40%',detective:'50% 38%',cat:'50% 38%',traveler:'50% 38%',auction:'50% 40%',shadow:'50% 42%',star:'50% 35%',drum:'50% 58%',druid:'50% 42%',chef:'50% 52%'};
@@ -747,7 +749,7 @@ function cardArtImg(c,src){ const s=src||cardImg(c); return `<img class="cardart
 const fname=id=>{const f=id&&C.FIGHTERS.find(x=>x.id===id);return f?f.name:'搭檔支援';};
 const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
 const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';if((window.CARD_ART||{})[id])return 'object-position:50% 32%;--ox:50%;--oy:32%;--z:1.25;--tx:50%;--ty:32%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
-const fcolor=id=>id?C.FIGHTERS.find(f=>f.id===id).color:'#8a6d3b';
+const fcolor=id=>{const f=id&&C.FIGHTERS.find(x=>x.id===id);return f?f.color:'#8a6d3b'};
 function portrait(id){return `<img src="${splashSrc(id)}" style="width:100%;height:150px;object-fit:cover;object-position:center 50%;border-radius:10px" onerror="this.style.display='none'">`;}
 function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
 function deckStrip(side){

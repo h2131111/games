@@ -1171,7 +1171,7 @@ function renderParty(){
   const humanChips=PICKS.human.map((id,i)=>{
    const nm=SINGLE_STATE.names[i]||("真人"+(i+1));
    const st=id?HERO_DEFS[id][0]:(i<arrived?"選角中":"還沒進來");
-   return `<span class="party-chip ${i===MY_SEAT&&SINGLE.host?"me":""}">${escHtml(nm)}・${st}</span>`;}).join("");
+   return `<span class="party-chip ${i===MY_SEAT?"me":""}" data-seat-chip="${i}">${escHtml(nm)}・${st}</span>`;}).join("");
   const aiChips=SINGLE.aiOn?Array.from({length:Math.min(SINGLE.ain,6-PARTY.humans)},(_,i)=>{
    const id=SINGLE_STATE.aiAdded?rp.ai[i]:null;
    return `<span class="party-chip ai">${AI_NAMES[i]}（AI・${AI_DIFF_LABEL[SINGLE.aidiff]}）・${id?HERO_DEFS[id][0]:"全員到齊後加入"}</span>`;}).join(""):"";
@@ -1189,21 +1189,25 @@ function renderParty(){
    </div>
    <div class="pick-title">點角色卡選你的角色，全員選好自動開始</div>
    <div class="pick-grid">${HERO_ORDER.map(id=>{const d=HERO_DEFS[id],tk=takenBy[id];
-     const mine=tk&&tk.kind==="human"&&tk.idx===MY_SEAT&&SINGLE.host;
+     const mine=tk&&tk.kind==="human"&&tk.idx===MY_SEAT;
      const takenOther=tk&&!mine;
      const tag=tk?(tk.kind==="human"?escHtml(SINGLE_STATE.names[tk.idx]||("真人"+(tk.idx+1))):AI_NAMES[tk.idx]):"";
-     return `<button type="button" class="pick-card ${mine?"sel":""} ${takenOther?"taken":""}" data-pick-hero="${id}" data-hero-id="${id}" ${takenOther?"disabled":""}>
-      ${tk?`<span class="pick-tag ${mine?"me":""}">${tag}</span>`:""}
+     return `<button type="button" class="pick-card ${mine?"sel":""} ${takenOther?"taken":""}" data-pick-hero="${id}" data-hero-id="${id}" ${takenOther?'aria-disabled="true"':""}>
+      ${tk?`<span class="pick-tag ${mine?"me":""}">${mine?"你":tag}</span>`:""}
       <img src="${(window.CHEN_IMG||{})[id]||""}" alt="${d[0]}"><b>${d[0]}</b><small>${d[1]}・血${d[2]}</small></button>`;}).join("")}</div>
    <div class="party-diff">${scaleText()}・16 輪內完成</div>
    <div class="mech-box"><b>特殊機制</b>${CHAPTER_MECH_OPEN}</div>
    ${!SINGLE_STATE.started&&(arrived<PARTY.humans||pickedN<PARTY.humans)?`<button type="button" id="singleForceBtn">不等了，直接開始</button>`:""}`;
-  box.querySelectorAll("[data-pick-hero]").forEach(b=>b.onclick=()=>{
-   if(SINGLE.host)pickHero("human",0,b.dataset.pickHero);});
+  box.querySelectorAll("[data-pick-hero]").forEach(b=>b.onclick=()=>{const id=b.dataset.pickHero;
+   if(b.classList.contains("taken")&&!b.classList.contains("sel")){log("⚠️ "+HERO_DEFS[id][0]+" 已經被別人選了，換一隻吧。");return;}
+   if(b.classList.contains("sel")){log("✅ 你已經選了 "+HERO_DEFS[id][0]+"，全員選好自動開始；想換就點別隻。");return;}
+   if(SINGLE.host)pickHero("human",0,id);
+   else log("連線中…你的選擇會在連上房主後送出。");});
   box.querySelectorAll("[data-single-obj]").forEach(b=>b.onclick=()=>{
-   if(!SINGLE.host)return;SINGLE_STATE.obj=b.dataset.singleObj;render();});
+   if(!SINGLE.host){log("本章目標由房主選，你先選自己的角色就好。");return;}
+   SINGLE_STATE.obj=b.dataset.singleObj;render();});
   const fb=box.querySelector("#singleForceBtn");
-  if(fb)fb.onclick=()=>window.__chenSingleForce();
+  if(fb)fb.onclick=()=>{if(SINGLE.host)window.__chenSingleForce();else log("直接開始是房主的操作，你先選自己的角色就好。");};
  } else if(box&&S.phase==="story"){
   const total=PARTY.humans+PARTY.ai;
   const dis=(cond)=>guest||cond?"disabled":"";
@@ -1225,7 +1229,7 @@ const rp=resolvedPicks();
     <div class="pick-grid">${HERO_ORDER.map(id=>{const d=HERO_DEFS[id],tk=takenBy[id];
       const isActive=activeId===id;
       const takenOther=tk&&!(tk.kind===ACTIVE_SLOT.kind&&tk.idx===ACTIVE_SLOT.idx);
-      return `<button type="button" class="pick-card ${isActive?"sel":""} ${takenOther?"taken":""}" data-pick-hero="${id}" data-hero-id="${id}" ${takenOther?"disabled":""}>
+      return `<button type="button" class="pick-card ${isActive?"sel":""} ${takenOther?"taken":""}" data-pick-hero="${id}" data-hero-id="${id}" ${takenOther?'aria-disabled="true"':""}>
        ${tk?`<span class="pick-tag ${tk.kind==="human"&&tk.idx===MY_SEAT?"me":""}">${tk.kind==="human"?(tk.idx===MY_SEAT?"你":"真人"+(tk.idx+1)):(AI_NAMES[tk.idx]||"阿鐘")}</span>`:""}
        <img src="${(window.CHEN_IMG||{})[id]||""}" alt="${d[0]}"><b>${d[0]}</b><small>${d[1]}・<span style="white-space:nowrap">血${d[2]}</span></small></button>`;}).join("")}</div>
     ${ACTIVE_SLOT.kind==="ai"?`<button type="button" class="pick-auto ${activeId?"":"on"}" data-ai-auto="1">${AI_NAMES[ACTIVE_SLOT.idx]||"阿鐘"} 自動補${activeId?"":"（目前）"}</button>`:""}
@@ -1240,8 +1244,10 @@ const rp=resolvedPicks();
     reset();});
    box.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{
     const[k,i]=b.dataset.slot.split(":");ACTIVE_SLOT={kind:k,idx:+i};render();});
-   box.querySelectorAll("[data-pick-hero]").forEach(b=>b.onclick=()=>{
-    pickHero(ACTIVE_SLOT.kind,ACTIVE_SLOT.idx,b.dataset.pickHero);});
+   box.querySelectorAll("[data-pick-hero]").forEach(b=>b.onclick=()=>{const id=b.dataset.pickHero;
+    if(b.classList.contains("taken")&&!b.classList.contains("sel")){log("⚠️ "+HERO_DEFS[id][0]+" 已經被別人選了，換一隻吧。");return;}
+    if(b.classList.contains("sel")){log("✅ 已經選了 "+HERO_DEFS[id][0]+"；想換就點別隻。");return;}
+    pickHero(ACTIVE_SLOT.kind,ACTIVE_SLOT.idx,id);});
    const autoBtn=box.querySelector("[data-ai-auto]");
    if(autoBtn)autoBtn.onclick=()=>{PICKS.ai[ACTIVE_SLOT.idx]=null;reset();};
  }
@@ -2352,7 +2358,9 @@ if(new URLSearchParams(location.search).has("auto")){
    }}},30);}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>/* 沉鐘房間同步：房主權威，朋友畫面同步＋點選轉送；語音在房間殼左下 */
+<script>/* 沉鐘房間同步：房主權威，朋友畫面同步＋點選轉送；語音在房間殼左下
+   修（2026-12-30）：客人點已選/被佔角色有回饋；連上前點擊排隊重送；
+   房主 Peer error（同房號上一局還沒釋放等）自動重試；客人重整保存座位/角色並還原；狀態列即時更新 */
 (function(){var q=new URLSearchParams(location.search),room=q.get("room")||"",host=q.get("host")==="1",single=q.get("single")==="1";
  var bar=document.createElement("div");bar.style.cssText="position:sticky;top:0;z-index:50;background:#0b2029ee;border-bottom:1px solid #c79a52;padding:7px 12px;font-size:13px;color:#ffe2a3";
  bar.textContent=single?"沉鐘戰線・連線中…":room?("房間 "+room+"・連線中…"):"單人試玩（從房間進來可跟朋友同步＋語音）";
@@ -2360,10 +2368,42 @@ if(new URLSearchParams(location.search).has("auto")){
  window.roomCode=room;
  var HERO_ORDER=["bellguard","rivet","mist","candle","tide","wave","anvil","geng","shepherd","spring"];
  var HERO_NAMES={bellguard:"磬守",rivet:"鉚生",mist:"霧梭",candle:"燭芯",tide:"汐羽",wave:"滄瀾",anvil:"砧心",geng:"更漏",shepherd:"牧潮",spring:"發條"};
-  var mySeat=-1;
+ var PREFIX=single?"沉鐘戰線・":"房間 "+room+"・";
+ // 客人身分保存：座位＋角色＋client id，重整/斷線重連/第二局都還原，不會變別人
+ var IDKEY="chenzhong-guest-"+room,identity={};
+ try{identity=JSON.parse(localStorage.getItem(IDKEY)||"{}")||{};}catch(e){identity={};}
+ if(!identity.cid)identity.cid="c"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+ var mySeat=(!host&&identity.seat>=1&&identity.seat<=5)?identity.seat:-1;
+ var myPick=(!host&&HERO_ORDER.indexOf(identity.hero)>=0)?identity.hero:null;
+ function saveIdentity(){if(host)return;identity.seat=mySeat>0?mySeat:null;identity.hero=myPick;
+  identity.name=q.get("name")||identity.name||"";
+  try{localStorage.setItem(IDKEY,JSON.stringify(identity));}catch(e){}}
+ if(!host&&room){if(mySeat>0&&window.__chenSetSeat)window.__chenSetSeat(mySeat);
+  if(myPick&&window.__chenSetMyHero)window.__chenSetMyHero(myPick,{markerOnly:true});saveIdentity();}
+ // 狀態列：即時訊息先停留幾秒，之後由 statusText() 依目前進度持續更新（不再停在連上那一刻）
+ var barHoldUntil=0,connOpen=false;
+ function setBar(msg,holdMs){bar.textContent=msg;barHoldUntil=Date.now()+(holdMs||0);}
+ function statusText(){
+  var tb=document.querySelector("#turnBanner"),tbText=tb?tb.textContent.trim().replace(/^[▶◆◎▲▱]\s*/,""):"";
+  if(host){var st=window.__chenSingleState&&window.__chenSingleState(),pk=window.__chenPicks&&window.__chenPicks();
+   if(single&&st&&!st.started)return PREFIX+"你是房主・已到 "+(st.arrived||1)+"/"+st.humans+" 人・已選角 "+
+    (pk?pk.human.filter(Boolean).length:0)+"/"+st.humans+
+    (pk&&pk.human[0]?"・你的角色 "+HERO_NAMES[pk.human[0]]:"・先點角色卡選你的角色")+"（語音在左下）";
+   return PREFIX+"你是房主"+(tbText?"・"+tbText:"")+"（語音在左下）";}
+  if(!connOpen)return PREFIX+(myPick?"連線中…已記下你選 "+HERO_NAMES[myPick]+"，連上自動送出":"連線中…先點角色卡選你的，連上自動送出");
+  var mine=myPick?"你的角色 "+HERO_NAMES[myPick]+"・":"還沒選角色，點角色卡選你的・";
+  return PREFIX+mine+(tbText||"已連上房主")+"（語音在左下）";}
+ function refreshBar(){if(Date.now()<barHoldUntil)return;var t=statusText();if(bar.textContent!==t)bar.textContent=t;}
+ if(room)setInterval(refreshBar,1000);
  function applyMine(){
   document.querySelectorAll("[data-slot]").forEach(function(el){
    el.classList.toggle("mine-slot",el.dataset.slot==="human:"+mySeat);});
+  document.querySelectorAll("[data-seat-chip]").forEach(function(el){
+   el.classList.toggle("me",+el.dataset.seatChip===mySeat);});
+  // 客人自己的選角卡：快照是房主畫面，要把自己那張從「被佔」改回「已選」，點了才有回饋
+  if(myPick)document.querySelectorAll('[data-pick-hero="'+myPick+'"]').forEach(function(el){
+   el.classList.add("sel");el.classList.remove("taken");el.removeAttribute("aria-disabled");el.removeAttribute("disabled");
+   var tag=el.querySelector(".pick-tag");if(tag){tag.classList.add("me");tag.textContent="你";}});
   var id=window.__chenMyHeroId&&window.__chenMyHeroId();if(!id)return;
   document.querySelectorAll(".my-badge,.my-token-badge,.my-ring").forEach(function(e){e.remove()});
   document.querySelectorAll(".mine").forEach(function(e){e.classList.remove("mine")});
@@ -2391,7 +2431,8 @@ if(new URLSearchParams(location.search).has("auto")){
    if(gd&&window.__chenGoalFor){var g=window.__chenGoalFor(id);
     if(g){gd.textContent=g.name;if(gs)gs.textContent=g.desc;}}}
  window.__chenApplyMine=applyMine;
- if(!room||!window.Peer)return;
+ if(!room)return;
+ if(!window.Peer){setBar(PREFIX+"連線元件載入失敗，請重新整理頁面",10000);return;}
  function snap(){var w=document.querySelector(".wrap");if(!w)return "";
   var clone=w.cloneNode(true);
   var gd=clone.querySelector("#myGoalDetail"),gs=clone.querySelector("#myGoalDesc");
@@ -2401,66 +2442,185 @@ if(new URLSearchParams(location.search).has("auto")){
    if(m&&m.classList.contains("open"))clone.appendChild(m.cloneNode(true));});
   return clone.innerHTML}
  function pathOf(el){var p=[];while(el&&el!==document.body){var par=el.parentElement;if(!par)break;p.unshift(Array.prototype.indexOf.call(par.children,el));el=par}return p}
-  if(host){
-  var peer=new Peer("leyou-chen-"+room),conns=[],nextSeat=1;
-  peer.on("open",function(){var mine=window.__chenPicks&&window.__chenPicks().human[0];
-   bar.textContent=single?"沉鐘戰線・你是房主，選你的角色，等朋友進來選角（語音在左下）"
-    :"房間 "+room+"・你是房主"+(mine?"，你的角色是"+HERO_NAMES[mine]:"，請在選角區選你的角色")+"（朋友各選自己，語音在左下）"});
-  peer.on("connection",function(c){conns.push(c);var seat=Math.min(nextSeat++,5);
-    if(single){if(window.__chenSingleArrive)window.__chenSingleArrive(conns.length+1);}
-    else if(window.__chenSetHumans)window.__chenSetHumans(conns.length+1);
-   c.on("open",function(){c.send({t:"seat",seat:seat});c.send({t:"snap",html:snap()})});
-    c.on("data",function(d){
-    if(d&&d.t==="hello"){if(window.__chenSingleName)window.__chenSingleName(seat,d.name);return;}
-    if(d&&d.t==="pick"&&window.__chenPickHero){window.__chenPickHero("human",seat,d.hero);return;}
-    if(d&&d.t==="exclude"){ // 客人組牌意圖（冪等套用），套完立刻推快照確認，不等 700ms 間隔
-      if(window.__chenGuestExclude&&window.__chenGuestExclude(seat,d.i,!!d.want))pushSnap();
-      else{if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});pushSnap();}
-      return;}
-    if(d&&d.t==="click"){var el=null;
-      if(d.sel){try{el=document.querySelector(d.sel)}catch(e){}}
-      if(!el&&d.path){el=document.body;d.path.forEach(function(i){el=el&&el.children[i]});}
-      if(el&&window.__chenGuestAllowed&&window.__chenGuestAllowed(seat,el))el.click();
-      else if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});}});
-   c.on("close",function(){conns=conns.filter(function(x){return x!==c});
-     if(single){if(window.__chenSingleArrive)window.__chenSingleArrive(conns.length+1);}
-     else if(window.__chenSetHumans)window.__chenSetHumans(conns.length+1)});});
-  var last="";function pushSnap(){var h=snap();last=h;conns.forEach(function(c){if(c.open)c.send({t:"snap",html:h})});}
-  setInterval(function(){if(snap()!==last)pushSnap();},700);
+ var entries=[],outbox=[],hostAttempt=0,guestAttempt=0;
+ window.__chenSyncState=function(){return{host:host,room:room,mySeat:mySeat,myPick:myPick,connOpen:connOpen,
+  outbox:outbox.length,seats:entries.map(function(e){return e.seat}),hostAttempt:hostAttempt,guestAttempt:guestAttempt,bar:bar.textContent};};
+ if(host){
+  var hostPeer=null,hostTimer=null,leaving=false;
+  function pushSnap(){var h=snap();lastSnapHost=h;entries.forEach(function(e){if(e.c.open)e.c.send({t:"snap",html:h})});}
+  var lastSnapHost="";
+  function updateArrived(){var seats={},n=1;
+   entries.forEach(function(e){if(e.seat!=null&&!seats[e.seat]){seats[e.seat]=1;n++;}});
+   if(single){if(window.__chenSingleArrive)window.__chenSingleArrive(n);}
+   else if(window.__chenSetHumans)window.__chenSetHumans(n);}
+  function assignSeat(entry,d){
+   var want=+d.seat,i,occ=null;
+   if(want>=1&&want<=5){
+    for(i=0;i<entries.length;i++)if(entries[i]!==entry&&entries[i].seat===want)occ=entries[i];
+    if(!occ)return want;
+    // 同一人（client id 相同）重整/重連：舊連線作廢，原座位還給他；舊連線已斷也直接還
+    if((d.cid&&occ.cid===d.cid)||!occ.c.open){
+     entries=entries.filter(function(e){return e!==occ;});
+     try{occ.c.close();}catch(e){}
+     return want;}}
+   for(var s2=1;s2<=5;s2++){var used=false;
+    for(i=0;i<entries.length;i++)if(entries[i]!==entry&&entries[i].seat===s2)used=true;
+    if(!used)return s2;}
+   return 5;}
+  function handleGuest(entry,d){
+   if(!d)return;
+   if(d.t==="hello"){entry.name=String(d.name||"").slice(0,24);entry.cid=d.cid||"";
+    entry.seat=assignSeat(entry,d);
+    if(window.__chenSingleName&&entry.name)window.__chenSingleName(entry.seat,entry.name);
+    var pk=window.__chenPicks&&window.__chenPicks(),actual=pk?(pk.human[entry.seat]||null):null;
+    if(d.hero&&HERO_ORDER.indexOf(d.hero)>=0&&!actual){
+     var st=window.__chenSingleState&&window.__chenSingleState();
+     if((!st||st.phase==="story")&&window.__chenPickHero&&window.__chenPickHero("human",entry.seat,d.hero))actual=d.hero;}
+    if(entry.c.open)entry.c.send({t:"seat",seat:entry.seat,hero:actual,restored:!!(d.seat===entry.seat&&actual)});
+    updateArrived();pushSnap();refreshBar();
+    var pend=entry.pending;entry.pending=[];
+    pend.forEach(function(m){handleGuest(entry,m);});
+    return;}
+   if(entry.seat==null){entry.pending.push(d);return;}
+   var seat=entry.seat,c=entry.c;
+   if(d.t==="pick"){
+    var ok=window.__chenPickHero&&window.__chenPickHero("human",seat,d.hero);
+    if(ok){if(c.open)c.send({t:"picked",hero:d.hero});}
+    else if(c.open)c.send({t:"deny",code:"pick-taken",hero:d.hero,msg:(HERO_NAMES[d.hero]||"這隻")+" 已經被別人選了，換一隻吧"});
+    pushSnap();refreshBar();return;}
+   if(d.t==="exclude"){ // 客人組牌意圖（冪等套用），套完立刻推快照確認，不等 700ms 間隔
+     if(window.__chenGuestExclude&&window.__chenGuestExclude(seat,d.i,!!d.want))pushSnap();
+     else{if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});pushSnap();}
+     return;}
+   if(d.t==="click"){var el=null;
+     if(d.sel){try{el=document.querySelector(d.sel)}catch(e){}}
+     if(!el&&d.path){el=document.body;d.path.forEach(function(i){el=el&&el.children[i]});}
+     if(el&&window.__chenGuestAllowed&&window.__chenGuestAllowed(seat,el)){el.click();pushSnap();}
+     else if(c.open)c.send({t:"deny",msg:"這不是你的回合，或那是房主的操作"});}}
+  function scheduleHostRetry(){
+   if(leaving)return;
+   hostAttempt++;
+   if(hostAttempt>20){setBar(PREFIX+"房主連線一直失敗，請重新整理頁面再開房",15000);return;}
+   var delay=Math.min(8000,800*Math.pow(1.6,hostAttempt-1));
+   setBar(PREFIX+"房主連線重試中（第 "+hostAttempt+" 次）…朋友稍等一下，連上會自動同步",delay+600);
+   if(hostPeer){try{hostPeer.destroy();}catch(e){}hostPeer=null;}
+   if(hostTimer)clearTimeout(hostTimer);
+   hostTimer=setTimeout(startHost,delay);}
+  function startHost(){
+   hostTimer=null;
+   var peer,opened=false;
+   try{peer=new Peer("leyou-chen-"+room);}catch(e){scheduleHostRetry();return;}
+   hostPeer=peer;
+   peer.on("open",function(){opened=true;hostAttempt=0;barHoldUntil=0;refreshBar();pushSnap();});
+   peer.on("connection",function(c){
+    var entry={c:c,seat:null,name:"",cid:"",pending:[]};entries.push(entry);
+    c.on("data",function(d){handleGuest(entry,d);});
+    c.on("close",function(){entries=entries.filter(function(x){return x!==entry;});
+      updateArrived();pushSnap();refreshBar();});
+    c.on("error",function(){});});
+   peer.on("disconnected",function(){if(leaving)return;
+    setBar(PREFIX+"與連線伺服器斷開，重新連線中…",5000);
+    try{peer.reconnect();}catch(e){scheduleHostRetry();}});
+   peer.on("error",function(err){var type=err&&err.type;
+    // 第二局最常見：上一局同房號 Peer 還沒被伺服器釋放（unavailable-id），等一下重建就好，不要直接死掉
+    if(type==="unavailable-id"||type==="network"||type==="server-error"||type==="socket-error"||type==="socket-closed"){
+     if(opened&&(type==="network"||type==="server-error")){ // 已開局中途斷伺服器：重連同一個 Peer，別把客人連線一起銷毀
+      setBar(PREFIX+"與連線伺服器斷開，重新連線中…",5000);
+      try{peer.reconnect();}catch(e){scheduleHostRetry();}}
+     else scheduleHostRetry();}
+    else setBar(PREFIX+"房主連線錯誤（"+(type||"unknown")+"），請重新整理",10000);});}
+  window.addEventListener("beforeunload",function(){leaving=true;
+   if(hostPeer){try{hostPeer.destroy();}catch(e){}}});
+  startHost();
+  setInterval(function(){if(snap()!==lastSnapHost)pushSnap();},700);
  }else{
-  var pendingEx={},lastSnap=""; // 客人組牌已送出、快照還沒確認的意圖，快照套用後重貼，避免被先到的舊快照蓋掉
-  var peer2=new Peer();peer2.on("open",function(){var c=peer2.connect("leyou-chen-"+room,{reliable:true});
-   c.on("open",function(){bar.textContent=single?"沉鐘戰線・已連上房主，選你的角色（語音在左下）":"房間 "+room+"・已同步房主畫面，點選會送到房主（語音在左下）";
-     if(c.open)c.send({t:"hello",name:q.get("name")||""});});
-   c.on("data",function(d){
-     if(d&&d.t==="seat"){mySeat=d.seat;
+  var pendingEx={},lastSnap="",guestPeer=null,guestTimer=null,conn=null,leaving=false;
+  // 連上前點擊排隊：選角/組牌/一般點擊都先記下，連上依序重送（選角與組牌同類只留最後一次）
+  function sendOrQueue(d){
+   if(conn&&conn.open){conn.send(d);return true;}
+   if(d.t==="pick")outbox=outbox.filter(function(m){return m.t!=="pick";});
+   if(d.t==="exclude")outbox=outbox.filter(function(m){return !(m.t==="exclude"&&m.i===d.i);});
+   d.ts=Date.now();outbox.push(d);return false;}
+  function flushOutbox(){var q2=outbox;outbox=[];
+   q2.forEach(function(m){if(m.t==="click"&&Date.now()-m.ts>20000)return; // 太舊的一般點擊不重播，避免誤觸
+    if(conn&&conn.open)conn.send(m);});}
+  function handleHostMsg(d){
+    if(d&&d.t==="seat"){mySeat=d.seat;
      if(window.__chenSetSeat)window.__chenSetSeat(d.seat);
-     bar.textContent=single?"沉鐘戰線・點角色卡選你的角色，全員選好自動開始":"房間 "+room+"・請在選角區點角色卡，選你的角色（語音在左下）";applyMine();}
-    if(d&&d.t==="deny"){pendingEx={};bar.textContent=(single?"沉鐘戰線・":"房間 "+room+"・")+(d.msg||"不能這樣操作");
-     var w0=document.querySelector(".wrap");if(w0&&lastSnap&&w0.innerHTML!==lastSnap){w0.innerHTML=lastSnap;applyMine();}}
-    if(d&&d.t==="snap"){lastSnap=d.html;var w=document.querySelector(".wrap");if(w&&w.innerHTML!==d.html){w.innerHTML=d.html;applyMine();
-     Object.keys(pendingEx).forEach(function(k){var p=pendingEx[k],el=w.querySelector('[data-exclude="'+k+'"]');
-      if(!el||Date.now()-p.ts>3000){delete pendingEx[k];return;}
-      if(el.classList.contains("used")===p.want)delete pendingEx[k];
-      else el.classList.toggle("used",p.want);});}}});
-   document.addEventListener("click",function(e){
-     if(e.target.closest("#tutBtn")){e.preventDefault();e.stopPropagation();
-      if(window.__chenTutorial)window.__chenTutorial();return;}
-     var pickCard=e.target.closest("[data-pick-hero]");
+     if(d.hero&&HERO_ORDER.indexOf(d.hero)>=0){myPick=d.hero;
+      if(window.__chenSetMyHero)window.__chenSetMyHero(d.hero,{markerOnly:true});}
+     saveIdentity();applyMine();
+     setBar(PREFIX+(d.restored?"已回到你原本的座位，角色是 "+HERO_NAMES[myPick]+"，接著玩就好"
+       :myPick?"已連上房主，你的角色是 "+HERO_NAMES[myPick]
+       :"點角色卡選你的角色，全員選好自動開始"),3500);return;}
+    if(d&&d.t==="picked"){myPick=d.hero;saveIdentity();
+     if(window.__chenSetMyHero)window.__chenSetMyHero(d.hero,{markerOnly:true});
+     applyMine();setBar(PREFIX+"你已選 "+HERO_NAMES[d.hero]+"，全員選好自動開始；想換就點別隻",3500);return;}
+    if(d&&d.t==="deny"){pendingEx={};
+     if(d.code==="pick-taken"&&myPick===d.hero){myPick=null;saveIdentity();}
+     setBar(PREFIX+(d.msg||"不能這樣操作"),4000);
+     var w0=document.querySelector(".wrap");if(w0&&lastSnap&&w0.innerHTML!==lastSnap){w0.innerHTML=lastSnap;applyMine();}
+     return;}
+    if(d&&d.t==="snap"){lastSnap=d.html;var w=document.querySelector(".wrap");
+     if(w&&w.innerHTML!==d.html){w.innerHTML=d.html;applyMine();
+      Object.keys(pendingEx).forEach(function(k){var p=pendingEx[k],el=w.querySelector('[data-exclude="'+k+'"]');
+       if(!el||Date.now()-p.ts>3000){delete pendingEx[k];return;}
+       if(el.classList.contains("used")===p.want)delete pendingEx[k];
+       else el.classList.toggle("used",p.want);});}
+     refreshBar();}}
+  function scheduleGuestRetry(){
+   if(leaving||guestTimer)return;
+   guestAttempt++;
+   if(guestAttempt>20){setBar(PREFIX+"一直連不上房主，請確認房主已開始，再重新整理",15000);return;}
+   var delay=Math.min(8000,800*Math.pow(1.6,guestAttempt-1));
+   setBar(PREFIX+"連房主重試中（第 "+guestAttempt+" 次）…"+(myPick?"你選的 "+HERO_NAMES[myPick]+" 會保留":"先選角色，連上自動送出"),delay+600);
+   if(guestPeer){try{guestPeer.destroy();}catch(e){}guestPeer=null;}
+   conn=null;connOpen=false;
+   guestTimer=setTimeout(function(){guestTimer=null;startGuest();},delay);}
+  function startGuest(){
+   var peer;
+   try{peer=new Peer();}catch(e){scheduleGuestRetry();return;}
+   guestPeer=peer;
+   peer.on("open",function(){
+    var c=peer.connect("leyou-chen-"+room,{reliable:true});conn=c;
+    c.on("open",function(){connOpen=true;guestAttempt=0;
+      c.send({t:"hello",name:q.get("name")||"",cid:identity.cid,seat:mySeat>0?mySeat:null,hero:myPick});
+      flushOutbox();refreshBar();});
+    c.on("data",handleHostMsg);
+    c.on("close",function(){connOpen=false;if(!leaving)scheduleGuestRetry();});
+    c.on("error",function(){connOpen=false;if(!leaving)scheduleGuestRetry();});});
+   peer.on("disconnected",function(){if(leaving)return;try{peer.reconnect();}catch(e){scheduleGuestRetry();}});
+   peer.on("error",function(err){var type=err&&err.type;
+    // 房主還沒開好/第二局房主 Peer 還沒釋放重建時是 peer-unavailable，重試到連上為止
+    if(type==="peer-unavailable"||type==="network"||type==="server-error"||type==="socket-error"||type==="socket-closed"){
+     connOpen=false;scheduleGuestRetry();}
+    else setBar(PREFIX+"連房主失敗（"+(type||"unknown")+"），請重新整理",10000);});}
+  // 點擊監聽立刻註冊，不等連上：連上前的選角點擊先排隊，不會遺失
+  document.addEventListener("click",function(e){
+    if(e.target.closest("#tutBtn")){e.preventDefault();e.stopPropagation();
+     if(window.__chenTutorial)window.__chenTutorial();return;}
+    var pickCard=e.target.closest("[data-pick-hero]");
     if(pickCard){e.preventDefault();e.stopPropagation();
-     if(pickCard.disabled)return;
-     if(window.__chenSetMyHero)window.__chenSetMyHero(pickCard.dataset.pickHero,{markerOnly:true});
-     bar.textContent=(single?"沉鐘戰線・":"房間 "+room+"・")+"你的角色是"+HERO_NAMES[pickCard.dataset.pickHero]+"（金色「你」標記，語音在左下）";
-     if(c.open)c.send({t:"pick",hero:pickCard.dataset.pickHero});
+     var hero=pickCard.dataset.pickHero;
+     if(hero===myPick){ // 點自己已選的：給回饋＋重送確認（冪等）
+      setBar(PREFIX+"你已經選了 "+HERO_NAMES[hero]+"，全員選好自動開始；想換就點別隻",3500);
+      sendOrQueue({t:"pick",hero:hero});applyMine();return;}
+     if(pickCard.classList.contains("taken")||pickCard.getAttribute("aria-disabled")==="true"){
+      setBar(PREFIX+HERO_NAMES[hero]+" 已經被別人選了，換一隻吧",3500);return;}
+     myPick=hero;saveIdentity();
+     if(window.__chenSetMyHero)window.__chenSetMyHero(hero,{markerOnly:true});
+     var sent=sendOrQueue({t:"pick",hero:hero});
+     setBar(PREFIX+(sent?"你的角色是 "+HERO_NAMES[hero]+"（金色「你」標記）"
+       :"連線中，已記下你選 "+HERO_NAMES[hero]+"，連上自動送出"),3500);
      applyMine();return;}
     var star=e.target.closest("[data-mine]");
     if(star){e.preventDefault();e.stopPropagation();
-     bar.textContent=(single?"沉鐘戰線・":"房間 "+room+"・")+"你的角色在選角時就定好了，不能改標記";return;}
+     setBar(PREFIX+"你的角色在選角時就定好了，不能改標記",3500);return;}
+     var hostOnly=e.target.closest("[data-obj],[data-single-obj],#singleForceBtn,#confirm,#restart,#manualAllBtn,[data-event-choice],#workshop,#end button,[data-party],[data-slot],[data-ai-auto]");
+     if(hostOnly){e.preventDefault();e.stopPropagation();
+      setBar(PREFIX+"這是房主的操作（選目標/直接開始/確認/重開/工坊/事件/隊伍設定）",3500);return;}
     if(e.target.closest("#partySetup"))return; // 隊伍組成由房主設定，選角走 pick 訊息
      if(!e.target.closest(".wrap"))return; // 規則書/底欄等本機 UI 不轉送
-     var hostOnly=e.target.closest("[data-obj],[data-single-obj],#singleForceBtn,#confirm,#restart,#manualAllBtn,[data-event-choice],#workshop,#end button");
-     if(hostOnly){e.preventDefault();e.stopPropagation();
-      bar.textContent=(single?"沉鐘戰線・":"房間 "+room+"・")+"這是房主的操作（選目標/直接開始/確認/重開/工坊/事件）";return;}
      if(e.target.closest(".zoomBtns,[data-foe]")){e.preventDefault();e.stopPropagation();return;}
      var exBtn=e.target.closest("[data-exclude]");
      if(exBtn){e.preventDefault();e.stopPropagation();
@@ -2468,17 +2628,23 @@ if(new URLSearchParams(location.search).has("auto")){
       var want=!exBtn.classList.contains("used");
       exBtn.classList.toggle("used",want);
       pendingEx[exBtn.dataset.exclude]={want:want,ts:Date.now()};
-      if(c.open)c.send({t:"exclude",i:+exBtn.dataset.exclude,want:want});
+      if(!sendOrQueue({t:"exclude",i:+exBtn.dataset.exclude,want:want}))
+       setBar(PREFIX+"連線中，組牌操作已排隊，連上自動送出",2500);
       return;}
      var el=e.target.closest("button,[data-cell],[data-half]");if(!el)return;
      e.preventDefault();e.stopPropagation();
      var sel=null,attrs=["data-half","data-cell","data-card","data-exclude","data-hero","data-use-equip","data-long-lost"];
      if(el.id)sel="#"+el.id;
      else for(var ai=0;ai<attrs.length;ai++){if(el.getAttribute(attrs[ai])!=null){sel="["+attrs[ai]+'="'+el.getAttribute(attrs[ai])+'"]';break;}}
-     if(c.open)c.send({t:"click",sel:sel,path:pathOf(el)});},true);
-  });peer2.on("error",function(){bar.textContent=single?"沉鐘戰線・連房主失敗，請房主先開始再重新整理":"房間 "+room+"・連房主失敗，請房主先開始再重新整理"});
+     if(!sendOrQueue({t:"click",sel:sel,path:pathOf(el)}))
+      setBar(PREFIX+"連線中，操作已排隊，連上自動送出",2500);},true);
+  window.addEventListener("beforeunload",function(){leaving=true;saveIdentity();
+   if(guestPeer){try{guestPeer.destroy();}catch(e){}}});
+  if(myPick)applyMine();
+  startGuest();
  }
 })();
+
 </script>
 
 <script src="rulebook.js"></script><script>if(window.LeRulebook)LeRulebook.register("chen-zhong-zhan-xian",{title:"沉鐘戰線",sub:"1–6 人 · 合作戰棋 · 第一章",
