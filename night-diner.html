@@ -1308,16 +1308,16 @@ marketing:0,storage:false,wasteMul:1,spawnMul:1,failed:false,lastReport:'',
 cleanPlates:4,dirtyPlates:0,totalPlates:4,cabinet:null,shopOffers:null,researched:false,
 cardsTaken:[],cardDoneNight:0,equipment:{counter:'counter',hob:'hob',sink:'sink',table:null},ingPriceMul:{},bigMul:1,practice:false,themeDone:false,theme:null,signature:null,
 desks:{research:true,blueprintDesk:false,discountDesk:false,copyDesk:false},blueprintPick:null,deskUsed:{},
-decorPoints:0,decorTier:0,overtime:false,closing:false,closingT:0,metaRecorded:false};
+decorPoints:0,decorTier:0,decorBought:[],decorDayDoneNight:0,overtime:false,closing:false,closingT:0,metaRecorded:false};
 const META=(()=>{const d={franchise:0,totalServed:0,bestNight:0,clears:0};
 try{Object.assign(d,JSON.parse(localStorage.getItem('nightDinerMeta')||'{}'));}catch(e){}return d;})();
 function saveMeta(){try{localStorage.setItem('nightDinerMeta',JSON.stringify(META));}catch(e){}}
 let robot=null;
 const NIGHT_LEN=TEST?9:FAST?16:80,COOK_T=TEST?0.55:FAST?2.2:6,BURN_T=TEST?8:FAST?8:20;
-function nightLengthFor(n){return Math.round(100+(Math.min(n,15)-1)*125/14)+(n>15?(n-15)*9:0);}function nightLength(){return G.practice?9999:TEST?60:FAST?20:nightLengthFor(G.night);}const THINK_T=TEST?.6:2.5,EAT_T=TEST?.8:3; /* 原作節奏:Day1 100秒 -> Day15 225秒 */function groupsFor(n){return Math.round(3+(Math.min(n,15)-1)*13/14)+(n>15?n-15:0);} /* Day1 3組 -> Day15 16組 */function groupsTotalFor(){return Math.max(1,Math.round(groupsFor(G.night)/Math.max(.6,G.spawnMul)));}
-const QUOTA=[3,4,4,5,6,7,8,9,9,10,11,12,12,13,14];function quotaFor(n){return QUOTA[Math.min(15,Math.max(1,n))-1]+(n>15?n-15:0);}
+function nightLengthFor(n){return Math.round(100+(Math.min(n,15)-1)*125/14)+(n>15?(n-15)*9:0);}function nightLength(){return G.practice?9999:TEST?60:FAST?20:nightLengthFor(G.night);}const THINK_T=TEST?.6:2.5,EAT_T=TEST?.8:3; /* 原作節奏:Day1 100秒 -> Day15 225秒 */function groupsFor(n){return Math.round(3+(Math.min(n,15)-1)*17/14)+(n>15?n-15:0);} /* 原作後期爬升:Day1 3組 -> Day15 20組 */function groupsTotalFor(){return Math.max(1,Math.round(groupsFor(G.night)/Math.max(.6,G.spawnMul)));}
+const QUOTA=[3,4,4,5,6,7,8,9,10,11,12,13,14,15,16];function quotaFor(n){return QUOTA[Math.min(15,Math.max(1,n))-1]+(n>15?n-15:0);}
 function revenueQuotaFor(n){return Math.round(quotaFor(n)*Math.min(56,16+n*2.8));} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
-function rentFor(n){return Math.round(14+n*9+n*n*.35+scalePoints()*9);}function ingredientCostFor(n){return Math.round(G.servedTonight*(4+n*1.2));}
+function rentFor(n){return Math.round(14+n*11+n*n*.35+scalePoints()*9);}function ingredientCostFor(n){return Math.round(G.servedTonight*(4+n*1.2));}
 function scalePoints(){return G.seats+(G.hasPot2?2:0)+(G.hasMush?1:0)+(G.hasCheese?1:0)+
 (G.hasBear?2:0)+(G.hasRobot?3:0)+(G.autoChop?2:0)+(G.hasDecor?1:0)+
 Object.values(G.levels).reduce((a,b)=>a+b,0);}
@@ -1348,7 +1348,7 @@ autoChop:G.autoChop,marketing:G.marketing,storage:G.storage,wasteMul:G.wasteMul,
 spawnMul:G.spawnMul,history:G.history.slice(0,80),state:G.state==='shop'?'shop':G.state==='finish'?'finish':'home',failed:G.failed,metaRecorded:G.metaRecorded,
 quota:G.quota,lastReport:G.lastReport,cleanPlates:G.cleanPlates,dirtyPlates:G.dirtyPlates,
 totalPlates:G.totalPlates,cabinet:G.cabinet,cardsTaken:G.cardsTaken,cardDoneNight:G.cardDoneNight,
-ingPriceMul:G.ingPriceMul,bigMul:G.bigMul,signature:G.signature,equipment:G.equipment,desks:G.desks,blueprintPick:G.blueprintPick,decorPoints:G.decorPoints,decorTier:G.decorTier,overtime:G.overtime,themeDone:G.themeDone,theme:G.theme,shopOffers:G.shopOffers};
+ingPriceMul:G.ingPriceMul,bigMul:G.bigMul,signature:G.signature,equipment:G.equipment,desks:G.desks,blueprintPick:G.blueprintPick,decorPoints:G.decorPoints,decorTier:G.decorTier,decorBought:G.decorBought,decorDayDoneNight:G.decorDayDoneNight,overtime:G.overtime,themeDone:G.themeDone,theme:G.theme,shopOffers:G.shopOffers};
 data.setup={...SETUP};localStorage.setItem('nightDinerSaveV2_slot'+SETUP.slot,JSON.stringify(data));localStorage.setItem('nightDinerSaveV2',JSON.stringify(data));
 refreshContinueBtn();}catch(e){}}
 function refreshContinueBtn(){const b=$('btnContinue');if(!b)return;try{const raw=localStorage.getItem('nightDinerSaveV2');
@@ -1423,7 +1423,7 @@ const sig=pool.find(r=>r.id===G.signature);if(sig&&Math.random()<.35)recipe=sig;
 const orders=type==='big'?[recipe,pool[Math.floor(Math.random()*pool.length)]]:[recipe];
 const a=actor(custMakers[Math.floor(Math.random()*3)],-4.4,3.15,1);a.isCustomer=true;
 const typePat=type==='rush'?.75:type==='big'?1.45:type==='picky'?.88:1;
-const basePat=(TEST?45:FAST?40:100)*(1-Math.min(.24,(G.night-1)*.018));
+const basePat=(TEST?45:FAST?40:160); /* 耐心不逐晚縮短:壓力來自組數/排隊/夜間加速 */
 const c={a,seat,recipe,orders,type,priceMul:type==='rush'?1.55:type==='big'?1.15:type==='picky'?1.45:1,
 patience:basePat*typePat*G.patienceMul*(G.hasLantern?1.18:1)*(1+(G.levels.lantern||0)*.07),
 maxPat:0,state:'enter',bubble:document.createElement('div')};
@@ -1433,8 +1433,8 @@ G.groupsSpawned++;
 if(queued){c.state='queue';const qi=G.customers.filter(x=>x.state==='queue').length-1;
 a.x=-4.4;a.z=3.15-qi*.55;a.tx=a.x;a.tz=a.z;a.g.position.set(a.x,0,a.z);}
 else seatCustomer(c);}
-function seatCustomer(c){const free=[];for(let i=0;i<G.seats;i++)if(!G.seatDirty[i]&&!G.customers.some(x=>x!==c&&x.seat===i&&x.state!=='queue'))free.push(i);if(!free.length){c.state='queue';return false;}c.seat=free[Math.floor(Math.random()*free.length)];c.state='enter';const sp=SEATS[c.seat];c.a.goTo(sp.x,sp.z,()=>{if(c.state!=='enter')return;c.state='thinking';c.thinkT=THINK_T;c.a.face=sp.f;c.a.tx=sp.x;c.a.tz=sp.z;c.a.x=sp.x;c.a.z=sp.z;c.a.baseY=.34;c.a.sitting=true;c.patience=c.maxPat;updatePrompt();});return true;}function nearestDirtySeat(a){let best=-1,bd=1.9;for(let i=0;i<G.seats;i++){if(!G.seatDirty[i])continue;const d=Math.hypot(SEATS[i].x-a.x,SEATS[i].z-a.z);if(d<bd){bd=d;best=i;}}return best;}function collectDirty(actorObj,seat){if(seat<0||!G.seatDirty[seat]||actorObj.carry)return null;G.seatDirty[seat]=false;if(G.seatDirtyMesh[seat]){scene.remove(G.seatDirtyMesh[seat]);G.seatDirtyMesh[seat]=null;}actorObj.setCarry({type:'dirty'});updateHUD();updatePrompt();return '收走髒盤，座位空出來了，拿去水槽洗';}function greetCustomer(c,by){if(c.state!=='readyOrder')return false;
-c.state='wait';c.patience=Math.max(c.patience,c.maxPat*.92);c._bubKey='';
+function seatCustomer(c){const free=[];for(let i=0;i<G.seats;i++)if(!G.seatDirty[i]&&!G.customers.some(x=>x!==c&&x.seat===i&&x.state!=='queue'))free.push(i);if(!free.length){c.state='queue';return false;}c.seat=free[Math.floor(Math.random()*free.length)];c.state='enter';const sp=SEATS[c.seat];c.a.goTo(sp.x,sp.z,()=>{if(c.state!=='enter')return;c.state='thinking';c.thinkT=THINK_T;c.a.face=sp.f;c.a.tx=sp.x;c.a.tz=sp.z;c.a.x=sp.x;c.a.z=sp.z;c.a.baseY=.34;c.a.sitting=true;c.patience=Math.max(c.patience,c.maxPat*.65);updatePrompt();});return true;}function nearestDirtySeat(a){let best=-1,bd=1.9;for(let i=0;i<G.seats;i++){if(!G.seatDirty[i])continue;const d=Math.hypot(SEATS[i].x-a.x,SEATS[i].z-a.z);if(d<bd){bd=d;best=i;}}return best;}function collectDirty(actorObj,seat){if(seat<0||!G.seatDirty[seat]||actorObj.carry)return null;G.seatDirty[seat]=false;if(G.seatDirtyMesh[seat]){scene.remove(G.seatDirtyMesh[seat]);G.seatDirtyMesh[seat]=null;}actorObj.setCarry({type:'dirty'});updateHUD();updatePrompt();return '收走髒盤，座位空出來了，拿去水槽洗';}function greetCustomer(c,by){if(c.state!=='readyOrder')return false;
+c.state='wait';c.patience=Math.max(c.patience,c.maxPat*.85);c._bubKey='';
 if(by)by.waveT=.8;playSfx('bell',.45);toast('🙋'+c.recipe.ings.map(i=>ING[i].icon).join(''));updatePrompt();return true;}
 function removeCustomer(c){scene.remove(c.a.g);if(c.a.diamond)scene.remove(c.a.diamond);if(c.dishMesh)scene.remove(c.dishMesh);c.bubble.remove();
 G.customers=G.customers.filter(x=>x!==c);}
@@ -2069,7 +2069,7 @@ can:()=>!G.desks.copyDesk,apply:()=>G.desks.copyDesk=true},
 {id:'themeDecor',name:'主題裝飾',desc:'主題裝飾點+1，2/4/6點升級等級加成',cost:()=>65+G.decorPoints*30,
 can:()=>G.themeDone&&G.decorPoints<6,apply:()=>addDecorPoint()},
 {id:'save',name:'存錢',desc:'什麼都不買',cost:()=>0,can:()=>true,apply:()=>{}}];
-function addDecorPoint(){G.hasDecor=true;G.decorPoints=Math.min(6,(G.decorPoints||0)+1);
+function addDecorPoint(){G.hasDecor=true;G.decorPoints=Math.min(8,(G.decorPoints||0)+1);
 const tier=G.decorPoints>=6?3:G.decorPoints>=4?2:G.decorPoints>=2?1:0;
 while((G.decorTier||0)<tier){G.decorTier++;
  if(G.decorTier===1)G.patienceMul*=1.08;
@@ -2088,25 +2088,47 @@ const TRAITS=[
 {id:'fame',name:'小店爆紅',desc:'客人耐心 -12%，售價 +15%',apply:()=>{G.patienceMul*=.88;G.priceMul*=1.15;}}];
 /* 卡片二選一(每3晚):客人卡 vs 食物卡,原創 */
 const CARDS_C=[
-{id:'nightowl',name:'客人卡・夜貓子',desc:'客人耐心 +18%，但來客稍快',apply:()=>{G.patienceMul*=1.18;G.spawnMul*=.92;}},
-{id:'rushhour',name:'客人卡・趕時間團',desc:'客人耐心 -15%，售價 +18%',apply:()=>{G.patienceMul*=.85;G.priceMul*=1.18;}},
-{id:'bigappetite',name:'客人卡・大胃王口碑',desc:'大胃客人變多，售價 +10%',apply:()=>{G.bigMul*=1.8;G.priceMul*=1.1;}},
-{id:'family',name:'客人卡・家庭客',desc:'客人耐心 +25%，售價 -5%',apply:()=>{G.patienceMul*=1.25;G.priceMul*=.95;}}];
+{id:'nightowl',name:'客人卡・夜貓子',desc:'客人耐心 +10%，但每晚組數增加',apply:()=>{G.patienceMul*=1.10;G.spawnMul*=.88;}},
+{id:'rushhour',name:'客人卡・趕時間團',desc:'客人耐心 -15%、組數增加，售價 +18%',apply:()=>{G.patienceMul*=.85;G.spawnMul*=.95;G.priceMul*=1.18;}},
+{id:'bigappetite',name:'客人卡・大胃王口碑',desc:'大胃客人變多、耐心 -5%，售價 +10%',apply:()=>{G.bigMul*=1.8;G.patienceMul*=.95;G.priceMul*=1.1;}},
+{id:'family',name:'客人卡・家庭客',desc:'客人耐心 +15%，組數增加、售價 -8%',apply:()=>{G.patienceMul*=1.15;G.spawnMul*=.94;G.priceMul*=.92;}}];
 const CARDS_F=[
-{id:'tomatoFest',name:'食物卡・番茄豐收',desc:'含番茄的菜售價 +25%',apply:()=>{G.ingPriceMul.tomato=(G.ingPriceMul.tomato||1)*1.25;}},
-{id:'eggFest',name:'食物卡・蛋料理節',desc:'含蛋的菜售價 +25%',apply:()=>{G.ingPriceMul.egg=(G.ingPriceMul.egg||1)*1.25;}},
-{id:'mushFest',name:'食物卡・菇菇季',desc:'含蘑菇的菜售價 +35%',apply:()=>{G.ingPriceMul.mushroom=(G.ingPriceMul.mushroom||1)*1.35;}},
-{id:'cheeseFest',name:'食物卡・起司狂熱',desc:'含起司的菜售價 +35%',apply:()=>{G.ingPriceMul.cheese=(G.ingPriceMul.cheese||1)*1.35;}}];
+{id:'tomatoFest',name:'食物卡・番茄豐收',desc:'含番茄的菜售價 +25%，但組數增加、耐心 -3%',apply:()=>{G.ingPriceMul.tomato=(G.ingPriceMul.tomato||1)*1.25;G.spawnMul*=.94;G.patienceMul*=.97;}},
+{id:'eggFest',name:'食物卡・蛋料理節',desc:'含蛋的菜售價 +25%，但組數增加、耐心 -3%',apply:()=>{G.ingPriceMul.egg=(G.ingPriceMul.egg||1)*1.25;G.spawnMul*=.94;G.patienceMul*=.97;}},
+{id:'mushFest',name:'食物卡・菇菇季',desc:'含蘑菇的菜售價 +35%，但組數增加、耐心 -5%',apply:()=>{G.ingPriceMul.mushroom=(G.ingPriceMul.mushroom||1)*1.35;G.spawnMul*=.92;G.patienceMul*=.95;}},
+{id:'cheeseFest',name:'食物卡・起司狂熱',desc:'含起司的菜售價 +35%，但組數增加、耐心 -5%',apply:()=>{G.ingPriceMul.cheese=(G.ingPriceMul.cheese||1)*1.35;G.spawnMul*=.92;G.patienceMul*=.95;}}];
+const DECOR_ITEMS=[
+{id:'lanterns',name:'🏮 燈籠串',desc:'裝飾點+1，客人耐心 +4%',cost:70,apply:()=>G.patienceMul*=1.04},
+{id:'noren',name:'🎏 暖簾',desc:'裝飾點+1，售價 +4%',cost:70,apply:()=>G.priceMul*=1.04},
+{id:'plants',name:'🪴 盆栽',desc:'裝飾點+1，客人耐心 +3%',cost:55,apply:()=>G.patienceMul*=1.03},
+{id:'posters',name:'🖼️ 海報牆',desc:'裝飾點+1，售價 +3%',cost:55,apply:()=>G.priceMul*=1.03},
+{id:'clock',name:'🕰️ 老掛鐘',desc:'裝飾點+1，排隊耐心掉更慢（耐心+5%）',cost:90,apply:()=>G.patienceMul*=1.05},
+{id:'shelf',name:'🍶 酒瓶架',desc:'裝飾點+1，售價 +5%',cost:90,apply:()=>G.priceMul*=1.05},
+{id:'rug',name:'🧶 紅地毯',desc:'裝飾點+1，客人耐心 +4%、售價 +2%',cost:110,apply:()=>{G.patienceMul*=1.04;G.priceMul*=1.02;}},
+{id:'sign',name:'🌙 月亮招牌',desc:'裝飾點+1，售價 +6%、組數稍增',cost:120,apply:()=>{G.priceMul*=1.06;G.spawnMul*=.97;}}];
+function showDecorDay(){const box=$('shopCards');box.innerHTML='';refreshLayoutUI();
+if(!G.decorBought)G.decorBought=[];
+$('shopSub').textContent=G.lastReport+'｜🎨 裝飾日：8張裝飾可多買（金幣 '+G.coins+'，裝飾點 '+G.decorPoints+'，2/4/6點升級），買完按完成進藍圖商店';
+DECOR_ITEMS.forEach(it=>{const bought=G.decorBought.includes(it.id);
+const b=document.createElement('button');b.className='card trait';b.disabled=bought||G.coins<it.cost;
+b.innerHTML='<b>'+it.name+'</b><span>'+it.desc+'</span><em>'+(bought?'已買':it.cost+' 金幣')+'</em>';
+b.onclick=()=>{if(b.disabled||G.decorBought.includes(it.id))return;if(!confirmShopCard(b,'確認買這件裝飾？'))return;
+G.coins-=it.cost;G.decorBought.push(it.id);it.apply();addDecorPoint();log('裝飾日購買：'+it.name);saveGame();showDecorDay();};
+box.appendChild(b);});
+const done=document.createElement('button');done.className='card';done.innerHTML='<b>✅ 裝飾日完成</b><span>進藍圖商店（5張）</span><em>免費</em>';
+done.onclick=()=>{if(!confirmShopCard(done,'確認完成裝飾日？'))return;G.decorDayDoneNight=G.night;saveGame();showShop();};
+box.appendChild(done);}
 function showShop(){hideAll();$('shop').style.display='flex';_overlayGuardUntil=Date.now()+450;if(document.activeElement)document.activeElement.blur();
 $('shopTitle').textContent='第 '+G.night+' 晚打烊・擴建';
 G.shopOffers=null;G.researched=false;
 const box=$('shopCards');box.innerHTML='';refreshLayoutUI();
-if(G.night===6&&!G.themeDone){$('shopSub').textContent=G.lastReport+'｜主題裝飾二選一：選定後整局固定（點兩次確認）';
+if(G.night>=5&&!G.themeDone){$('shopSub').textContent=G.lastReport+'｜第5晚後主題裝飾日：先選主題（整局固定），再買8張裝飾（點兩次確認）';
 [['warm','🏮 溫暖深夜','燈籠暖光：客人耐心 +15%'],['retro','📻 復古喫茶','懷舊擺設：售價 +12%']].forEach(([id,name,desc])=>{
 const b=document.createElement('button');b.className='card trait';b.innerHTML='<b>'+name+'</b><span>'+desc+'</span>';
 b.onclick=()=>{if(G.themeDone)return;if(!confirmShopCard(b,'確認選這個主題？'))return;G.theme=id;G.themeDone=true;addDecorPoint();
 if(id==='warm')G.patienceMul*=1.15;else G.priceMul*=1.12;
-log('主題裝飾：'+name);refreshStations();saveGame();showShop();};box.appendChild(b);});return;}
+log('主題裝飾：'+name);refreshStations();saveGame();showDecorDay();};box.appendChild(b);});return;}
+if((G.night===5||G.night===10)&&G.decorDayDoneNight!==G.night&&DECOR_ITEMS.some(it=>!(G.decorBought||[]).includes(it.id))){showDecorDay();return;}
 const needCard=G.night%3===0&&G.cardDoneNight!==G.night;
 if(needCard){$('shopSub').textContent=G.lastReport+'｜卡片二選一：客人卡或食物卡（點兩次確認，已累積 '+G.cardsTaken.length+' 張，整局生效）';
 const pc=CARDS_C.filter(c=>!G.cardsTaken.includes(c.id));
@@ -2143,11 +2165,11 @@ if(G.cabinet&&G.cabinet.id===id){if(G.cabinet.copyReady){G.cabinet.copyReady=fal
 else G.cabinet=null;}
 G.shopOffers=null;G.night++;refreshStations();saveGame();_shopBusy=false;startNight();}
 function showShopCards(){$('shop').style.display='flex';const box=$('shopCards');box.innerHTML='';
-$('shopSub').textContent=G.lastReport+'｜金幣 '+G.coins+'｜藍圖商店：買一張，或存一張進藍圖櫃跨日（點兩次確認，防誤買）';
+$('shopSub').textContent=G.lastReport+'｜金幣 '+G.coins+'｜藍圖商店5張：買一張，或存一張進藍圖櫃跨日（點兩次確認，防誤買）';
 refreshLayoutUI();
 if(!G.shopOffers){const pool=SHOP.filter(x=>x.id!=='save'&&x.can()&&(!G.cabinet||G.cabinet.id!==x.id));
 G.shopOffers=[];if(G.blueprintPick&&pool.some(x=>x.id===G.blueprintPick)){G.shopOffers.push(G.blueprintPick);G.blueprintPick=null;}
-while(G.shopOffers.length<3&&pool.length){
+while(G.shopOffers.length<5&&pool.length){
 const cand=pool.splice(Math.floor(Math.random()*pool.length),1)[0].id;if(!G.shopOffers.includes(cand))G.shopOffers.push(cand);}}
 function cardBtn(html,disabled,fn){const b=document.createElement('button');b.className='card';
 b.innerHTML=html;b.disabled=disabled;
@@ -2778,7 +2800,7 @@ G.cookMul=1;G.spawnMul=1;G.bigMul=1;G.ingPriceMul={};G.cardsTaken=[];G.cardDoneN
 G.traitsTaken=[];G.recipeCounts={};G.levels={};G.layout=null;G.equipmentLayout=null;G.cabinet=null;
 G.cleanPlates=4;G.dirtyPlates=0;G.totalPlates=4;G.history=[];G.failed=false;
 G.themeDone=false;G.theme=null;G.desks={research:true,blueprintDesk:false,discountDesk:false,copyDesk:false};
-G.blueprintPick=null;G.deskUsed={};G.decorPoints=0;G.decorTier=0;G.overtime=false;G.closing=false;G.metaRecorded=false;
+G.blueprintPick=null;G.deskUsed={};G.decorPoints=0;G.decorTier=0;G.decorBought=[];G.decorDayDoneNight=0;G.overtime=false;G.closing=false;G.metaRecorded=false;
 G.coins+=META.franchise*20;G.patienceMul*=1+Math.min(.1,META.franchise*.02);
 G.signature=SETUP.dish==='soup'?'soup':
 SETUP.dish==='mushCheese'?'mushCheese':'baconRice';
@@ -2806,7 +2828,7 @@ if(G._pracPrev){const pv=G._pracPrev;G.hasMush=pv.mush;G.hasCheese=pv.cheese;G.c
 
 /* 按鈕 */
 const RULES_SHORT='總部下方選任務、左下 READY 開始。每晚先設置設備，再營業：客人分散入座，思考後舉手，招呼才點餐；切菜→下鍋→裝盤送客，吃完收髒盤下一組才入座。打烊扣租金與食材雜支，商店點兩次確認購買。';
-const RULES_LONG='【流程】總部下方任務選擇場地／菜品／場景，左下 READY 開始，右邊臥室換裝與 AI 分工，上方測試做菜。每晚先設置：點設備自動走過去搬起，移動放下，可旋轉，排好按開店。\n【做菜】食材放備用桌，只能放一種，空手按住互動切菜；切好下鍋。番茄蛋花湯＝番茄＋蛋＋水，一鍋3份；其他菜照訂單圖示。配齊自動煮，煮好有燒焦倒數；盤架拿盤逐份裝碗，髒盤水槽按住洗。\n【客人】第1晚100秒3組客人分散來，第15晚225秒16組，越晚組數越多、耐心越短。先入座思考約2.5秒，舉手後走近按互動招呼才點餐，吃約3秒離席；桌上髒盤收走後，排隊的下一組才能入座。客人只點已解鎖食譜；急客耐心少付費高，大胃連續兩道，挑食偏好高價菜。同桌一起送，耐心歸零今晚失敗。\n【經營】共15晚，每晚出餐＋收入配額（第1晚3道／收入56，第15晚14道／收入784），打烊扣租金（規模越大越高）與食材雜支（送出越多扣越多），未達口碑-1，口碑歸零結束。打烊先停進客，服務完店內客人再結算；金幣不會變負數。商店買藍圖／存藍圖櫃都要點兩次確認，防誤買。研究、藍圖、折扣、影印四桌營業中長按使用。\n【卡片主題】每3晚客人卡／食物卡二選一；第6晚先選主題，再選卡。裝飾點2/4/6升級。15晚後可加班或加盟新店。\n【菜譜】番茄蛋花湯、番茄炒蛋開局可做；蘑菇／起司站解鎖更多菜，雙站解鎖高價菜，累計送出25道解鎖深夜全席鍋。';
+const RULES_LONG='【流程】總部下方任務選擇場地／菜品／場景，左下 READY 開始，右邊臥室換裝與 AI 分工，上方測試做菜。每晚先設置：點設備自動走過去搬起，移動放下，可旋轉，排好按開店。\n【做菜】食材放備用桌，只能放一種，空手按住互動切菜；切好下鍋。番茄蛋花湯＝番茄＋蛋＋水，一鍋3份；其他菜照訂單圖示。配齊自動煮，煮好有燒焦倒數；盤架拿盤逐份裝碗，髒盤水槽按住洗。\n【客人】第1晚100秒3組客人分散來，第15晚225秒20組，越晚組數越多；耐心本身不縮短，但排隊越長、入夜後（最後1/4）耐心掉越快。先入座思考約2.5秒，舉手後走近按互動招呼才點餐，吃約3秒離席；桌上髒盤收走後，排隊的下一組才能入座。客人只點已解鎖食譜；急客耐心少付費高，大胃連續兩道，挑食偏好高價菜。同桌一起送，耐心歸零今晚失敗。\n【經營】共15晚，每晚出餐＋收入配額（第1晚3道／收入56，第15晚16道／收入896），打烊扣租金（規模越大越高）與食材雜支（送出越多扣越多），未達口碑-1，口碑歸零結束。打烊先停進客，服務完店內客人再結算；金幣不會變負數。商店買藍圖／存藍圖櫃都要點兩次確認，防誤買。研究、藍圖、折扣、影印四桌營業中長按使用。\n【卡片主題】每晚藍圖商店5張；第3晚後每3晚選卡（客人卡／食物卡二選一）；第5晚後主題裝飾日（選主題+8張裝飾可多買），第10晚後再裝飾日；裝飾點2/4/6升級。15晚後加盟或加班。\n【菜譜】番茄蛋花湯、番茄炒蛋開局可做；蘑菇／起司站解鎖更多菜，雙站解鎖高價菜，累計送出25道解鎖深夜全席鍋。';
 function showRules(long){$('rulesBody').textContent=long?RULES_LONG:RULES_SHORT;$('rules').style.display='flex';}
 $('btnStart').onclick=()=>{beep(760,.1);
 if(!localStorage.getItem('nightDinerTutorialSeen')){hideAll();$('tutorial').style.display='flex';}
@@ -3034,10 +3056,11 @@ else if(p.state==='ready'){p.timer-=dt;p.steamT-=dt;
 if(p.steamT<=0){puff(p.x,1.65,p.z);p.steamT=.3;}
 if(p.timer<=0){p.state='burnt';p.soup.material=M(0x2a2018);refreshPotVisual(p);p.soup.visible=true;p.soup.material=M(0x2a2018);
 toast('燒焦了！丟水槽');beep(220,.25);}}});
+const _nightFrac=G.practice?0:1-Math.max(0,G.timeLeft)/Math.max(1,nightLength());const _nightAccel=_nightFrac>.75?1.4:1;const _queueLen=G.customers.filter(x=>x.state==='queue').length;const _queueAccel=(1+.25*Math.max(0,_queueLen-1))*_nightAccel; /* 排隊共用壓力:隊越長+入夜後掉越快 */
 [...G.customers].forEach(c=>{
 if(G.state!=='play')return;
 if(c.state==='thinking'){c.thinkT-=dt;if(c.thinkT<=0){c.state='readyOrder';c._bubKey='';updatePrompt();}}
-else if(c.state==='queue'&&!G.practice){c.patience-=dt*.25;if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;G.nightFailed=true;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.25;
+else if(c.state==='queue'&&!G.practice){c.patience-=dt*.18*_queueAccel;if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;G.nightFailed=true;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.25*_nightAccel;
  if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;
  G.nightFailed=true;c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}
 else if(c.state==='eat'){c.eatT-=dt;
@@ -3046,7 +3069,7 @@ c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));}}
 else if(c.state==='wait'&&!G.practice){
 const tableOf=seat=>[0,2,4].includes(seat)?0:1;
 const mateEating=G.customers.some(o=>o!==c&&o.state==='eat'&&tableOf(o.seat)===tableOf(c.seat));
-c.patience-=dt*(mateEating?1.8:1)*(G.closing?.7:1); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
+c.patience-=dt*(mateEating?1.8:1)*(G.closing?.7:_nightAccel); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
 if(c.patience<=0){c.state='leave';c.bubble.style.display='none';
 G.combo=0;G.lost++;G.lostTonight++;log('客人耐心歸零，今晚失敗');
 toast('客人耐心歸零，今晚失敗！');beep(220,.3);
