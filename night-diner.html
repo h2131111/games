@@ -1314,9 +1314,9 @@ try{Object.assign(d,JSON.parse(localStorage.getItem('nightDinerMeta')||'{}'));}c
 function saveMeta(){try{localStorage.setItem('nightDinerMeta',JSON.stringify(META));}catch(e){}}
 let robot=null;
 const NIGHT_LEN=TEST?9:FAST?16:80,COOK_T=TEST?0.55:FAST?2.2:6,BURN_T=TEST?8:FAST?8:20;
-function nightLengthFor(n){return Math.round(100+(Math.min(n,15)-1)*125/14)+(n>15?(n-15)*9:0);}function nightLength(){return G.practice?9999:TEST?60:FAST?20:nightLengthFor(G.night);}const THINK_T=TEST?.6:2.5,EAT_T=TEST?.8:3; /* 原作節奏:Day1 100秒 -> Day15 225秒 */function groupsFor(n){return Math.round(3+(Math.min(n,15)-1)*17/14)+(n>15?n-15:0);} /* 原作後期爬升:Day1 3組 -> Day15 20組 */function groupsTotalFor(){return Math.max(1,Math.round(groupsFor(G.night)/Math.max(.6,G.spawnMul)));}
+function nightLengthFor(n){return Math.round(100+(Math.min(n,15)-1)*125/14)+(n>15?(n-15)*9:0);}function nightLength(){return G.practice?9999:TEST?60:FAST?20:nightLengthFor(G.night);}const THINK_T=TEST?.6:2.5,EAT_T=TEST?.8:3; /* 原作節奏:Day1 100秒 -> Day15 225秒 */function groupsFor(n){return Math.round(3+(Math.min(n,15)-1)*17/14)+(n>15?n-15:0);} /* 原作後期爬升:Day1 3組 -> Day15 20組 */function groupsTotalFor(){return Math.max(1,Math.ceil(groupsFor(G.night)/Math.max(.6,G.spawnMul)));} /* ceil:組數增加卡必定真的增加(Blood性質測試抓到round會吃掉) */
 const QUOTA=[3,4,4,5,6,7,8,9,10,11,12,13,14,15,16];function quotaFor(n){return QUOTA[Math.min(15,Math.max(1,n))-1]+(n>15?n-15:0);}
-function revenueQuotaFor(n){return Math.round(quotaFor(n)*Math.min(56,16+n*2.8));} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
+function revenueQuotaFor(n){return Math.round(quotaFor(n)*Math.min(50,16+n*2.8));} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
 function rentFor(n){return Math.round(14+n*11+n*n*.35+scalePoints()*9);}function ingredientCostFor(n){return Math.round(G.servedTonight*(4+n*1.2));}
 function scalePoints(){return G.seats+(G.hasPot2?2:0)+(G.hasMush?1:0)+(G.hasCheese?1:0)+
 (G.hasBear?2:0)+(G.hasRobot?3:0)+(G.autoChop?2:0)+(G.hasDecor?1:0)+
@@ -1672,7 +1672,7 @@ const servedDish=makeDish(best.recipe.id,false);servedDish.scale.setScalar(1.05)
 const seatP=SEATS[best.seat];
 servedDish.position.set(best.a.x+Math.sin(seatP.f)*.58,.72,best.a.z+Math.cos(seatP.f)*.58);
 scene.add(servedDish);
-if(best.dishMesh)scene.remove(best.dishMesh);best.dishMesh=servedDish;
+if(best.dishMesh)scene.remove(best.dishMesh);best.dishMesh=servedDish;best.platesOnTable=(best.platesOnTable||0)+1; /* 大胃多道:每道一個盤,守恆計數(Blood抓到少盤) */
 actorObj.setCarry(null);
 playSfx('coin',.55);playSfx('plate',.4);
 if(G.practice){log('練習送出'+best.recipe.name);toast('🐱😋');}
@@ -1992,7 +1992,7 @@ refreshStations();hideAll();updateHUD();
 if(G.practice){toast('🍳 練習廚房：貓客人點招牌菜，不計配額');log('練習廚房');}
 else{toast('第 '+G.night+' 晚開店！'+Math.round(nightLength())+'秒・'+G.groupsTotal+'組客人分散來・目標 '+G.quota+' 道・收入 '+revenueQuotaFor(G.night));log('開店，配額'+G.quota+'道');saveGame();}}
 function endNight(){if(G.state!=='play')return;clearHoldAndInput();clearTransientKitchen(false);G.closing=false;G.closingT=0;G.spawnT=9999;if(G.practice){G.practice=false;showHub();return;}G.state='shop';
-G.customers.forEach(c=>{if(c.dishMesh)G.dirtyPlates++;});
+G.customers.forEach(c=>{G.dirtyPlates+=(c.platesOnTable||(c.dishMesh?1:0));c.platesOnTable=0;});
 [...G.customers].forEach(removeCustomer);
 normalizePlates();
 const rent=rentFor(G.night),ingCost=ingredientCostFor(G.night);G.coins=Math.max(0,G.coins-ingCost);const rentPaid=Math.min(Math.max(0,G.coins),rent); G.coins=Math.max(0,G.coins-rent);G.seatDirty=[];G.seatDirtyMesh.forEach(m=>{if(m)scene.remove(m);});G.seatDirtyMesh=[];
@@ -3060,11 +3060,11 @@ const _nightFrac=G.practice?0:1-Math.max(0,G.timeLeft)/Math.max(1,nightLength())
 [...G.customers].forEach(c=>{
 if(G.state!=='play')return;
 if(c.state==='thinking'){c.thinkT-=dt;if(c.thinkT<=0){c.state='readyOrder';c._bubKey='';updatePrompt();}}
-else if(c.state==='queue'&&!G.practice){c.patience-=dt*.18*_queueAccel;if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;G.nightFailed=true;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.25*_nightAccel;
+else if(c.state==='queue'&&!G.practice){c.patience-=dt*.25*_queueAccel;if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;G.nightFailed=true;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.5*_nightAccel;
  if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;
  G.nightFailed=true;c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}
 else if(c.state==='eat'){c.eatT-=dt;
-if(c.eatT<=0){c.state='leave';c.bubble.style.display='none';if(!G.practice&&c.seat>=0){G.seatDirty[c.seat]=true;G.seatDirtyMesh[c.seat]=c.dishMesh;c.dishMesh=null;}G.dirtyPlates++;updateHUD();updatePrompt();
+if(c.eatT<=0){c.state='leave';c.bubble.style.display='none';if(!G.practice&&c.seat>=0){G.seatDirty[c.seat]=true;G.seatDirtyMesh[c.seat]=c.dishMesh;c.dishMesh=null;}G.dirtyPlates+=(c.platesOnTable||1);c.platesOnTable=0;updateHUD();updatePrompt();
 c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));}}
 else if(c.state==='wait'&&!G.practice){
 const tableOf=seat=>[0,2,4].includes(seat)?0:1;
