@@ -40,7 +40,16 @@ function first(){phase='home';$('#home').hidden=$('#over').hidden=true;$('#first
  $('#first').innerHTML=`<header><h1>誰先出手？<small>攻擊會打同一步翻牌的對手</small></h1><span class="vsf">對手${foe.map(id=>`<button data-f="${id}" aria-label="看${D[id].n}的說明">${face(id)}<b>${D[id].s}</b></button>`).join('')}</span></header>
  <div class="duo">${sel.map((id,k)=>{const c=D[id].c[0];return `${k?'<button class="btn go" data-go="flip" aria-label="兩張對調">⇄<br>對調</button>':''}<button class="st" data-w="0-${id}-0-0">${pic(id,0)}<em>第 ${k+1} 步</em><span><small>${D[id].n}</small><b>${c.n}</b>${c.t}</span></button>`}).join('')}</div>
  <footer><button class="btn" data-go="home">重選角色</button><p>點牌看大圖。之後每輪的新牌，會放在這兩張的最前或最後</p><button class="btn go" data-go="start">開戰</button></footer>`}
-const toFirst=()=>{foe=C.shuffle(IDS.filter(x=>!sel.includes(x)),{seed:(Date.now()^Math.random()*1e9)|0}).slice(0,2);first()};
+
+/* VS 對決畫面：我方藍左、對方紅右，關門對撞跳 VS */
+let vsTimer=0;
+function vsShow(done){let v=$('#vs');if(!v){v=document.createElement('div');v.id='vs';document.body.append(v)}
+ const side=(ids,cls,tag)=>`<div class="side ${cls}"><span class="tag">${tag}</span>${ids.map(id=>`<div class="who"><img src="${IMG[id+String(TOP[id]).padStart(2,'0')]||''}" alt="" draggable="false"><b>${D[id].n}</b></div>`).join('')}</div>`;
+ v.className='shake';v.innerHTML=side(sel,'L','我方')+side(foe,'R','對方')+'<div class="flash"></div><div class="vsmark">VS</div><div class="skip">點一下跳過</div>';v.hidden=false;
+ setTimeout(()=>sfx('ko'),620);
+ const end=()=>{clearTimeout(vsTimer);v.hidden=true;v.onclick=null;done()};
+ v.onclick=end;vsTimer=setTimeout(end,2300)}
+const toFirst=()=>{foe=C.shuffle(IDS.filter(x=>!sel.includes(x)),{seed:(Date.now()^Math.random()*1e9)|0}).slice(0,2);vsShow(first)};
 function start(){G=C.newMatch(sel,foe,(Date.now()^Math.random()*1e9)|0);S=[];res={};seen={};over=false;$('#first').hidden=true;G.t.forEach(t=>t.f.forEach(f=>D[f.id].c.forEach((c,k)=>{new Image().src=IMG[f.id+String(k).padStart(2,'0')]||'' })));battle();ask();music(true)}
 /* 一輪戰鬥 */
 function battle(pre){S.forEach(x=>x.x.forEach(y=>{if(y.c){res[y.c.u]={r:G.round-1,L:x.L};seen[y.c.u]=1}}));S=C.run(G);const P=[...(pre||[]),...(S[0].open||[])];if(P.length)S[0].pre=P;intro=P.length?P:null;i=0;shown='';show('fight');save()}
