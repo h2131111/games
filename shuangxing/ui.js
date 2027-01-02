@@ -12,8 +12,8 @@ const sfx=n=>{try{window.LeSfx&&LeSfx.play(n)}catch(e){}};
 /* 聲音 */
 let mute=false,bgm=null;try{mute=localStorage.getItem('leyou-sfx-off')==='1'}catch(e){}
 function music(on){if(!on||mute){bgm&&bgm.pause();return}if(bgm){bgm.play().catch(()=>{});return}
- if(window.TAG_MUSIC_BATTLE){bgm=new Audio(TAG_MUSIC_BATTLE);bgm.loop=true;bgm.volume=.22;bgm.play().catch(()=>{});return}
- if(!$('#mus')){const s=document.createElement('script');s.id='mus';s.src='shuangxing/music.js?v=20270102sx';s.onload=()=>phase!=='home'&&music(true);document.head.append(s)}}
+ if(window.TAG_MUSIC_BATTLE){bgm=new Audio(TAG_MUSIC_BATTLE);window.__sxBgm=bgm;bgm.loop=true;bgm.volume=.22;bgm.play().catch(()=>{});return}
+ if(!$('#mus')){const s=document.createElement('script');s.id='mus';s.src='shuangxing/music.js?v=20270102sx';s.onload=()=>music(true);document.head.append(s)}}
 /* 存檔：關掉再開可以接著打 */
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,G,S,i,phase,res,seen,dr,plan,auto,speed,sel}))}catch(e){}}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));return o&&o.v===1&&o.G&&(o.phase==='fight'||o.phase==='pick')?o:null}catch(e){return null}}
@@ -31,7 +31,7 @@ const has=(s,id)=>G.t[s].f.some(f=>f.id===id);
 const mark=(s,n,V,lits)=>{const m=V.t[1-s].mush[n],A=[];if(m)A.push(['sh','菇'+m]);if(!s&&has(s,'light')&&(lits||V.t[s].lits).includes(n))A.push(['li','照亮']);if(has(s,'drum')&&(n+1)%3===0)A.push(['dr','強拍']);return A.map(([c,t],k)=>`<s class="${c}" ${k?`style="top:${k*15}px"`:''}>${t}</s>`).join('')};
 const mid=(n,t,ring)=>`<div id="mid">${G.has?`<div class="bell ${n<2||ring?'near':''}">${BELL}<b>${ring?'響':n}</b></div>`:`<div class="bell none">${phase==='pick'?`第 ${G.round+1} 輪`:'VS'}</div>`}<p>${t}</p></div>`;
 /* 選角 */
-function home(){phase='home';back=[];for(const x of['fight','pick','over','panel','sheet','first'])$('#'+x).hidden=true;$('#home').hidden=false;music(false);clearTimeout(timer);
+function home(){phase='home';back=[];for(const x of['fight','pick','over','panel','sheet','first'])$('#'+x).hidden=true;$('#home').hidden=false;music(true);clearTimeout(timer);
  $('#snd').textContent=mute?'聲音：關':'聲音：開';$('#resume').hidden=!load();
  $('#five').innerHTML=IDS.map(id=>`<button class="hero ${sel.includes(id)?'on':''} ${foc===id?'foc':''}" data-h="${id}" aria-pressed="${sel.includes(id)}" aria-label="${D[id].n}"><img src="${IMG[id+String(TOP[id]).padStart(2,'0')]||''}" alt="" draggable="false" style="object-position:${Math.max(0,Math.min(100,(CX[id]-.25)*200))}% 25%"><span><b>${D[id].s}</b><small>${D[id].tag}</small></span>${sel.includes(id)?`<em>${sel.indexOf(id)+1}</em>`:''}</button>`).join('');
  const d=D[foc];$('#lineup').innerHTML=`<p><strong>${d.n}</strong>　難度 ${'●'.repeat(d.lv)}${'○'.repeat(4-d.lv)}<br>${d.line}</p><button class="btn" data-f="${foc}">說明</button><button class="btn" data-go="dice2">隨機</button><button class="btn go" data-go="first" ${sel.length<2?'disabled':''}>${sel.length<2?`還要選 ${2-sel.length} 位`:'選好了'}</button>`}
@@ -130,7 +130,7 @@ function send(){if(phase!=='pick'||(dr.length&&(pick===null||pos===null)))return
 function finish(){const w=G.win,out=s=>G.t[s].f.filter(f=>f.hp<=0).map(f=>D[f.id].s).join('和'),a=out(0),b=out(1);if(!over){over=true;sfx(w===0?'victory':w===1?'fail':'ko');save()}
  $('#over').innerHTML=`${pic(G.t[0].f[0].id,TOP[G.t[0].f[0].id])}${pic(G.t[1].f[0].id,TOP[G.t[1].f[0].id])}<div class="o"><h2>${w==='draw'?'平手':w?'輸了':'贏了'}</h2><p>${G.time?`打滿 ${C.LIMIT} 輪，比總傷害`:G.both?`雙方同時倒下，比搭檔剩的血：我方 ${G.both[0]}，對方 ${G.both[1]}`:a?`我方${a}倒下`:`對方${b}倒下`}</p><p>第 ${G.round} 輪結束・我方打出 ${G.dmg[0]} 傷害，對方 ${G.dmg[1]}</p><div class="two"><button class="btn go" data-go="again">再來一場</button><button class="btn" data-go="home">換角色</button><button class="btn" data-go="replay">重看最後一輪</button></div></div>`}
 const panel=h=>{$('#panel').innerHTML=`<button class="btn" data-go="close">關閉</button>${h}`;$('#panel').hidden=false;clearTimeout(timer)};
-const go={start,again:()=>toFirst(),first:()=>toFirst(),home,flip(){sel.reverse();sfx('card');first()},sound(){mute=!mute;try{localStorage.setItem('leyou-sfx-off',mute?'1':'0')}catch(e){}phase==='home'?home():(music(!mute),go.log())},
+const go={start,again:()=>toFirst(),first:()=>toFirst(),home,flip(){sel.reverse();sfx('card');first()},sound(){mute=!mute;try{localStorage.setItem('leyou-sfx-off',mute?'1':'0')}catch(e){}phase==='home'?(home(),music(!mute)):(music(!mute),go.log())},
  dice2(){sel=C.shuffle(IDS.slice(),{seed:(Date.now()^Math.random()*1e9)|0}).slice(0,2);foc=sel[1];sfx('card');home()},resume(){const o=load();if(!o)return home();({G,S,i,res,seen,dr,plan,auto,speed,sel}=o);over=false;intro=null;shown='';pick=pos=dieAt=null;mode='';$('#home').hidden=true;show(o.phase);music(true)},
  auto(){auto=coach=true;go.shut()},hand(){auto=false;coach=true;go.shut()},
  shut(){back=[];$('#sheet').hidden=true;phase==='fight'?fight():phase==='pick'&&choose()},ret(){back.pop();const[f,a]=back[back.length-1];f(...a)},order(){open(order)},rules(){open(rules)},
@@ -160,6 +160,8 @@ $('#g').addEventListener('click',e=>{if(coach&&$('#sheet').hidden){coach=false;f
  else if(d.pos){pos=+d.pos;mode='';choose()}else if(d.die){dieAt=dieAt===+d.die?null:+d.die;mode='';choose()}else if(d.buy)buy(d.buy);else if(d.d)tap(+d.d);
  else if(d.put){const[u,k]=d.put.split('-').map(Number);put(find(u),k);again()}else if(d.take){giveBack(find(+d.take));again()}
  else if(d.pay){const[u,n]=d.pay.split('-').map(Number);find(u).pay=n;again();save()}else if(d.src){const[u,k]=d.src.split('-');find(+u).src=k;again();save()}});
-document.addEventListener('visibilitychange',()=>document.hidden?bgm&&bgm.pause():phase!=='home'&&music(true));
+document.addEventListener('visibilitychange',()=>document.hidden?bgm&&bgm.pause():music(true));
+/* 選角就播音樂：第一次點擊/觸碰解鎖自動播放 */
+for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,()=>music(true),{passive:true});
 home();
 }
