@@ -6638,17 +6638,27 @@ setTimeout(()=>{try{
 </script>
 <script>
 /* ===== 連線（PeerJS，房主權威） ===== */
-function snapshot(){const u=myUnlock();
- return{screen,lobbyPlayers:lobbyPlayers.map(p=>p?Object.assign({},p,{seatHash:undefined}):p),game:game?Object.assign({},game,{players:(game.players||[]).map(p=>Object.assign({},p,{seatHash:undefined,rescueHash:undefined}))}):game,revisit:!!revisitMode,unlock:{level:game?game.unlockLevel:u.level,
+function snapshotFor(slot,spectate){const u=myUnlock();let g=null;
+ if(game){g=JSON.parse(JSON.stringify(game));g.rngState=0;g.eventDeck=[];g.usedEvents=[];
+  g.players=(g.players||[]).map(p=>{delete p.seatHash;delete p.rescueHash;return p});
+  g.tiles=(g.tiles||[]).map(t=>t&&t.revealed?t:{x:t?t.x:0,y:t?t.y:0,revealed:false,type:null});
+  if(g.destiny&&!g.destiny.found&&!g.destiny.done)g.destiny={found:false,done:false};
+  if(g.obj){g.obj.migrationTile=null;g.obj.crate=null}
+  const me=!spectate&&slot!=null?g.players[slot]:null;
+  if(g.shop&&!(me&&typeof isAtShop==="function"&&isAtShop(game,game.players[slot])))g.shop.stock=[];
+  if(g.pendingEvent&&!(me&&g.current===slot))g.pendingEvent={pid:g.pendingEvent.pid,terrain:g.pendingEvent.terrain,x:g.pendingEvent.x,y:g.pendingEvent.y,waiting:true};
+  if(g.pendingDice&&!(me&&g.current===slot))g.pendingDice={pid:g.pendingDice.pid,waiting:true};
+ }
+ return{screen,spectate:!!spectate,lobbyPlayers:lobbyPlayers.map(p=>p?Object.assign({},p,{seatHash:undefined}):p),game:g,revisit:!!revisitMode,unlock:{level:game?game.unlockLevel:u.level,
   eligible:eligibleLevel(u.progress),progress:u.progress,techs:game?game.techs:u.techs,
   pocketLv:game?game.pocketLv:u.pocketLv,petHouseLv:game?game.petHouseLv:(u.petHouseLv||0),
-  materials:u.materials,cities:u.cities}}}
+  materials:u.materials,cities:{}}}}
+function snapshot(){return snapshotFor(mySlot,false)}
 function broadcast(){
  dcSaveSession();
- const msg={kind:"snapshot",snap:snapshot()};
- conns.forEach(c=>{try{if(c.open)c.send(msg)}catch(e){}});
+ conns.forEach(c=>{try{if(c.open)c.send({kind:"snapshot",snap:snapshotFor(c._slot,!!c._spectate)})}catch(e){}});
 }
-function sendToHost(msg){if(hostConn&&hostConn.open)hostConn.send(msg)}
+function sendToHost(msg){if(/[?&]spectate=1/.test(location.search))return;if(hostConn&&hostConn.open)hostConn.send(msg)}
 function syncHostLobby(){
  if(role!=="host")return;
  const taken=takenBy(selChar,mySlot);
@@ -6756,7 +6766,8 @@ $("createBtn").onclick=()=>{
 function hostConnectionHandler(conn){
    /* 清掉逾時未 open 的舊連線佔位（客人重試時舊席位名字預設、永遠未準備） */
    for(let i=conns.length-1;i>=0;i--){const oc=conns[i];if(!oc.open&&Date.now()-(oc._born||0)>10000){try{oc.close()}catch(e){}conns.splice(i,1);if(screen==="lobby"&&oc._slot!=null&&lobbyPlayers[oc._slot]){lobbyPlayers.splice(oc._slot,1);conns.forEach(c=>{if(c._slot>oc._slot){c._slot--;try{if(c.open)c.send({kind:"welcome",slot:c._slot})}catch(e){}}})}}}
-   conn._born=Date.now();
+   conn._born=Date.now();conn._spectate=!!(conn.metadata&&conn.metadata.spectate);
+   if(conn._spectate){conns.push(conn);conn._slot=null;conn.on("open",()=>{conn.send({kind:"welcome",slot:-1,spectate:true});broadcast()});conn.on("data",()=>{});conn.on("close",()=>{conns=conns.filter(c=>c!==conn)});return}
    if(screen==="lobby"&&(humansInRoom()>=6||(SINGLE&&humansInRoom()>=SINGLE.humans))){conn.on("open",()=>conn.send({kind:"full"}));return} /* 對局中重連不擋，hello 綁原座 */
    while(lobbyPlayers.length>=6){const aiIdx=lobbyPlayers.map((p,i)=>p.ai?i:-1).filter(i=>i>=0).pop();if(aiIdx==null)break;lobbyPlayers.splice(aiIdx,1);pendingAiN=Math.max(0,pendingAiN-1)}
    conns.push(conn);
@@ -6796,7 +6807,7 @@ $("joinBtn").onclick=()=>{
  if(peer)peer.destroy();
  peer=new Peer();peer._joinAt=Date.now();
  peer.on("open",()=>{
-   hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
+   hostConn=peer.connect(PEER_PREFIX+code,{reliable:true,metadata:{spectate:/[?&]spectate=1/.test(location.search)}});if(/[?&]spectate=1/.test(location.search)){mySlot=-1;document.body.classList.add("spectate");toast("👀 觀戰模式：只能看，不能操作")}
    hostConn.on("open",()=>{
      setLobbyStage("select");renderLobby();$("charSection").scrollIntoView({behavior:"smooth",block:"start"});
      toast("已加入房間，選你的旅人");
@@ -7053,11 +7064,11 @@ html,body{overscroll-behavior:none!important}
 (function(){
  var STEPS=[
   {target:"heroStartBtn",t:"1・先按「開始遊戲」",b:"黃框圈住的就是「開始遊戲」，先按它進房間。進房後再點一位旅人看他的故事，選好後按準備按鈕。朋友一起玩時，每個人選不同旅人；全員選好就會出發，不用再開第二個房間。"},
-  {target:null,t:"2・醒來先看三件事",b:"進地圖先看：剩下幾天、體力多少、背包有什麼。體力歸零會倒下，天數用完這趟就結算，所以別亂跑。"},
-  {target:null,t:"3・點相鄰的格子移動",b:"點你旁邊亮起來的格子就能走過去探索。走到事件格會跳出選擇，先讀完再選，有些選擇會扣體力或給道具，選了不能反悔。"},
-  {target:null,t:"4・骰子要自己指派",b:"遇到需要判定的事會擲骰：把骰子點放到你想做的行動上，點數越大越穩，確認後按「確認指派並結算」。不確定就先放最大的那顆。"},
-  {target:null,t:"5・吃東西、休息、回住處",b:"體力低就吃背包裡的食物，或找地方休息／紮營。天快黑、體力見底時先回住處，不要貪一格，倒下會損失進度。"},
-  {target:null,t:"6・目標：往上走，帶遺物回家",b:"一層一層往上探索，收集遺物與材料。通關或天數到都會結算：樂幣與材料會保留，下次從存檔接著玩，越玩越強。斷線別關頁面，30 秒內重連回原座，逾時 AI 先接手。"}
+  {target:null,t:"2・醒來先看三件事",b:"進地點卡先看：剩下幾天、生命／時間／士氣、背包有什麼。任一第一次歸零女神會救援，第二次才可能敗北；天數用完這趟就結算。"},
+  {target:null,t:"3・用羅盤與行動牌移動",b:"看右上羅盤 N／E／S／W，點行動牌直接做，不用預覽；移動牌是出門走路，不是休息。遇到事件先讀完再選，選了不能反悔。"},
+  {target:null,t:"4・骰子要自己指派",b:"行動必成但要擲挑戰骰付代價：自己選哪顆放進自己或隊友的骰槽抵銷，剩下才扣生命／時間／士氣，程式不會替你選。"},
+  {target:null,t:"5・吃東西、休息、回住處",b:"生命或士氣低就吃背包食物，或回住處休息／紮營。商店只有本層唯一商店點能買，站在別處買不到。"},
+  {target:null,t:"6・目標：完成使命，發現宿命",b:"完成本層使命可結算，也可繼續找宿命；兩者都完成是史詩。結算後全員投票往上一層、留本層或結束。斷線 30 秒倒數，逾時 AI 接手，重連回原座。"}
  ];
  var idx=0,mask=null;
  function seen(){try{return localStorage.getItem("leyou-yuanan-tutorial-seen")==="1"}catch(e){return false}}
