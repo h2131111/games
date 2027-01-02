@@ -45,13 +45,14 @@ try{
  if(ctRes.ok){
   const ctMan=await ctRes.json();
   const hudP=document.querySelector('#hud p');let ctDone=0;
-  const ctPacks=await Promise.all(ctMan.packs.map(async p=>{
+  const ctChunks=await Promise.all(ctMan.chunks.map(async p=>{
    const r=await fetch(p);if(!r.ok)throw new Error(p+' HTTP '+r.status);
    const t=await r.text();ctDone++;
-   if(hudP)hudP.textContent='載入資產包 '+ctDone+'/'+ctMan.packs.length+'…（約92MB，第一次較久）';
+   if(hudP)hudP.textContent='載入資產包 '+ctDone+'/'+ctMan.chunks.length+'…（約92MB，第一次較久）';
    return t;}));
-  await Promise.all(Object.entries(ctMan.assets).map(async ([path,[pi,off,len,mime]])=>{
-   const blob=await (await fetch('data:'+mime+';base64,'+ctPacks[pi].slice(off,off+len))).blob();
+  const ctStream=ctChunks.join('');
+  await Promise.all(Object.entries(ctMan.assets).map(async ([path,[off,len,mime]])=>{
+   const blob=await (await fetch('data:'+mime+';base64,'+ctStream.slice(off,off+len))).blob();
    ctBlobUrls[path]=URL.createObjectURL(blob);}));
  }
 }catch(e){console.error('資產包載入失敗，改走原始路徑',e);err('資產包載入失敗：'+e.message);}
