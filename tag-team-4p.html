@@ -528,7 +528,7 @@ return {FIGHTERS,BASIC_CARDS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,r
 <script>
 const C=window.TagCore,$=s=>document.querySelector(s);
 const qs=new URLSearchParams(location.search);
-let basicRules=false;try{basicRules=localStorage.getItem('shuangxing-basic')==='1';if(qs.get('basic')!==null)basicRules=qs.get('basic')==='1'}catch(e){}
+let basicRules=false;try{if(qs.get('basic')!==null)basicRules=qs.get('basic')==='1'}catch(e){}
 function toggleBasic(){basicRules=!basicRules;try{localStorage.setItem('shuangxing-basic',basicRules?'1':'0')}catch(e){}renderTeam();}
 function showBasicInfo(){closeRules();const el=document.createElement('div');el.id='dexOverlay';el.innerHTML=`<h1>基礎規則詳情</h1>
 <div class="dexdetail"><div class="body" style="font-size:15px;line-height:1.75">
@@ -734,8 +734,6 @@ function renderTeam(){phase='team';clearInterval(timerId);if(window.tagBgm)tagBg
  <div class="hero"><div style="display:grid;grid-template-columns:1fr 1fr"><img id="heroImg" alt="" style="height:150px" fetchpriority="high"><img id="heroImg2" alt="" style="height:150px;transform:scaleX(-1)"></div>
  <div class="cap"><b>雙星之契</b><div>主推・四人組隊：幫隊友選角色，插牌救隊友，任一人倒下全隊輸（4 人）</div></div></div>
  <button class="btn" onclick="document.querySelector('.pcard').scrollIntoView()">開始四人組隊</button>
- <div class="row"><button class="btn ${basicRules?'':'ghost'} small" onclick="toggleBasic()" aria-pressed="${basicRules}">基礎規則：${basicRules?'開':'關'}</button><button class="btn ghost small" onclick="showBasicInfo()">基礎規則詳情</button></div>
- <div class="hint" style="text-align:center">${basicRules?'目前基礎規則：大家同一套基礎牌，專屬機制不開。房間裡以房主設定為準。':'目前完整規則：每位角色專屬牌與被動。'}</div>
  <div class="modegrid">
  <a class="mode" style="text-decoration:none" href="tag-team-sample.html"><b>1 雙人對打</b><span>現行版：只能放頭尾，決策鎖定不能補救，純心理戰。</span></a>
  <button class="mode" onclick="renderOnlineEntry('team')"><b>2 四人組隊連線</b><span>開房/加入房號，每人自己手機，幫隊友選角色、插牌任意位置、支援牌救隊友。</span></button>
