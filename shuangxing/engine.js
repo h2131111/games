@@ -267,22 +267,34 @@ chef:{n:'食堂廚師',s:'廚師',hp:22,p:2,tag:'做料理',lv:3,line:'收集食
  {n:'收店',k:'h',heal:4,t:'回復 4',x:'今天辛苦了。'}]}};
 const LV={goro:1,bell:2,dice:3,market:4,shadow:4};Object.entries(LV).forEach(([k,v])=>D[k].lv=v);
 const IDS=Object.keys(D),LIMIT=16,BELL=6,TOLL=4,SHOP={reroll:1,remove:2,extra:4};
-const def=c=>D[c.id].c[c.i],clone=o=>JSON.parse(JSON.stringify(o)),RISE=5,CAP=3,down=f=>f.hp<=0;
+/* 基礎規則：二十位共用同一套基礎牌，血量力量照角色，專屬機制全關 */
+const BASIC=[
+ {n:'攻擊',k:'a',h:p=>[p],t:'攻擊：傷害等於力量',x:'最基礎的一拳。'},
+ {n:'重擊',k:'a',h:p=>[p+2],t:'攻擊：傷害是力量 +2',x:'比攻擊重一點。'},
+ {n:'格擋',k:'b',t:'格擋。對手同一步出攻擊就擋掉整張，羈絆 +1',x:'擋不住的牌照樣會中。'},
+ {n:'回復',k:'h',heal:3,t:'回復 3',x:'補一點血。'},
+ {n:'連打',k:'a',first:1,h:p=>[p,1],t:'打兩下：第一下是力量，第二下 1。格擋只擋得住第一下',x:'對手有擋也會中一下。'},
+ {n:'破防',k:'a',pierce:1,h:()=>[3],t:'打 3，擋不住',x:'專門打愛格擋的對手。'},
+ {n:'格擋反擊',k:'b',cnt:2,t:'格擋。擋下攻擊時反擊 2，羈絆 +1',x:'擋下來還打回去。'},
+ {n:'力量提升',k:'s',do:K=>K.pow(1),t:'力量 +1，整場有效（最多比開場多 3）',x:'放前面，後面的攻擊都更痛。'},
+ {n:'大回復',k:'h',heal:5,t:'回復 5',x:'血少時救命。'},
+ {n:'終結',k:'a',h:p=>[p+4],t:'攻擊：傷害是力量 +4',x:'最重的一張基礎牌。'}];
+const def=c=>c.basic?BASIC[c.i]:D[c.id].c[c.i],clone=o=>JSON.parse(JSON.stringify(o)),RISE=5,CAP=3,down=f=>f.hp<=0;
 /* 不倒：格羅第一次歸零，立刻站起來 */
 const rise=(f,x,L,w)=>{if(f.hp>0||f.id!=='goro'||f.undy)return;f.hp=RISE;f.undy=2;x.undyNow=1;L.push(`${w}不倒！站起來，血回到 ${RISE}`)};
 function rnd(G){G.seed=(G.seed+0x6D2B79F5)|0;let t=Math.imul(G.seed^G.seed>>>15,1|G.seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function shuffle(a,G){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd(G)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const fof=(t,id)=>t.f.find(f=>f.id===id);
-function newMatch(A,B,seed){const all=[...A,...B],G={round:1,seed:seed|0,uid:0,bell:BELL,has:all.includes('bell'),sale:all.includes('auction'),lot:null,dmg:[0,0],win:null,t:[]};
- G.t=[A,B].map(ids=>({f:ids.map(id=>({id,hp:D[id].hp,max:D[id].hp,p:D[id].p,undy:0,paid:0,dice:[],coin:id==='market'?2:0,fea:0,st:0,heat:0,jam:0,clue:0,combo:0,mile:0,road:[],stars:[0,0,0],nova:0,meat:0,veg:0,took:0})),
-  deck:ids.map(id=>({id,i:0,u:++G.uid})),pool:shuffle(ids.flatMap(id=>D[id].c.slice(1).map((_,i)=>({id,i:i+1,u:++G.uid}))),G),bond:0,extra:0,shop:0,last:null,ord:{},lits:ids.includes('light')?[0]:[],mush:{},boost:0,add:null}));return G}
+function newMatch(A,B,seed,basic){const all=[...A,...B],G={round:1,seed:seed|0,uid:0,basic:basic?1:0,bell:BELL,has:!basic&&all.includes('bell'),sale:!basic&&all.includes('auction'),lot:null,dmg:[0,0],win:null,t:[]};
+ G.t=[A,B].map(ids=>({f:ids.map(id=>({id,hp:D[id].hp,max:D[id].hp,p:D[id].p,undy:basic?2:0,paid:0,dice:[],coin:!basic&&id==='market'?2:0,fea:0,st:0,heat:0,jam:0,clue:0,combo:0,mile:0,road:[],stars:[0,0,0],nova:0,meat:0,veg:0,took:0})),
+  deck:ids.map(id=>({id,i:0,u:++G.uid,...(basic?{basic:1}:{})})),pool:shuffle(ids.flatMap(id=>(basic?BASIC:D[id].c).slice(1).map((_,i)=>({id,i:i+1,u:++G.uid,...(basic?{basic:1}:{})}))),G),bond:0,extra:0,shop:0,last:null,ord:{},lits:!basic&&ids.includes('light')?[0]:[],mush:{},boost:0,add:null}));return G}
 /* ── 選牌時的決定：每位最多一個，畫面和電腦都用這份清單 ── */
 const LOT={sword:['名劍','得標方本輪每張攻擊 +1'],bomb:['禮炮','另一方兩人各受 3，最少剩 1'],charm:['護身符','得標方本輪第一次受到的傷害，整個擋掉'],seal:['封條','另一方第 1 步的牌失效']};
 const ROAD={mt:['山路','力量 +1'],sea:['海路','每輪開始回復 2'],night:['夜路','每輪第一張攻擊擋不住']};
 const DISH={fry:['熱炒','花 3 肉：我方第一張攻擊 +3'],soup:['燉湯','花 4 菜：我方兩人各回復 2'],hot:['麻辣鍋','花 3 肉 3 菜：對方兩人各受 2，最少剩 1']};
 const KIND={a:'攻擊',b:'格擋',h:'回復',s:'特殊'},kindOf=c=>{const k=def(c).k;return k==='c'?'s':k};
 const canCook=(f,d)=>d==='fry'?f.meat>=3:d==='soup'?f.veg>=4:f.meat>=3&&f.veg>=3;
-function orders(G,s,deck){const t=G.t[s],o=[],dk=deck||t.deck;
+function orders(G,s,deck){if(G.basic)return[];const t=G.t[s],o=[],dk=deck||t.deck;
  if(fof(t,'light'))o.push({key:'light',id:'light',name:'照亮',def:0,q:'要照亮哪一步？那一步我方不管誰被打，都由燈塔承受，傷害 -1。下面對手的牌照上一輪排，他加新牌後可能往後一步。',list:dk.map((c,n)=>[n,`第 ${n+1} 步`,`我方「${def(c).n}」${G.t[1-s].deck[n]?`，對手「${def(G.t[1-s].deck[n]).n}」`:'，對手的新牌或沒牌'}`])});
  if(fof(t,'detective'))o.push({key:'guess',id:'detective',name:'猜',def:'a',q:`對手這輪新放的牌，會是哪一種？猜對得 1 線索。${fof(G.t[1-s],'shadow')?'影戲的複製牌算特殊。':''}${fof(G.t[1-s],'wave')?'潮浪的牌照漲潮那種算。':''}`,list:Object.entries(KIND).map(([k,n])=>[k,n,`他還有 ${G.t[1-s].pool.filter(c=>kindOf(c)===k).length} 張沒出過`])});
  const tr=fof(t,'traveler');if(tr&&tr.road.length<3)o.push({key:'road',id:'traveler',name:'下一站',def:Object.keys(ROAD).find(k=>!tr.road.includes(k)),q:`下一站要走哪條路？再走 ${4-tr.mile} 里就到。能力整場有效。`,list:Object.entries(ROAD).filter(([k])=>!tr.road.includes(k)).map(([k,v])=>[k,...v])});
@@ -306,7 +318,7 @@ function roll(G,f,L,w){const n=G.sim?4:1+Math.floor(rnd(G)*6);if(f.dice.length<3
  else{const m=Math.min(...f.dice);if(n>m){f.dice[f.dice.indexOf(m)]=n;L.push(`${w}擲出 ${n} 點，換掉 ${m} 點`)}else L.push(`${w}擲出 ${n} 點，存滿了，丟掉`)}return n}
 function bump(f,n){if(!f.dice.length)return null;const m=Math.min(...f.dice),r=Math.min(6,m+n);f.dice[f.dice.indexOf(m)]=r;return[m,r]}
 const biggest=t=>{let k=null;for(const n in t.mush)if(k===null||t.mush[n]>t.mush[k])k=n;return k};
-const isUp=(G,t)=>(G.round%2===1)!==!!t.flip,litAt=(t,n)=>t.lits.includes(n)&&!!fof(t,'light'),beatAt=(t,n)=>!!fof(t,'drum')&&((n+1)%3===0||(t.beatx||[]).includes(n)),marksOn=t=>t.deck.filter(c=>c.poss).length;
+const isUp=(G,t)=>(G.round%2===1)!==!!t.flip,litAt=(t,n)=>t.lits.includes(n)&&!!fof(t,'light'),beatAt=(t,n)=>!t.deck[0]?.basic&&!!fof(t,'drum')&&((n+1)%3===0||(t.beatx||[]).includes(n)),marksOn=t=>t.deck.filter(c=>c.poss).length;
 const who=(s,f)=>`${s?'對方':'我方'}${D[f.id].s}`;
 function startRound(G){G.t.forEach((t,s)=>{t.shop=0;t.shut=false;t.prevLast=t.last;t.lits=[];t.beatx=[];t.beats=0;t.flip=t.oc=t.more=t.saved=t.sure=t.won=t.bid=t.dish=t.fry=t.sword=t.charm=t.seal=0;t.sk=-1;t.prev=null;t.actor=null;
  t.f.forEach(f=>{f.paid=0;f.roar=f.boil=false;f.memo=null;f.combo=f.took=f.surge=0;f.dark=0})})}
@@ -314,7 +326,7 @@ function startRound(G){G.t.forEach((t,s)=>{t.shop=0;t.shut=false;t.prevLast=t.la
 function serve(G,s,d,L){const t=G.t[s],o=G.t[1-s];L.push(`${s?'對方':'我方'}廚師上菜「${DISH[d][0]}」`);
  if(d==='fry')t.fry=(t.fry||0)+1;if(d==='soup')t.f.forEach(f=>{f.hp=Math.min(f.max,f.hp+2)});if(d==='hot')o.f.forEach(f=>{const v=Math.min(2,f.hp-1);if(v>0){f.hp-=v;G.dmg[s]+=v}})}
 /* 每輪開場：猜牌 → 拍賣 → 上菜 → 海路 */
-function opening(G,add){const L=[];
+function opening(G,add){const L=[];if(G.basic)return L;
  G.t.forEach((t,s)=>{const me=s?'對方':'我方',f=fof(t,'light');if(f&&G.round>1)t.lits=[ordOf(G,s,'light')];else if(f)t.lits=[0];
   const de=fof(t,'detective');if(de&&add[1-s]){const g=ordOf(G,s,'guess'),k=kindOf(add[1-s]);if(g===k){de.clue=Math.min(3,de.clue+1);L.push(`${me}偵探猜「${KIND[g]}」，猜對了，線索 ${de.clue}`)}else L.push(`${me}偵探猜「${KIND[g]}」，其實是${KIND[k]}`)}});
  if(G.lot){const b=G.t.map((t,s)=>ordOf(G,s,'bid')),h=fof(G.t[0],'auction')?0:1,w=b[0]===b[1]?h:b[0]>b[1]?0:1,t=G.t[w],o=G.t[1-w],f=payer(t),c=Math.min(f.hp-1,b[w]+(o.trap?3:0)),N=LOT[G.lot][0];
@@ -331,7 +343,7 @@ function step(G,n){
   if(d.k==='c'){const from=copyInfo(t,foe,c,f);x.e=copyEff(c,from);f.memo=null;x.from=x.e.from||null;L.push(x.from?`${who(s,f)}「${d.n}」變成「${def(x.from).n}」`:`${who(s,f)}「${d.n}」沒得抄，打普通攻擊`)}
   else if(d.rep){const b=baseOf(m.last);x.as=m;x.e=b||{k:'a',h:p=>[p]};x.from=b?m.last:null;L.push(b?`${who(s,f)}喊${D[m.id].s}再打一次「${def(m.last).n}」`:`${who(s,f)}喊集合，${D[m.id].s}打一下普通攻擊`)}
   else x.e=d.lo&&!isUp(G,t)?{...d,...d.lo}:d;
-  if(f.id==='cat')f.combo=t.prev==='cat'?Math.min(5,f.combo+1):1;else{const k=fof(t,'cat');if(k)k.combo=0}
+  if(!G.basic&&f.id==='cat')f.combo=t.prev==='cat'?Math.min(5,f.combo+1):1;else{const k=fof(t,'cat');if(k)k.combo=0}
   t.prev=c.id;x.had=f.clue;x.beat=beatAt(t,n);if(x.beat)t.beats++;return x});
  X.forEach((x,i)=>{x.o=X[1-i];x.sure=!!(x.f&&x.f.roar&&x.e.k==='a');if(x.f&&x.t.sure&&x.f.id!=='guide'){x.safe=1;x.t.sure=0}});
  const cdNow=G.bell,off=(x,why,log)=>{x.off=true;x.note=why;L.push(log)};
@@ -395,13 +407,13 @@ function step(G,n){
     move:k=>{const b=biggest(t);if(b===null||+b===k)return;const z=t.mush[b];delete t.mush[b];t.mush[k]=Math.max(z,t.mush[k]||0);x.tg.push('搬菇');L.push(`${w}把 ${z} 級菇搬到第 ${k+1} 步`)},
     food:(a,b)=>{f.meat=Math.min(5,f.meat+a);f.veg=Math.min(5,f.veg+b)}};
    if(x.guarding){if(x.blockOK){if(t.bond<3){t.bond++;L.push(`${s?'對方':'我方'}羈絆 +1（${t.bond}/3）`)}x.note='擋下';if(e.broll)x.got2=roll(G,f,L,w);if(e.crate&&coin(f,1))L.push(`${w}金幣 +1`);if(e.memo==='b'){const q=x.o.from||x.o.c;f.memo={id:q.id,i:q.i};L.push(`${w}記住「${def(q).n}」`)}
-      if(!cp&&e.ok)e.ok(K);if(f.id==='rin'&&!cp){if(!f.st)L.push(`${w}拔刀`);f.st=1;x.tg.push('拔刀')}}
+      if(!cp&&e.ok)e.ok(K);if(!G.basic&&f.id==='rin'&&!cp){if(!f.st)L.push(`${w}拔刀`);f.st=1;x.tg.push('拔刀')}}
     else{x.note='沒擋到';if(e.crate&&coin(f,-1))L.push(`${w}沒擋到，金幣 -1`)}}
    if(e.heal){let v=typeof e.heal==='function'?e.heal(x.n,cx(x)):e.heal;if(t.boost&&f.id!=='guide'){v+=t.boost;x.tg.push(`帶路 +${t.boost}`);t.boost=0}heal(x.as||f,v)}
    if(e.k==='h'&&f.fea){f.fea--;L.push(`${w}拔掉 1 根羽毛，剩 ${f.fea} 根`)}
    const dr=e.drain;if(dr){const g=x.tgt;if(g.p>1){g.p=Math.max(1,g.p-dr);x.o.weak=1;L.push(`${who(1-s,g)}力量 -${dr}，現在 ${g.p}`)}else L.push(`${who(1-s,g)}力量已經最低，不再扣`)}
-   const ch=fof(t,'chef');if(ch){if(e.k==='a')ch.meat=Math.min(5,ch.meat+1);else ch.veg=Math.min(5,ch.veg+1)}
-   if(f.id==='guide'){t.boost=Math.min(4,t.boost+1+(e.flag||0));x.tg.push(`帶路 ${t.boost}`)}
+   const ch=!G.basic&&fof(t,'chef');if(ch){if(e.k==='a')ch.meat=Math.min(5,ch.meat+1);else ch.veg=Math.min(5,ch.veg+1)}
+   if(!G.basic&&f.id==='guide'){t.boost=Math.min(4,t.boost+1+(e.flag||0));x.tg.push(`帶路 ${t.boost}`)}
    if(cp)return;
    if(e.raise&&x.n){const b=f.p;f.p=Math.min(D[f.id].p+CAP,f.p+1);if(f.p>b){x.up=1;L.push(`${w}力量 +1，現在 ${f.p}`)}else L.push(`${w}力量已經到上限`)}
    if(e.roar){f.roar=true;x.note='咆哮';L.push(`${w}下一張攻擊 +2，擋不住`)}if(e.boil){f.boil=true;x.note='沸騰';L.push(`${w}之後的扣血牌免費`)}
@@ -413,11 +425,11 @@ function step(G,n){
    /* 新角色 */
    if(e.boom&&x.hits&&!x.blocked){const k=Math.min(e.boom,x.tgt.fea);if(k){x.tgt.fea-=k;x.tg.push(`引爆 ${k} 羽`);L.push(`${w}引爆 ${k} 根羽毛`)}}
    if(e.hit&&x.hit)e.hit(K);if(e.do)e.do(K);
-   if(f.id==='rin'&&e.k==='a'&&f.st&&!e.keep){f.st=0;x.tg.push('收刀');L.push(`${w}收刀`)}
+   if(!G.basic&&f.id==='rin'&&e.k==='a'&&f.st&&!e.keep){f.st=0;x.tg.push('收刀');L.push(`${w}收刀`)}
    if(e.vent){f.heat=0;f.jam=0}else if(e.ht)K.heat(e.ht);
-   if(f.id==='cat'){if(x.blocked&&!e.keep){f.combo=0;x.tg.push('連擊斷了')}else if(e.over)f.combo=0;else if(f.combo>1)x.tg.push(`連擊 ${f.combo}`)}
-   if(f.id==='traveler'&&f.road.length<3){f.mile+=1+(e.go||0)+(x.go||0);if(f.mile>=4){const r=ordOf(G,s,'road');f.mile-=4;f.road.push(r);if(r==='mt')K.pow(1);x.note=`到站！${ROAD[r][0]}`;L.push(`${w}到站，得到${ROAD[r][0]}：${ROAD[r][1]}`);if(f.road.length>2)f.mile=0}}
-   if(f.id==='star'){f.stars[n===0?0:n===t.deck.length-1?2:1]=1;const k=f.stars[0]+f.stars[1]+f.stars[2];if(k===3){f.stars=[0,0,0];f.nova++;x.burst=1;x.tg.push('連星！')}else x.tg.push(`星 ${k}/3`)}});
+   if(!G.basic&&f.id==='cat'){if(x.blocked&&!e.keep){f.combo=0;x.tg.push('連擊斷了')}else if(e.over)f.combo=0;else if(f.combo>1)x.tg.push(`連擊 ${f.combo}`)}
+   if(!G.basic&&f.id==='traveler'&&f.road.length<3){f.mile+=1+(e.go||0)+(x.go||0);if(f.mile>=4){const r=ordOf(G,s,'road');f.mile-=4;f.road.push(r);if(r==='mt')K.pow(1);x.note=`到站！${ROAD[r][0]}`;L.push(`${w}到站，得到${ROAD[r][0]}：${ROAD[r][1]}`);if(f.road.length>2)f.mile=0}}
+   if(!G.basic&&f.id==='star'){f.stars[n===0?0:n===t.deck.length-1?2:1]=1;const k=f.stars[0]+f.stars[1]+f.stars[2];if(k===3){f.stars=[0,0,0];f.nova++;x.burst=1;x.tg.push('連星！')}else x.tg.push(`星 ${k}/3`)}});
   X.forEach(x=>{if(!x.burst)return;const g=x.o.f||x.tgt,V=x.o,v=4;g.hp-=v;g.took+=v;V.hurt+=v;V.hurtId=g.id;V.tg.push(`連星 -${v}`);G.dmg[x.s]+=v;L.push(`連星！${who(1-x.s,g)} -${v}，剩 ${Math.max(0,g.hp)}`);rise(g,V,L,who(1-x.s,g))});
   if(G.has){const b0=G.bell;let set=0;
    X.forEach(x=>{if(!x.c||x.off||x.d.k==='c'||x.d.rep)return;if(x.e.cd)G.bell=Math.max(1,Math.min(BELL,G.bell+x.e.cd));if(x.e.bcd&&x.blockOK)G.bell=Math.min(BELL,G.bell+x.e.bcd);if(x.e.set)set=x.e.set});
@@ -445,7 +457,7 @@ const draw=t=>t.pool.splice(0,3);
 /* 骰子自動塞（電腦用） */
 function autoDice(t){const f=fof(t,'dice');if(!f)return;f.dice.sort((a,b)=>b-a);const v=(c,n)=>{const d=def(c);if(d.slot===6&&n!==6)return -1;const g=k=>d.h(f.p,{...NC,die:k})[0];return g(n)-g(0)+(d.pierce?.6:0)};
  for(const n of f.dice.slice()){const b=t.deck.filter(c=>def(c).slot&&!c.die).map(c=>[v(c,n),c]).sort((a,b)=>b[0]-a[0])[0];if(b&&b[0]>0){b[1].die=n;f.dice.splice(f.dice.indexOf(n),1)}}}
-const shopWhy=t=>{const f=fof(t,'market');return !f?'none':t.shut?'砸攤了，這輪關門':f.coin<0?'欠錢中，不能買':t.shop?'這輪買過了':''};
+const shopWhy=t=>{const f=fof(t,'market');return t.deck[0]?.basic?'基礎規則沒有商店':!f?'none':t.shut?'砸攤了，這輪關門':f.coin<0?'欠錢中，不能買':t.shop?'這輪買過了':''};
 function buy(t,k){if(shopWhy(t))return false;const f=fof(t,'market');if(f.coin<SHOP[k])return false;f.coin-=SHOP[k];t.shop=1;if(k==='extra')t.extra++;return true}
 function swap(t,i){if(t.bond<3||i<0||i>=t.deck.length-1)return false;[t.deck[i],t.deck[i+1]]=[t.deck[i+1],t.deck[i]];t.bond=0;return true}
 /* 電腦：只看對手已公開的牌序，試跑下一輪挑最好的 */
@@ -463,4 +475,4 @@ function plan(G,s){const g=clone(G),t=g.t[s],log=[];g.seed=(g.seed^0x5bd1e995)|0
   let b=null;o.list.forEach(([v])=>{t.ord[o.key]=v;const q=score(g,s)+rnd(g)*(o.key==='bid'?3:.6);if(!b||q>b.q)b={q,v}});t.ord[o.key]=b.v});
  let cur=score(g,s);t.deck.forEach(c=>{const d=def(c),key=d.src?'src':d.opt?'pay':null;if(!key)return;const o=d.src?['foe','mate']:d.all?[0,d.opt]:[...Array(d.opt+1).keys()];let bv=c[key];o.forEach(z=>{if(z===c[key])return;const old=c[key];c[key]=z;const v=score(g,s);if(v>cur+.05){cur=v;bv=z}else if(old===undefined)delete c[key];else c[key]=old});if(bv!==undefined)c[key]=bv});
  autoDice(t);t.pool.push(...dr);return{t,log}}
-return{LOT,ROAD,DISH,KIND,kindOf,orders,ordOf,isUp,marksOn,canCook,NC,D,IDS,LIMIT,BELL,TOLL,RISE,SHOP,def,clone,rnd,shuffle,newMatch,fof,baseOf,copyInfo,copyEff,run,draw,shopWhy,buy,swap,plan,view}});
+return{BASIC,LOT,ROAD,DISH,KIND,kindOf,orders,ordOf,isUp,marksOn,canCook,NC,D,IDS,LIMIT,BELL,TOLL,RISE,SHOP,def,clone,rnd,shuffle,newMatch,fof,baseOf,copyInfo,copyEff,run,draw,shopWhy,buy,swap,plan,view}});
