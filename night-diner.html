@@ -201,8 +201,8 @@ linear-gradient(180deg,#6fa8c9 0 55%,#4a7a9e 55%)}
 <div class="tutCounter"><span>🍅 番茄</span><span>🥚 蛋</span><span>🍄 蘑菇</span><span>🧀 起司</span><span>🥓 培根</span><br><b>中央工作檯・切菜・下鍋・裝盤</b></div>
 <div class="tutPrompt">1️⃣ 總部：下方選任務（場地／菜品），左邊 READY 開始；右邊臥室換裝與 AI 分工。</div>
 <div class="tutPrompt">2️⃣ 每晚先設置：點設備會自動走過去搬起，移動後放下，可旋轉；排好按 ▶ 開店。</div>
-<div class="tutPrompt">3️⃣ 營業：食材放備用桌，空手按住「互動」切菜；番茄蛋花湯要番茄＋蛋＋水。盤架拿盤裝碗送客，髒盤拿去水槽按住洗。</div>
-<div class="tutPrompt">4️⃣ 客人先想，舉手後走近按「互動」招呼才會點餐。耐心歸零今晚失敗；同桌一起送比較穩。</div>
+<div class="tutPrompt">3️⃣ 營業：客人一組一組分散來（第1晚100秒3組，越晚越多越長）。食材放備用桌切菜下鍋，盤架拿盤送客；吃完桌上留髒盤，收走髒盤下一組才能入座，髒盤拿去水槽洗。</div>
+<div class="tutPrompt">4️⃣ 客人入座先想一下，舉手後走近按「互動」招呼才點餐，吃完就走。耐心歸零今晚失敗；打烊要扣租金與食材雜支，擴建越多租金越高。</div>
 <div class="tutPrompt">5️⃣ 打烊先停進客，服務完店內客人再結算。商店卡片要點兩次確認，避免誤買；每3晚選卡，第6晚選主題。</div>
 <button class="mainBtn" id="btnTutorialPractice" style="max-width:430px;margin:14px auto 6px">🍳 直接練習做菜</button>
 <button class="subBtn" id="btnCloseTutorial" style="max-width:430px;margin:6px auto">進總部大廳</button>
@@ -921,6 +921,7 @@ if(item.type==='pot'){const pg=new THREE.Group();
  const tag=textSprite('🍲 鍋子'+(item.water?'・有水':'')+(item.servings?'・剩'+item.servings+'份':''));tag.position.y=.62;g.add(tag);}
 else if(item.type==='plate'){const v=plateMesh(.42);v.position.y=-.13;g.add(v);
  const tag=textSprite('🍽️ 乾淨盤子');tag.position.y=.55;g.add(tag);}
+else if(item.type==='dirty'){const v=plateMesh(.42);v.position.y=-.13;g.add(v);const sm=pcyl(.3,.3,.03,0x7a5a3a,0,-.09,0,20,.9);g.add(sm);const tag=textSprite('🧽 髒盤子');tag.position.y=.55;g.add(tag);}
 else if(item.type==='ing'){const v=makeIngredient(item.ing,item.chopped);
  v.scale.setScalar(item.chopped?1.05:1.18);v.position.y=-.13;g.add(v);
  const tag=textSprite(ING[item.ing].icon+' '+ING[item.ing].name+(item.chopped?'・切好':''));
@@ -1301,7 +1302,7 @@ const G={night:1,coins:80,combo:0,served:0,lost:0,state:'home',timeLeft:0,
 seats:2,hasMush:false,hasCheese:false,hasPot2:false,hasBear:false,hasRobot:false,
 hasLantern:false,hasDecor:false,shoes:false,patienceMul:1,cookMul:1,priceMul:1,
 customers:[],spawnT:0,history:[],white:false,shopPicks:[],
-servedTonight:0,revenueTonight:0,lostTonight:0,quota:3,reputation:3,
+servedTonight:0,revenueTonight:0,lostTonight:0,quota:3,reputation:3,groupsTotal:0,groupsSpawned:0,seatDirty:[],seatDirtyMesh:[],
 traitsTaken:[],recipeCounts:{},levels:{},layout:null,equipmentLayout:null,autoChop:false,
 marketing:0,storage:false,wasteMul:1,spawnMul:1,failed:false,lastReport:'',
 cleanPlates:4,dirtyPlates:0,totalPlates:4,cabinet:null,shopOffers:null,researched:false,
@@ -1313,10 +1314,10 @@ try{Object.assign(d,JSON.parse(localStorage.getItem('nightDinerMeta')||'{}'));}c
 function saveMeta(){try{localStorage.setItem('nightDinerMeta',JSON.stringify(META));}catch(e){}}
 let robot=null;
 const NIGHT_LEN=TEST?9:FAST?16:80,COOK_T=TEST?0.55:FAST?2.2:6,BURN_T=TEST?8:FAST?8:20;
-function nightLength(){return G.practice?9999:TEST?60:FAST?20:84+G.night*3;}
-function quotaFor(n){return 2+Math.ceil(n*.5);}
-function revenueQuotaFor(n){return quotaFor(n)*Math.min(30,16+n);} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
-function rentFor(n){return 12+n*7+scalePoints()*5;}
+function nightLengthFor(n){return Math.round(100+(Math.min(n,15)-1)*125/14)+(n>15?(n-15)*9:0);}function nightLength(){return G.practice?9999:TEST?60:FAST?20:nightLengthFor(G.night);}const THINK_T=TEST?.6:2.5,EAT_T=TEST?.8:3; /* 原作節奏:Day1 100秒 -> Day15 225秒 */function groupsFor(n){return Math.round(3+(Math.min(n,15)-1)*13/14)+(n>15?n-15:0);} /* Day1 3組 -> Day15 16組 */function groupsTotalFor(){return Math.max(1,Math.round(groupsFor(G.night)/Math.max(.6,G.spawnMul)));}
+const QUOTA=[3,4,4,5,6,7,8,9,9,10,11,12,12,13,14];function quotaFor(n){return QUOTA[Math.min(15,Math.max(1,n))-1]+(n>15?n-15:0);}
+function revenueQuotaFor(n){return Math.round(quotaFor(n)*Math.min(56,16+n*2.8));} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
+function rentFor(n){return Math.round(14+n*9+n*n*.35+scalePoints()*9);}function ingredientCostFor(n){return Math.round(G.servedTonight*(4+n*1.2));}
 function scalePoints(){return G.seats+(G.hasPot2?2:0)+(G.hasMush?1:0)+(G.hasCheese?1:0)+
 (G.hasBear?2:0)+(G.hasRobot?3:0)+(G.autoChop?2:0)+(G.hasDecor?1:0)+
 Object.values(G.levels).reduce((a,b)=>a+b,0);}
@@ -1370,7 +1371,7 @@ function unlockedRecipes(){return RECIPES.filter(r=>!r.need||
 (r.need==='mushroom'&&G.hasMush)||(r.need==='cheese'&&G.hasCheese)||
 (r.need==='both'&&G.hasMush&&G.hasCheese)||
 (r.need==='bacon'&&G.signature==='baconRice')||(r.need==='feast'&&G.hasMush&&G.hasCheese&&G.served>=25));}
-function masteryBonus(id){return 1+Math.min(5,Math.floor((G.recipeCounts[id]||0)/5))*.03;}
+function masteryBonus(id){return 1+Math.min(5,Math.floor((G.recipeCounts[id]||0)/5))*.02;}
 function log(t){G.history.unshift('第'+G.night+'晚 '+t);if(G.history.length>200)G.history.pop();}
 let toastT=null;
 /* CC0 audio: Kenney sfx (kenney.nl) + lounge/jazz loops (gamecrew CC0) */
@@ -1407,10 +1408,7 @@ const c={a,seat:0,recipe,orders:[recipe],type:'cat',priceMul:1,patience:9999,max
 c.bubble.className='bubble';document.body.appendChild(c.bubble);G.customers.push(c);
 const sp=SEATS[0];a.goTo(sp.x,sp.z,()=>{c.state='thinking';c.thinkT=TEST?.5:2.5;a.face=sp.f;a.tx=sp.x;a.tz=sp.z;a.x=sp.x;a.z=sp.z;a.baseY=.42;a.sitting=true;});
 return;}
-const free=[];for(let i=0;i<G.seats;i++)
-if(!G.customers.some(c=>c.seat===i))free.push(i);
-if(!free.length)return;
-const seat=free[Math.floor(Math.random()*free.length)];
+const free=[];for(let i=0;i<G.seats;i++) if(!G.seatDirty[i]&&!G.customers.some(c=>c.seat===i&&c.state!=='queue'))free.push(i);const queued=!free.length; const seat=queued?-1:free[Math.floor(Math.random()*free.length)];
 const recs=unlockedRecipes();
 const roll=Math.random();
 const type=G.night>=3&&roll<.18?'rush':G.night>=5&&roll<.18+.16*G.bigMul?'big':G.night>=7&&roll<.48?'picky':'normal';
@@ -1425,15 +1423,17 @@ const sig=pool.find(r=>r.id===G.signature);if(sig&&Math.random()<.35)recipe=sig;
 const orders=type==='big'?[recipe,pool[Math.floor(Math.random()*pool.length)]]:[recipe];
 const a=actor(custMakers[Math.floor(Math.random()*3)],-4.4,3.15,1);a.isCustomer=true;
 const typePat=type==='rush'?.75:type==='big'?1.45:type==='picky'?.88:1;
-const basePat=(TEST?45:FAST?40:96)*(1-Math.min(.22,(G.night-1)*.015));
+const basePat=(TEST?45:FAST?40:100)*(1-Math.min(.24,(G.night-1)*.018));
 const c={a,seat,recipe,orders,type,priceMul:type==='rush'?1.55:type==='big'?1.15:type==='picky'?1.45:1,
-patience:basePat*typePat*G.patienceMul*(G.hasLantern?1.3:1)*(1+(G.levels.lantern||0)*.12),
+patience:basePat*typePat*G.patienceMul*(G.hasLantern?1.18:1)*(1+(G.levels.lantern||0)*.07),
 maxPat:0,state:'enter',bubble:document.createElement('div')};
 c.maxPat=c.patience;c.bubble.className='bubble';document.body.appendChild(c.bubble);
 G.customers.push(c);
-const sp=SEATS[seat];a.goTo(sp.x,sp.z,()=>{c.state='thinking';c.thinkT=TEST?.6:2.2+Math.random()*1.8;a.face=sp.f;a.tx=sp.x;a.tz=sp.z;
-a.x=sp.x;a.z=sp.z;a.baseY=.34;a.sitting=true;});}
-function greetCustomer(c,by){if(c.state!=='readyOrder')return false;
+G.groupsSpawned++;
+if(queued){c.state='queue';const qi=G.customers.filter(x=>x.state==='queue').length-1;
+a.x=-4.4;a.z=3.15-qi*.55;a.tx=a.x;a.tz=a.z;a.g.position.set(a.x,0,a.z);}
+else seatCustomer(c);}
+function seatCustomer(c){const free=[];for(let i=0;i<G.seats;i++)if(!G.seatDirty[i]&&!G.customers.some(x=>x!==c&&x.seat===i&&x.state!=='queue'))free.push(i);if(!free.length){c.state='queue';return false;}c.seat=free[Math.floor(Math.random()*free.length)];c.state='enter';const sp=SEATS[c.seat];c.a.goTo(sp.x,sp.z,()=>{if(c.state!=='enter')return;c.state='thinking';c.thinkT=THINK_T;c.a.face=sp.f;c.a.tx=sp.x;c.a.tz=sp.z;c.a.x=sp.x;c.a.z=sp.z;c.a.baseY=.34;c.a.sitting=true;c.patience=c.maxPat;updatePrompt();});return true;}function nearestDirtySeat(a){let best=-1,bd=1.9;for(let i=0;i<G.seats;i++){if(!G.seatDirty[i])continue;const d=Math.hypot(SEATS[i].x-a.x,SEATS[i].z-a.z);if(d<bd){bd=d;best=i;}}return best;}function collectDirty(actorObj,seat){if(seat<0||!G.seatDirty[seat]||actorObj.carry)return null;G.seatDirty[seat]=false;if(G.seatDirtyMesh[seat]){scene.remove(G.seatDirtyMesh[seat]);G.seatDirtyMesh[seat]=null;}actorObj.setCarry({type:'dirty'});updateHUD();updatePrompt();return '收走髒盤，座位空出來了，拿去水槽洗';}function greetCustomer(c,by){if(c.state!=='readyOrder')return false;
 c.state='wait';c.patience=Math.max(c.patience,c.maxPat*.92);c._bubKey='';
 if(by)by.waveT=.8;playSfx('bell',.45);toast('🙋'+c.recipe.ings.map(i=>ING[i].icon).join(''));updatePrompt();return true;}
 function removeCustomer(c){scene.remove(c.a.g);if(c.a.diamond)scene.remove(c.a.diamond);if(c.dishMesh)scene.remove(c.dishMesh);c.bubble.remove();
@@ -1641,6 +1641,7 @@ if(s.count>0){s.count=0;return '垃圾袋拿去外面倒了，垃圾桶清空';}
 if(s.kind==='sink'){if(carry&&carry.type==='pot'){
  carry.ings=[];carry.water=false;carry.state='empty';carry.servings=0;carry.dish=null;
  actorObj.setCarry(carry);beep(520,.08);return '鍋子倒掉洗淨了';}
+if(carry&&carry.type==='dirty'){actorObj.setCarry(null);updateHUD();return '髒盤放進水槽，按住「互動」洗';}
 if(carry){actorObj.setCarry(null);
 if(carry.type==='dish')G.dirtyPlates++;
 if(carry.type==='ing'&&!G.storage)G.coins=Math.max(0,G.coins-Math.round(2*G.wasteMul));
@@ -1662,7 +1663,7 @@ if(!nearest)return null;
 if(!carry||carry.type!=='dish')return '端菜來才能送餐';
 if(carry.burnt)return '燒焦的不能送，丟水槽';
 if(!best)return '這位客人點的是'+nearest.recipe.name;
-const chainMul=1+Math.min(G.combo,10)*.05;
+const chainMul=1+Math.min(G.combo,10)*.02;
 const ingMul=Math.max(1,...best.recipe.ings.map(i=>G.ingPriceMul[i]||1));
 const gain=G.practice?0:Math.round(best.recipe.price*G.priceMul*best.priceMul*chainMul*masteryBonus(best.recipe.id)*ingMul);
 if(!G.practice){G.coins+=gain;G.combo++;G.served++;G.servedTonight++;G.revenueTonight+=gain;
@@ -1680,7 +1681,7 @@ for(let i=0;i<6;i++)puff(best.a.x,1.5,best.a.z,true);
 best.orders.shift();
 if(best.orders.length){best.recipe=best.orders[0];best.patience=Math.max(best.patience,best.maxPat*.7);
 toast('大胃客人還要一份'+best.recipe.name);}
-else{best.state='eat';best.eatT=G.practice?7:2.2;} /* 客人慢慢吃,吃完才留髒盤離開 */
+else{best.state='eat';best.eatT=EAT_T;} /* 原作:吃3秒 */ /* 客人慢慢吃,吃完才留髒盤離開 */
 updateHUD();return '送餐成功';}
 function stationContextBonus(a,s){
  const carry=a.carry;let b=0;
@@ -1737,7 +1738,7 @@ if(mode==='act'&&G.state==='play'&&!holdableStation()){const gc=G.customers.filt
 if(gc){greetCustomer(gc,player);return;}}
 if(G.state==='hub'){const z=nearestHubZone();if(z){beep(700,.07);openZone(z.id);}return;}
 if(G.state!=='play')return;
-const nearCust=G.customers.some(c=>c.state==='wait'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.7);
+if(mode==='grab'&&!player.carry){const ds=nearestDirtySeat(player);if(ds>=0){const r=collectDirty(player,ds);if(r){toast(r);beep(620,.06);updateHUD();return;}}}const nearCust=G.customers.some(c=>c.state==='wait'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.7);
 if(mode==='grab'&&nearCust&&(player.carry&&player.carry.type==='dish')){const r=serveAt(player);if(r){toast(r);updateHUD();return;}}
 const s=nearestStation(player);
 if(s){const r=interact(player,s,mode);if(r)toast(r);beep(620,.06);}
@@ -1783,7 +1784,7 @@ function customerApproach(c){const east=c.seat===2||c.seat===3;
 function aiFrontWork(srv){
  const rc=G.customers.find(c=>c.state==='readyOrder');
  if(rc){srv.busy=true;srv.goTo(...customerApproach(rc),()=>{srv.busy=false;greetCustomer(rc,srv);});return true;}
- const readyDish=stPrep.item&&stPrep.item.type==='dish'?stPrep.item:null;
+ if(!srv.carry){let ds=-1;for(let i=0;i<G.seats;i++)if(G.seatDirty[i]){ds=i;break;}if(ds>=0){srv.busy=true;const east=ds===2||ds===3;srv.goTo(SEATS[ds].x+(east?-1.05:1.05),SEATS[ds].z,()=>{srv.busy=false;if(collectDirty(srv,ds)){srv.busy=true;srv.goTo(stSink.ax,stSink.az,()=>{srv.busy=false;interact(srv,stSink);});}});return true;}}if(srv.carry&&srv.carry.type==='dirty'){srv.busy=true;srv.goTo(stSink.ax,stSink.az,()=>{srv.busy=false;interact(srv,stSink);});return true;}const readyDish=stPrep.item&&stPrep.item.type==='dish'?stPrep.item:null;
  if(readyDish&&!srv.carry){
   const c=G.customers.find(c=>c.state==='wait'&&c.recipe.id===readyDish.recipe);
   if(c){srv.busy=true;srv.goTo(stPrep.ax,stPrep.az,()=>{srv.busy=false;
@@ -1877,7 +1878,7 @@ if(G.state==='setup'){setText('hudNight','🛠️');setText('hudQuota','');setTe
 else if(G.practice){setText('hudNight','🍳🐱');setText('hudQuota','');
 setText('hudRep','');setText('hudTime','🌙');}
 else{setText('hudNight',G.closing?'🌙🚪':'🌙'+G.night+(G.overtime?'♾️':'/'+TOTAL_NIGHTS));
-setText('hudQuota','🍽️'+G.servedTonight+'/'+G.quota+' 💰'+G.revenueTonight+'/'+revenueQuotaFor(G.night));
+setText('hudQuota','👥'+(G.groupsSpawned||0)+'/'+(G.groupsTotal||0)+' 🍽️'+G.servedTonight+'/'+G.quota+' 💰'+G.revenueTonight+'/'+revenueQuotaFor(G.night));
 setText('hudRep','♥'.repeat(Math.max(0,G.reputation)));}
 setText('hudCoins','🪙 '+G.coins);
 setText('hudPlates','🍽️'+G.cleanPlates+' 🧽'+G.dirtyPlates);
@@ -1981,7 +1982,7 @@ function confirmSetup(){if(G.state!=='setup')return;
  $('setupBar').style.display='none';$('prompt').style.display='';const fs2=$('btnFullscreen');if(fs2)fs2.style.display='';$('btnGrab').textContent='✋';$('btnAct').textContent='👆';
  beginNight();}
 function startNight(){enterSetup();}
-function beginNight(){clearHoldAndInput();exitHub3D();G.coins=Math.max(0,G.coins||0);G.state='play';G.timeLeft=nightLength();G.spawnT=0.4;
+function beginNight(){clearHoldAndInput();exitHub3D();G.coins=Math.max(0,G.coins||0);G.state='play';G.timeLeft=nightLength();G.groupsTotal=G.practice?0:groupsTotalFor();G.groupsSpawned=0;G.seatDirty=[];G.seatDirtyMesh.forEach(m=>{if(m)scene.remove(m);});G.seatDirtyMesh=[];G.spawnT=G.practice?0.4:(TEST?0.3:nightLength()*.92/Math.max(1,G.groupsTotal)*.5);
 G.servedTonight=0;G.revenueTonight=0;G.lostTonight=0;G.quota=quotaFor(G.night);G.combo=0;G.nightFailed=false;G.researched=false;G.deskUsed={};G.closing=false;G.closingT=0;
 resetNightActors();
 player.x=2.3;player.z=.4;player.tx=2.3;player.tz=.4;
@@ -1989,20 +1990,19 @@ const preservePrep=!!(G.equipment&&G.equipment.counter==='freezer'&&stPrep.item&
 clearTransientKitchen(preservePrep);
 refreshStations();hideAll();updateHUD();
 if(G.practice){toast('🍳 練習廚房：貓客人點招牌菜，不計配額');log('練習廚房');}
-else{toast('第 '+G.night+' 晚開店！目標 '+G.quota+' 道・收入 '+revenueQuotaFor(G.night));log('開店，配額'+G.quota+'道');saveGame();}}
+else{toast('第 '+G.night+' 晚開店！'+Math.round(nightLength())+'秒・'+G.groupsTotal+'組客人分散來・目標 '+G.quota+' 道・收入 '+revenueQuotaFor(G.night));log('開店，配額'+G.quota+'道');saveGame();}}
 function endNight(){if(G.state!=='play')return;clearHoldAndInput();clearTransientKitchen(false);G.closing=false;G.closingT=0;G.spawnT=9999;if(G.practice){G.practice=false;showHub();return;}G.state='shop';
 G.customers.forEach(c=>{if(c.dishMesh)G.dirtyPlates++;});
 [...G.customers].forEach(removeCustomer);
 normalizePlates();
-const rent=rentFor(G.night),rentPaid=Math.min(Math.max(0,G.coins),rent);
-G.coins=Math.max(0,G.coins-rent);
+const rent=rentFor(G.night),ingCost=ingredientCostFor(G.night);G.coins=Math.max(0,G.coins-ingCost);const rentPaid=Math.min(Math.max(0,G.coins),rent); G.coins=Math.max(0,G.coins-rent);G.seatDirty=[];G.seatDirtyMesh.forEach(m=>{if(m)scene.remove(m);});G.seatDirtyMesh=[];
 const dishMet=G.servedTonight>=G.quota,revMet=G.revenueTonight>=revenueQuotaFor(G.night);
 const met=!G.nightFailed&&dishMet&&revMet;
 if(!met)G.reputation--;
 const why=met?'配額達成':('未達：'+[G.nightFailed?'客人耐心歸零':null,!dishMet?'道數不足':null,!revMet?'收入不足':null].filter(Boolean).join('、')+'，口碑 -1');
 G.lastReport='第 '+G.night+' 晚：送出 '+G.servedTonight+'/'+G.quota+' 道'+(dishMet?'✓':'✗')+'｜收入 '+G.revenueTonight+
 '/'+revenueQuotaFor(G.night)+(revMet?'✓':'✗')+'｜租金 -'+rentPaid+(rentPaid<rent?'（欠租 '+(rent-rentPaid)+'，金幣歸零）':'')+
-'｜離開 '+G.lostTonight+' 位｜口碑 '+Math.max(0,G.reputation)+'｜金幣 '+G.coins+'｜'+why;
+'｜食材雜支 -'+ingCost+'｜離開 '+G.lostTonight+' 位｜口碑 '+Math.max(0,G.reputation)+'｜金幣 '+G.coins+'｜'+why;
 log(G.lastReport);
 if(G.reputation<=0){G.failed=true;finish();return;}
 if(G.night>=TOTAL_NIGHTS&&!G.overtime){finish();return;}
@@ -2028,45 +2028,45 @@ function applyEquipmentBranch(id,branch){
   if(apply[branch])apply[branch]();G.equipment.table=branch;return;}
  G.equipment[id]=branch;}
 const SHOP=[
-{id:'seat',name:'加一個座位',desc:'餐桌座位 +1（最多6）',cost:()=>45+G.seats*20,can:()=>G.seats<6,apply:()=>G.seats++},
-{id:'pot2',name:'第二口鍋',desc:'同時煮兩道菜',cost:()=>110,can:()=>!G.hasPot2,apply:()=>G.hasPot2=true},
-{id:'mush',name:'蘑菇食材站',desc:'解鎖菇菇蛋鍋、菇菇番茄鍋',cost:()=>70,can:()=>!G.hasMush,apply:()=>G.hasMush=true},
-{id:'cheese',name:'起司食材站',desc:'解鎖起司番茄鍋、起司蛋鍋',cost:()=>70,can:()=>!G.hasCheese,apply:()=>G.hasCheese=true},
-{id:'bear',name:'請熊熊幫忙',desc:'熊熊自動端菜送餐',cost:()=>120,can:()=>!G.hasBear,
+{id:'seat',name:'加一個座位',desc:'餐桌座位 +1（最多6）',cost:()=>70+G.seats*35,can:()=>G.seats<6,apply:()=>G.seats++},
+{id:'pot2',name:'第二口鍋',desc:'同時煮兩道菜',cost:()=>130,can:()=>!G.hasPot2,apply:()=>G.hasPot2=true},
+{id:'mush',name:'蘑菇食材站',desc:'解鎖菇菇蛋鍋、菇菇番茄鍋',cost:()=>75,can:()=>!G.hasMush,apply:()=>G.hasMush=true},
+{id:'cheese',name:'起司食材站',desc:'解鎖起司番茄鍋、起司蛋鍋',cost:()=>75,can:()=>!G.hasCheese,apply:()=>G.hasCheese=true},
+{id:'bear',name:'請熊熊幫忙',desc:'熊熊自動端菜送餐',cost:()=>155,can:()=>!G.hasBear,
 apply:()=>{G.hasBear=true;bear=actor(makeBear,2.2,1.9,1.05);bear.isStaff=true;}},
-{id:'robot',name:'送餐機器人',desc:'第二位自動送餐員（需熊熊）',cost:()=>210,can:()=>G.hasBear&&!G.hasRobot,
+{id:'robot',name:'送餐機器人',desc:'第二位自動送餐員（需熊熊）',cost:()=>300,can:()=>G.hasBear&&!G.hasRobot,
 apply:()=>{G.hasRobot=true;robot=actor(makeRobotK,2.2,2.7,1.0);robot.isStaff=true;robot.speed=4.4;}},
-{id:'counter',name:'櫃台藍圖',desc:'備用桌（切菜0.75x）；研究後分支冷凍櫃／工作台2x',cost:()=>20,
+{id:'counter',name:'櫃台藍圖',desc:'備用桌（切菜0.75x）；研究後分支冷凍櫃／工作台2x',cost:()=>30,
 can:()=>!G.equipment||G.equipment.counter==='counter',apply:(branch)=>applyEquipmentBranch('counter',branch||'counter')},
-{id:'hob',name:'爐台藍圖',desc:'研究後分支安全爐／危險爐',cost:()=>40,
+{id:'hob',name:'爐台藍圖',desc:'研究後分支安全爐／危險爐',cost:()=>60,
 can:()=>!G.equipment||G.equipment.hob==='hob',apply:(branch)=>applyEquipmentBranch('hob',branch||'hob')},
-{id:'sinkEq',name:'水槽藍圖',desc:'研究後分支強力／洗碗盆／洗碗機／浸泡',cost:()=>35,
+{id:'sinkEq',name:'水槽藍圖',desc:'研究後分支強力／洗碗盆／洗碗機／浸泡',cost:()=>50,
 can:()=>!G.equipment||G.equipment.sink==='sink',apply:(branch)=>applyEquipmentBranch('sink',branch||'sink')},
-{id:'table',name:'餐桌藍圖',desc:'研究後四分支：平價／溫馨／高級／正式',cost:()=>35,
+{id:'table',name:'餐桌藍圖',desc:'研究後四分支：平價／溫馨／高級／正式',cost:()=>50,
 can:()=>!G.equipment||!G.equipment.table,apply:(branch)=>applyEquipmentBranch('table',branch)},
-{id:'stove',name:'強化爐火',desc:'煮菜速度 +18%（可升級3次）',cost:()=>75+lv('stove')*55,
+{id:'stove',name:'強化爐火',desc:'煮菜速度 +18%（可升級3次）',cost:()=>90+lv('stove')*60,
 can:()=>lv('stove')<3,apply:()=>{bump('stove');G.cookMul*=.82;}},
-{id:'fox',name:'小狐訓練',desc:'小狐備料移動更快（可升級3次）',cost:()=>60+lv('fox')*45,
+{id:'fox',name:'小狐訓練',desc:'小狐備料移動更快（可升級3次）',cost:()=>70+lv('fox')*45,
 can:()=>lv('fox')<3,apply:()=>{bump('fox');fox.speed+=.45;}},
-{id:'lantern',name:'暖心燈籠',desc:'客人耐心提升（可升級3次）',cost:()=>60+lv('lantern')*45,
+{id:'lantern',name:'暖心燈籠',desc:'客人耐心提升（可升級3次）',cost:()=>90+lv('lantern')*60,
 can:()=>{if(!G.hasLantern){return true;}return lv('lantern')<3;},
 apply:()=>{if(!G.hasLantern)G.hasLantern=true;else bump('lantern');}},
-{id:'decor',name:'裝飾擴建',desc:'盆栽酒瓶架；售價 +8%（可升級3次）',cost:()=>55+lv('decor')*50,
-can:()=>lv('decor')<3,apply:()=>{bump('decor');G.priceMul*=1.08;addDecorPoint();}},
-{id:'marketing',name:'口碑宣傳',desc:'客人來得更快、售價 +6%（需4座位）',cost:()=>90+G.marketing*70,
-can:()=>G.seats>=4&&G.marketing<3,apply:()=>{G.marketing++;G.spawnMul*=.85;G.priceMul*=1.06;}},
-{id:'storage',name:'食材冷藏櫃',desc:'丟棄食材不再罰錢',cost:()=>75,can:()=>!G.storage,apply:()=>G.storage=true},
-{id:'shoes',name:'跑鞋',desc:'主廚走路更快（可升級2次）',cost:()=>55+lv('shoes')*45,
+{id:'decor',name:'裝飾擴建',desc:'盆栽酒瓶架；售價 +6%（可升級3次）',cost:()=>95+lv('decor')*80,
+can:()=>lv('decor')<3,apply:()=>{bump('decor');G.priceMul*=1.06;addDecorPoint();}},
+{id:'marketing',name:'口碑宣傳',desc:'客人組數更多、售價 +4%（需4座位）',cost:()=>155+G.marketing*110,
+can:()=>G.seats>=4&&G.marketing<3,apply:()=>{G.marketing++;G.spawnMul*=.85;G.priceMul*=1.04;}},
+{id:'storage',name:'食材冷藏櫃',desc:'丟棄食材不再罰錢',cost:()=>110,can:()=>!G.storage,apply:()=>G.storage=true},
+{id:'shoes',name:'跑鞋',desc:'主廚走路更快（可升級2次）',cost:()=>65+lv('shoes')*45,
 can:()=>lv('shoes')<2,apply:()=>{G.shoes=true;bump('shoes');player.speed=4.6+lv('shoes')*.35;}},
-{id:'plates',name:'多備盤子',desc:'盤子總數 +2，少洗碗（可升級3次）',cost:()=>45+lv('plates')*35,
+{id:'plates',name:'多備盤子',desc:'盤子總數 +2，少洗碗（可升級3次）',cost:()=>60+lv('plates')*45,
 can:()=>lv('plates')<3,apply:()=>{bump('plates');G.totalPlates+=2;G.cleanPlates+=2;}},
-{id:'blueprintDesk',name:'藍圖桌',desc:'營業中輪選藍圖，打烊商店保證出現',cost:()=>60,
+{id:'blueprintDesk',name:'藍圖桌',desc:'營業中輪選藍圖，打烊商店保證出現',cost:()=>90,
 can:()=>!G.desks.blueprintDesk,apply:()=>G.desks.blueprintDesk=true},
-{id:'discountDesk',name:'折扣桌',desc:'營業中長按5秒，藍圖櫃藍圖半價（可疊）',cost:()=>80,
+{id:'discountDesk',name:'折扣桌',desc:'營業中長按5秒，藍圖櫃藍圖半價（可疊）',cost:()=>120,
 can:()=>!G.desks.discountDesk,apply:()=>G.desks.discountDesk=true},
-{id:'copyDesk',name:'影印桌',desc:'營業中長按5秒，買櫃中藍圖後保留副本',cost:()=>80,
+{id:'copyDesk',name:'影印桌',desc:'營業中長按5秒，買櫃中藍圖後保留副本',cost:()=>120,
 can:()=>!G.desks.copyDesk,apply:()=>G.desks.copyDesk=true},
-{id:'themeDecor',name:'主題裝飾',desc:'主題裝飾點+1，2/4/6點升級等級加成',cost:()=>45+G.decorPoints*20,
+{id:'themeDecor',name:'主題裝飾',desc:'主題裝飾點+1，2/4/6點升級等級加成',cost:()=>65+G.decorPoints*30,
 can:()=>G.themeDone&&G.decorPoints<6,apply:()=>addDecorPoint()},
 {id:'save',name:'存錢',desc:'什麼都不買',cost:()=>0,can:()=>true,apply:()=>{}}];
 function addDecorPoint(){G.hasDecor=true;G.decorPoints=Math.min(6,(G.decorPoints||0)+1);
@@ -2343,7 +2343,7 @@ if(!fromDrag){
   const[px,py,pz]=project(c.a.x,1.15,c.a.z);if(pz>1)return;
   const d=Math.hypot(px-e.clientX,py-e.clientY);
   if(d<bd){bd=d;bestCust=c;best=null;}});
- if(bestCust){
+ let bestDirty=-1;for(let i=0;i<G.seats;i++){if(!G.seatDirty[i])continue;const[px,py,pz]=project(SEATS[i].x,.8,SEATS[i].z);if(pz>1)continue;const d=Math.hypot(px-e.clientX,py-e.clientY);if(d<bd){bd=d;bestDirty=i;best=null;bestCust=null;}} if(bestDirty>=0&&!player.carry){const seat=bestDirty;const east=seat===2||seat===3;goTap(SEATS[seat].x+(east?-1.05:1.05),SEATS[seat].z,()=>playerInteract('grab'));return;} if(bestCust){
   if(bestCust.state==='readyOrder'){goTap(...customerApproach(bestCust),()=>playerInteract('act'));return;}
   if(player.carry&&player.carry.type==='dish'){goTap(...customerApproach(bestCust),()=>playerInteract('grab'));return;}
   toast('客人點的是'+bestCust.recipe.name+'：'+bestCust.recipe.ings.map(i=>ING[i].icon).join(''));return;}
@@ -2805,8 +2805,8 @@ if(G._pracPrev){const pv=G._pracPrev;G.hasMush=pv.mush;G.hasCheese=pv.cheese;G.c
 [...G.customers].forEach(removeCustomer);showHub();};
 
 /* 按鈕 */
-const RULES_SHORT='總部下方選任務、左下 READY 開始。每晚先設置設備，再營業：切菜→下鍋→裝盤送客。客人舉手後招呼才點餐；只會點已解鎖食譜。打烊結算後商店點兩次確認購買。';
-const RULES_LONG='【流程】總部下方任務選擇場地／菜品／場景，左下 READY 開始，右邊臥室換裝與 AI 分工，上方測試做菜。每晚先設置：點設備自動走過去搬起，移動放下，可旋轉，排好按開店。\n【做菜】食材放備用桌，只能放一種，空手按住互動切菜；切好下鍋。番茄蛋花湯＝番茄＋蛋＋水，一鍋3份；其他菜照訂單圖示。配齊自動煮，煮好有燒焦倒數；盤架拿盤逐份裝碗，髒盤水槽按住洗。\n【客人】先入座思考，舉手後走近按互動招呼才點餐。客人只點已解鎖食譜；急客耐心少付費高，大胃連續兩道，挑食偏好高價菜。同桌一起送，耐心歸零今晚失敗。\n【經營】共15晚，每晚出餐＋收入配額與租金，未達口碑-1，口碑歸零結束。打烊先停進客，服務完店內客人再結算；金幣不會變負數。商店買藍圖／存藍圖櫃都要點兩次確認，防誤買。研究、藍圖、折扣、影印四桌營業中長按使用。\n【卡片主題】每3晚客人卡／食物卡二選一；第6晚先選主題，再選卡。裝飾點2/4/6升級。15晚後可加班或加盟新店。\n【菜譜】番茄蛋花湯、番茄炒蛋開局可做；蘑菇／起司站解鎖更多菜，雙站解鎖高價菜，累計送出25道解鎖深夜全席鍋。';
+const RULES_SHORT='總部下方選任務、左下 READY 開始。每晚先設置設備，再營業：客人分散入座，思考後舉手，招呼才點餐；切菜→下鍋→裝盤送客，吃完收髒盤下一組才入座。打烊扣租金與食材雜支，商店點兩次確認購買。';
+const RULES_LONG='【流程】總部下方任務選擇場地／菜品／場景，左下 READY 開始，右邊臥室換裝與 AI 分工，上方測試做菜。每晚先設置：點設備自動走過去搬起，移動放下，可旋轉，排好按開店。\n【做菜】食材放備用桌，只能放一種，空手按住互動切菜；切好下鍋。番茄蛋花湯＝番茄＋蛋＋水，一鍋3份；其他菜照訂單圖示。配齊自動煮，煮好有燒焦倒數；盤架拿盤逐份裝碗，髒盤水槽按住洗。\n【客人】第1晚100秒3組客人分散來，第15晚225秒16組，越晚組數越多、耐心越短。先入座思考約2.5秒，舉手後走近按互動招呼才點餐，吃約3秒離席；桌上髒盤收走後，排隊的下一組才能入座。客人只點已解鎖食譜；急客耐心少付費高，大胃連續兩道，挑食偏好高價菜。同桌一起送，耐心歸零今晚失敗。\n【經營】共15晚，每晚出餐＋收入配額（第1晚3道／收入56，第15晚14道／收入784），打烊扣租金（規模越大越高）與食材雜支（送出越多扣越多），未達口碑-1，口碑歸零結束。打烊先停進客，服務完店內客人再結算；金幣不會變負數。商店買藍圖／存藍圖櫃都要點兩次確認，防誤買。研究、藍圖、折扣、影印四桌營業中長按使用。\n【卡片主題】每3晚客人卡／食物卡二選一；第6晚先選主題，再選卡。裝飾點2/4/6升級。15晚後可加班或加盟新店。\n【菜譜】番茄蛋花湯、番茄炒蛋開局可做；蘑菇／起司站解鎖更多菜，雙站解鎖高價菜，累計送出25道解鎖深夜全席鍋。';
 function showRules(long){$('rulesBody').textContent=long?RULES_LONG:RULES_SHORT;$('rules').style.display='flex';}
 $('btnStart').onclick=()=>{beep(760,.1);
 if(!localStorage.getItem('nightDinerTutorialSeen')){hideAll();$('tutorial').style.display='flex';}
@@ -2846,7 +2846,7 @@ c.bubble.style.display='block';c.bubble.style.left=x+'px';c.bubble.style.top=y+'
 c.bubble.style.opacity=(rawX!==x||rawY!==y)?.92:1;
 return rawX<x?'◀':rawX>x?'▶':'';}
 function placeBubbles(){G.customers.forEach(c=>{
-if(c.state==='enter'){const arrow=bubblePos(c);
+if(c.state==='queue'){const arrow=bubblePos(c);if(c._bubKey!=='queue'+arrow){c._bubKey='queue'+arrow;c.bubble.innerHTML='<b style="font-size:24px">'+arrow+'🚶⏳</b>';}return;}if(c.state==='enter'){const arrow=bubblePos(c);
 if(c._bubKey!=='enter'+arrow){c._bubKey='enter'+arrow;c.bubble.innerHTML='<b style="font-size:24px">'+arrow+'🚶</b>';}return;}
 if(c.state==='eat'){bubblePos(c);
 if(c._bubKey!=='eat'){c._bubKey='eat';c.bubble.innerHTML='<b style="font-size:26px">'+(c.type==='cat'?'🐱':'😋')+'</b>';}return;}
@@ -2881,7 +2881,7 @@ if(G.state==='setup'){const s=setupHeld||nearestMovable();
  el.textContent=setupHeld?('⬇️ 放下 '+setupHeld.label.split('・')[0]):(s?('🏋️ 搬起 '+s.label.split('・')[0]):'👣 走近設備');
  selRing.visible=!!s;if(s)selRing.position.set(setupHeld?s.group.position.x:s.x,.04,setupHeld?s.group.position.z:s.z);return;}
 if(G.state!=='play'){el.textContent='';selRing.visible=false;return;}
-const rc=G.customers.find(c=>c.state==='readyOrder'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.9);
+if(!player.carry&&nearestDirtySeat(player)>=0){el.textContent='🧽 ✋收髒盤（收走才有下一組入座）';selRing.visible=false;return;}const rc=G.customers.find(c=>c.state==='readyOrder'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.9);
 if(rc){el.textContent='🙋 客人要點餐・👆招呼';selRing.visible=false;return;}
 const c=G.customers.find(c=>c.state==='wait'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.7);
 if(c&&player.carry&&player.carry.type==='dish'){el.textContent='🍽️ ✋送餐給客人';selRing.visible=false;return;}
@@ -2945,11 +2945,11 @@ resolveCollision(player);player.tx=player.x;player.tz=player.z;}
 updateHUD();updatePrompt();}
 if(G.state==='play'){
 if(!G.practice&&!G.closing){G.timeLeft-=dt;
-if(G.timeLeft<=0){G.closing=true;G.closingT=TEST?3:25;toast('🌙 打烊中：不再進新客，服務完店裡客人');}}
+if(G.timeLeft<=0){G.closing=true;G.closingT=TEST?3:45;toast('🌙 打烊中：不再進新客，服務完店裡客人');}}
 else if(G.closing){G.closingT-=dt;
 if(!G.customers.length||G.closingT<=0){G.closing=false;endNight();}}
 G.spawnT-=dt;
-if(G.spawnT<=0&&!G.closing){spawnCustomer();G.spawnT=G.practice?1.2:(TEST?0.3:FAST?2.4:Math.max(3.1,7.2-G.night*.28))*G.spawnMul;}
+if(G.spawnT<=0&&!G.closing){if(G.practice){spawnCustomer();G.spawnT=1.2;}else if(G.groupsSpawned<G.groupsTotal){spawnCustomer();G.spawnT=TEST?0.3:nightLength()*.92/Math.max(1,G.groupsTotal);}}/* 排隊客人:乾淨空座出現才入座(收髒盤才補位) */if(G.state==='play'&&!G.practice){const q=G.customers.find(c=>c.state==='queue');if(q)seatCustomer(q);}
 let mx=joy.dx,mz=joy.dz;
 if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;
 if(keys['w']||keys['arrowup'])mz-=1;if(keys['s']||keys['arrowdown'])mz+=1;
@@ -3037,16 +3037,16 @@ toast('燒焦了！丟水槽');beep(220,.25);}}});
 [...G.customers].forEach(c=>{
 if(G.state!=='play')return;
 if(c.state==='thinking'){c.thinkT-=dt;if(c.thinkT<=0){c.state='readyOrder';c._bubKey='';updatePrompt();}}
-else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.12;
+else if(c.state==='queue'&&!G.practice){c.patience-=dt*.25;if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;G.nightFailed=true;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.25;
  if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;
  G.nightFailed=true;c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}
 else if(c.state==='eat'){c.eatT-=dt;
-if(c.eatT<=0){c.state='leave';c.bubble.style.display='none';G.dirtyPlates++;updateHUD();
+if(c.eatT<=0){c.state='leave';c.bubble.style.display='none';if(!G.practice&&c.seat>=0){G.seatDirty[c.seat]=true;G.seatDirtyMesh[c.seat]=c.dishMesh;c.dishMesh=null;}G.dirtyPlates++;updateHUD();updatePrompt();
 c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));}}
 else if(c.state==='wait'&&!G.practice){
 const tableOf=seat=>[0,2,4].includes(seat)?0:1;
 const mateEating=G.customers.some(o=>o!==c&&o.state==='eat'&&tableOf(o.seat)===tableOf(c.seat));
-c.patience-=dt*(mateEating?1.8:1)*(G.closing?.55:1); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
+c.patience-=dt*(mateEating?1.8:1)*(G.closing?.7:1); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
 if(c.patience<=0){c.state='leave';c.bubble.style.display='none';
 G.combo=0;G.lost++;G.lostTonight++;log('客人耐心歸零，今晚失敗');
 toast('客人耐心歸零，今晚失敗！');beep(220,.3);
@@ -3103,7 +3103,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);camPos();});
 window.__game={G,player,fox,stations,pot1,pot2,stCut,startNight,endNight,playerInteract,
 interact,serveAt,spawnCustomer,setWhite,updateHUD,saveGame,loadGame,applyLayout,showShop,showShopCards,
-layoutBonus,unlockedRecipes,quotaFor,rentFor,scaleName,SHOP,TRAITS,RECIPES,stFaucet,stRack,stPrep,stCabinet,stResearch,refreshChopBar,BRANCHES,BRANCH_NAMES,greetCustomer,aiFrontWork,enterHub3D,
+layoutBonus,unlockedRecipes,quotaFor,rentFor,scaleName,SHOP,TRAITS,RECIPES,groupsFor,groupsTotalFor,nightLength,nightLengthFor,THINK_T,EAT_T,revenueQuotaFor,ingredientCostFor,collectDirty,nearestDirtySeat,seatCustomer,spawnCustomer,stFaucet,stRack,stPrep,stCabinet,stResearch,refreshChopBar,BRANCHES,BRANCH_NAMES,greetCustomer,aiFrontWork,enterHub3D,
 META,addDecorPoint,startOvertime,franchiseNewStore,stBlueprintDesk,stDiscountDesk,stCopyDesk,enterSetup,confirmSetup,setupPickup,setupPlace,setupRotate,resetEquipmentLayout,movableStations,get setupHeld(){return setupHeld;},setupCandidate,nearestStation,placeBubbles,beginNight,pressAct,releaseAct,actHoldSources,tryStartHold,holdableStation,clearHoldAndInput,joy,keys,get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,THREE,scene,makeIngredient,makeDish,refreshPotVisual,steamPool,stBacon,stBin,stSink,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,colliders,hubRoute,get hubPath(){return hubPath;},refreshOffice,hubGroup,world,camera,camPos,followCam,tapMarker,routePoints,nearestMovable,tapActionFor,customerApproach,normalizePlates,clearTransientKitchen,confirmShopCard,buyBlueprint,continueGame,refreshContinueBtn,overlayGuarded,get camC(){return[camCX,camCZ];}};
 window.__ready=true;
 </script>
