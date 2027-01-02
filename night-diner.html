@@ -59,7 +59,8 @@ text-align:left;font-family:inherit;color:#4a2c1a}
 .card em{font-style:normal;font-weight:900;color:#d9382c}
 .card:disabled{opacity:.45}.card.trait{border-color:#e8a13a;background:#fff8ec}
 #layoutBox{background:#f7ead0;border-radius:16px;padding:10px;margin-top:10px}
-#layoutBox select{padding:8px;border-radius:10px;border:2px solid #d9b98c;font-weight:800;max-width:42%}
+#layoutBox select{padding:10px;border-radius:10px;border:2px solid #d9b98c;font-weight:800;width:calc(50% - 18px);max-width:none;font-size:15px}
+.card.armed{outline:4px solid #e8483f;background:#fff1e8}
 #layoutBox button{padding:8px 14px;border:none;border-radius:999px;background:#4a2c1a;color:#fff3df;font-weight:900;cursor:pointer}
 .tag{display:inline-block;background:#e8483f;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-bottom:2px}
 .rulesText{text-align:left;white-space:pre-line}
@@ -162,8 +163,8 @@ linear-gradient(180deg,#6fa8c9 0 55%,#4a7a9e 55%)}
 #hubPage{background:rgba(34,20,16,.38)}
 .choice{background:linear-gradient(180deg,#ffffff,#fdf3dc);box-shadow:0 4px 0 #d9b98c}
 </style></head><body>
-<div id="hud"><span class="pill" id="hudNight">第 1 / 15 晚</span>
-<span class="pill" id="hudTime">⏰ 1:20</span><span class="pill" id="hudCoins">🪙 60</span>
+<div id="hud"><span class="pill" id="hudNight">🌙1/15</span>
+<span class="pill" id="hudTime">⏰ 1:20</span><span class="pill" id="hudCoins">🪙 80</span>
 <span class="pill" id="hudPlates"></span><span class="pill" id="hudCombo"></span><span class="pill" id="hudQuota"></span><span class="pill" id="hudRep"></span></div>
 <div id="topBtns"><button class="smallBtn" id="btnRules2">規則</button>
 <button class="smallBtn" id="btnHub" style="display:none">回大廳</button></div>
@@ -628,8 +629,8 @@ stBin.group.add(pcyl(.06,.08,.16,0x22262e,.12,1.94,0,10,.85));
 stBin.count=0;
 /* 藍圖櫃(存未買藍圖)+研究桌(營業中長按5秒升級櫃中藍圖,已買設備不能升級) */
 const stCabinet=station('cabinet','cabinet',0,'藍圖櫃');stCabinet.extra=true;
-stCabinet.x=1.35;stCabinet.z=-1.9;stCabinet.ax=2.35;stCabinet.az=-1.9;
-stCabinet.group.position.set(1.35,0,-1.9);stCabinet.group.rotation.y=Math.PI/2;
+stCabinet.x=.35;stCabinet.z=-1.9;stCabinet.ax=1.35;stCabinet.az=-1.9;
+stCabinet.group.position.set(.35,0,-1.9);stCabinet.group.rotation.y=Math.PI/2;
 stCabinet.group.add(box(.86,1.12,.52,0x3d5a7a,0,.95,0));
 stCabinet.group.add(box(.7,.9,.05,0xbfe3f5,0,.98,.27));
 stCabinet.group.add(box(.52,.68,.06,0xfff6e8,0,1.0,.3));
@@ -1332,7 +1333,8 @@ return{cook:(near(stPrep,pot1)||(G.hasPot2&&near(stPrep,pot2)))?.88:1,
 burn:(near(stSink,pot1)||(G.hasPot2&&near(stSink,pot2)))?1.35:1};}
 function applyLayout(){if(!G.layout)G.layout=stations.filter(s=>!s.extra).map(s=>s.id);
 if(G.equipmentLayout){stations.forEach(s=>{const d=G.equipmentLayout[s.id];
-if(d)setStationPos(s,d.x,d.z,d.r);});return;}
+if(d)setStationPos(s,d.x,d.z,d.r);});
+if(Math.abs(stCabinet.x-1.35)<.01&&Math.abs(stCabinet.z+1.9)<.01)setStationPos(stCabinet,.35,-1.9,Math.PI/2);return;}
 stations.forEach(s=>{const d=DEFAULT_EQUIPMENT[s.id];if(d)setStationPos(s,d.x,d.z,d.r);});
 G.layout.forEach((id,i)=>{const s=stations.find(x=>x.id===id),p=SLOTS[i];
 if(s&&p)setStationPos(s,p.x,p.z,p.r);});}
@@ -1342,17 +1344,25 @@ hasRobot:G.hasRobot,hasLantern:G.hasLantern,hasDecor:G.hasDecor,shoes:G.shoes,
 patienceMul:G.patienceMul,cookMul:G.cookMul,priceMul:G.priceMul,reputation:G.reputation,
 traitsTaken:G.traitsTaken,recipeCounts:G.recipeCounts,levels:G.levels,layout:G.layout,equipmentLayout:G.equipmentLayout,
 autoChop:G.autoChop,marketing:G.marketing,storage:G.storage,wasteMul:G.wasteMul,
-spawnMul:G.spawnMul,history:G.history.slice(0,80),state:G.state==='shop'?'shop':'home',
+spawnMul:G.spawnMul,history:G.history.slice(0,80),state:G.state==='shop'?'shop':G.state==='finish'?'finish':'home',failed:G.failed,metaRecorded:G.metaRecorded,
 quota:G.quota,lastReport:G.lastReport,cleanPlates:G.cleanPlates,dirtyPlates:G.dirtyPlates,
 totalPlates:G.totalPlates,cabinet:G.cabinet,cardsTaken:G.cardsTaken,cardDoneNight:G.cardDoneNight,
 ingPriceMul:G.ingPriceMul,bigMul:G.bigMul,signature:G.signature,equipment:G.equipment,desks:G.desks,blueprintPick:G.blueprintPick,decorPoints:G.decorPoints,decorTier:G.decorTier,overtime:G.overtime,themeDone:G.themeDone,theme:G.theme,shopOffers:G.shopOffers};
 data.setup={...SETUP};localStorage.setItem('nightDinerSaveV2_slot'+SETUP.slot,JSON.stringify(data));localStorage.setItem('nightDinerSaveV2',JSON.stringify(data));
-const b=$('btnContinue');if(b)b.style.display='block';}catch(e){}}
+refreshContinueBtn();}catch(e){}}
+function refreshContinueBtn(){const b=$('btnContinue');if(!b)return;try{const raw=localStorage.getItem('nightDinerSaveV2');
+ if(!raw){b.style.display='none';return;}const d=JSON.parse(raw);b.style.display='block';
+ b.textContent='繼續經營・第 '+d.night+' 晚・金幣 '+d.coins+(d.state==='shop'?'・打烊商店':d.state==='finish'?'・已結算':'');}catch(e){b.style.display='none';}}
+function continueGame(){try{const raw=localStorage.getItem('nightDinerSaveV2');if(!raw){showHub();return;}
+ const d=JSON.parse(raw);if(d.setup){Object.assign(SETUP,d.setup);saveSetup();}
+ if(!loadGame()){toast('存檔讀取失敗');return;}hideAll();applyScene();applyMapSetup();refreshStations();updateHUD();
+ if(G.state==='finish'||G.failed||(G.night>=TOTAL_NIGHTS&&!G.overtime&&G.state!=='shop')){finish();}
+ else if(G.state==='shop'){showShop();}else startNight();}catch(e){toast('存檔讀取失敗');}}
 function loadGame(){try{const raw=localStorage.getItem('nightDinerSaveV2_slot'+SETUP.slot)||(SETUP.slot===1?localStorage.getItem('nightDinerSaveV2'):null);if(!raw)return false;
 const d=JSON.parse(raw);Object.assign(G,d);G.coins=Math.max(0,G.coins||0);if(!G.signature)G.signature=SETUP.dish;G.customers=[];G.combo=0;G.servedTonight=0;
 G.revenueTonight=0;G.lostTonight=0;G.failed=false;
-if(G.hasBear&&!bear)bear=actor(makeBear,2.2,1.9,1.05);bear.isStaff=true;if(bear)bear.g.visible=!G.practice;
-if(G.hasRobot&&!robot)robot=actor(makeRobotK,2.2,2.7,1.0);robot.isStaff=true;if(robot)robot.g.visible=!G.practice;
+if(G.hasBear&&!bear)bear=actor(makeBear,2.2,1.9,1.05);if(bear){bear.isStaff=true;bear.g.visible=!G.practice&&G.hasBear;}
+if(G.hasRobot&&!robot)robot=actor(makeRobotK,2.2,2.7,1.0);if(robot){robot.isStaff=true;robot.g.visible=!G.practice&&G.hasRobot;}
 if(G.shoes)player.speed=4.6+(G.levels.shoes||0)*.35;
 fox.speed=3.4+(G.levels.fox||0)*.45;
 applyLayout();refreshStations();normalizePlates();clearTransientKitchen(false);updateHUD();return true;}catch(e){return false;}}
@@ -1414,8 +1424,8 @@ let recipe=weighted[Math.floor(Math.random()*weighted.length)];
 const sig=pool.find(r=>r.id===G.signature);if(sig&&Math.random()<.35)recipe=sig;
 const orders=type==='big'?[recipe,pool[Math.floor(Math.random()*pool.length)]]:[recipe];
 const a=actor(custMakers[Math.floor(Math.random()*3)],-4.4,3.15,1);a.isCustomer=true;
-const typePat=type==='rush'?.68:type==='big'?1.45:type==='picky'?.88:1;
-const basePat=(TEST?45:FAST?34:68)*(1-Math.min(.28,(G.night-1)*.02));
+const typePat=type==='rush'?.75:type==='big'?1.45:type==='picky'?.88:1;
+const basePat=(TEST?45:FAST?40:96)*(1-Math.min(.22,(G.night-1)*.015));
 const c={a,seat,recipe,orders,type,priceMul:type==='rush'?1.55:type==='big'?1.15:type==='picky'?1.45:1,
 patience:basePat*typePat*G.patienceMul*(G.hasLantern?1.3:1)*(1+(G.levels.lantern||0)*.12),
 maxPat:0,state:'enter',bubble:document.createElement('div')};
@@ -1424,7 +1434,7 @@ G.customers.push(c);
 const sp=SEATS[seat];a.goTo(sp.x,sp.z,()=>{c.state='thinking';c.thinkT=TEST?.6:2.2+Math.random()*1.8;a.face=sp.f;a.tx=sp.x;a.tz=sp.z;
 a.x=sp.x;a.z=sp.z;a.baseY=.34;a.sitting=true;});}
 function greetCustomer(c,by){if(c.state!=='readyOrder')return false;
-c.state='wait';c.patience=Math.max(c.patience,c.maxPat*.85);c._bubKey='';
+c.state='wait';c.patience=Math.max(c.patience,c.maxPat*.92);c._bubKey='';
 if(by)by.waveT=.8;playSfx('bell',.45);toast('🙋'+c.recipe.ings.map(i=>ING[i].icon).join(''));updatePrompt();return true;}
 function removeCustomer(c){scene.remove(c.a.g);if(c.a.diamond)scene.remove(c.a.diamond);if(c.dishMesh)scene.remove(c.dishMesh);c.bubble.remove();
 G.customers=G.customers.filter(x=>x!==c);}
@@ -1795,7 +1805,7 @@ function foxThink(dt){if(G.practice||!fox.g.visible||fox.moving||fox.working)ret
 if(SETUP.aiRole==='front'){foxAI.wait-=dt;if(foxAI.wait>0)return;foxAI.wait=.25;
  if(aiFrontWork(fox))return;
  if(G.dirtyPlates>0)fox.goTo(stSink.ax,stSink.az,()=>interact(fox,stSink,'act'));
- else if(!fox.carry&&Math.hypot(fox.x-.15,fox.z+2.35)>.35)fox.goTo(.15,-2.35);
+ else if(!fox.carry&&Math.hypot(fox.x+.35,fox.z+2.35)>.35)fox.goTo(-.35,-2.35);
  return;}
 foxAI.wait-=dt;if(foxAI.wait>0)return;
 foxAI.wait=.25;
@@ -1807,7 +1817,7 @@ if(carry&&carry.type==='pot'){
  if(home)fox.goTo(home.ax,home.az,()=>interact(fox,home));return;}
 if(carry&&carry.type==='ing'&&!carry.chopped){
  if(stPrep.item){if(stPrep.item.type==='ing'&&!stPrep.item.chopped&&stPrep.owner===fox&&!fox.carry){}
-  else{if(Math.hypot(fox.x-.15,fox.z+2.35)>.4)fox.goTo(.15,-2.35);return;}}
+  else{if(Math.hypot(fox.x+.35,fox.z+2.35)>.4)fox.goTo(-.35,-2.35);return;}}
  fox.goTo(stPrep.ax,stPrep.az,()=>{interact(fox,stPrep,'grab');
   if(!fox.carry)interact(fox,stPrep,'act');});return;}
 if(!carry&&stCut.item&&stCut.owner===fox){
@@ -1817,16 +1827,16 @@ if(carry&&carry.type==='ing'&&carry.chopped){const p=freePot();
 if(p){fox.goTo(p.ax,p.az,()=>{const r=interact(fox,p);
 if(r&&r.includes('配不出')){fox.goTo(stSink.ax,stSink.az,()=>interact(fox,stSink));}});return;}
 if(!stPrep.item){fox.goTo(stPrep.ax,stPrep.az,()=>interact(fox,stPrep));return;}
-if(Math.hypot(fox.x-.15,fox.z+2.35)>.4)fox.goTo(.15,-2.35);return;}
+if(Math.hypot(fox.x+.35,fox.z+2.35)>.4)fox.goTo(-.35,-2.35);return;}
 if(!carry){
  if(stPrep.item&&stPrep.item.type==='ing'&&!stPrep.item.chopped&&stPrep.owner!==fox){
   if(aiFrontWork(fox))return;
   if(G.dirtyPlates>0)fox.goTo(stSink.ax,stSink.az,()=>interact(fox,stSink,'act'));
-  else if(Math.hypot(fox.x-.15,fox.z+2.35)>.4)fox.goTo(.15,-2.35);return;}
+  else if(Math.hypot(fox.x+.35,fox.z+2.35)>.4)fox.goTo(-.35,-2.35);return;}
  /* 備用桌上有自己暫放的切好食材先拿 */
  if(stPrep.item&&stPrep.item.type==='ing'&&stPrep.item.chopped&&stPrep.owner===fox&&freePot()){
   fox.goTo(stPrep.ax,stPrep.az,()=>interact(fox,stPrep));return;}
- const ing=neededIng();if(!ing){if(Math.hypot(fox.x-.15,fox.z+2.35)>.35)fox.goTo(.15,-2.35);return;}
+ const ing=neededIng();if(!ing){if(Math.hypot(fox.x+.35,fox.z+2.35)>.35)fox.goTo(-.35,-2.35);return;}
  if(ing==='water'){const p=[pot1,pot2].find(x=>x.group.visible&&x.present&&x.state==='empty'&&!x.water);
   if(p)fox.goTo(p.ax,p.az,()=>interact(fox,p));return;}
  const crate=stations.find(x=>x.id===ing);
@@ -1935,7 +1945,7 @@ function setupInteract(mode){if(mode==='act'){setupRotate();return;}
  else{const s=nearestMovable();if(s)setupPickup(s);else toast('走近設備按「搬起」');}}
 function resetNightActors(){
  [player,fox,bear,robot].forEach(a=>{if(!a)return;a.setCarry(null);a.path=[];a.finalCb=null;a.onArrive=null;a.moving=false;a.working=false;});
- fox.x=.15;fox.z=-2.35;fox.tx=fox.x;fox.tz=fox.z;
+ fox.x=-.35;fox.z=-2.35;fox.tx=fox.x;fox.tz=fox.z;
  if(bear){bear.x=.15;bear.z=1.55;bear.tx=bear.x;bear.tz=bear.z;}
  if(robot){robot.x=.15;robot.z=2.35;robot.tx=robot.x;robot.tz=robot.z;}}
 function normalizePlates(){
@@ -2087,7 +2097,7 @@ const CARDS_F=[
 {id:'eggFest',name:'食物卡・蛋料理節',desc:'含蛋的菜售價 +25%',apply:()=>{G.ingPriceMul.egg=(G.ingPriceMul.egg||1)*1.25;}},
 {id:'mushFest',name:'食物卡・菇菇季',desc:'含蘑菇的菜售價 +35%',apply:()=>{G.ingPriceMul.mushroom=(G.ingPriceMul.mushroom||1)*1.35;}},
 {id:'cheeseFest',name:'食物卡・起司狂熱',desc:'含起司的菜售價 +35%',apply:()=>{G.ingPriceMul.cheese=(G.ingPriceMul.cheese||1)*1.35;}}];
-function showShop(){hideAll();$('shop').style.display='flex';
+function showShop(){hideAll();$('shop').style.display='flex';_overlayGuardUntil=Date.now()+450;if(document.activeElement)document.activeElement.blur();
 $('shopTitle').textContent='第 '+G.night+' 晚打烊・擴建';
 G.shopOffers=null;G.researched=false;
 const box=$('shopCards');box.innerHTML='';refreshLayoutUI();
@@ -2111,14 +2121,16 @@ return;}
 showShopCards();}
 function blueprintCost(item,upgraded){let c=upgraded?Math.floor(item.cost()*.7):item.cost();
 if(G.cabinet&&G.cabinet.id===item.id&&G.cabinet.discount)c=Math.max(1,Math.ceil(c*G.cabinet.discount));return c;}
-let _shopBusy=false;
+let _shopBusy=false,_overlayGuardUntil=0;
+function overlayGuarded(){return Date.now()<_overlayGuardUntil;}
 function confirmShopCard(btn,label){
+ if(overlayGuarded())return false;
  if(btn.dataset.armed==='1'){btn.dataset.armed='';return true;}
  document.querySelectorAll('#shopCards .card').forEach(x=>{x.dataset.armed='';x.classList.remove('armed');});
  btn.dataset.armed='1';btn.classList.add('armed');
  const em=btn.querySelector('em');if(em){if(!btn.dataset.origEm)btn.dataset.origEm=em.textContent;em.textContent=label+' 再點一次確認';}
  setTimeout(()=>{if(btn.isConnected&&btn.dataset.armed==='1'){btn.dataset.armed='';btn.classList.remove('armed');
-  const e2=btn.querySelector('em');if(e2&&btn.dataset.origEm)e2.textContent=btn.dataset.origEm;}},3500);
+  const e2=btn.querySelector('em');if(e2&&btn.dataset.origEm)e2.textContent=btn.dataset.origEm;}},12000);
  return false;}
 function buyBlueprint(id,upgraded){if(_shopBusy||G.state!=='shop')return;
 const item=SHOP.find(x=>x.id===id);if(!item||!item.can())return;
@@ -2158,14 +2170,14 @@ log('藍圖存入櫃子：'+item.name);saveGame();showShopCards();});});
 cardBtn('<b>存錢打烊</b><span>什麼都不買，進入下一晚</span><em>免費</em>',false,
 ()=>{if(_shopBusy||G.state!=='shop')return;_shopBusy=true;G.shopOffers=null;G.night++;
 refreshStations();saveGame();_shopBusy=false;startNight();});}
-function refreshLayoutUI(){applyLayout();
+function refreshLayoutUI(){
 const names={tomato:'番茄箱',egg:'蛋箱',mushroom:'蘑菇箱',cheese:'起司箱',bacon:'培根箱',cut:'切菜台',pot1:'鍋子1',pot2:'鍋子2',sink:'水槽',bin:'垃圾桶'};
 ['layoutA','layoutB'].forEach((id,idx)=>{const sel=$(id);if(!sel)return;const old=sel.value;sel.innerHTML='';
 movableStations().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.label;sel.appendChild(o);});
 sel.value=old&&movableStations().some(s=>s.id===old)?old:(idx?'pot1':'prep');});
 const b=layoutBonus();
 $('layoutInfo').textContent='開店前設置階段可自由搬移／旋轉設備；這裡也可交換兩台。佈置加成：煮菜 x'+b.cook.toFixed(2)+'、燒焦緩衝 x'+b.burn.toFixed(2)+'（切菜桌鄰鍋更快，水槽鄰鍋更耐燒）';}
-function finish(){G.state='finish';hideAll();$('finish').style.display='flex';
+function finish(){G.state='finish';hideAll();$('finish').style.display='flex';_overlayGuardUntil=Date.now()+450;if(document.activeElement)document.activeElement.blur();
 const cleared=!G.failed&&G.night>=TOTAL_NIGHTS;
 const score=G.served*10+G.coins+G.reputation*80-scalePoints()*2-G.lost*8;
 const stars=!cleared?0:score>=1250?3:score>=900?2:score>=600?1:0;
@@ -2235,6 +2247,7 @@ function inputBlocked(){const a=document.activeElement;
  return a&&(['INPUT','TEXTAREA','SELECT'].includes(a.tagName))||
  ['rules','tutorial','shop','hubPage','finish','home'].some(id=>$(id).style.display==='flex');}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+ if([' ','enter','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&inputBlocked())e.preventDefault();
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
  if(e.repeat||inputBlocked())return;
  if(k===' '||k==='j')pressAct('key:'+k);
@@ -2389,7 +2402,7 @@ player.g=ng;scene.add(ng);if(player.carry)player.setCarry(player.carry);
 if(player.diamond)player.diamond.children.forEach(m=>m.material.color.setHex(SETUP.color));}
 function slotInfo(i){try{const raw=localStorage.getItem('nightDinerSaveV2_slot'+i)||
 (i===1?localStorage.getItem('nightDinerSaveV2'):null);if(!raw)return null;
-const d=JSON.parse(raw);return '第 '+d.night+' 晚・金幣 '+d.coins+'・送出 '+d.served+' 道';}catch(e){return null;}}
+const d=JSON.parse(raw);return '第 '+d.night+' 晚・金幣 '+d.coins+'・送出 '+d.served+' 道'+(d.state==='shop'?'・打烊商店':d.state==='finish'?'・已結算':'');}catch(e){return null;}}
 
 /* ===== 總部大廳 3D 自由走動 ===== */
 const HUBX=40;
@@ -2423,7 +2436,7 @@ g.strokeStyle='#e8a13a';g.lineWidth=13;g.stroke();
 g.fillStyle=color;g.font='900 '+(text.length<=2?158:text.length<=4?132:104)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
 g.textAlign='center';g.textBaseline='middle';g.fillText(text,512,116);});
 const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-sp.scale.set(2.7,.58,1);sp.position.set(x,1.95,z);sp.renderOrder=6;hubGroup.add(sp);return sp;}
+sp.scale.set(1.9,.44,1);sp.position.set(x,1.95,z);sp.renderOrder=6;hubGroup.add(sp);return sp;}
 function hubZone(id,label,x,z){hubZones.push({id,label,x:HUBX+x,z});hubLabels.push(hubLabel(label,x,z));
 const ring=mesh(new THREE.RingGeometry(.42,.52,36),new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide,transparent:true,opacity:.85}),x,.03,z);
 ring.rotation.x=-Math.PI/2;ring.castShadow=false;hubGroup.add(ring);}
@@ -2502,7 +2515,7 @@ g.fillText('READY',256,118);});
 const readyFloor=mesh(new THREE.BoxGeometry(2.4,.04,2.7),
 new THREE.MeshBasicMaterial({map:readyTex}),-6.9,.03,4.05);
 readyFloor.castShadow=false;hubGroup.add(readyFloor);
-hubZone('garage','開始 READY',-6.7,3.0);
+hubZone('garage','開始 READY',-6.9,4.0);
 /* 左邊開始區:道具架(只有道具,沒有刀具) */
 const propShelf=new THREE.Group();propShelf.position.set(-5.55,0,-3.6);hubGroup.add(propShelf);
 propShelf.add(box(.55,1.5,1.7,0x5a3a26,0,.75,0));
@@ -2665,7 +2678,7 @@ player.setCarry(null);player.g.scale.setScalar(1.02);player.x=HUBX-0.4;player.z=
 player.face=Math.PI;player.g.visible=true;
 scene.background=new THREE.Color(0x141c30);scene.fog=new THREE.Fog(0x141c30,34,60);
 camPos();
-$('hubBar').textContent='🏮 總部大廳｜'+SETUP.name+'｜存檔格 '+SETUP.slot+'｜'+
+$('hubBar').textContent='🏮 總部大廳｜'+SETUP.name+'｜存檔格 '+SETUP.slot+(slotInfo(SETUP.slot)?'（'+slotInfo(SETUP.slot)+'）':'（空）')+'｜'+
 DISHES[SETUP.dish].name.replace(/^\S+\s/,'')+'＋'+MAPS[SETUP.map].name.replace(/^\S+\s/,'');
 $('hubBar').style.display='block';$('hud').style.display='none';
 toast('總部：左下 READY 開始｜下方任務選擇｜右邊臥室｜上方測試做菜');
@@ -2740,11 +2753,12 @@ else if(z==='tutorial'){hideAll();$('tutorial').style.display='flex';}
 else if(z==='practice'){startFromHub(true);}
 else if(z==='garage'){hideAll();$('hubPage').style.display='flex';
 $('hubPageTitle').textContent='🚪 開始區';$('hubPageSub').textContent=
-'加盟 Lv.'+META.franchise+'｜存檔格 '+SETUP.slot+'｜'+DISHES[SETUP.dish].name+'｜'+MAPS[SETUP.map].name+'｜'+SCENES[SETUP.scene].name+'｜道具：'+PROPS[SETUP.prop||'none'].name;
+'加盟 Lv.'+META.franchise+'｜存檔格 '+SETUP.slot+(slotInfo(SETUP.slot)?'（有存檔：'+slotInfo(SETUP.slot)+'，READY 將續局）':'（空存檔，READY 開新局）')+'｜'+DISHES[SETUP.dish].name+'｜'+MAPS[SETUP.map].name+'｜'+SCENES[SETUP.scene].name+'｜道具：'+PROPS[SETUP.prop||'none'].name;
 $('hubPageBody').innerHTML='<div class="readyScene"><div style="font-size:54px">👨‍🍳</div>'+
 '<div class="readyLine"></div><div class="readyZone">READY</div></div>'+
-'<button class="mainBtn" id="btnReadyStart">站上 Ready・開局</button>';
-$('btnReadyStart').onclick=()=>startFromHub(false);}}
+'<button class="mainBtn" id="btnReadyStart">站上 Ready・'+(slotInfo(SETUP.slot)?'續局':'開局')+'</button>'+(slotInfo(SETUP.slot)?'<button class="subBtn" id="btnReadyNew">開新局（清除此格存檔）</button>':'');
+$('btnReadyStart').onclick=()=>startFromHub(false);
+const rn=$('btnReadyNew');if(rn)rn.onclick=()=>{if(rn.dataset.armed!=='1'){rn.dataset.armed='1';rn.textContent='再點一次確認清除存檔開新局';setTimeout(()=>{rn.dataset.armed='';},12000);return;}try{localStorage.removeItem('nightDinerSaveV2');localStorage.removeItem('nightDinerSaveV2_slot'+SETUP.slot);}catch(e){}refreshContinueBtn();startFromHub(false);};}}
 function startFromHub(practice){
 if(practice){G.practice=true;G.signature=SETUP.dish==='soup'?'soup':SETUP.dish==='mushCheese'?'mushCheese':'baconRice';
 G._pracPrev={mush:G.hasMush,cheese:G.hasCheese,coins:G.coins,cleanPlates:G.cleanPlates,
@@ -2797,7 +2811,7 @@ function showRules(long){$('rulesBody').textContent=long?RULES_LONG:RULES_SHORT;
 $('btnStart').onclick=()=>{beep(760,.1);
 if(!localStorage.getItem('nightDinerTutorialSeen')){hideAll();$('tutorial').style.display='flex';}
 else showHub();};
-$('btnContinue').onclick=()=>showHub();
+$('btnContinue').onclick=()=>continueGame();
 $('btnTutorial').onclick=()=>{hideAll();$('tutorial').style.display='flex';};
 $('btnCloseTutorial').onclick=()=>{try{localStorage.setItem('nightDinerTutorialSeen','1');}catch(e){}
 $('tutorial').style.display='none';showHub();};
@@ -2813,15 +2827,15 @@ $('btnCloseRules').onclick=()=>{$('rules').style.display='none';};
 $('btnLayoutSwap').onclick=()=>{const a=stations.find(s=>s.id===$('layoutA').value),b=stations.find(s=>s.id===$('layoutB').value);
 if(!a||!b||a===b)return;const pa={x:a.x,z:a.z,r:a.group.rotation.y},pb={x:b.x,z:b.z,r:b.group.rotation.y};
 setStationPos(a,pb.x,pb.z,pb.r);setStationPos(b,pa.x,pa.z,pa.r);
-const bad=setupPlaceValid(a,a.x,a.z,a.group.rotation.y)||setupPlaceValid(b,b.x,b.z,b.group.rotation.y);
+const bad=[a,b].some(s=>movableStations().some(o=>o!==s&&o!==a&&o!==b&&Math.hypot(o.x-s.x,o.z-s.z)<.82))?'位置重疊':null;
 if(bad){setStationPos(a,pa.x,pa.z,pa.r);setStationPos(b,pb.x,pb.z,pb.r);toast('不能交換：'+bad);return;}
 saveEquipmentLayout();refreshLayoutUI();log('佈置交換：'+a.label+' ⇄ '+b.label);saveGame();toast('站台位置已交換');};
 $('btnSetupRotate').onclick=()=>setupRotate();
 $('btnSetupReset').onclick=()=>{setupCancel();resetEquipmentLayout();saveEquipmentLayout();if(!G.practice)saveGame();toast('⟲');updatePrompt();};
 $('btnSetupOpen').onclick=()=>confirmSetup();
-$('btnOvertime').onclick=()=>startOvertime();
-$('btnFranchise').onclick=()=>franchiseNewStore();
-$('btnFinishHub').onclick=()=>showHub();
+$('btnOvertime').onclick=()=>{if(overlayGuarded())return;startOvertime();};
+$('btnFranchise').onclick=()=>{if(overlayGuarded())return;franchiseNewStore();};
+$('btnFinishHub').onclick=()=>{if(overlayGuarded())return;showHub();};
 $('btnAgain').onclick=()=>{try{localStorage.removeItem('nightDinerSaveV2');
 localStorage.removeItem('nightDinerSaveV2_slot'+SETUP.slot);}catch(e){}location.reload();};
 /* 訂單泡泡投影 */
@@ -3023,7 +3037,7 @@ toast('燒焦了！丟水槽');beep(220,.25);}}});
 [...G.customers].forEach(c=>{
 if(G.state!=='play')return;
 if(c.state==='thinking'){c.thinkT-=dt;if(c.thinkT<=0){c.state='readyOrder';c._bubKey='';updatePrompt();}}
-else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.22;
+else if(c.state==='readyOrder'&&!G.practice){c.patience-=dt*.12;
  if(c.patience<=0){c.state='leave';c.bubble.style.display='none';G.combo=0;G.lost++;G.lostTonight++;
  G.nightFailed=true;c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));endNight();}}
 else if(c.state==='eat'){c.eatT-=dt;
@@ -3032,7 +3046,7 @@ c.a.baseY=0;c.a.sitting=false;c.a.goTo(-4.4,3.15,()=>removeCustomer(c));}}
 else if(c.state==='wait'&&!G.practice){
 const tableOf=seat=>[0,2,4].includes(seat)?0:1;
 const mateEating=G.customers.some(o=>o!==c&&o.state==='eat'&&tableOf(o.seat)===tableOf(c.seat));
-c.patience-=dt*(mateEating?2.5:1)*(G.closing?.55:1); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
+c.patience-=dt*(mateEating?1.8:1)*(G.closing?.55:1); /* 同桌先送一人,其餘耐心快掉:整桌一起送 */
 if(c.patience<=0){c.state='leave';c.bubble.style.display='none';
 G.combo=0;G.lost++;G.lostTonight++;log('客人耐心歸零，今晚失敗');
 toast('客人耐心歸零，今晚失敗！');beep(220,.3);
@@ -3083,14 +3097,14 @@ lampLights.forEach((l,i)=>{l.intensity=.66+Math.sin(tGlob*7+i*2)*.05;});
 if((frame.n=(frame.n||0)+1)%5===0)placeBubbles();
 followCam(dt);renderer.render(scene,camera);}
 applyLayout();refreshStations();applyScene();applyMapSetup();G.quota=quotaFor(1);updateHUD();hideAll();$('home').style.display='flex';
-try{if(localStorage.getItem('nightDinerSaveV2'))$('btnContinue').style.display='block';}catch(e){}
+refreshContinueBtn();
 requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);camPos();});
 window.__game={G,player,fox,stations,pot1,pot2,stCut,startNight,endNight,playerInteract,
 interact,serveAt,spawnCustomer,setWhite,updateHUD,saveGame,loadGame,applyLayout,showShop,showShopCards,
 layoutBonus,unlockedRecipes,quotaFor,rentFor,scaleName,SHOP,TRAITS,RECIPES,stFaucet,stRack,stPrep,stCabinet,stResearch,refreshChopBar,BRANCHES,BRANCH_NAMES,greetCustomer,aiFrontWork,enterHub3D,
-META,addDecorPoint,startOvertime,franchiseNewStore,stBlueprintDesk,stDiscountDesk,stCopyDesk,enterSetup,confirmSetup,setupPickup,setupPlace,setupRotate,resetEquipmentLayout,movableStations,get setupHeld(){return setupHeld;},setupCandidate,nearestStation,placeBubbles,beginNight,pressAct,releaseAct,actHoldSources,tryStartHold,holdableStation,clearHoldAndInput,joy,keys,get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,THREE,scene,makeIngredient,makeDish,refreshPotVisual,steamPool,stBacon,stBin,stSink,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,colliders,hubRoute,get hubPath(){return hubPath;},refreshOffice,hubGroup,world,camera,camPos,followCam,tapMarker,routePoints,nearestMovable,tapActionFor,customerApproach,normalizePlates,clearTransientKitchen,confirmShopCard,buyBlueprint,get camC(){return[camCX,camCZ];}};
+META,addDecorPoint,startOvertime,franchiseNewStore,stBlueprintDesk,stDiscountDesk,stCopyDesk,enterSetup,confirmSetup,setupPickup,setupPlace,setupRotate,resetEquipmentLayout,movableStations,get setupHeld(){return setupHeld;},setupCandidate,nearestStation,placeBubbles,beginNight,pressAct,releaseAct,actHoldSources,tryStartHold,holdableStation,clearHoldAndInput,joy,keys,get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,THREE,scene,makeIngredient,makeDish,refreshPotVisual,steamPool,stBacon,stBin,stSink,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,colliders,hubRoute,get hubPath(){return hubPath;},refreshOffice,hubGroup,world,camera,camPos,followCam,tapMarker,routePoints,nearestMovable,tapActionFor,customerApproach,normalizePlates,clearTransientKitchen,confirmShopCard,buyBlueprint,continueGame,refreshContinueBtn,overlayGuarded,get camC(){return[camCX,camCZ];}};
 window.__ready=true;
 </script>
 
