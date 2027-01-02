@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>深夜食堂急單・真3D版</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#221410;
@@ -163,20 +163,14 @@ linear-gradient(180deg,#6fa8c9 0 55%,#4a7a9e 55%)}
 <div id="hubBar">🏮 總部大廳</div><div id="toast"></div><div id="prompt"></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="btnAct">互動</button>
-<div class="overlay" id="home"><div class="menuScene">
-<div class="foodWall">🍅<br>🍳<br>🍄<br>🧀<br>🍜<br>🥟</div>
-<div class="panel menuCenter">
-<h1>深夜食堂急單</h1><p>真3D版・立體餐廳</p>
-<p>15 晚經營：一開始簡約，靠擴建把小店做大<br>
-拿食材 → 切菜 → 下鍋 → 送餐；每晚有配額與租金</p>
-<button class="mainBtn" id="btnStart">▶ 開始</button>
+<div class="overlay" id="home"><div class="menuSimple">
+<div class="menuTitle"><span class="menuLantern">🏮</span><h1>深夜食堂<span class="menuSeal">急單</span></h1></div>
+<div class="menuBtns">
+<button class="mainBtn menuStart" id="btnStart">▶ 開始</button>
 <button class="subBtn" id="btnContinue" style="display:none">繼續經營</button>
-<button class="subBtn" id="btnTutorial">新手教學</button>
-<button class="subBtn" id="btnRules">看規則</button>
-<div class="playerPlate">👨‍🍳 玩家 <input id="playerName" maxlength="10" value="主廚"></div>
-</div>
-<div class="foodWall">🍤<br>🍰<br>🍺<br>🍙<br>🍲<br>🍮</div>
-</div></div>
+<div class="menuRow"><button class="subBtn" id="btnTutorial">教學</button><button class="subBtn" id="btnRules">規則</button></div>
+<div class="playerPlate menuName">👨‍🍳 <input id="playerName" maxlength="10" value="主廚"></div>
+</div></div></div>
 <div class="overlay" id="shop"><div class="panel">
 <h2 id="shopTitle">打烊擴建</h2><p id="shopSub"></p><div id="shopCards"></div>
 <div id="layoutBox"><b>打烊佈置</b><p id="layoutInfo" style="font-size:13px"></p>
@@ -240,8 +234,8 @@ else if(a>1.4){camera.fov=42;camera.position.set(0,10.9,7.6);camera.lookAt(0,0,0
 else{camera.fov=48;camera.position.set(0,12.4,8.7);camera.lookAt(0,0,0.05);}
 camera.updateProjectionMatrix();}
 camPos();
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a6a4a,.58));
-const key=new THREE.DirectionalLight(0xfff0d6,.55);key.position.set(5,10,6);key.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xffe3ba,0x3d2413,.46));
+const key=new THREE.DirectionalLight(0xffc98a,.42);key.position.set(5,10,6);key.castShadow=true;
 key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;
 key.shadow.camera.top=9;key.shadow.camera.bottom=-9;scene.add(key);
 const lampLights=[];
@@ -274,7 +268,7 @@ g.strokeStyle='rgba(120,78,36,.45)';for(let k=0;k<5;k++){g.beginPath();
 g.moveTo(0,i*32+5+k*6);g.bezierCurveTo(80,i*32+2+k*6,170,i*32+9+k*6,256,i*32+5+k*6);g.stroke();}}},4,1);
 const gridTex=canvasTex(128,128,(g)=>{g.fillStyle='#a8d4e6';g.fillRect(0,0,128,128);
 g.fillStyle='#8fc3da';g.fillRect(64,0,64,64);g.fillRect(0,64,64,64);
-g.strokeStyle='rgba(70,110,130,.55)';g.lineWidth=4;g.strokeRect(0,0,128,128);
+g.strokeStyle='rgba(120,88,50,.55)';g.lineWidth=4;g.strokeRect(0,0,128,128);
 g.beginPath();g.moveTo(64,0);g.lineTo(64,128);g.moveTo(0,64);g.lineTo(128,64);g.stroke();},2,3.5);
 const woodGridTex=canvasTex(128,128,(g)=>{g.fillStyle='#b57f45';g.fillRect(0,0,128,128);
 g.fillStyle='#a8733c';g.fillRect(64,0,64,64);g.fillRect(0,64,64,64);
@@ -330,7 +324,7 @@ const shade=cone(.3,.28,0xc9503c,0,2.28,0);g.add(shade);
 const bulb=sph(.11,0xffd9a0,0,2.16,0);
 bulb.material=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffaa33,emissiveIntensity:1.6,roughness:.4});
 g.add(bulb);g.position.set(x,0,z);lampGroup.add(g);
-const pl=new THREE.PointLight(0xffb066,.55,11);pl.position.set(x,3.6,z);scene.add(pl);lampLights.push(pl);}
+const pl=new THREE.PointLight(0xffa050,.9,12);pl.position.set(x,3.6,z);scene.add(pl);lampLights.push(pl);}
 addLamp(-4.6,-3.3);addLamp(0.6,-3.3);addLamp(4.6,-3.3);
 /* 燈籠串 */
 const lanterns=[];
@@ -688,6 +682,7 @@ function makeFox(){return makePlateUp(0xf08a24,{icon:'fox',eyes:true,apron:0x5f9
 function makeBear(){return makePlateUp(0x8a5a36,{icon:'bear',eyes:true,apron:0x2f8f86,ring:0x2f8f86,wide:1.18});}
 function makeGuest(){return makePlateUp(0xf7b733,{skin:0xf7b733});} // 客人均一橘黃無五官
 function makeCatGuest(){return makeGuest();}
+function makePracticeCat(){const g=makePlateUp(0xf2e3c2,{icon:'fox',eyes:true,ring:0xe8a13a});const tail=cyl(.04,.03,.55,0xc75b00,.32,.55,-.3,8);tail.rotation.x=.9;tail.rotation.z=-.5;g.add(tail);return g;}
 function makeGrandma(){return makeGuest();}
 function makeSalaryman(){return makeGuest();}
 function makeRobotK(){return makePlateUp(0x9fb4c4,{icon:'robot',skin:0xc9d4dd,ring:0x5a8ab0});}
@@ -786,7 +781,15 @@ pot2.group.visible=G.hasPot2;decorGroup.visible=G.hasDecor;
 seatGroups.forEach((g,i)=>g.visible=i<G.seats);}
 function stationActive(s){return s.group.visible;}
 /* 客人 */
-function spawnCustomer(){const free=[];for(let i=0;i<G.seats;i++)
+function spawnCustomer(){
+if(G.practice){if(G.customers.length)return;
+const recipe=RECIPES.find(r=>r.id===G.signature)||unlockedRecipes()[0];
+const a=actor(makePracticeCat,-4.4,4.4,1);
+const c={a,seat:0,recipe,orders:[recipe],type:'cat',priceMul:1,patience:9999,maxPat:9999,state:'enter',bubble:document.createElement('div')};
+c.bubble.className='bubble';document.body.appendChild(c.bubble);G.customers.push(c);
+const sp=SEATS[0];a.goTo(sp.x,sp.z,()=>{c.state='wait';a.face=sp.f;a.tx=sp.x;a.tz=sp.z;a.x=sp.x;a.z=sp.z;a.baseY=.42;});
+return;}
+const free=[];for(let i=0;i<G.seats;i++)
 if(!G.customers.some(c=>c.seat===i))free.push(i);
 if(!free.length)return;
 const seat=free[Math.floor(Math.random()*free.length)];
@@ -881,18 +884,18 @@ if(carry.burnt)return '燒焦的不能送，丟水槽';
 if(!best)return '這位客人點的是'+nearest.recipe.name;
 const chainMul=1+Math.min(G.combo,10)*.05;
 const ingMul=Math.max(1,...best.recipe.ings.map(i=>G.ingPriceMul[i]||1));
-const gain=Math.round(best.recipe.price*G.priceMul*best.priceMul*chainMul*masteryBonus(best.recipe.id)*ingMul);
-G.coins+=gain;G.combo++;G.served++;G.servedTonight++;G.revenueTonight+=gain;
-G.recipeCounts[best.recipe.id]=(G.recipeCounts[best.recipe.id]||0)+1;
+const gain=G.practice?0:Math.round(best.recipe.price*G.priceMul*best.priceMul*chainMul*masteryBonus(best.recipe.id)*ingMul);
+if(!G.practice){G.coins+=gain;G.combo++;G.served++;G.servedTonight++;G.revenueTonight+=gain;
+G.recipeCounts[best.recipe.id]=(G.recipeCounts[best.recipe.id]||0)+1;}
 actorObj.setCarry(null);
-log('送出'+best.recipe.name+' +'+gain+'金幣');beep(880,.12);
-toast(best.recipe.name+' 送出！+'+gain+' 金幣（連鎖x'+G.combo+'）');
+beep(880,.12);
+if(G.practice){log('練習送出'+best.recipe.name);toast('🐱 貓客人慢慢吃…不計配額');}
+else{log('送出'+best.recipe.name+' +'+gain+'金幣');toast(best.recipe.name+' 送出！+'+gain+' 金幣（連鎖x'+G.combo+'）');}
 for(let i=0;i<6;i++)puff(best.a.x,1.5,best.a.z,true);
 best.orders.shift();
 if(best.orders.length){best.recipe=best.orders[0];best.patience=Math.max(best.patience,best.maxPat*.7);
 toast('大胃客人還要一份'+best.recipe.name);}
-else{best.state='leave';best.bubble.style.display='none';G.dirtyPlates++;
-best.a.baseY=0;best.a.goTo(-4.4,4.4,()=>removeCustomer(best));}
+else{best.state='eat';best.eatT=G.practice?7:2.2;} /* 客人慢慢吃,吃完才留髒盤離開 */
 updateHUD();return '送餐成功';}
 function nearestStation(a){let best=null,bd=1.65;
 stations.forEach(s=>{if(!stationActive(s))return;
@@ -949,16 +952,19 @@ else if(G.dirtyPlates>0&&(G.cleanPlates<2||ready))srv.goTo(stSink.ax,stSink.az,(
 function bearThink(dt){serverThink(bear,bearAI,dt);}
 function robotThink(dt){serverThink(robot,robotAI,dt);}
 /* ===== 流程 ===== */
-function updateHUD(){$('hudNight').textContent='第 '+G.night+' / '+TOTAL_NIGHTS+' 晚';
+function updateHUD(){
+if(G.practice){$('hudNight').textContent='🍳 練習廚房';$('hudQuota').textContent='不計配額・🐱 貓客人點招牌菜';
+$('hudRep').textContent='';$('hudTime').textContent='🌙 深夜';}
+else{$('hudNight').textContent='第 '+G.night+' / '+TOTAL_NIGHTS+' 晚';
 $('hudQuota').textContent='配額 '+G.servedTonight+'/'+G.quota+'・收入 '+G.revenueTonight+'/'+revenueQuotaFor(G.night);
-$('hudRep').textContent='口碑 '+'♥'.repeat(Math.max(0,G.reputation));
+$('hudRep').textContent='口碑 '+'♥'.repeat(Math.max(0,G.reputation));}
 $('hudCoins').textContent='🪙 '+G.coins;
 $('hudPlates').textContent='盤子 乾淨'+G.cleanPlates+'・髒'+G.dirtyPlates;
 if(typeof refreshPlates==='function')refreshPlates();
 $('hudCombo').textContent=G.combo>1?'連鎖 x'+G.combo:'';$('hudCombo').style.display=G.combo>1?'':'none';
-const t=Math.max(0,Math.ceil(G.timeLeft));
+if(!G.practice){const t=Math.max(0,Math.ceil(G.timeLeft));
 $('hudTime').textContent='⏰ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-$('hudTime').style.color=t<=10&&G.state==='play'?'#ff8a7a':'#fff3df';}
+$('hudTime').style.color=t<=10&&G.state==='play'?'#ff8a7a':'#fff3df';}}
 function startNight(){exitHub3D();G.state='play';G.timeLeft=nightLength();G.spawnT=0.4;
 G.servedTonight=0;G.revenueTonight=0;G.lostTonight=0;G.quota=quotaFor(G.night);G.combo=0;
 [player,fox].forEach(a=>{a.setCarry(null);});
@@ -967,7 +973,8 @@ if(bear)bear.setCarry(null);if(robot)robot.setCarry(null);
 G.cleanPlates=Math.max(0,G.totalPlates-G.dirtyPlates);
 stCut.item=null;if(stCut.visual){stCut.group.remove(stCut.visual);stCut.visual=null;}
 refreshStations();hideAll();updateHUD();
-toast('第 '+G.night+' 晚開店！配額 '+G.quota+' 道');log('開店，配額'+G.quota+'道');saveGame();}
+if(G.practice){toast('🍳 練習廚房：貓客人點招牌菜，不計配額');log('練習廚房');}
+else{toast('第 '+G.night+' 晚開店！配額 '+G.quota+' 道');log('開店，配額'+G.quota+'道');saveGame();}}
 function endNight(){if(G.state!=='play')return;if(G.practice){G.practice=false;showHub();return;}G.state='shop';
 [...G.customers].forEach(removeCustomer);
 const rent=rentFor(G.night);G.coins-=rent;
@@ -1159,7 +1166,7 @@ baconRice:{name:'🍳 培根蛋炒飯',desc:'蛋＋蛋＋番茄，招牌炒飯�
 const MAPS={small:{name:'🏠 小店 10×7',desc:'初始小店，2 張餐桌，動線最短'},
 long:{name:'🚶 長形店',desc:'長形動線，主廚跑速 +10%，鏡頭拉遠'},
 dual:{name:'🍽️ 雙區店',desc:'雙用餐區，開局 3 張餐桌，隔間分區'}};
-const SCENES={street:{name:'🌃 深夜街道',desc:'暖燈街道，經典深夜感',bg:0x2e3a5c,fog:0x2e3a5c},
+const SCENES={street:{name:'🌃 深夜街道',desc:'暖燈街道，經典深夜感',bg:0x1d2438,fog:0x1d2438},
 rain:{name:'🌧️ 雨夜',desc:'雨聲夜晚，客人耐心 +8%',bg:0x33424f,fog:0x33424f},
 snow:{name:'❄️ 雪夜',desc:'雪夜小店，售價 +5%',bg:0x8fa8c8,fog:0xa8bfd8}};
 const OUTFITS=[0xe8483f,0x2f8f86,0xf08a24,0x7a4fa3,0x3d6bff,0xe86aa8];
@@ -1167,7 +1174,7 @@ const HATS={chef:'👨‍🍳 廚師帽',bandana:'🧕 頭巾',cat:'🐱 貓耳'
 let partition=null,weatherPts=null;
 function applyScene(){const sc=SCENES[SETUP.scene]||SCENES.street;
 scene.background=new THREE.Color(sc.bg);scene.fog=new THREE.Fog(sc.fog,30,55);
-if(typeof yard!=='undefined')yard.material.color.setHex(SETUP.scene==='snow'?0xdfe9f5:SETUP.scene==='rain'?0x3d4a42:0x3a4a6b);
+if(typeof yard!=='undefined')yard.material.color.setHex(SETUP.scene==='snow'?0xdfe9f5:SETUP.scene==='rain'?0x252e2a:0x20283c);
 if(weatherPts){scene.remove(weatherPts);weatherPts=null;}
 if(SETUP.scene!=='street'){const n=500,pos=new Float32Array(n*3);
 for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*22;pos[i*3+1]=Math.random()*9;pos[i*3+2]=(Math.random()-.5)*16;}
@@ -1322,7 +1329,7 @@ fox.g.visible=false;if(bear)bear.g.visible=false;if(robot)robot.g.visible=false;
 G.customers.forEach(c=>c.bubble.style.display='none');
 player.setCarry(null);player.x=HUBX;player.z=3.1;player.tx=player.x;player.tz=player.z;
 player.face=Math.PI;player.g.visible=true;
-scene.background=new THREE.Color(0x2e3a5c);scene.fog=new THREE.Fog(0x2e3a5c,34,60);
+scene.background=new THREE.Color(0x232b42);scene.fog=new THREE.Fog(0x232b42,34,60);
 const a=innerWidth/innerHeight;
 camera.fov=a<0.8?58:44;camera.position.set(HUBX,a<0.8?15.5:12.2,a<0.8?10.5:8.4);
 camera.lookAt(HUBX,0,.15);camera.updateProjectionMatrix();
@@ -1400,6 +1407,11 @@ $('hubPageBody').innerHTML='<div class="readyScene"><div style="font-size:54px">
 '<button class="mainBtn" id="btnReadyStart">站上 Ready・開局</button>';
 $('btnReadyStart').onclick=()=>startFromHub(false);}}
 function startFromHub(practice){
+if(practice){G.practice=true;G.signature=SETUP.dish==='soup'?'soup':SETUP.dish==='mushCheese'?'mushCheese':'baconRice';
+G._pracPrev={mush:G.hasMush,cheese:G.hasCheese};
+if(G.signature==='mushCheese'){G.hasMush=true;G.hasCheese=true;}
+[...G.customers].forEach(removeCustomer);
+applyScene();applyMapSetup();refreshStations();$('btnHub').style.display='';startNight();return;}
 if(!practice&&slotInfo(SETUP.slot)&&loadGame()){hideAll();applyScene();applyMapSetup();
 if(G.state==='shop'){showShop();}else startNight();return;}
 // 新局:套用布告欄設定
@@ -1415,12 +1427,12 @@ SETUP.dish==='mushCheese'?'mushCheese':'baconRice';
 player.speed=SETUP.map==='long'?3.75:3.4;
 G.practice=!!practice;applyScene();applyMapSetup();refreshStations();
 $('btnHub').style.display=practice?'':'none';
-startNight();if(practice)toast('練習廚房：不計配額，右上「回大廳」離開');}
+startNight();}
 document.querySelectorAll('.zone').forEach(b=>b.onclick=()=>openZone(b.dataset.zone));
 const _pn=$('playerName');if(_pn){_pn.value=SETUP.name||'主廚';
 _pn.onchange=()=>{SETUP.name=_pn.value.trim()||'主廚';saveSetup();refreshHub();};}
 $('btnHubBack').onclick=showHub;
-$('btnHub').onclick=()=>{G.practice=false;[...G.customers].forEach(removeCustomer);showHub();};
+$('btnHub').onclick=()=>{G.practice=false;if(G._pracPrev){G.hasMush=G._pracPrev.mush;G.hasCheese=G._pracPrev.cheese;G._pracPrev=null;refreshStations();}[...G.customers].forEach(removeCustomer);showHub();};
 
 /* 按鈕 */
 const RULES_SHORT='拿食材→切菜→下鍋→送客。每晚達成配額並付租金；未達扣口碑。打烊三選一擴建，可交換站台佈置。急客耐心少但付更多；大胃要兩道；挑食只點高價菜。連鎖與菜譜熟練提高收入。';
@@ -1449,13 +1461,17 @@ $('btnCloseHistory').onclick=()=>{$('history').style.display='none';};
 $('btnAgain').onclick=()=>{try{localStorage.removeItem('nightDinerSaveV2');}catch(e){}location.reload();};
 /* 訂單泡泡投影 */
 function placeBubbles(){G.customers.forEach(c=>{
+if(c.state==='eat'){const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
+c.bubble.style.display='block';c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
+c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+c.bubble.innerHTML='<b>'+(c.type==='cat'?'🐱':'🍜')+' 慢慢吃…</b>';return;}
 if(c.state!=='wait'){c.bubble.style.display='none';return;}
 const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
 c.bubble.style.display='block';
 c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
 c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px'; // 相鄰座位泡泡上下錯開不重疊
 const pct=Math.max(0,c.patience/c.maxPat*100);
-const typeName=c.type==='rush'?'急客':c.type==='big'?'大胃 '+ (3-c.orders.length)+'/2':c.type==='picky'?'挑食':'';
+const typeName=c.type==='cat'?'🐱 練習貓客人':c.type==='rush'?'急客':c.type==='big'?'大胃 '+ (3-c.orders.length)+'/2':c.type==='picky'?'挑食':'';
 c.bubble.innerHTML=(typeName?'<em class="tag">'+typeName+'</em>':'')+'<b>'+c.recipe.name+'</b><span>'+
 c.recipe.ings.map(i=>ING[i].name).join('＋')+'</span>'+
 '<i><u style="width:'+pct+'%;background:'+(pct<30?'#e8483f':'#5f9e3a')+'"></u></i>';});}
@@ -1474,6 +1490,27 @@ const s=nearestStation(player);
 if(s){selRing.visible=true;selRing.position.x=s.ax;selRing.position.z=s.az;}
 else selRing.visible=false;
 el.textContent=s?('【'+s.label+'】按互動鈕'):'';}
+
+/* ===== 直屏鏡頭跟隨:人物置中,地圖超出螢幕,四邊夾住不露空白;橫屏一屏全圖 ===== */
+let camCX=null,camCZ=null;
+function followCam(dt){
+ const a=innerWidth/innerHeight;
+ if(a>=1){camCX=null;camCZ=null;return;} /* 橫屏:camPos一屏全圖,不跟隨 */
+ const hub=(typeof hubGroup!=='undefined'&&hubGroup.visible);
+ const b=hub?{x0:33.5,x1:46.5,z0:-4.5,z1:4.5}:{x0:-5,x1:5,z0:-3.5,z1:3.5};
+ const camY=10.5,camZo=7.5;camera.fov=50;
+ const dist=Math.hypot(camY,camZo);
+ const halfW=Math.tan(camera.fov*Math.PI/360)*dist*a; /* 畫面可見半寬(世界單位) */
+ const halfZ=Math.tan(camera.fov*Math.PI/360)*dist*1.12; /* 地面投影可見半深 */
+ const clampC=(v,lo,hi,half)=> (hi-lo<=half*2)?(lo+hi)/2:Math.max(lo+half,Math.min(hi-half,v));
+ const tx=clampC(player.x,b.x0,b.x1,halfW);
+ const tz=clampC(player.z,b.z0,b.z1,halfZ);
+ if(camCX===null||Math.hypot(tx-camCX,tz-camCZ)>2.2){camCX=tx;camCZ=tz;} /* 換場景/瞬移直接定位,不橫掃 */
+ else{const al=1-Math.exp(-Math.max(dt||.016,.001)*7);camCX+=(tx-camCX)*al;camCZ+=(tz-camCZ)*al;} /* 依時間平滑跟隨,低幀率也不落後 */
+ camera.position.set(camCX,camY,camCZ+camZo);
+ camera.lookAt(camCX,0,camCZ);
+ camera.updateProjectionMatrix();
+}
 /* ===== 主迴圈 ===== */
 let last=performance.now(),tGlob=0;
 function frame(now){requestAnimationFrame(frame);
@@ -1491,7 +1528,7 @@ updatePrompt();}
 if(G.state==='play'){
 G.timeLeft-=dt;if(G.timeLeft<=0){endNight();}
 G.spawnT-=dt;
-if(G.spawnT<=0){spawnCustomer();G.spawnT=(TEST?0.72:FAST?2.4:Math.max(3.1,7.2-G.night*.28))*G.spawnMul;}
+if(G.spawnT<=0){spawnCustomer();G.spawnT=G.practice?1.2:(TEST?0.72:FAST?2.4:Math.max(3.1,7.2-G.night*.28))*G.spawnMul;}
 let mx=joy.dx,mz=joy.dz;
 if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;
 if(keys['w']||keys['arrowup'])mz-=1;if(keys['s']||keys['arrowdown'])mz+=1;
@@ -1512,7 +1549,10 @@ else if(p.state==='ready'){p.timer-=dt;p.steamT-=dt;
 if(p.steamT<=0){puff(p.x,1.65,p.z);p.steamT=.3;}
 if(p.timer<=0){p.state='burnt';p.soup.material=M(0x2a2018);
 toast('燒焦了！丟水槽');beep(220,.25);}}});
-[...G.customers].forEach(c=>{if(c.state==='wait'){c.patience-=dt;
+[...G.customers].forEach(c=>{if(c.state==='eat'){c.eatT-=dt;
+if(c.eatT<=0){c.state='leave';c.bubble.style.display='none';G.dirtyPlates++;updateHUD();
+c.a.baseY=0;c.a.goTo(-4.4,4.4,()=>removeCustomer(c));}}
+else if(c.state==='wait'&&!G.practice){c.patience-=dt;
 if(c.patience<=0){c.state='leave';c.bubble.style.display='none';
 G.combo=0;G.lost++;G.lostTonight++;log('客人等太久離開');toast('客人等太久走了…連鎖斷了');
 c.a.baseY=0;c.a.goTo(-4.4,4.4,()=>removeCustomer(c));updateHUD();}}});
@@ -1527,9 +1567,9 @@ if(weatherPts){const pa=weatherPts.geometry.attributes.position;
 for(let i=0;i<pa.count;i++){let y=pa.getY(i)-dt*(SETUP.scene==='snow'?.7:3.2);
 if(y<0)y=9;pa.setY(i,y);}pa.needsUpdate=true;}
 lanterns.forEach((l,i)=>{l.material.emissiveIntensity=.8+Math.sin(tGlob*3+i)*.2;});
-lampLights.forEach((l,i)=>{l.intensity=.34+Math.sin(tGlob*7+i*2)*.03;});
+lampLights.forEach((l,i)=>{l.intensity=.82+Math.sin(tGlob*7+i*2)*.06;});
 if((frame.n=(frame.n||0)+1)%5===0)placeBubbles();
-renderer.render(scene,camera);}
+followCam(dt);renderer.render(scene,camera);}
 applyLayout();refreshStations();applyScene();applyMapSetup();G.quota=quotaFor(1);updateHUD();hideAll();$('home').style.display='flex';
 try{if(localStorage.getItem('nightDinerSaveV2'))$('btnContinue').style.display='block';}catch(e){}
 requestAnimationFrame(frame);
@@ -1538,7 +1578,117 @@ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);camPos(
 window.__game={G,player,fox,stations,pot1,pot2,stCut,startNight,endNight,playerInteract,
 interact,serveAt,spawnCustomer,setWhite,updateHUD,saveGame,loadGame,applyLayout,showShop,showShopCards,
 layoutBonus,unlockedRecipes,quotaFor,rentFor,scaleName,SHOP,TRAITS,RECIPES,
-get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,hubGroup,world};
+get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,hubGroup,world,camera,camPos,followCam,get camC(){return[camCX,camCZ];}};
 window.__ready=true;
+</script>
+
+<style id="fsStyle">
+#btnFullscreen{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:40;
+background:rgba(58,36,22,.88);color:#fff3df;border:2px solid #d9b98c;border-radius:999px;padding:7px 16px;
+font-weight:900;font-size:14px;box-shadow:0 3px 0 #241408;cursor:pointer;white-space:nowrap}
+#btnFullscreen:active{transform:translateX(-50%) translateY(2px)}
+#hud{padding-top:max(8px,env(safe-area-inset-top))}
+#topBtns{right:max(8px,env(safe-area-inset-right))}
+#joy{left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom))}
+#btnAct{right:max(20px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom))}
+#hubBar{top:max(8px,env(safe-area-inset-top))}
+@media (orientation:landscape){
+ #hud{padding-top:max(6px,env(safe-area-inset-top))}
+ #joy{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
+ #btnAct{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+ #btnFullscreen{bottom:max(6px,env(safe-area-inset-bottom));padding:5px 13px;font-size:13px}
+}
+
+@media (orientation:portrait){
+ #hud{justify-content:flex-start;max-width:74vw;gap:4px;padding-left:6px}
+ .pill{font-size:12px;padding:4px 9px}
+ #topBtns{top:max(8px,env(safe-area-inset-top))}
+ #hubBar{max-width:calc(100vw - 100px);font-size:13px;padding:6px 12px}
+ #toast{top:96px}
+}
+</style>
+<button id="btnFullscreen" type="button" aria-label="全螢幕">⛶ 全螢幕</button>
+<script>
+(function(){
+var btn=document.getElementById('btnFullscreen'),busy=false,tried=false;
+function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function sync(){btn.style.display=isFs()?'none':'block';
+  /* 轉向後畫布跟著重算,直橫屏版面都貼合 */
+  setTimeout(function(){dispatchEvent(new Event('resize'));},60);
+  setTimeout(function(){dispatchEvent(new Event('resize'));},320);}
+function followGravity(){
+  /* 不鎖方向:解除鎖定,依重力自動切直屏/橫屏全螢幕 */
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+}
+function request(){
+  if(isFs()||busy)return Promise.resolve(true);
+  busy=true;
+  var el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req){busy=false;btn.textContent='⛶ 全螢幕（此瀏覽器不支援）';return Promise.resolve(false);}
+  var done=function(ok){busy=false;if(ok){followGravity();}sync();return ok;};
+  try{
+    var r;
+    try{r=req.call(el,{navigationUI:'hide'});}catch(e){r=req.call(el);}
+    if(r&&r.then)return r.then(function(){return done(true);},function(){return done(false);});
+    return Promise.resolve(done(true));
+  }catch(e){return Promise.resolve(done(false));}
+}
+btn.addEventListener('click',function(e){e.stopPropagation();request();});
+btn.addEventListener('pointerdown',function(e){e.stopPropagation();});
+/* 進遊戲第一次點按(開始/教學等)自動要求全螢幕;瀏覽器規定要有使用者操作,不能一開頁就強制 */
+document.addEventListener('click',function auto(e){
+  if(tried||e.target===btn)return;tried=true;request();
+},true);
+document.addEventListener('fullscreenchange',sync);
+document.addEventListener('webkitfullscreenchange',sync);
+addEventListener('orientationchange',sync);
+if(screen.orientation&&screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change',sync);
+sync();
+window.__fullscreen={request:request,isFullscreen:isFs,button:btn};
+})();
+</script>
+
+<style id="menuStyle">
+/* 主選單簡潔版:3D食堂場景即背景,大標題+少選項,無說明文字牆 */
+#home{background:linear-gradient(180deg,rgba(34,20,16,.42),transparent 34%,transparent 52%,rgba(34,20,16,.55));padding:0}
+.menuSimple{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+padding:max(26px,env(safe-area-inset-top)) 16px max(52px,calc(env(safe-area-inset-bottom) + 44px))}
+.menuTitle{text-align:center;color:#fff6e8}
+.menuLantern{font-size:34px;filter:drop-shadow(0 4px 10px rgba(255,150,50,.8))}
+.menuTitle h1{margin:2px 0 0;font-size:clamp(46px,11vw,76px);font-weight:900;letter-spacing:8px;line-height:1.05;
+text-shadow:0 4px 0 #7a3b1e,0 10px 28px rgba(0,0,0,.55)}
+.menuSeal{display:inline-block;vertical-align:super;margin-left:10px;padding:4px 10px;background:#e8483f;color:#fff;
+font-size:clamp(18px,4.5vw,28px);letter-spacing:4px;border-radius:8px;transform:rotate(5deg);
+box-shadow:0 4px 0 #a82a22;text-shadow:none}
+.menuBtns{width:min(300px,76vw);display:flex;flex-direction:column;gap:10px}
+.menuBtns .mainBtn,.menuBtns .subBtn{margin:0;width:100%}
+.menuStart{font-size:26px;padding:16px}
+.menuBtns .subBtn{background:rgba(255,246,232,.94)}
+.menuRow{display:flex;gap:10px}.menuRow .subBtn{flex:1}
+.menuName{margin:2px auto 0;padding:5px 16px;font-size:14px}
+@media (orientation:landscape){
+ .menuSimple{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(44px,calc(env(safe-area-inset-bottom) + 38px))}
+ .menuLantern{font-size:24px}
+ .menuTitle h1{font-size:clamp(38px,9vh,58px)}
+ .menuBtns{width:min(280px,44vw);gap:8px}
+ .menuStart{font-size:22px;padding:12px}
+ .menuBtns .subBtn{padding:8px}
+}
+</style>
+<script>
+(function(){
+var home=document.getElementById('home');
+function syncChrome(){
+  var on=home.style.display!=='none';
+  ['hud','topBtns','joy','btnAct','prompt'].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    if(on)el.style.visibility='hidden';
+    else el.style.visibility='';
+  });
+}
+new MutationObserver(syncChrome).observe(home,{attributes:true,attributeFilter:['style']});
+syncChrome();
+})();
 </script>
 </body></html>
