@@ -240,7 +240,7 @@ function camPos(){const a=innerWidth/innerHeight;
 if(hubCamActive){camera.fov=a<0.8?58:42;camera.position.set(HUBX,a<0.8?18.5:15.2,a<0.8?12.5:10.5);
 camera.lookAt(HUBX,0,.15);camera.updateProjectionMatrix();return;}
 /* PlateUp視角:約55度娃娃屋切面,矩形房間一屏,格子地板/低牆/明亮 */
-if(a<0.8){camera.fov=56;camera.position.set(0,14.2,10.0);camera.lookAt(0,0,0.1);}
+if(a<0.8){camera.fov=54;camera.position.set(0,13.2,9.2);camera.lookAt(0,0,0.1);}
 else if(a>1.4){camera.fov=41;camera.position.set(0,9.9,6.95);camera.lookAt(0,0,0.18);} // 10x7初始餐廳,俯角約55度,畫面填滿
 else{camera.fov=46;camera.position.set(0,11.2,7.9);camera.lookAt(0,0,-0.05);}
 camera.updateProjectionMatrix();}
@@ -373,22 +373,25 @@ function psph(r,c,x,y,z,sx=1,sy=1,sz=1,rough=.5){const m=part(new THREE.SphereGe
 function pbox(w,h,d,c,x,y,z,rough=.65){return part(new THREE.BoxGeometry(w,h,d),c,x,y,z,rough);}
 function pcyl(rt,rb,h,c,x,y,z,seg=20,rough=.6){return part(new THREE.CylinderGeometry(rt,rb,h,seg),c,x,y,z,rough);}
 function signPlane(text,sub,w=.86,h=.27,bg='#4a2c1a',fg='#fff3df'){
- const tex=canvasTex(1024,320,(g)=>{g.fillStyle=bg;g.fillRect(0,0,1024,320);
- g.strokeStyle='#e8a13a';g.lineWidth=14;g.strokeRect(18,18,988,284);
+ const tex=canvasTex(1024,Math.round(1024*h/w),(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.strokeStyle='#e8a13a';g.lineWidth=Math.max(8,H*.04);g.strokeRect(18,18,W-36,H-36);
  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
- g.font='900 '+(text.length<=2?170:text.length<=4?140:108)+'px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillText(text,512,sub?122:164);
- if(sub){g.font='800 80px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle='#ffd9a0';g.fillText(sub,512,246);}});
+ const fs=Math.min(H*(sub?.52:.72),text.length<=2?H*.78:text.length<=4?W*.34:W*.24);
+ g.font='900 '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillText(text,W/2,sub?H*.38:H/2);
+ if(sub){g.font='800 '+H*.3+'px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle='#ffd9a0';g.fillText(sub,W/2,H*.76);}});
  const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,roughness:.75}),0,0,0);
  m.castShadow=false;return m;}
 function textSprite(text,bg='rgba(58,36,22,.92)',fg='#fff3df'){
- const cv=document.createElement('canvas');cv.width=768;cv.height=224;const g=cv.getContext('2d');
- g.fillStyle=bg;g.beginPath();g.roundRect(10,18,748,188,92);g.fill();if(text.length<=3){g.clearRect(0,0,768,224);g.beginPath();g.arc(384,112,104,0,7);g.fill();}
- g.strokeStyle='#e8a13a';g.lineWidth=12;g.stroke();
- g.fillStyle=fg;g.font='900 '+(text.length>7?100:text.length>4?132:168)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
- g.textAlign='center';g.textBaseline='middle';g.fillText(text,384,116);
+ const icon=text.length<=3; /* 圖示用正方形畫布,避免圓被拉成橢圓 */
+ const cv=document.createElement('canvas');cv.width=icon?384:768;cv.height=icon?384:224;const g=cv.getContext('2d');
+ g.fillStyle=bg;g.beginPath();
+ if(icon){g.arc(192,192,168,0,7);}else{g.roundRect(10,18,748,188,92);}
+ g.fill();g.strokeStyle='#e8a13a';g.lineWidth=icon?16:12;g.stroke();
+ g.fillStyle=fg;g.font='900 '+(icon?190:text.length>7?100:text.length>4?132:150)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
+ g.textAlign='center';g.textBaseline='middle';g.fillText(text,cv.width/2,cv.height/2+6);
  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
- sp.scale.set(1.3,.38,1);return sp;}
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true}));
+ sp.renderOrder=2;sp.scale.set(icon?.52:1.3,icon?.52:.38,1);return sp;}
 function scatterPos(i,n,r){const a=i*2.39996;const d=r*Math.sqrt((i+.5)/n);return[Math.cos(a)*d,Math.sin(a)*d];}
 function makeIngredient(ing,chopped=false,lite=false){
  const g=new THREE.Group();
@@ -545,7 +548,7 @@ function crate(s,ing){const g=s.group;
  spots.forEach(([x,z],i)=>{const item=makeIngredient(ing,false,true);
   item.scale.setScalar(ing==='cheese'?.78:ing==='bacon'?.82:.92);
   item.position.set(x,1.08,z);item.rotation.y=i*.85;g.add(item);});
- const tag=textSprite(ING[ing].icon);tag.scale.set(.62,.62,1);
+ const tag=textSprite(ING[ing].icon);tag.scale.set(.52,.52,1);
  tag.position.set(0,1.78,0);g.add(tag);}
 const stTomato=station('tomato','crate',0,'番茄箱');crate(stTomato,'tomato');
 const stEgg=station('egg','crate',1,'蛋箱');crate(stEgg,'egg');
@@ -626,14 +629,14 @@ stCabinet.group.position.set(1.35,0,-1.9);stCabinet.group.rotation.y=Math.PI/2;
 stCabinet.group.add(box(.86,1.12,.52,0x3d5a7a,0,.95,0));
 stCabinet.group.add(box(.7,.9,.05,0xbfe3f5,0,.98,.27));
 stCabinet.group.add(box(.52,.68,.06,0xfff6e8,0,1.0,.3));
-const cabTag=textSprite('📘');cabTag.scale.set(.62,.62,1);cabTag.position.set(0,1.85,0);stCabinet.group.add(cabTag);
+const cabTag=textSprite('📘');cabTag.scale.set(.52,.52,1);cabTag.position.set(0,1.85,0);stCabinet.group.add(cabTag);
 const stResearch=station('research','research',0,'研究桌');stResearch.extra=true;
 stResearch.x=1.35;stResearch.z=-0.8;stResearch.ax=2.35;stResearch.az=-0.8;
 stResearch.group.position.set(1.35,0,-0.8);stResearch.group.rotation.y=Math.PI/2;
 stResearch.group.add(texBox(.95,.08,.66,mapleTex,0,1.0,0));
 stResearch.group.add(box(.56,.035,.4,0xdcecf7,-.08,1.06,0));
 stResearch.group.add(box(.42,.03,.3,0xfff6e8,-.08,1.085,.02));
-const resTag=textSprite('🔬');resTag.scale.set(.62,.62,1);resTag.position.set(0,1.7,0);stResearch.group.add(resTag);
+const resTag=textSprite('🔬');resTag.scale.set(.52,.52,1);resTag.position.set(0,1.7,0);stResearch.group.add(resTag);
 stResearch.researching=false;stResearch.researchActor=null;stResearch.researchProgress=0;
 const resBarBg=box(1.0,.13,.06,0x2e2018,0,1.45,.3);resBarBg.visible=false;stResearch.group.add(resBarBg);
 const resBarFill=box(.94,.085,.07,0x7a4fa3,-.47,1.45,.3);resBarFill.visible=false;stResearch.group.add(resBarFill);
@@ -648,7 +651,7 @@ s.x=x;s.z=z;s.ax=x;s.az=z+1;s.group.position.set(x,0,z);s.group.rotation.y=0;
 s.group.add(texBox(.98,.08,.7,mapleTex,0,1.0,0));
 s.group.add(box(.56,.035,.4,color,-.08,1.06,0));
 s.group.add(box(.42,.03,.3,0xfff6e8,-.08,1.085,.02));
-const tag=textSprite(id==='blueprintDesk'?'🗂️':id==='discountDesk'?'🏷️':'🖨️');tag.scale.set(.62,.62,1);tag.position.set(0,1.72,0);s.group.add(tag);
+const tag=textSprite(id==='blueprintDesk'?'🗂️':id==='discountDesk'?'🏷️':'🖨️');tag.scale.set(.52,.52,1);tag.position.set(0,1.72,0);s.group.add(tag);
 const sign=signPlane(id==='blueprintDesk'?'🗂️':id==='discountDesk'?'🏷️':'🖨️','',.62,.34,'#4a2c1a','#fff3df');sign.position.set(0,.42,.515);s.group.add(sign);
 s.holdProgress=0;s.holding=false;s.holdActor=null;
 const bg=box(1.0,.13,.06,0x2e2018,0,1.45,.3);bg.visible=false;s.group.add(bg);
@@ -679,20 +682,20 @@ stFaucet.group.add(fStream);
 [-.3,.3].forEach((x,i)=>{const h=pcyl(.08,.08,.06,i?0xe8483f:0x3d9be8,x,1.3,-.34,14,.4);
 h.rotation.x=Math.PI/2;stFaucet.group.add(h);});
 const fBowl=bowlMesh(.24,0xdcecf7,0x3d9be8);fBowl.position.set(0,1.18,.22);stFaucet.group.add(fBowl);
-const fTag=textSprite('💧');fTag.scale.set(.62,.62,1);fTag.position.set(0,2.25,0);stFaucet.group.add(fTag);
+const fTag=textSprite('💧');fTag.scale.set(.52,.52,1);fTag.position.set(0,2.25,0);stFaucet.group.add(fTag);
 const stRack=station('rack','rack',0,'盤架');stRack.extra=true;
 stRack.x=1.35;stRack.z=1.45;stRack.ax=2.35;stRack.az=1.45;
 stRack.group.position.set(1.35,0,1.45);stRack.group.rotation.y=Math.PI/2;
 [-.42,.42].forEach(x=>{stRack.group.add(pcyl(.035,.035,.95,0xc9d4dd,x,1.35,0,10,.35));});
 stRack.group.add(box(.95,.06,.6,0x8a6238,0,1.85,0));
 stRack.group.add(box(.95,.05,.6,0x8a6238,0,.95,0));
-const rTag=textSprite('🍽️');rTag.scale.set(.62,.62,1);rTag.position.set(0,2.2,0);stRack.group.add(rTag);
+const rTag=textSprite('🍽️');rTag.scale.set(.52,.52,1);rTag.position.set(0,2.2,0);stRack.group.add(rTag);
 const stPrep=station('prep','prep',0,'備用桌');stPrep.extra=true;
 stPrep.x=1.35;stPrep.z=0.3;stPrep.ax=2.35;stPrep.az=0.3;
 stPrep.group.position.set(1.35,0,0.3);stPrep.group.rotation.y=Math.PI/2;
 stPrep.group.add(texBox(1.05,.08,.85,mapleTex,0,1.0,0));
 stPrep.item=null;stPrep.visual=null;
-const pTag=textSprite('🔪');pTag.scale.set(.62,.62,1);pTag.position.set(0,1.95,0);stPrep.group.add(pTag);
+const pTag=textSprite('🔪');pTag.scale.set(.52,.52,1);pTag.position.set(0,1.95,0);stPrep.group.add(pTag);
 stPrep.label='備用桌・切菜桌';stPrep.progress=0;stPrep.chopping=false;stPrep.chopActor=null;stPrep.owner=null;
 const prepKnife=new THREE.Group();prepKnife.position.set(.34,1.14,.24);prepKnife.rotation.y=-.55;
 const pBlade=part(new THREE.CylinderGeometry(.3,.3,.025,24,1,false,0,Math.PI),0xdce6ee,0,0,0,.25);
@@ -1149,8 +1152,8 @@ function makeRobotK(){return makePlateUp(0x9fb4c4,{icon:'robot',skin:0xc9d4dd,ri
 /* 角色包裝：走動動畫+攜帶 */
 function makeDiamondRing(color){const g=new THREE.Group();
 const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95});
-[[.27,.27,-Math.PI/4],[-.27,.27,Math.PI/4],[-.27,-.27,-Math.PI/4],[.27,-.27,Math.PI/4]].forEach(([x,z,r])=>{
-const seg=mesh(new THREE.BoxGeometry(.78,.03,.1),mat,x,0,z);seg.rotation.y=r;seg.castShadow=false;g.add(seg);});
+[[.27,.27,Math.PI/4],[-.27,.27,-Math.PI/4],[-.27,-.27,Math.PI/4],[.27,-.27,-Math.PI/4]].forEach(([x,z,r])=>{
+const seg=mesh(new THREE.BoxGeometry(.76,.025,.07),mat,x,0,z);seg.rotation.y=r;seg.castShadow=false;g.add(seg);});
 const inner=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.16,side:THREE.DoubleSide});
 const fill=mesh(new THREE.CircleGeometry(.52,4),inner,0,-.005,0);
 fill.rotation.x=-Math.PI/2;fill.rotation.z=Math.PI/4;fill.castShadow=false;g.add(fill);
@@ -1242,7 +1245,7 @@ let robot=null;
 const NIGHT_LEN=TEST?9:FAST?16:80,COOK_T=TEST?0.55:FAST?2.2:7,BURN_T=TEST?5:FAST?6:14;
 function nightLength(){return G.practice?9999:TEST?45:FAST?16:72+G.night*2;}
 function quotaFor(n){return 2+Math.ceil(n*.5);}
-function revenueQuotaFor(n){return quotaFor(n)*(22+n*2);}
+function revenueQuotaFor(n){return quotaFor(n)*Math.min(34,17+n);} /* 每道目標不超過常見菜價,達道數不會被收入矛盾卡住 */
 function rentFor(n){return 12+n*7+scalePoints()*5;}
 function scalePoints(){return G.seats+(G.hasPot2?2:0)+(G.hasMush?1:0)+(G.hasCheese?1:0)+
 (G.hasBear?2:0)+(G.hasRobot?3:0)+(G.autoChop?2:0)+(G.hasDecor?1:0)+
@@ -1303,7 +1306,7 @@ if(!n||!(navigator.userActivation&&navigator.userActivation.hasBeenActive)){_mus
 _music=new Audio(AUDIO_SRC[n]);_music.loop=true;_music.volume=.22;_music.play().catch(()=>{_musicName='';});}catch(e){}}
 addEventListener('pointerdown',()=>{setMusic(G.state==='play'?'jazz':'lounge');},{passive:true});
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;
-clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1400);}
+clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600);}
 function beep(f=660,d=.09){playSfx(f>=1000?'confirm':f<=300?'pop':'select',.35);}
 function refreshStations(){stMush.group.visible=G.hasMush;stCheese.group.visible=G.hasCheese;
 stBacon.group.visible=G.signature==='baconRice';stBin.group.visible=true;
@@ -1601,13 +1604,17 @@ if(best.orders.length){best.recipe=best.orders[0];best.patience=Math.max(best.pa
 toast('大胃客人還要一份'+best.recipe.name);}
 else{best.state='eat';best.eatT=G.practice?7:2.2;} /* 客人慢慢吃,吃完才留髒盤離開 */
 updateHUD();return '送餐成功';}
-function nearestStation(a){let best=null,bd=1.65;
+function nearestStation(a){let best=null,bs=1e9;
 stations.forEach(s=>{if(!stationActive(s))return;
-const d=Math.hypot(s.ax-a.x,s.az-a.z)+Math.hypot(s.x-a.x,s.z-a.z)*.35;if(d<bd){bd=d;best=s;}});
+const da=Math.hypot(s.ax-a.x,s.az-a.z);if(da>1.3)return; /* 以站位為準,不隔站判定 */
+const dx=s.x-a.x,dz=s.z-a.z,dc=Math.hypot(dx,dz)||1;
+const facing=(Math.sin(a.face)*dx+Math.cos(a.face)*dz)/dc; /* 面向的站台優先 */
+const score=da+(1-facing)*.45+dc*.08;
+if(score<bs){bs=score;best=s;}});
 return best;}
 function playerInteract(mode='grab'){
 if(G.state==='setup'){setupInteract(mode);return;}
-if(mode==='act'&&G.state==='play'&&!(nearestStation(player)&&Math.hypot(nearestStation(player).ax-player.x,nearestStation(player).az-player.z)<.65)){const gc=G.customers.find(c=>c.state==='readyOrder'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.9);
+if(mode==='act'&&G.state==='play'&&!(nearestStation(player)&&Math.hypot(nearestStation(player).ax-player.x,nearestStation(player).az-player.z)<.65)){const gc=G.customers.filter(c=>c.state==='readyOrder'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.9).sort((x,y)=>Math.hypot(x.a.x-player.x,x.a.z-player.z)-Math.hypot(y.a.x-player.x,y.a.z-player.z))[0];
 if(gc){greetCustomer(gc,player);return;}}
 if(G.state==='hub'){const z=nearestHubZone();if(z){beep(700,.07);openZone(z.id);}return;}
 if(G.state!=='play')return;
@@ -1762,16 +1769,28 @@ function setupCancel(){if(!setupHeld)return;const s=setupHeld;
  s.held=false;setStationPos(s,setupOrig.x,setupOrig.z,setupOrig.r);
  s.group.scale.setScalar(setupOrig.scale);setupHeld=null;setupOrig=null;
  $('btnGrab').textContent='🏋️';}
-function setupPlace(){if(!setupHeld)return false;const s=setupHeld;
+function setupCandidate(){if(!setupHeld)return null;const s=setupHeld;
  const fx=player.x+Math.sin(player.face)*1.05,fz=player.z+Math.cos(player.face)*1.05;
- const x=SETUP_X.reduce((a,b)=>Math.abs(b-fx)<Math.abs(a-fx)?b:a);
- const z=SETUP_Z.reduce((a,b)=>Math.abs(b-fz)<Math.abs(a-fz)?b:a);
- let err=setupPlaceValid(s,x,z,setupRot);
- if(err){const occ=movableStations().find(o=>o!==s&&Math.hypot(o.x-x,o.z-z)<.82);
-  if(occ&&!setupPlaceValid(occ,setupOrig.x,setupOrig.z,occ.group.rotation.y)){
-   setStationPos(occ,setupOrig.x,setupOrig.z,occ.group.rotation.y);err=null;toast('⇄');playSfx('confirm');}}
- if(err){toast(err);return false;}
- s.held=false;setStationPos(s,x,z,setupRot);s.group.scale.setScalar(setupOrig.scale);
+ let best=null,bs=1e9;
+ for(const x of SETUP_X)for(const z of SETUP_Z)for(let k=0;k<4;k++){
+  const r=setupRot+k*Math.PI/2;
+  if(setupPlaceValid(s,x,z,r))continue;
+  const score=Math.hypot(x-fx,z-fz)+k*.35; /* 最近可用格優先,原方向優先 */
+  if(score<bs){bs=score;best={x,z,r,swap:null};}}
+ if(best)return best;
+ /* 無空格:找可交換的格 */
+ for(const x of SETUP_X)for(const z of SETUP_Z){
+  const occ=movableStations().find(o=>o!==s&&Math.hypot(o.x-x,o.z-z)<.82);
+  if(!occ||setupPlaceValid(occ,setupOrig.x,setupOrig.z,occ.group.rotation.y))continue;
+  const score=Math.hypot(x-fx,z-fz);
+  if(score<bs){bs=score;best={x,z,r:setupRot,swap:occ};}}
+ return best;}
+function setupPlace(){if(!setupHeld)return false;const s=setupHeld;
+ const cand=setupCandidate();
+ if(!cand){toast('附近沒有可放的格子，換個位置再放');return false;}
+ if(cand.swap){setStationPos(cand.swap,setupOrig.x,setupOrig.z,cand.swap.group.rotation.y);toast('⇄ 交換位置');playSfx('confirm');}
+ setupRot=cand.r;
+ s.held=false;setStationPos(s,cand.x,cand.z,cand.r);s.group.scale.setScalar(setupOrig.scale);
  setupHeld=null;setupOrig=null;$('btnGrab').textContent='🏋️';
  $('setupInfo').textContent='🏋️';
  saveEquipmentLayout();if(!G.practice)saveGame();toast('✅');updatePrompt();return true;}
@@ -1789,7 +1808,7 @@ function enterSetup(){exitHub3D();hideAll();G.state='setup';
  fox.setCarry(null);fox.x=.15;fox.z=-2.35;fox.tx=fox.x;fox.tz=fox.z;fox.g.visible=!G.practice;
  if(bear){bear.setCarry(null);bear.x=.15;bear.z=2.35;bear.tx=bear.x;bear.tz=bear.z;bear.g.visible=!G.practice;}
  if(robot){robot.setCarry(null);robot.x=.15;robot.z=.4;robot.tx=robot.x;robot.tz=robot.z;robot.g.visible=!G.practice;}
- refreshStations();$('setupBar').style.display='flex';$('prompt').style.display='none';const fs=$('btnFullscreen');if(fs)fs.style.display='none';
+ refreshStations();$('setupBar').style.display='flex';$('prompt').style.display='';const fs=$('btnFullscreen');if(fs)fs.style.display='none';
  $('btnGrab').textContent='🏋️';$('btnAct').textContent='↻';
  $('setupInfo').textContent='走近設備按「搬起」，移動後按「放下」；「互動／旋轉」轉方向';
  updateHUD();updatePrompt();
@@ -1811,14 +1830,16 @@ stCut.item=null;stCut.progress=0;stCut._half=false;}
 stCut.chopping=false;stCut.chopActor=null;refreshPrep();
 refreshStations();hideAll();updateHUD();
 if(G.practice){toast('🍳 練習廚房：貓客人點招牌菜，不計配額');log('練習廚房');}
-else{toast('第 '+G.night+' 晚開店！配額 '+G.quota+' 道');log('開店，配額'+G.quota+'道');saveGame();}}
+else{toast('第 '+G.night+' 晚開店！目標 '+G.quota+' 道・收入 '+revenueQuotaFor(G.night));log('開店，配額'+G.quota+'道');saveGame();}}
 function endNight(){if(G.state!=='play')return;if(G.practice){G.practice=false;showHub();return;}G.state='shop';
 [...G.customers].forEach(removeCustomer);
 const rent=rentFor(G.night);G.coins-=rent;
-const met=!G.nightFailed&&G.servedTonight>=G.quota&&G.revenueTonight>=revenueQuotaFor(G.night);
+const dishMet=G.servedTonight>=G.quota,revMet=G.revenueTonight>=revenueQuotaFor(G.night);
+const met=!G.nightFailed&&dishMet&&revMet;
 if(!met)G.reputation--;
-G.lastReport='第 '+G.night+' 晚：送出 '+G.servedTonight+'/'+G.quota+' 道｜收入 '+G.revenueTonight+
-'｜收入配額 '+revenueQuotaFor(G.night)+'｜租金 -'+rent+'｜離開 '+G.lostTonight+' 位｜'+(met?'配額達成':'配額未達，口碑 -1');
+const why=met?'配額達成':('未達：'+[G.nightFailed?'客人耐心歸零':null,!dishMet?'道數不足':null,!revMet?'收入不足':null].filter(Boolean).join('、')+'，口碑 -1');
+G.lastReport='第 '+G.night+' 晚：送出 '+G.servedTonight+'/'+G.quota+' 道'+(dishMet?'✓':'✗')+'｜收入 '+G.revenueTonight+
+'/'+revenueQuotaFor(G.night)+(revMet?'✓':'✗')+'｜租金 -'+rent+'｜離開 '+G.lostTonight+' 位｜'+why;
 log(G.lastReport);
 if(G.reputation<=0){G.failed=true;finish();return;}
 if(G.night>=TOTAL_NIGHTS&&!G.overtime){finish();return;}
@@ -1844,45 +1865,45 @@ function applyEquipmentBranch(id,branch){
   if(apply[branch])apply[branch]();G.equipment.table=branch;return;}
  G.equipment[id]=branch;}
 const SHOP=[
-{id:'seat',name:'加一個座位',desc:'餐桌座位 +1（最多6）',cost:()=>75+G.seats*35,can:()=>G.seats<6,apply:()=>G.seats++},
-{id:'pot2',name:'第二口鍋',desc:'同時煮兩道菜',cost:()=>170,can:()=>!G.hasPot2,apply:()=>G.hasPot2=true},
-{id:'mush',name:'蘑菇食材站',desc:'解鎖菇菇蛋鍋、菇菇番茄鍋',cost:()=>115,can:()=>!G.hasMush,apply:()=>G.hasMush=true},
-{id:'cheese',name:'起司食材站',desc:'解鎖起司番茄鍋、起司蛋鍋',cost:()=>115,can:()=>!G.hasCheese,apply:()=>G.hasCheese=true},
-{id:'bear',name:'請熊熊幫忙',desc:'熊熊自動端菜送餐',cost:()=>190,can:()=>!G.hasBear,
+{id:'seat',name:'加一個座位',desc:'餐桌座位 +1（最多6）',cost:()=>45+G.seats*20,can:()=>G.seats<6,apply:()=>G.seats++},
+{id:'pot2',name:'第二口鍋',desc:'同時煮兩道菜',cost:()=>110,can:()=>!G.hasPot2,apply:()=>G.hasPot2=true},
+{id:'mush',name:'蘑菇食材站',desc:'解鎖菇菇蛋鍋、菇菇番茄鍋',cost:()=>70,can:()=>!G.hasMush,apply:()=>G.hasMush=true},
+{id:'cheese',name:'起司食材站',desc:'解鎖起司番茄鍋、起司蛋鍋',cost:()=>70,can:()=>!G.hasCheese,apply:()=>G.hasCheese=true},
+{id:'bear',name:'請熊熊幫忙',desc:'熊熊自動端菜送餐',cost:()=>120,can:()=>!G.hasBear,
 apply:()=>{G.hasBear=true;bear=actor(makeBear,2.2,1.9,1.05);bear.isStaff=true;}},
-{id:'robot',name:'送餐機器人',desc:'第二位自動送餐員（需熊熊）',cost:()=>340,can:()=>G.hasBear&&!G.hasRobot,
+{id:'robot',name:'送餐機器人',desc:'第二位自動送餐員（需熊熊）',cost:()=>210,can:()=>G.hasBear&&!G.hasRobot,
 apply:()=>{G.hasRobot=true;robot=actor(makeRobotK,2.2,2.7,1.0);robot.isStaff=true;robot.speed=4.4;}},
 {id:'counter',name:'櫃台藍圖',desc:'備用桌（切菜0.75x）；研究後分支冷凍櫃／工作台2x',cost:()=>20,
 can:()=>true,apply:(branch)=>applyEquipmentBranch('counter',branch||'counter')},
-{id:'hob',name:'爐台藍圖',desc:'研究後分支安全爐／危險爐',cost:()=>60,
+{id:'hob',name:'爐台藍圖',desc:'研究後分支安全爐／危險爐',cost:()=>40,
 can:()=>true,apply:(branch)=>applyEquipmentBranch('hob',branch||'hob')},
-{id:'sinkEq',name:'水槽藍圖',desc:'研究後分支強力／洗碗盆／洗碗機／浸泡',cost:()=>50,
+{id:'sinkEq',name:'水槽藍圖',desc:'研究後分支強力／洗碗盆／洗碗機／浸泡',cost:()=>35,
 can:()=>true,apply:(branch)=>applyEquipmentBranch('sink',branch||'sink')},
-{id:'table',name:'餐桌藍圖',desc:'研究後四分支：平價／溫馨／高級／正式',cost:()=>45,
+{id:'table',name:'餐桌藍圖',desc:'研究後四分支：平價／溫馨／高級／正式',cost:()=>35,
 can:()=>true,apply:(branch)=>applyEquipmentBranch('table',branch)},
-{id:'stove',name:'強化爐火',desc:'煮菜速度 +18%（可升級3次）',cost:()=>120+lv('stove')*95,
+{id:'stove',name:'強化爐火',desc:'煮菜速度 +18%（可升級3次）',cost:()=>75+lv('stove')*55,
 can:()=>lv('stove')<3,apply:()=>{bump('stove');G.cookMul*=.82;}},
-{id:'fox',name:'小狐訓練',desc:'小狐備料移動更快（可升級3次）',cost:()=>95+lv('fox')*75,
+{id:'fox',name:'小狐訓練',desc:'小狐備料移動更快（可升級3次）',cost:()=>60+lv('fox')*45,
 can:()=>lv('fox')<3,apply:()=>{bump('fox');fox.speed+=.45;}},
-{id:'lantern',name:'暖心燈籠',desc:'客人耐心提升（可升級3次）',cost:()=>95+lv('lantern')*75,
+{id:'lantern',name:'暖心燈籠',desc:'客人耐心提升（可升級3次）',cost:()=>60+lv('lantern')*45,
 can:()=>{if(!G.hasLantern){return true;}return lv('lantern')<3;},
 apply:()=>{if(!G.hasLantern)G.hasLantern=true;else bump('lantern');}},
-{id:'decor',name:'裝飾擴建',desc:'盆栽酒瓶架；售價 +8%（可升級3次）',cost:()=>90+lv('decor')*85,
+{id:'decor',name:'裝飾擴建',desc:'盆栽酒瓶架；售價 +8%（可升級3次）',cost:()=>55+lv('decor')*50,
 can:()=>lv('decor')<3,apply:()=>{bump('decor');G.priceMul*=1.08;addDecorPoint();}},
-{id:'marketing',name:'口碑宣傳',desc:'客人來得更快、售價 +6%（需4座位）',cost:()=>150+G.marketing*115,
+{id:'marketing',name:'口碑宣傳',desc:'客人來得更快、售價 +6%（需4座位）',cost:()=>90+G.marketing*70,
 can:()=>G.seats>=4&&G.marketing<3,apply:()=>{G.marketing++;G.spawnMul*=.85;G.priceMul*=1.06;}},
-{id:'storage',name:'食材冷藏櫃',desc:'丟棄食材不再罰錢',cost:()=>125,can:()=>!G.storage,apply:()=>G.storage=true},
-{id:'shoes',name:'跑鞋',desc:'主廚走路更快（可升級2次）',cost:()=>85+lv('shoes')*75,
+{id:'storage',name:'食材冷藏櫃',desc:'丟棄食材不再罰錢',cost:()=>75,can:()=>!G.storage,apply:()=>G.storage=true},
+{id:'shoes',name:'跑鞋',desc:'主廚走路更快（可升級2次）',cost:()=>55+lv('shoes')*45,
 can:()=>lv('shoes')<2,apply:()=>{G.shoes=true;bump('shoes');player.speed=4.6+lv('shoes')*.35;}},
-{id:'plates',name:'多備盤子',desc:'盤子總數 +2，少洗碗（可升級3次）',cost:()=>70+lv('plates')*60,
+{id:'plates',name:'多備盤子',desc:'盤子總數 +2，少洗碗（可升級3次）',cost:()=>45+lv('plates')*35,
 can:()=>lv('plates')<3,apply:()=>{bump('plates');G.totalPlates+=2;G.cleanPlates+=2;}},
 {id:'blueprintDesk',name:'藍圖桌',desc:'營業中輪選藍圖，打烊商店保證出現',cost:()=>60,
 can:()=>!G.desks.blueprintDesk,apply:()=>G.desks.blueprintDesk=true},
-{id:'discountDesk',name:'折扣桌',desc:'營業中長按5秒，藍圖櫃藍圖半價（可疊）',cost:()=>120,
+{id:'discountDesk',name:'折扣桌',desc:'營業中長按5秒，藍圖櫃藍圖半價（可疊）',cost:()=>80,
 can:()=>!G.desks.discountDesk,apply:()=>G.desks.discountDesk=true},
-{id:'copyDesk',name:'影印桌',desc:'營業中長按5秒，買櫃中藍圖後保留副本',cost:()=>120,
+{id:'copyDesk',name:'影印桌',desc:'營業中長按5秒，買櫃中藍圖後保留副本',cost:()=>80,
 can:()=>!G.desks.copyDesk,apply:()=>G.desks.copyDesk=true},
-{id:'themeDecor',name:'主題裝飾',desc:'主題裝飾點+1，2/4/6點升級等級加成',cost:()=>70+G.decorPoints*35,
+{id:'themeDecor',name:'主題裝飾',desc:'主題裝飾點+1，2/4/6點升級等級加成',cost:()=>45+G.decorPoints*20,
 can:()=>G.themeDone&&G.decorPoints<6,apply:()=>addDecorPoint()},
 {id:'save',name:'存錢',desc:'什麼都不買',cost:()=>0,can:()=>true,apply:()=>{}}];
 function addDecorPoint(){G.hasDecor=true;G.decorPoints=Math.min(6,(G.decorPoints||0)+1);
@@ -2179,8 +2200,8 @@ g.fillStyle='rgba(46,28,16,.97)';const r=96;g.beginPath();g.roundRect(10,10,1004
 g.strokeStyle='#e8a13a';g.lineWidth=13;g.stroke();
 g.fillStyle=color;g.font='900 '+(text.length<=2?158:text.length<=4?132:104)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
 g.textAlign='center';g.textBaseline='middle';g.fillText(text,512,116);});
-const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-sp.scale.set(1.95,.42,1);sp.position.set(x,1.82,z);sp.renderOrder=5;hubGroup.add(sp);return sp;}
+const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true}));
+sp.scale.set(1.35,.29,1);sp.position.set(x,1.62,z);sp.renderOrder=2;hubGroup.add(sp);return sp;}
 function hubZone(id,label,x,z){hubZones.push({id,label,x:HUBX+x,z});hubLabel(label,x,z);
 const ring=mesh(new THREE.RingGeometry(.42,.52,36),new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide,transparent:true,opacity:.85}),x,.03,z);
 ring.rotation.x=-Math.PI/2;ring.castShadow=false;hubGroup.add(ring);}
@@ -2561,34 +2582,31 @@ $('btnFinishHub').onclick=()=>showHub();
 $('btnAgain').onclick=()=>{try{localStorage.removeItem('nightDinerSaveV2');
 localStorage.removeItem('nightDinerSaveV2_slot'+SETUP.slot);}catch(e){}location.reload();};
 /* 訂單泡泡投影 */
+function bubblePos(c){const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
+const rawX=(v.x*.5+.5)*innerWidth,rawY=(-v.y*.5+.5)*innerHeight;
+const x=Math.max(56,Math.min(innerWidth-56,rawX)),y=Math.max(76,Math.min(innerHeight-170,rawY));
+c.bubble.style.display='block';c.bubble.style.left=x+'px';c.bubble.style.top=y+'px';
+c.bubble.style.opacity=(rawX!==x||rawY!==y)?.92:1;
+return rawX<x?'◀':rawX>x?'▶':'';}
 function placeBubbles(){G.customers.forEach(c=>{
-if(c.state==='eat'){const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
-c.bubble.style.display='block';c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
-c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+if(c.state==='enter'){const arrow=bubblePos(c);
+if(c._bubKey!=='enter'+arrow){c._bubKey='enter'+arrow;c.bubble.innerHTML='<b style="font-size:24px">'+arrow+'🚶</b>';}return;}
+if(c.state==='eat'){bubblePos(c);
 if(c._bubKey!=='eat'){c._bubKey='eat';c.bubble.innerHTML='<b style="font-size:26px">'+(c.type==='cat'?'🐱':'😋')+'</b>';}return;}
-if(c.state==='thinking'||c.state==='readyOrder'){
-const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
-c.bubble.style.display='block';c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
-c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px';
-if(c._bubKey!==c.state){c._bubKey=c.state;c.bubble.innerHTML=c.state==='thinking'
-?'<b style="font-size:26px">💭</b>':'<b style="font-size:26px">🙋</b>';}
+if(c.state==='thinking'||c.state==='readyOrder'){const arrow=bubblePos(c);
+if(c._bubKey!==c.state+arrow){c._bubKey=c.state+arrow;c.bubble.innerHTML='<b style="font-size:26px">'+arrow+(c.state==='thinking'?'💭':'🙋')+'</b>';}
 return;}
-if(c.state==='leave'){const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
-c.bubble.style.display='block';c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
-c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+if(c.state==='leave'){bubblePos(c);
 if(c._bubKey!=='leave'){c._bubKey='leave';c.bubble.innerHTML='<b style="font-size:26px">'+(c.patience<=0?'💢':'👋')+'</b>';}return;}
 if(c.state!=='wait'){c.bubble.style.display='none';return;}
-const v=new THREE.Vector3(c.a.x,1.95,c.a.z).project(camera);
-c.bubble.style.display='block';
-c.bubble.style.left=((v.x*.5+.5)*innerWidth)+'px';
-c.bubble.style.top=((-v.y*.5+.5)*innerHeight)+'px'; // 相鄰座位泡泡上下錯開不重疊
+const arrow=bubblePos(c);
 const pct=Math.max(0,c.patience/c.maxPat*100);
 const typeName=c.type==='cat'?'🐱':c.type==='rush'?'⚡':c.type==='big'?'🍽️🍽️':c.type==='picky'?'👑':'';
 const mateEating=G.customers.some(o=>o!==c&&o.state==='eat'&&
 [0,2,4].includes(o.seat)===[0,2,4].includes(c.seat));
-const bubKey=c.recipe.id+'|'+Math.round(pct)+'|'+typeName+'|'+(mateEating?'urgent':'');
+const bubKey=c.recipe.id+'|'+Math.round(pct)+'|'+typeName+'|'+(mateEating?'urgent':'')+'|'+arrow;
 if(c._bubKey!==bubKey){c._bubKey=bubKey;
-c.bubble.innerHTML=(mateEating?'<em class="tag">⚠️</em>':typeName?'<em class="tag">'+typeName+'</em>':'')+'<b style="font-size:24px">'+c.recipe.ings.map(i=>ING[i].icon).join('')+'</b>'+
+c.bubble.innerHTML=(mateEating?'<em class="tag">⚠️</em>':typeName?'<em class="tag">'+typeName+'</em>':'')+'<b style="font-size:24px">'+arrow+c.recipe.ings.map(i=>ING[i].icon).join('')+'</b>'+
 '<i><u style="width:'+pct+'%;background:'+(pct<30?'#e8483f':'#5f9e3a')+'"></u></i>';}});}
 const ST_ICON={tomato:'🍅',egg:'🥚',mushroom:'🍄',cheese:'🧀',bacon:'🥓',cut:'🔪',pot1:'🍲',pot2:'🍲',sink:'🧽',bin:'🗑️',cabinet:'📘',research:'🔬',water:'💧',rack:'🍽️',prep:'🔪',blueprintDesk:'🗂️',discountDesk:'🏷️',copyDesk:'🖨️'};
 const selRing=makeDiamondRing(0xffd166); /* 目標格高亮:黃色菱形框住站台格 */
@@ -2596,16 +2614,16 @@ selRing.scale.set(1.45,1,1.45);selRing.visible=false;scene.add(selRing);
 /* 提示列 */
 function updatePrompt(){const el=$('prompt');
 if(G.state==='hub'){const z=nearestHubZone();
-el.textContent=z?'👆':'👣';
+el.textContent=z?('👆 '+z.label):'👣 點地板走過去';
 selRing.visible=!!z;if(z)selRing.position.set(z.x,.04,z.z);return;}
 if(G.state==='setup'){const s=setupHeld||nearestMovable();
- el.textContent=setupHeld?'⬇️ ↻':'🏋️';
+ el.textContent=setupHeld?('⬇️ 放下 '+setupHeld.label.split('・')[0]):(s?('🏋️ 搬起 '+s.label.split('・')[0]):'👣 走近設備');
  selRing.visible=!!s;if(s)selRing.position.set(setupHeld?s.group.position.x:s.x,.04,setupHeld?s.group.position.z:s.z);return;}
 if(G.state!=='play'){el.textContent='';selRing.visible=false;return;}
 const rc=G.customers.find(c=>c.state==='readyOrder'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.9);
-if(rc){el.textContent='🙋👆';return;}
+if(rc){el.textContent='🙋 客人要點餐・👆招呼';selRing.visible=false;return;}
 const c=G.customers.find(c=>c.state==='wait'&&Math.hypot(c.a.x-player.x,c.a.z-player.z)<1.7);
-if(c&&player.carry&&player.carry.type==='dish'){el.textContent='🍽️✋';selRing.visible=false;return;}
+if(c&&player.carry&&player.carry.type==='dish'){el.textContent='🍽️ ✋送餐給客人';selRing.visible=false;return;}
 const s=nearestStation(player);
 if(s){selRing.visible=true;selRing.position.set(s.x,.04,s.z);}
 else selRing.visible=false;
@@ -2614,7 +2632,7 @@ if(s&&s.kind==='prep'&&s.item&&s.item.type==='ing'&&!s.item.chopped){
 else if(s&&s.kind==='pot'&&(s.state==='ready'||s.state==='burnt'))
  el.textContent='🍲×'+s.servings+' 🍽️✋';
 else if(s&&s.kind==='pot'&&!s.present)el.textContent='🍲❓';
-else el.textContent=s?((ST_ICON[s.id]||'🍳')+' ✋👆'):'👣';}
+else el.textContent=s?((ST_ICON[s.id]||'🍳')+' '+s.label.split('・')[0]+' ✋/👆'):'👣 走近站台或客人';}
 
 /* ===== 直屏鏡頭跟隨:人物置中,地圖超出螢幕,四邊夾住不露空白;橫屏一屏全圖 ===== */
 let camCX=null,camCZ=null;
@@ -2623,7 +2641,7 @@ function followCam(dt){
  if(a>=1){camCX=null;camCZ=null;return;} /* 橫屏:camPos一屏全圖,不跟隨 */
  const hub=(typeof hubGroup!=='undefined'&&hubGroup.visible);
  const b=hub?{x0:31.5,x1:48.5,z0:-5.75,z1:5.75}:{x0:-5,x1:5,z0:-3.5,z1:3.5};
- const camY=10.5,camZo=7.5;camera.fov=50;
+ const camY=hub?16.5:13.2,camZo=hub?11.2:9.2;camera.fov=hub?52:54;
  const dist=Math.hypot(camY,camZo);
  const halfW=Math.tan(camera.fov*Math.PI/360)*dist*a; /* 畫面可見半寬(世界單位) */
  const halfZ=Math.tan(camera.fov*Math.PI/360)*dist*1.12; /* 地面投影可見半深 */
@@ -2763,10 +2781,10 @@ setMusic(G.state==='play'?'jazz':(G.state==='hub'||G.state==='setup'||G.state===
 player.update(dt);fox.update(dt);if(bear)bear.update(dt);if(robot)robot.update(dt);
 if(setupHeld){setupHeld.group.position.set(player.x,1.62+Math.sin(tGlob*5)*.05,player.z);
 setupHeld.group.rotation.y=setupRot+Math.sin(tGlob*2.2)*.06;
-const fx=player.x+Math.sin(player.face)*1.05,fz=player.z+Math.cos(player.face)*1.05;
-const gx=SETUP_X.reduce((a,b)=>Math.abs(b-fx)<Math.abs(a-fx)?b:a);
-const gz=SETUP_Z.reduce((a,b)=>Math.abs(b-fz)<Math.abs(a-fz)?b:a);
-setupRing.visible=true;setupRing.position.set(gx,.05,gz);
+const cand=setupCandidate();
+setupRing.visible=!!cand;
+if(cand){setupRing.position.set(cand.x,.05,cand.z);
+setupRing.children.forEach(m=>{if(m.material&&m.material.opacity>.5)m.material.color.setHex(cand.swap?0xffd166:0x7ee787);});}
 const rp=.95+Math.sin(tGlob*7)*.12;setupRing.scale.set(rp,1,rp);}
 else setupRing.visible=false;
 {const staff=[player,fox,bear,robot].filter(a=>a&&a.g.visible);
@@ -2809,7 +2827,7 @@ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);camPos(
 window.__game={G,player,fox,stations,pot1,pot2,stCut,startNight,endNight,playerInteract,
 interact,serveAt,spawnCustomer,setWhite,updateHUD,saveGame,loadGame,applyLayout,showShop,showShopCards,
 layoutBonus,unlockedRecipes,quotaFor,rentFor,scaleName,SHOP,TRAITS,RECIPES,stFaucet,stRack,stPrep,stCabinet,stResearch,refreshChopBar,BRANCHES,BRANCH_NAMES,greetCustomer,aiFrontWork,enterHub3D,
-META,addDecorPoint,startOvertime,franchiseNewStore,stBlueprintDesk,stDiscountDesk,stCopyDesk,enterSetup,confirmSetup,setupPickup,setupPlace,setupRotate,resetEquipmentLayout,movableStations,get setupHeld(){return setupHeld;},beginNight,get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,THREE,scene,makeIngredient,makeDish,refreshPotVisual,steamPool,stBacon,stBin,stSink,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,colliders,hubRoute,get hubPath(){return hubPath;},refreshOffice,hubGroup,world,camera,camPos,followCam,tapMarker,get camC(){return[camCX,camCZ];}};
+META,addDecorPoint,startOvertime,franchiseNewStore,stBlueprintDesk,stDiscountDesk,stCopyDesk,enterSetup,confirmSetup,setupPickup,setupPlace,setupRotate,resetEquipmentLayout,movableStations,get setupHeld(){return setupHeld;},setupCandidate,nearestStation,placeBubbles,beginNight,get bear(){return bear;},get robot(){return robot;},makeBear,actor,SETUP,THREE,scene,makeIngredient,makeDish,refreshPotVisual,steamPool,stBacon,stBin,stSink,showHub,openZone,startFromHub,applyScene,hubZones,nearestHubZone,colliders,hubRoute,get hubPath(){return hubPath;},refreshOffice,hubGroup,world,camera,camPos,followCam,tapMarker,get camC(){return[camCX,camCZ];}};
 window.__ready=true;
 </script>
 
@@ -3078,5 +3096,35 @@ background:linear-gradient(180deg,#fffaf0,#f2e3c2);color:#4a2c1a;white-space:now
 #prompt{top:58px;bottom:auto;font-size:14.5px;padding:6px 16px;opacity:.92;max-width:92vw;white-space:normal;text-align:center}
 @media (orientation:landscape){#setupBar{bottom:10px;padding:6px 10px}#setupBar span{display:none}#prompt{top:50px;font-size:13.5px}}
 @media (orientation:portrait){#setupBar{bottom:168px;flex-wrap:wrap;justify-content:center}#setupBar span{width:100%;text-align:center}#prompt{top:auto;bottom:238px}}
+</style>
+<style id="bugfixStyle">
+/* 試玩bug修:直屏不裁切/標籤提示不遮/全螢幕鈕不疊操作鈕 */
+#toast{z-index:30}
+#prompt{z-index:9}
+body:has(#shop[style*='flex']) #btnFullscreen,body:has(#rules[style*='flex']) #btnFullscreen,body:has(#tutorial[style*='flex']) #btnFullscreen{display:none!important}
+.bubble{z-index:8;min-width:64px}
+@media (orientation:portrait){
+ #hud{max-width:calc(100vw - 96px);left:6px}
+ .pill{font-size:11.5px;padding:3px 6px}
+ #hubBar{left:6px;transform:none;max-width:calc(100vw - 96px);font-size:12.5px;padding:6px 10px}
+ #topBtns{top:max(8px,env(safe-area-inset-top));right:6px;flex-direction:column}
+ .smallBtn{font-size:12px;padding:5px 9px}
+ #toast{top:112px;max-width:82vw;font-size:13.5px;padding:7px 12px}
+ #prompt{top:auto;bottom:252px;max-width:92vw;white-space:normal;text-align:center;font-size:14px;padding:6px 14px}
+ #setupBar{bottom:118px;flex-wrap:nowrap;padding:6px 8px;gap:6px}
+ #setupBar span{display:none}
+ #setupBar b{font-size:15px}
+ #setupBar button{padding:7px 11px;font-size:14px}
+ #btnFullscreen{left:8px;right:auto;transform:none;top:112px;bottom:auto;font-size:12.5px;padding:6px 11px}
+ #btnFullscreen:active{transform:translateY(2px)}
+ #hubNameplate{bottom:8px;font-size:15px;padding:6px 18px}
+ .bubble{transform:translate(-50%,-100%) scale(.9)}
+}
+@media (orientation:landscape){
+ #toast{top:52px;z-index:30}
+ #prompt{top:auto;bottom:104px;font-size:14px;padding:6px 16px;max-width:70vw}
+ #setupBar{bottom:8px}
+ #btnFullscreen{bottom:6px}
+}
 </style>
 </body></html>
