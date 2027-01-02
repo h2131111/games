@@ -402,7 +402,8 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
   /* ShapeGeometry 的 UV 是形狀座標本身，要 remap 到 0..1 */
   skyTex.repeat.set(1 / 2.7, 1 / 5.85); skyTex.offset.set(0.5, 2.9 / 5.85);
   const skyMesh = mesh(win, new THREE.ShapeGeometry(winShape, 24),
-                       starryMat(skyTex, 0.85, 0.97), 0, 0, 0.018);
+                       starryMat(skyTex, 0.85, 0.97), 0, 1.2, -34);
+  skyMesh.scale.set(9, 5.2, 1); /* 星空退到窗外遠處當天幕，小鎮建模在前方有視差 */
   skyMesh.castShadow = false; skyMesh.receiveShadow = false;
 
   /* --- 層 2：多層窗框（由外而內：石圈 / 黃銅圈 / 鐵圈 / 內珠圈） --- */
@@ -511,7 +512,7 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
 
   /* --- 層 5：菱格鉛條立體化（原只有貼圖，這裡加真 3D 斜條，instanced） --- */
   {
-    const rect = { x0: -1.27, x1: 1.27, y0: -2.84, y1: 1.10 };
+    const rect = { x0: -1.27, x1: 1.27, y0: -0.60, y1: 1.10 }; /* 菱格只在可開窗扇上方 */
     const bars = [];
     [62, -62].forEach(deg => {
       const a = deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);

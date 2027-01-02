@@ -67,7 +67,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d18);
 scene.fog=new THREE.FogExp2(0x10131f,0.013);
-const camera=new THREE.PerspectiveCamera(66,1,0.05,80);
+const camera=new THREE.PerspectiveCamera(66,1,0.09,80); /* 近裁切 .09：配合碰撞半徑 .42，貼近物件不鑽進模型內部 */
 
 /* ---------- 程序材質（木板/大理石/時鐘面，canvas 繪製） ---------- */
 function ctex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
@@ -215,7 +215,7 @@ wall(W,0,-D/2,0);wall(W,0,D/2,Math.PI);wall(D,-W/2,0,Math.PI/2);wall(D,W/2,0,-Ma
 /* 燭光/月光對撞光影零件（parts/lighting.js）：冷藍月光斜入 vs 暖燭光池 */
 const lighting=createClockTowerLighting(THREE,scene,renderer,{
  quality:matchMedia('(pointer: coarse)').matches?'balanced':'high',
- params:{exposure:1.08,hemiIntensity:.34,ambientIntensity:.13,
+ params:{exposure:1.12,hemiIntensity:.52,ambientIntensity:.22, /* 提亮環境光看清路，曝光只微升防過曝 */
   clockIntensity:9,chandelierIntensity:15,moonIntensity:2.5,
   moonSpotIntensity:150,shaftOpacity:.055}});
 
@@ -252,7 +252,7 @@ box(1.3,.16,.3,M.brassOld,1.7,2.56,-5.86);
 
 /* ---------- 挑高哥德大窗（左牆，V4：近天花 0.35→6.2m，寬 2.7m） ---------- */
 const winG=new THREE.Group();winG.position.set(-7.94,3.25,-2.75);winG.rotation.y=Math.PI/2;scene.add(winG);
-const paneMat=new THREE.MeshStandardMaterial({color:0x274a7d,emissive:0x3d6fb4,emissiveIntensity:1.15,roughness:.14,metalness:.08});
+const paneMat=new THREE.MeshStandardMaterial({color:0x9fc4e8,transparent:true,opacity:.10,roughness:.08,metalness:.05,depthWrite:false,side:THREE.DoubleSide}); /* 真玻璃：看穿到窗外小鎮星空 */
 const winShape=new THREE.Shape();winShape.moveTo(-1.35,-2.9);winShape.lineTo(-1.35,1.15);
 winShape.quadraticCurveTo(-1.35,2.45,0,2.95);winShape.quadraticCurveTo(1.35,2.45,1.35,1.15);
 winShape.lineTo(1.35,-2.9);winShape.closePath();
@@ -263,8 +263,8 @@ frameLine.castShadow=true;winG.add(frameLine);
 const archPts=winShape.getPoints(48).map(p=>new THREE.Vector3(p.x*1.09,p.y*1.045+.02,.03));
 const archLine=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts,true),110,.05,8),M.brassOld);
 archLine.castShadow=true;winG.add(archLine);
-[-.9,-.45,0,.45,.9].forEach(x=>box(.075,5.35,.075,M.iron,x,-.18,.07,0,winG));
-[-2.05,-1.05,-.05,.95,1.72].forEach(y=>box(2.68,.075,.075,M.iron,0,y,.07,0,winG));
+[-.9,-.45,0,.45,.9].forEach(x=>box(.075,3.15,.075,M.iron,x,.93,.07,0,winG)); /* 窗櫺只在可開窗扇上方 */
+[-.05,.95,1.72].forEach(y=>box(2.68,.075,.075,M.iron,0,y,.07,0,winG));
 /* 玫瑰窗：外環 + 8 輻 + 花瓣小環 */
 const rose=new THREE.Group();rose.position.set(0,2.08,.08);winG.add(rose);
 const roseRing=new THREE.Mesh(new THREE.TorusGeometry(.52,.05,10,44),M.iron);
@@ -389,11 +389,11 @@ function candlestick(x,y,z,n=3,light=false){
   cyl(.045,.045,.3,M.cream,ox,oy+.15,0,12,g);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,
    blending:THREE.AdditiveBlending,depthWrite:false}));
-  sp.position.set(ox,oy+.42,0);sp.scale.set(.17,.3,1);g.add(sp);flames.push(sp);});
+  sp.position.set(ox,oy+.42,0);sp.scale.set(.11,.21,1);sp.renderOrder=7;g.add(sp);flames.push(sp);});
  if(light){const p=new THREE.PointLight(0xffa64d,11,7.5,1.9);p.position.set(x,y+1.15,z);scene.add(p);}
  return g;}
-candlestick(-4.6,0,4.7,3,false);candlestick(7.05,0,4.95,3,false);
-candlestick(6.9,0,-4.9,3,false);candlestick(-3.4,0,-5.2,1,false);
+candlestick(-4.6,0,4.7,3,false);candlestick(6.72,0,5.28,3,false); /* 東南燭台移離書架前緣 */
+candlestick(6.12,0,-4.52,3,false); /* 東北燭台移離盆栽葉子（原6.9,-4.9 與葉重疊） */candlestick(-3.4,0,-5.2,1,false);
 candlestick(.2,1.02,-4.9,3,false);candlestick(-6.6,stair.top,-5.4,1,false);
 
 /* ---------- 吊燈 ---------- */
@@ -406,7 +406,7 @@ candlestick(.2,1.02,-4.9,3,false);candlestick(-6.6,stair.top,-5.4,1,false);
   cyl(.032,.032,.26,M.cream,x,.16,z,10,ch);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,
    blending:THREE.AdditiveBlending,depthWrite:false}));
-  sp.position.set(x,.4,z);sp.scale.set(.15,.27,1);ch.add(sp);flames.push(sp);
+  sp.position.set(x,.4,z);sp.scale.set(.10,.19,1);sp.renderOrder=7;ch.add(sp);flames.push(sp);
 }
  cyl(.03,.03,1.3,M.iron,0,1.2,0,8,ch);}
 
@@ -494,12 +494,12 @@ placePH('GothicCabinet_01',-4.15,-5.35,0,1.1,0,0xe2cdb2);
 placePH('vintage_grandfather_clock_01',5.05,-5.5,0,1.05,0,0xe6d0ae);
 placePH('gothic_statue',-7.25,5.15,.7,.9,0,0xd8ccba);
 placePH('dining_table',.2,-4.85,0,1.0,.02);
-placePH('brass_candleholders',2.6,.7,0,1.0,.62);
+placePH('brass_candleholders',2.6,.7,0,1.0,.646);
 placePH('brass_candleholders',.2,-4.85,0,1.0,.78);
 placePH('brass_candleholders',-6.55,-4.2,0,1.0,stair.top);
-placePH('antique_ceramic_vase_01',3.35,.45,0,.75,.62);
-placePH('mantel_clock_01',1.85,.95,.5,1.1,.62);
-placePH('potted_plant_01',-5.15,5.2,0,1.5);
+placePH('antique_ceramic_vase_01',3.35,.45,0,.75,.646);
+placePH('mantel_clock_01',2.53,.10,.12,1.1,.656); /* 座鐘移回咖啡桌北緣內（原 x1.85 半邊懸出桌外、底 y.62 穿桌面 .643） */
+placePH('potted_plant_01',-5.55,5.35,0,1.5); /* 西南盆栽西移，葉子不穿燭台 */
 placePH('potted_plant_01',7.15,-4.95,0,1.5);
 placePH('potted_plant_01',-7.3,-5.3,0,1.35,stair.top);
 
@@ -534,7 +534,7 @@ for(let i=0;i<42;i++){const a=i/42*Math.PI*2,r=i%2? .95:.6;
  cry.position.set(.4+Math.cos(a)*r,4.28-(i%3)*.09,.4+Math.sin(a)*r);cry.scale.y=1.9;scene.add(cry);}
 // 燭光光暈
 flames.forEach(f=>{const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,opacity:.10,
- blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(.55,.55,1);
+ blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(.32,.32,1);glow.renderOrder=6;
  glow.position.copy(f.position);f.parent.add(glow);});
 
 
@@ -1406,16 +1406,17 @@ poolTex.wrapS=poolTex.wrapT=THREE.ClampToEdgeWrapping;
 function glowPool(parent,x,y,z,size,color,op,onFloor=false){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),
   new THREE.MeshBasicMaterial({map:poolTex,color,transparent:true,opacity:op,
-   blending:THREE.AdditiveBlending,depthWrite:false}));
- m.position.set(x,y,z);if(onFloor)m.rotation.x=-Math.PI/2;parent.add(m);return m;}
+   blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true}));
+ m.position.set(x,y,z);if(onFloor)m.rotation.x=-Math.PI/2;m.renderOrder=2;parent.add(m);return m;}
 let flameCount=0;
 function flameSprite(parent,x,y,z,s=1){
+ /* 火焰縮小+depthTest：原 .62 光暈面片會橫切書架/燭身看起來穿模；小核心+小柔暈不穿 */
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,
-  blending:THREE.AdditiveBlending,depthWrite:false}));
- sp.position.set(x,y,z);sp.scale.set(.15*s,.27*s,1);parent.add(sp);flames.push(sp);
+  blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true}));
+ sp.position.set(x,y,z);sp.scale.set(.105*s,.20*s,1);sp.renderOrder=7;parent.add(sp);flames.push(sp);
  if((flameCount++%2)===0){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:poolTex,color:0xff9a3d,
-  transparent:true,opacity:.20,blending:THREE.AdditiveBlending,depthWrite:false}));
-  gl.position.set(x,y,z);gl.scale.set(.62*s,.62*s,1);parent.add(gl);}
+  transparent:true,opacity:.11,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true}));
+  gl.position.set(x,y,z);gl.scale.set(.30*s,.30*s,1);gl.renderOrder=6;parent.add(gl);}
  return sp;}
 function sconce(parent,x,y,z){
  const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
@@ -1786,7 +1787,8 @@ function bookStack(x,y,z,n=4,ry=0){
    {color:cols[(Math.random()*cols.length)|0],roughness:.9}),
    x,cy+bh/2,z,ry+R(-.16,.16));
   box(bw*.96,bh*.7,bd*.94,M.cream,x,cy+bh/2,z,ry);cy+=bh+.004;}}
-bookStack(2.05,.63,.28,4,.3);bookStack(1.05,.03,4.75,5,-.4);
+/* 原咖啡桌舊書堆與 layer 書堆同角重疊且底 y.63 穿桌面，已移除，保留 layer 版 */
+bookStack(1.05,.03,4.75,5,-.4);
 bookStack(6.55,.03,1.15,6,.2);bookStack(-6.35,stair.top+.03,-4.75,4,.5);
 bookStack(.95,1.03,-5.15,3,-.2);
 /* 抱枕 / 披毯 */
@@ -1844,19 +1846,20 @@ scene.add(vines.group);window.__vines=vines;
 
 /* ---------- 碰撞 ---------- */
 const solids=[
- {x0:-8,x1:-7.55,z0:-6,z1:6},{x0:7.55,x1:8,z0:-6,z1:6},
+ {x0:-8,x1:-7.55,z0:-6,z1:-4.18},{x0:-8,x1:-7.55,z0:-1.32,z1:6}, // 西牆（窗洞段由窗台擋，可貼窗）
+ {x0:7.55,x1:8,z0:-6,z1:6},
  {x0:-8,x1:8,z0:-6,z1:-5.55},{x0:-8,x1:8,z0:5.55,z1:6},
  {x0:-1.6,x1:2.0,z0:-5.75,z1:-4.05},              // 大桌
  {x0:4.7,x1:7.5,z0:-6,z1:-5.2},                  // 書架後右
  {x0:-4.1,x1:-1.7,z0:-6,z1:-5.2},                // 書架後左
  {x0:7.1,x1:8,z0:-2.9,z1:.5},                    // 書架右牆
  {x0:1.8,x1:5.0,z0:5.2,z1:6},                    // 書架前牆
- {x0:1.0,x1:4.2,z0:-.15,z1:1.55},                // KayKit 桌椅
+ {x0:.85,x1:4.35,z0:-1.0,z1:2.3},                // 中央咖啡桌+4扶手椅（含椅背突出）
  {x0:-2.85,x1:-1.45,z0:2.85,z1:5.45},            // 沙發（V4 移至弧梯南側）
  {x0:6.9,x1:8,z0:3.5,z1:5.3},                    // KayKit 架
  {x0:-5.0,x1:-4.2,z0:4.3,z1:5.1},{x0:5.5,x1:6.3,z0:4.2,z1:5.0},
  {x0:6.5,x1:7.3,z0:-5.3,z1:-4.5},                // 燭台
- {x0:-8,x1:-5.35,z0:-6,z1:-2.25,balcony:true},   // 平台下/上
+ {x0:-8,x1:-5.35,z0:-6,z1:-4.2,balcony:true},    // 平台深處下/上（窗前 z>-4.2 地面可走近窗，平台底高3m）
 ];
 /* ================================================================
    ===== FURNITURE PARTS BEGIN（家具小物密度零件，獨立片段）=====
@@ -1867,6 +1870,10 @@ const solids=[
         本段會自己 solids.push(...)，整合者不用再補碰撞。
      2) animate() 內 candleLights.forEach(...) 那行之後加一行：
           furnTickers.forEach(f=>f(t,dt));
+ windowAngle+=((windowOpen?1.85:0)-windowAngle)*Math.min(1,dt*4.5);
+ if(sashL){sashL.rotation.y=windowAngle;sashR.rotation.y=-windowAngle;}
+ if(townBeam)townBeam.rotation.y=t*.28;
+ updateLooseBooks(dt);
         不加也不會壞（烏鴉頭/吊燈籠/渾天儀環變靜止），加了才有活氣。
    依賴既有全域：THREE, scene, M, MAT, ctex, brush, R, inst,
      flameSprite, glowPool, candleCluster（本段不用，見下）, stair。
@@ -1944,10 +1951,10 @@ function furnBook(p,x,y,z,ry,w,t,d){
  fBox(g,w*.05,.007,d*.94,M.brassOld,-w*.3,t+.003,0,{shadow:false});
  fBox(g,w*.34,.006,d*.4,M.brassOld,w*.08,t+.003,0,{shadow:false});
  return g;}
-function furnBookStack(x,y,z,n,ry=0,p=scene){
+function furnBookStack(x,y,z,n,ry=0,p=scene,sc=1){
  let cy=y;
  for(let i=0;i<n;i++){
-  const w=fR(.3,.46),t=fR(.05,.09),d=fR(.22,.32);
+  const w=fR(.3,.46)*sc,t=fR(.05,.09),d=fR(.22,.32)*sc;
   furnBook(p,x+fR(-.02,.02),cy,z+fR(-.02,.02),ry+fR(-.18,.18),w,t,d);
   cy+=t+.004;}
  return cy;}
@@ -2421,7 +2428,7 @@ function furnDesk(){
  /* 桌面小物（概念圖右下書桌密度） */
  furnArmillary(g,-.64,.8,-.1,.82);
  furnOpenBook(g,.02,.8,.06,.16,1.05); // 攤開帳本
- furnBookStack(-.18,.8,-.24,4,.12,g);
+ furnBookStack(-.20,.798,-.26,4,.12,g,.78); /* 縮小貼桌面 .795，不浮空、不穿桌墊、不出桌緣 */
  furnLanternLocal(g,.58,.8,-.18,.78);
  furnHourglass(g,-.4,.8,.22,.95);
  /* 墨水瓶+羽毛筆 */
@@ -2566,6 +2573,38 @@ const layerWindow=buildLayerWindow(THREE,scene,M,MAT,box,cyl);
 const layerFurniture=buildLayerFurniture(THREE,scene,M,MAT,box,cyl);
 const layerCandle=buildLayerCandle(THREE,scene,M,MAT,box,cyl);
 solids.push({x0:2.88,x1:4.22,z0:-5.82,z1:-5.30},{x0:-4.15,x1:-3.15,z0:5.37,z1:5.79});
+/* 穿模修復補碰撞：烏鴉/燭簇/燭台/燈籠/盆栽/櫃/落地鐘/雕像（y0/y1 高度感知） */
+solids.push(
+ {x0:-4.85,x1:-4.25,z0:4.75,z1:5.35,y0:0,y1:.75},   // 地面烏鴉（南牆）
+ {x0:-5.85,x1:-5.15,z0:4.27,z1:4.97,y0:0,y1:.8},    // 地面烏鴉（邊桌旁）
+ {x0:-5.45,x1:-4.85,z0:4.05,z1:4.65,y0:0,y1:.85},   // 燭簇 左前景
+ {x0:3.62,x1:4.48,z0:-5.38,z1:-4.52,y0:0,y1:.85},   // 燭簇 後牆東
+ {x0:-6.72,x1:-5.98,z0:2.78,z1:3.52,y0:0,y1:.85},   // 燭簇 西牆
+ {x0:-3.5,x1:-2.8,z0:2.4,z1:3.1,y0:0,y1:.85},       // 燭簇 弧梯口
+ {x0:-3.92,x1:-3.18,z0:-5.52,z1:-4.78,y0:0,y1:.85}, // 燭簇 後牆西
+ {x0:-4.95,x1:-4.25,z0:4.35,z1:5.05,y0:0,y1:1.35},  // 燭台 西南（與烏鴉重疊區合併防穿）
+ {x0:6.35,x1:7.09,z0:4.91,z1:5.65,y0:0,y1:1.35},    // 燭台 東南（移位後）
+ {x0:5.75,x1:6.49,z0:-4.89,z1:-4.15,y0:0,y1:1.35},  // 燭台 東北（移離盆栽）
+ {x0:-3.68,x1:-3.12,z0:-5.48,z1:-4.92,y0:0,y1:1.1}, // 燭台 後牆單燭
+ {x0:-4.62,x1:-3.98,z0:4.28,z1:4.92,y0:0,y1:.95},   // 燈籠 西南
+ {x0:4.63,x1:5.27,z0:4.63,z1:5.27,y0:0,y1:.95},     // 燈籠 東南
+ {x0:5.93,x1:6.57,z0:-4.17,z1:-3.53,y0:0,y1:.95},   // 燈籠 東北
+ {x0:-6.02,x1:-5.08,z0:4.88,z1:5.82,y0:0,y1:1.5},   // 盆栽 西南（西移後）
+ {x0:6.68,x1:7.62,z0:-5.42,z1:-4.48,y0:0,y1:1.5},   // 盆栽 東北
+ {x0:-5.15,x1:-3.15,z0:-6,z1:-4.62,y0:0,y1:2.9},    // 哥德櫃
+ {x0:4.68,x1:5.42,z0:-5.95,z1:-5.05,y0:0,y1:2.4},   // 落地鐘
+ {x0:-7.75,x1:-6.75,z0:4.65,z1:5.65,y0:0,y1:2.2},   // 雕像 西南角
+ {x0:5.95,x1:6.75,z0:1.25,z1:2.05,y0:0,y1:1.75},    // 渾天儀台
+ {x0:5.68,x1:6.42,z0:-2.07,z1:-1.33,y0:0,y1:1.55},  // 地球儀台
+ {x0:6.3,x1:7.0,z0:3.37,z1:4.07,y0:.7,y1:1.5},      // 書桌烏鴉（桌上，地面走近桌邊不額外擋）
+ {x0:6.57,x1:7.27,z0:-1.95,z1:-1.25,y0:3.9,y1:4.8}, // 畫廊烏鴉（高處）
+ {x0:6.57,x1:7.27,z0:1.5,z1:2.2,y0:3.9,y1:4.8},     // 畫廊烏鴉2（高處）
+ {x0:-5.60,x1:-5.32,z0:-5.92,z1:-2.30,y0:2.85,y1:4.15}, // 二樓平台東扶手（擋穿欄掉下）
+ {x0:-6.12,x1:-5.42,z0:-2.52,z1:-2.24,y0:2.85,y1:4.15}, // 平台南扶手（樓梯口西段留通道）
+ {x0:6.78,x1:7.06,z0:-3.5,z1:4.3,y0:2.95,y1:4.15},      // 東畫廊扶手
+ {x0:3.35,x1:7.92,z0:-5.12,z1:-4.84,y0:2.95,y1:4.15},   // 後畫廊扶手
+ {x0:-8.02,x1:-7.76,z0:-4.18,z1:-1.32,y0:0,y1:.42}      // 窗台（可靠近窗但不穿出）
+);
 window.__layers={clock:layerClock.count,stair:layerStair.count,window:layerWindow.count,furniture:layerFurniture.count,candle:layerCandle.count};
 
 /* 弧形樓梯座標：回傳 {r,a}（a 已正規化到 a0 附近連續） */
@@ -2583,20 +2622,28 @@ function groundY(x,z){
  if(x>=-7.85&&x<=-5.8&&z>=-2.65&&z<=-1.45&&player.y>2.1)return stair.top; // 頂端轉角平台
  if(x>=-8&&x<-5.35&&z<-2.25&&z>=-6&&player.y>1.6)return stair.top;
  return 0;}
-const player={x:5.0,z:4.55,y:0,yaw:0.68,pitch:0}; /* 預設平視；出生點避開燭台碰撞盒（原6.2,5.3被卡死走不動） */
+const player={x:4.35,z:4.05,y:0,yaw:0.68,pitch:0}; /* 出生點避開燈籠/書架碰撞擴展（半徑.42） */
 const q=new URLSearchParams(location.search);
-if(q.get('shot')==='2'){player.x=-3.2;player.z=4.9;player.yaw=0.52;player.pitch=.1;}
+if(q.get('shot')==='2'){player.x=-3.45;player.z=4.9;player.yaw=0.52;player.pitch=.1;}
 if(q.get('shot')==='3'){player.x=-6.8;player.z=-3.6;player.y=stair.top;player.yaw=-2.05;player.pitch=-.18;}
 if(q.get('shot')==='1'){player.x=5.2;player.z=3.6;player.yaw=0.55;player.pitch=0.02;}
-if(q.get('shot')==='4'){player.x=5.7;player.z=5.35;player.yaw=0.70;player.pitch=0.04;camera.fov=88;}
-if(q.get('shot')==='5'){player.x=1.15;player.z=5.45;player.yaw=0.80;player.pitch=0.10;camera.fov=78;}
+if(q.get('shot')==='4'){player.x=5.85;player.z=5.35;player.yaw=0.70;player.pitch=0.04;camera.fov=88;}
+if(q.get('shot')==='5'){player.x=0.85;player.z=5.45;player.yaw=0.80;player.pitch=0.10;camera.fov=78;}
 if(q.get('shot')==='6'){player.x=-5.74;player.z=1.61;player.y=0.96;player.yaw=0.55;player.pitch=-0.02;camera.fov=72;}
 if(q.get('shot')==='7'){player.x=-5.15;player.z=-2.75;player.yaw=Math.PI/2;player.pitch=0;camera.fov=72;} /* 貼窗看星空近景 */
 if(q.get('shot'))document.getElementById('hud').style.display='none';
 window.__shotGate=q.get('shot')?240000:25000;
 document.querySelector('#hud p').textContent='載入高模家具中…（約92MB）';
 function collide(nx,nz){
- const r=.34,gy=groundY(nx,nz);
+ const nearWin=nx<-6.9&&nz>-4.2&&nz<-1.3&&player.y<.5;
+ const r=nearWin?.30:.42,gy=groundY(nx,nz); /* 半徑.42防穿模；窗前.30可靠近看出去（窗台擋住不穿出） */
+ /* 樓梯扶手：內/外弧欄半徑不可穿越（樓梯口/頂端開口除外） */
+ {const pc=stairPolar(player.x,player.z),pn=stairPolar(nx,nz);
+  const inSpan=a=>a>stair.a0-.04&&a<stair.a1+.04;
+  if(inSpan(pc.a)&&inSpan(pn.a)){
+   const rIn=stair.rIn+.09,rOut=stair.rOut-.09;
+   if((pc.r-rIn)*(pn.r-rIn)<0)return true;
+   if(pn.a<152*DEG&&(pc.r-rOut)*(pn.r-rOut)<0)return true;}}
  /* 弧形樓梯：只能從樓梯口（低處）或平台（高處）進出，側面欄杆擋住；
     梯下空間不可鑽入（next 在梯身投影內且高度差過大即擋） */
  const curOn=onStair(player.x,player.z,.12),nextOn=onStair(nx,nz,.02);
@@ -2609,8 +2656,195 @@ function collide(nx,nz){
  for(const s of solids){
   if(s.balcony){if(player.y>1.6)continue; // 在平台上不擋
    if(nx>s.x0&&nx<s.x1&&nz>s.z0&&nz<s.z1&&gy<1.6)return true;continue;}
+  if(s.y1!==undefined&&(player.y>s.y1||player.y+1.7<s.y0))continue; // 高處物件（畫廊烏鴉等）不擋地面
   if(nx>s.x0-r&&nx<s.x1+r&&nz>s.z0-r&&nz<s.z1+r)return true;}
  return false;}
+
+
+/* ---------- 牆壁電燈開關（點按開關；亮度自然不過曝） ---------- */
+const electricLights=[];
+{const ceil1=new THREE.PointLight(0xffe2b8,16,15,1.8);ceil1.position.set(.4,5.55,.4);scene.add(ceil1);
+ const ceil2=new THREE.PointLight(0xffe2b8,8,11,1.8);ceil2.position.set(-4.4,5.7,2.7);scene.add(ceil2);
+ electricLights.push(ceil1,ceil2);}
+let lightsOn=true;
+const switchLevers=[],switchDots=[],switchHit=[];
+function wallSwitch(x,z,ry){
+ const g=new THREE.Group();g.position.set(x,1.38,z);g.rotation.y=ry;scene.add(g);
+ const plate=box(.17,.26,.035,new THREE.MeshStandardMaterial({color:0xe6d7b8,roughness:.45,metalness:.15}),0,0,0,0,g);
+ box(.20,.29,.018,M.brassOld,0,0,-.012,0,g); // 銅框底板
+ const lever=box(.045,.11,.04,M.brassOld,0,0,.035,0,g);
+ lever.rotation.x=-.38; // ON：上翹
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),
+  new THREE.MeshStandardMaterial({color:0xffb45e,emissive:0xcc7722,emissiveIntensity:.9,roughness:.4}));
+ dot.position.set(0,.095,.028);g.add(dot);
+ plate.userData.isSwitch=true;lever.userData.isSwitch=true;
+ switchHit.push(plate,lever);switchLevers.push(lever);switchDots.push(dot);
+ return g;}
+wallSwitch(4.3,5.90,Math.PI);        // 南牆（出生點後方牆面）
+wallSwitch(-7.90,1.55,Math.PI/2);    // 西牆樓梯口旁
+function setLights(on){
+ lightsOn=on;
+ electricLights.forEach(l=>l.visible=on);
+ switchLevers.forEach(l=>l.rotation.x=on?-.38:.38);
+ switchDots.forEach(d=>{d.material.emissiveIntensity=on?.9:.08;});
+ const hud=document.querySelector('#hud p');
+ if(hud&&window.__hudDone)hud.textContent=on?'電燈開・WASD 走動・拖曳看四周・點牆壁開關關燈':'電燈關・燭光模式・點牆壁開關開燈';
+ window.__lightsOn=on;}
+window.__setLights=setLights;window.__lightsOn=true;window.__switchHit=switchHit;
+addEventListener('keydown',e=>{if(e.code==='KeyL')setLights(!lightsOn);});
+
+
+/* ---------- 窗外真星空 + 小鎮建模（房子/燈塔/街道，不是貼圖） ---------- */
+let townBeam=null;
+{const town=new THREE.Group();scene.add(town);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(42,34),
+  new THREE.MeshStandardMaterial({color:0x18202e,roughness:1}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(-24,-2.25,-2);town.add(ground);
+ const streetMat=new THREE.MeshStandardMaterial({color:0x232b38,roughness:.95});
+ const st1=new THREE.Mesh(new THREE.PlaneGeometry(2.4,30),streetMat);
+ st1.rotation.x=-Math.PI/2;st1.position.set(-13.6,-2.22,-2);town.add(st1);
+ const st2=new THREE.Mesh(new THREE.PlaneGeometry(24,2.2),streetMat);
+ st2.rotation.x=-Math.PI/2;st2.position.set(-20,-2.21,-2.75);town.add(st2);
+ const winMat=new THREE.MeshStandardMaterial({color:0xffc978,emissive:0xff9a3d,emissiveIntensity:.85,roughness:.6});
+ const roofMats=[0x3a2a3a,0x2c3448,0x453025,0x24382e].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+ const wallMats=[0x4a4238,0x3c4454,0x54443a,0x44503e,0x50455a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+ let seed=7;const trnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ function house(x,z,w,d,h,ry){
+  const g=new THREE.Group();g.position.set(x,-2.25,z);g.rotation.y=ry;town.add(g);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMats[(trnd()*wallMats.length)|0]);
+  body.position.y=h/2;g.add(body);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w,d)*.62,h*.55,4),roofMats[(trnd()*roofMats.length)|0]);
+  roof.position.y=h+h*.27;roof.rotation.y=Math.PI/4;roof.scale.set(w/Math.hypot(w,d)*1.42,1,d/Math.hypot(w,d)*1.42);g.add(roof);
+  const nw=2+((trnd()*3)|0);
+  for(let i=0;i<nw;i++){const wm=new THREE.Mesh(new THREE.PlaneGeometry(.32,.44),winMat);
+   wm.position.set(w/2+.012,.7+trnd()*(h-1.1),-d/2+.45+trnd()*(d-.9));
+   wm.rotation.y=Math.PI/2;g.add(wm);}
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(.5,.95),
+   new THREE.MeshStandardMaterial({color:0x2a1c12,roughness:.9}));
+  door.position.set(w/2+.012,.48,(trnd()-.5)*d*.5);door.rotation.y=Math.PI/2;g.add(door);
+  return g;}
+ // 兩排房子沿街（窗外西側，開窗/貼窗看得到）
+ [[-16.5,-9.5],[-16.8,-6.2],[-16.4,-.2],[-16.9,3.2],[-16.5,6.6],
+  [-21.5,-8.6],[-21.8,-5.0],[-21.4,1.4],[-21.9,5.2],[-25.5,-3.4],[-25.8,2.6],[-19.5,9.6],[-24.5,-11.5]
+ ].forEach(([x,z],i)=>house(x,z,2.6+trnd()*1.4,2.4+trnd()*1.2,2.4+trnd()*1.8,(trnd()-.5)*.22));
+ // 燈塔（紅白條紋 + 旋轉光束）
+ {const lh=new THREE.Group();lh.position.set(-28,-2.25,-10.5);town.add(lh);
+  const white=new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:.8});
+  const redM=new THREE.MeshStandardMaterial({color:0x8e2432,roughness:.8});
+  for(let i=0;i<5;i++){const seg=new THREE.Mesh(
+   new THREE.CylinderGeometry(1.05-i*.13,1.18-i*.13,1.7,18),i%2?redM:white);
+   seg.position.y=.85+i*1.7;lh.add(seg);}
+  const lampRoom=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.85,12),
+   new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:1.4,roughness:.4}));
+  lampRoom.position.y=8.95;lh.add(lampRoom);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(.95,.9,12),roofMats[1]);
+  cap.position.y=9.8;lh.add(cap);
+  townBeam=new THREE.Group();townBeam.position.set(0,8.95,0);lh.add(townBeam);
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(2.6,17,20,1,true),
+   new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.10,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  beam.rotation.z=Math.PI/2;beam.position.x=8.5;townBeam.add(beam);}
+ // 街燈
+ for(let z=-11;z<=7;z+=3.6){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,2.6,8),M.iron);
+  post.position.set(-12.55,-.95,z);town.add(post);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),
+   new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffa64d,emissiveIntensity:1.1,roughness:.4}));
+  bulb.position.set(-12.55,.42,z);town.add(bulb);}
+ // 真星星（點雲在窗外天空）+ 月亮
+ {const N=900,pos=new Float32Array(N*3);let sd=99;
+  const sr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+  for(let i=0;i<N;i++){const a=Math.PI+(sr()-.5)*2.4,el=.12+sr()*1.25,R=58;
+   pos[i*3]=-8+Math.cos(a)*Math.cos(el)*R;
+   pos[i*3+1]=Math.sin(el)*R*.62;
+   pos[i*3+2]=-2.75+Math.sin(a)*Math.cos(el)*R;}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const stars=new THREE.Points(geo,new THREE.PointsMaterial({color:0xe8eeff,size:.34,
+   map:poolTex,transparent:true,opacity:.85,depthWrite:false,sizeAttenuation:true}));
+  town.add(stars);
+  const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:poolTex,color:0xe6eeff,
+   transparent:true,opacity:.95,depthWrite:false}));
+  moon.position.set(-42,19,-16);moon.scale.set(5.5,5.5,1);town.add(moon);}
+ window.__town=town;}
+
+/* ---------- 可開窗扇（點窗扇開/關，向外開） ---------- */
+let windowOpen=false,windowAngle=0;
+const sashHit=[];let sashL=null,sashR=null;
+{const glassMat=new THREE.MeshStandardMaterial({color:0xa8cdea,transparent:true,opacity:.16,
+   roughness:.08,metalness:.05,depthWrite:false,side:THREE.DoubleSide});
+ function sash(side){ // side -1 左扇(鉸鏈 x=-1.02) / +1 右扇
+  const pivot=new THREE.Group();pivot.position.set(side*1.02,-1.72,.10);winG.add(pivot);
+  const cx=-side*.51; // 面板中心相對鉸鏈
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(.94,2.07),glassMat);
+  glass.position.set(cx,0,0);glass.renderOrder=3;pivot.add(glass);
+  const fm=M.darkWood;
+  [[cx,1.05,.98,.07],[cx,-1.05,.98,.07]].forEach(([x,y,w,h])=>box(w,h,.055,fm,x,y,0,0,pivot));
+  [[cx-.475,0],[cx+.475,0]].forEach(([x,y])=>box(.07,2.17,.055,fm,x,y,0,0,pivot));
+  box(.94,.05,.04,fm,cx,0,0,0,pivot);box(.05,2.07,.04,fm,cx,0,0,0,pivot); // 十字分格
+  const handle=box(.035,.20,.05,M.brass,cx-side*.40,0,.07,0,pivot); // 把手在自由邊
+  glass.userData.isSash=true;handle.userData.isSash=true;
+  sashHit.push(glass,handle);
+  pivot.traverse(o=>{if(o.isMesh){o.userData.isSash=true;sashHit.push(o);}});
+  return pivot;}
+ sashL=sash(-1);sashR=sash(1);}
+function setWindow(open){
+ windowOpen=open;window.__windowOpen=open;
+ const hud=document.querySelector('#hud p');
+ if(hud&&window.__hudDone)hud.textContent=open?'窗戶開了・看窗外小鎮星空・點窗扇關窗':'窗戶關了・點窗扇開窗';}
+window.__setWindow=setWindow;window.__windowOpen=false;window.__sashHit=sashHit;
+addEventListener('keydown',e=>{if(e.code==='KeyO')setWindow(!windowOpen);});
+
+/* ---------- 簡單物理：撞到的書會掉 + 合法音效（Kenney CC0） ---------- */
+const looseBooks=[];
+/* Kenney Impact Sounds CC0（impactSoft_medium_001 / impactSoft_heavy_000）內嵌 */
+const bookSounds=['data:audio/ogg;base64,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','data:audio/ogg;base64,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'].map(src=>{
+ const a=new Audio(src);a.preload='auto';a.volume=.55;return a;});
+let bookSoundIdx=0;
+function playBookDrop(strength=1){
+ const a=bookSounds[bookSoundIdx++%bookSounds.length];
+ try{a.currentTime=0;a.volume=Math.min(.8,.3+.4*strength);
+  a.playbackRate=.92+Math.random()*.16;a.play().catch(()=>{});}catch(e){}}
+window.__playBookDrop=playBookDrop;
+function looseBook(x,y,z,ry,color){
+ const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+ const cover=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.25),
+  new THREE.MeshStandardMaterial({color,roughness:.85}));
+ cover.castShadow=true;cover.receiveShadow=true;g.add(cover);
+ const pages=new THREE.Mesh(new THREE.BoxGeometry(.315,.04,.23),M.cream);
+ pages.position.x=.012;g.add(pages);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(.02,.058,.25),M.brassOld);
+ band.position.x=-.14;g.add(band);
+ const b={g,home:{x,y,z,ry},state:'rest',vx:0,vy:0,vz:0,avx:0,avz:0,cool:0};
+ looseBooks.push(b);return b;}
+looseBook(3.05,.685,1.38,.25,0x5d1119);   // 咖啡桌南緣
+looseBook(6.62,.825,2.35,-.4,0x173a2c);   // 書桌西緣
+looseBook(2.45,.285,5.30,.12,0x1b2947);   // 南書架底座前緣
+looseBook(1.05,.10,4.75,-.4,0x503618);    // 地面書堆頂（撞到翻倒）
+function knockBook(b,dx,dz,power=1){
+ if(b.state!=='rest')return;
+ b.state='fall';const len=Math.hypot(dx,dz)||1;
+ b.vx=dx/len*1.15*power;b.vz=dz/len*1.15*power;b.vy=1.15*power;
+ b.avx=(Math.random()-.5)*7;b.avz=(Math.random()-.5)*7;}
+window.__looseBooks=looseBooks;window.__knockBook=knockBook;
+window.__resetBooks=()=>looseBooks.forEach(b=>{b.state='rest';
+ b.g.position.set(b.home.x,b.home.y,b.home.z);b.g.rotation.set(0,b.home.ry,0);b.vx=b.vy=b.vz=0;});
+addEventListener('keydown',e=>{if(e.code==='KeyR')window.__resetBooks();});
+function updateLooseBooks(dt){
+ for(const b of looseBooks){
+  if(b.state!=='fall')continue;
+  b.vy-=9.8*dt;
+  b.g.position.x+=b.vx*dt;b.g.position.y+=b.vy*dt;b.g.position.z+=b.vz*dt;
+  b.g.rotation.x+=b.avx*dt;b.g.rotation.z+=b.avz*dt;
+  const floorY=.035;
+  if(b.g.position.y<=floorY&&b.vy<0){
+   const impact=Math.min(1,Math.abs(b.vy)/3.2);
+   b.g.position.y=floorY;
+   if(Math.abs(b.vy)>1.15){playBookDrop(impact);b.vy=-b.vy*.28;b.vx*=.55;b.vz*=.55;b.avx*=.4;b.avz*=.4;}
+   else{b.state='rest';b.vx=b.vy=b.vz=0;
+    // 落地攤平（就近翻到平面）
+    b.g.rotation.x=Math.round(b.g.rotation.x/Math.PI)*Math.PI;
+    b.g.rotation.z=Math.round(b.g.rotation.z/Math.PI)*Math.PI;}}}}
 
 /* ---------- 操作 ---------- */
 const keys={};addEventListener('keydown',e=>keys[e.code]=true);
@@ -2627,7 +2861,9 @@ function joyEnd(id){if(id!==undefined&&id!==joyId)return;
  joyId=null;joyVec={x:0,y:0};knob.style.left='32px';knob.style.top='32px';}
 /* 搖桿與轉頭分指追蹤，可同時操作；move/up 綁 window 防手指滑出元素就斷。
    touch-action:none（CSS）是關鍵：沒有它瀏覽器搶走手勢發 pointercancel，搖桿歸零。 */
+let tapStart=null;
 addEventListener('pointerdown',e=>{
+ tapStart={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};
  if(e.target===joy||joy.contains(e.target)){
   if(joyId!==null)return;joyId=e.pointerId;joyMove(e);e.preventDefault();return;}
  if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};e.preventDefault();},{passive:false});
@@ -2638,7 +2874,16 @@ addEventListener('pointermove',e=>{
  player.pitch=THREE.MathUtils.clamp(player.pitch,-1.1,1.1);
  drag.x=e.clientX;drag.y=e.clientY;e.preventDefault();},{passive:false});
 const ptrEnd=e=>{joyEnd(e.pointerId);
- if(drag&&e.pointerId===drag.id)drag=null;};
+ if(drag&&e.pointerId===drag.id)drag=null;
+ /* 點按（非拖曳/非搖桿）：射線打牆壁開關，4m 內切換電燈 */
+ if(tapStart&&e.pointerId===tapStart.id&&performance.now()-tapStart.t<450&&
+    Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<9&&
+    !(e.target===joy||joy.contains(e.target))){
+  const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);rc.far=4.2;
+  if(rc.intersectObjects(sashHit,false).length)setWindow(!windowOpen);
+  else if(rc.intersectObjects(switchHit,false).length)setLights(!lightsOn);}
+ tapStart=null;};
 addEventListener('pointerup',ptrEnd);addEventListener('pointercancel',ptrEnd);
 window.__joyVec=()=>joyVec;window.__drag=()=>drag;
 
@@ -2665,8 +2910,16 @@ function animate(){
  if(len>.01){mx/=Math.max(len,1);mz/=Math.max(len,1);
   const sp=(keys.ShiftLeft?4.6:2.5)*dt,s=Math.sin(player.yaw),c=Math.cos(player.yaw);
   const vx=(-s*-mz+c*mx)*sp,vz=(-c*-mz-s*mx)*sp;
-  if(!collide(player.x+vx,player.z))player.x+=vx;
-  if(!collide(player.x,player.z+vz))player.z+=vz;
+  const steps=Math.max(1,Math.ceil(Math.hypot(vx,vz)/.05)); // 子步進防高速穿薄碰撞盒
+  let blocked=false;
+  for(let i=0;i<steps;i++){
+   if(!collide(player.x+vx/steps,player.z))player.x+=vx/steps;else blocked=true;
+   if(!collide(player.x,player.z+vz/steps))player.z+=vz/steps;else blocked=true;}
+  // 撞到桌/書架或身體碰到書 → 書掉落（簡單物理）
+  for(const b of looseBooks){
+   if(b.state!=='rest')continue;
+   const dx=b.g.position.x-player.x,dz=b.g.position.z-player.z,d=Math.hypot(dx,dz);
+   if((blocked&&d<1.25)||d<.60)knockBook(b,dx,dz,keys.ShiftLeft?1.35:1);}
   player.x=THREE.MathUtils.clamp(player.x,-7.55,7.55);
   player.z=THREE.MathUtils.clamp(player.z,-5.55,5.55);}
  const gy=groundY(player.x,player.z);
@@ -2676,7 +2929,7 @@ function animate(){
  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  if(!window.__hudDone){const n=window.__loaded||0;
   if(n>=20){window.__hudDone=true;
-   document.querySelector('#hud p').textContent='WASD 走動・拖曳看四周・手機左下搖桿';}
+   document.querySelector('#hud p').textContent='WASD 走動・拖曳看四周・點牆壁開關開關燈・點窗扇開窗';}
   else{if(window.__hudN!==n){window.__hudN=n;
     document.querySelector('#hud p').textContent='載入高模家具中… '+n+'/20（約92MB）';}
    if(performance.now()-loadStart<(window.__shotGate||25000)){renderer.setClearColor(0x0a0d18);
@@ -2689,7 +2942,7 @@ function animate(){
  minH.rotation.z=-(now.getMinutes()+sec/60)/60*Math.PI*2;
  hourH.rotation.z=-((now.getHours()%12)+now.getMinutes()/60)/12*Math.PI*2;
  flames.forEach((f,i)=>{const s=1+Math.sin(t*11+i*1.7)*.14+Math.sin(t*23+i)*.06;
-  f.scale.set(.17*s,.3*(2-s)*.94,1);f.material.rotation=Math.sin(t*7+i)*.07;});
+  f.scale.set(.11*s,.21*(2-s)*.94,1);f.material.rotation=Math.sin(t*7+i)*.07;});
  furnTickers.forEach(f=>f(t,dt));
  vines.update(t);layerCandle.update(t);
  lighting.update(t);post.update(t);composer.render();
