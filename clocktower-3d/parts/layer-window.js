@@ -510,7 +510,9 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
     });
   }
 
-  /* --- 層 5：菱格鉛條立體化（原只有貼圖，這裡加真 3D 斜條，instanced） --- */
+  const latticeL=new THREE.Group(),latticeR=new THREE.Group();
+  latticeL.position.set(-1.02,0,0);latticeR.position.set(1.02,0,0);win.add(latticeL,latticeR);
+  /* --- 層 5：菱格鉛條立體化（分左右扇，開窗連菱格一起開） --- */
   {
     const rect = { x0: -1.27, x1: 1.27, y0: -0.60, y1: 1.10 }; /* 菱格只在可開窗扇上方 */
     const bars = [];
@@ -537,7 +539,10 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
                     r: [0, 0, a], s: [len, 1, 1] });
       }
     });
-    inst(win, new THREE.BoxGeometry(1, 0.02, 0.02), leadMat, bars, false);
+    const barsL=bars.filter(b=>b.p[0]<0).map(b=>({...b,p:[b.p[0]+1.02,b.p[1],b.p[2]]}));
+    const barsR=bars.filter(b=>b.p[0]>=0).map(b=>({...b,p:[b.p[0]-1.02,b.p[1],b.p[2]]}));
+    inst(latticeL, new THREE.BoxGeometry(1, 0.02, 0.02), leadMat, barsL, false);
+    inst(latticeR, new THREE.BoxGeometry(1, 0.02, 0.02), leadMat, barsR, false);
     /* 拱部扇形鉛條：由橫檔中心 (0,1.12) 扇出到拱緣 */
     const fan = [];
     for (let i = -3; i <= 3; i++) {
@@ -545,7 +550,10 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
       fan.push({ p: [Math.cos(a) * len / 2, 1.12 + Math.sin(a) * len / 2, 0.055],
                  r: [0, 0, a - Math.PI / 2], s: [1, len, 1] });
     }
-    inst(win, new THREE.BoxGeometry(0.024, 1, 0.024), leadMat, fan, false);
+    const fanL=fan.filter(b=>b.p[0]<0).map(b=>({...b,p:[b.p[0]+1.02,b.p[1],b.p[2]]}));
+    const fanR=fan.filter(b=>b.p[0]>=0).map(b=>({...b,p:[b.p[0]-1.02,b.p[1],b.p[2]]}));
+    inst(latticeL, new THREE.BoxGeometry(0.024, 1, 0.024), leadMat, fanL, false);
+    inst(latticeR, new THREE.BoxGeometry(0.024, 1, 0.024), leadMat, fanR, false);
     /* 橫檔加強：y=1.12 粗橫樑 + 銅珠列 + 兩根小柱（分燈柱） */
     box(2.72, 0.11, 0.10, iron, 0, 1.12, 0.09, 0, win);
     box(2.72, 0.035, 0.12, brassOld, 0, 1.205, 0.09, 0, win);
@@ -745,5 +753,5 @@ export function buildLayerWindow(THREE, scene, M, MAT, box, cyl) {
   });
   countIn(win);
   paintings.forEach(countIn);
-  return { count };
+  return { count, latticeL, latticeR };
 }

@@ -263,8 +263,11 @@ frameLine.castShadow=true;winG.add(frameLine);
 const archPts=winShape.getPoints(48).map(p=>new THREE.Vector3(p.x*1.09,p.y*1.045+.02,.03));
 const archLine=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts,true),110,.05,8),M.brassOld);
 archLine.castShadow=true;winG.add(archLine);
-[-.9,-.45,0,.45,.9].forEach(x=>box(.075,3.15,.075,M.iron,x,.93,.07,0,winG)); /* 窗櫺只在可開窗扇上方 */
-[-.05,.95,1.72].forEach(y=>box(2.68,.075,.075,M.iron,0,y,.07,0,winG));
+const mullL=new THREE.Group(),mullR=new THREE.Group();
+mullL.position.set(-1.02,0,0);mullR.position.set(1.02,0,0);winG.add(mullL,mullR);
+[-.9,-.45].forEach(x=>box(.075,3.15,.075,M.iron,x+1.02,.93,.07,0,mullL));
+[.45,.9].forEach(x=>box(.075,3.15,.075,M.iron,x-1.02,.93,.07,0,mullR));
+[-.05,.95,1.72].forEach(y=>{box(1.34,.075,.075,M.iron,-.67+1.02,y,.07,0,mullL);box(1.34,.075,.075,M.iron,.67-1.02,y,.07,0,mullR);}); /* 窗櫺分左右，開窗一起開 */
 /* 玫瑰窗：外環 + 8 輻 + 花瓣小環 */
 const rose=new THREE.Group();rose.position.set(0,2.08,.08);winG.add(rose);
 const roseRing=new THREE.Mesh(new THREE.TorusGeometry(.52,.05,10,44),M.iron);
@@ -2638,7 +2641,7 @@ window.__shotGate=q.get('shot')?240000:25000;
 document.querySelector('#hud p').textContent='載入高模家具中…（約92MB）';
 function collide(nx,nz){
  const nearWin=nx<-6.9&&nz>-4.2&&nz<-1.3&&player.y<.5;
- const r=nearWin?.22:.28,gy=groundY(nx,nz); /* 半徑.42防穿模；窗前.30可靠近看出去（窗台擋住不穿出） */
+ const r=nearWin?.14:.18,gy=groundY(nx,nz); /* 半徑再縮.18通道加寬；窗前.14貼窗看小鎮 */
  /* 樓梯扶手：內/外弧欄半徑不可穿越（樓梯口/頂端開口除外） */
  {const pc=stairPolar(player.x,player.z),pn=stairPolar(nx,nz);
   const inSpan=a=>a>stair.a0-.04&&a<stair.a1+.04;
@@ -2659,7 +2662,8 @@ function collide(nx,nz){
   if(s.balcony){if(player.y>1.6)continue; // 在平台上不擋
    if(nx>s.x0&&nx<s.x1&&nz>s.z0&&nz<s.z1&&gy<1.6)return true;continue;}
   if(s.y1!==undefined&&(player.y>s.y1||player.y+1.7<s.y0))continue; // 高處物件（畫廊烏鴉等）不擋地面
-  if(nx>s.x0-r&&nx<s.x1+r&&nz>s.z0-r&&nz<s.z1+r)return true;}
+  const ins=(s.y0!==undefined&&s.y0>2)?0:.13; /* 碰撞盒內縮貼合，通道加寬；高處扶手不縮 */
+  if(nx>s.x0+ins-r&&nx<s.x1-ins+r&&nz>s.z0+ins-r&&nz<s.z1-ins+r)return true;}
  return false;}
 
 
@@ -2955,6 +2959,8 @@ function animate(){
  hourH.rotation.z=-((now.getHours()%12)+now.getMinutes()/60)/12*Math.PI*2;
  flames.forEach((f,i)=>{const s=1+Math.sin(t*11+i*1.7)*.14+Math.sin(t*23+i)*.06;
   f.scale.set(.11*s,.21*(2-s)*.94,1);f.material.rotation=Math.sin(t*7+i)*.07;});
+ windowAngle+=((windowOpen?1.85:0)-windowAngle)*Math.min(1,dt*4.5);
+ if(sashL){sashL.rotation.y=windowAngle;sashR.rotation.y=-windowAngle;mullL.rotation.y=windowAngle;mullR.rotation.y=-windowAngle;if(layerWindow.latticeL){layerWindow.latticeL.rotation.y=windowAngle;layerWindow.latticeR.rotation.y=-windowAngle;}}
  furnTickers.forEach(f=>f(t,dt));
  vines.update(t);layerCandle.update(t);
  lighting.update(t);post.update(t);composer.render();
