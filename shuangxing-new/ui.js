@@ -1,7 +1,7 @@
 /* 《雙星之契》二十位橫版 — 畫面。規則都在 engine.js */
 {
 const $=s=>document.querySelector(s),{D,IDS,def}=C,TOP={goro:0,bell:8,dice:2,market:4,shadow:0,rin:7,yuu:6,zero:0,wave:0,light:3,crow:0,guide:7,detective:6,cat:8,traveler:4,auction:2,star:3,drum:0,druid:5,chef:6},CX={goro:.42,bell:.38,dice:.38,market:.42,shadow:.37,rin:.40,yuu:.5,zero:.42,wave:.34,light:.36,crow:.42,guide:.38,detective:.44,cat:.40,traveler:.40,auction:.42,star:.36,drum:.40,druid:.44,chef:.44};
-const pic=(id,i)=>`<img src="img/${id}${String(i).padStart(2,'0')}.webp" alt="" draggable="false">`,cp=c=>pic(c.id,c.i),face=id=>`<img src="img/f-${id}.webp" alt="" draggable="false">`;
+const IMG=window.IMGDATA||{},pic=(id,i)=>`<img src="${IMG[id+String(i).padStart(2,'0')]||''}" alt="" draggable="false">`,cp=c=>pic(c.id,c.i),face=id=>`<img src="${IMG['f-'+id]||''}" alt="" draggable="false">`;
 const BELL='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3a4 4 0 0 1 4 4c7 2 10 9 10 16 0 6 2 10 6 13H4c4-3 6-7 6-13 0-7 3-14 10-16a4 4 0 0 1 4-4Z" fill="#ffcf4a"/><path d="M4 36h40v4H4z" fill="#b87a1e"/><circle cx="24" cy="43" r="4" fill="#b87a1e"/></svg>';
 const PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=n=>`<svg class="dv" viewBox="0 0 30 30" role="img" aria-label="${n} 點"><rect x="1" y="1" width="28" height="28" rx="6" fill="#fff6e4"/>${PIP[n].map(k=>`<circle cx="${7+k%3*8}" cy="${7+(k/3|0)*8}" r="3" fill="${n===6?'#c4281b':'#251600'}"/>`).join('')}</svg>`;
@@ -32,7 +32,7 @@ const mid=(n,t,ring)=>`<div id="mid">${G.has?`<div class="bell ${n<2||ring?'near
 /* 選角 */
 function home(){phase='home';for(const x of['fight','pick','over','panel','sheet','first'])$('#'+x).hidden=true;$('#home').hidden=false;music(false);clearTimeout(timer);
  $('#snd').textContent=mute?'聲音：關':'聲音：開';$('#resume').hidden=!load();
- $('#five').innerHTML=IDS.map(id=>`<button class="hero ${sel.includes(id)?'on':''} ${foc===id?'foc':''}" data-h="${id}" aria-pressed="${sel.includes(id)}" aria-label="${D[id].n}"><img src="img/${id}${String(TOP[id]).padStart(2,'0')}.webp" alt="" draggable="false" style="object-position:${Math.max(0,Math.min(100,(CX[id]-.25)*200))}% 25%"><span><b>${D[id].s}</b><small>${D[id].tag}</small></span>${sel.includes(id)?`<em>${sel.indexOf(id)+1}</em>`:''}</button>`).join('');
+ $('#five').innerHTML=IDS.map(id=>`<button class="hero ${sel.includes(id)?'on':''} ${foc===id?'foc':''}" data-h="${id}" aria-pressed="${sel.includes(id)}" aria-label="${D[id].n}"><img src="${IMG[id+String(TOP[id]).padStart(2,'0')]||''}" alt="" draggable="false" style="object-position:${Math.max(0,Math.min(100,(CX[id]-.25)*200))}% 25%"><span><b>${D[id].s}</b><small>${D[id].tag}</small></span>${sel.includes(id)?`<em>${sel.indexOf(id)+1}</em>`:''}</button>`).join('');
  const d=D[foc];$('#lineup').innerHTML=`<p><strong>${d.n}</strong>　難度 ${'●'.repeat(d.lv)}${'○'.repeat(4-d.lv)}<br>${d.line}</p><button class="btn" data-f="${foc}">說明</button><button class="btn" data-go="dice2">隨機</button><button class="btn go" data-go="first" ${sel.length<2?'disabled':''}>${sel.length<2?`還要選 ${2-sel.length} 位`:'選好了'}</button>`}
 /* 選完角色才排起始牌：左邊先翻 */
 function first(){phase='home';$('#home').hidden=$('#over').hidden=true;$('#first').hidden=false;
@@ -40,7 +40,7 @@ function first(){phase='home';$('#home').hidden=$('#over').hidden=true;$('#first
  <div class="duo">${sel.map((id,k)=>{const c=D[id].c[0];return `${k?'<button class="btn go" data-go="flip" aria-label="兩張對調">⇄<br>對調</button>':''}<button class="st" data-w="0-${id}-0-0">${pic(id,0)}<em>第 ${k+1} 步</em><span><small>${D[id].n}</small><b>${c.n}</b>${c.t}</span></button>`}).join('')}</div>
  <footer><button class="btn" data-go="home">重選角色</button><p>點牌看大圖。之後每輪的新牌，會放在這兩張的最前或最後</p><button class="btn go" data-go="start">開戰</button></footer>`}
 const toFirst=()=>{foe=C.shuffle(IDS.filter(x=>!sel.includes(x)),{seed:(Date.now()^Math.random()*1e9)|0}).slice(0,2);first()};
-function start(){G=C.newMatch(sel,foe,(Date.now()^Math.random()*1e9)|0);S=[];res={};seen={};over=false;$('#first').hidden=true;G.t.forEach(t=>t.f.forEach(f=>D[f.id].c.forEach((c,k)=>{new Image().src=`img/${f.id}${String(k).padStart(2,'0')}.webp`})));battle();ask();music(true)}
+function start(){G=C.newMatch(sel,foe,(Date.now()^Math.random()*1e9)|0);S=[];res={};seen={};over=false;$('#first').hidden=true;G.t.forEach(t=>t.f.forEach(f=>D[f.id].c.forEach((c,k)=>{new Image().src=IMG[f.id+String(k).padStart(2,'0')]||''})));battle();ask();music(true)}
 /* 一輪戰鬥 */
 function battle(pre){S.forEach(x=>x.x.forEach(y=>{if(y.c){res[y.c.u]={r:G.round-1,L:x.L};seen[y.c.u]=1}}));S=C.run(G);const P=[...(pre||[]),...(S[0].open||[])];if(P.length)S[0].pre=P;intro=P.length?P:null;i=0;shown='';show('fight');save()}
 function show(p){phase=p;for(const x of['fight','pick','over'])$('#'+x).hidden=x!==p;$('#panel').hidden=true;p==='fight'?fight():p==='pick'?choose():finish()}
