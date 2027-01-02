@@ -451,7 +451,7 @@ function applyRemoteVolume(id){var a=remoteAudios[id];if(!a)return;var eff=voice
 var curGame=null,gameCodeSent='',pickedGame='dnd',myReady=false;var wgSession=''; /* online27 霧港每局session */
 var pickMode='direct',votes={},myVote='',votedIds={}; /* direct=房主直接選 vote=秘密投票：票只送房主，只廣播誰投了 */
 var lastGame='',lastPickMode='direct';
-var gameSettings={aiOn:true,aiCount:1,aiDiff:'normal',bp:false,team:false}; /* 單房間：遊戲設定在平台房（2026-12-24） */
+var gameSettings={aiOn:true,aiCount:1,aiDiff:'normal',bp:false,team:false,basic:false};try{gameSettings.basic=localStorage.getItem('shuangxing-basic')==='1'}catch(e){} var gsBasicInfo=false; /* 單房間：遊戲設定在平台房（2026-12-24） */
 var curSettings=null,curHumans=1;
 var SAVE_GAMES={yuanan:1}; /* 異界存檔格UI已拿掉(只留遊戲內「繼續上次冒險」),平台房不再選格;遠岸維持原樣(另一帳號) */ /* 再來一局沿用設定 */
 var kicked=false;
@@ -906,7 +906,10 @@ function renderGameSettings(){
   if(gid==='diceking')body+=seg('模式',[[false,'混戰'],[true,'組隊'],['2','淘汰賽（先贏 3 場）']],'team')+seg('BP 禁選',[[false,'關閉・直接選角'],[true,'開啟・先禁後選']],'bp')
     +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">總人數＝真人＋AI 補位（上限 6）；5–6 人自動組隊。AI 難度尚未接進邏輯，不在面板假裝可選。</div>';
   if(gid==='yuanan')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">存檔在遊戲內由房主選，不放平台面板；客人跟隨。</div>';
-   if(gid==='tag')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">1–4 人：1 人單人對 AI，2–4 人自動進四人連線組隊。選兩位鬥士組牌，單人只能放頭尾。</div>';
+   if(gid==='tag')body+=seg('規則',[[false,'完整規則'],[true,'基礎規則']],'basic')
+     +'<div style="grid-column:1/-1"><button id="gsBasicInfo" style="margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #c9973f;background:#fff8ea;color:#5a3d1e;font-weight:800;cursor:pointer">基礎規則詳情 '+(gsBasicInfo?'▾':'▸')+'</button>'
+     +(gsBasicInfo?'<div style="font-size:13px;color:#5a3d1e;margin-top:6px;line-height:1.75;background:#fff;border:1px solid #e3c98f;border-radius:10px;padding:9px 11px"><b>怎麼打</b>：選兩位上場，任一人倒下就輸。雙方牌序一步各翻一張同時出手，攻擊打同一步翻牌的人。打完抽 3 選 1 放牌序最前或最後（四人版可插任意位置），下一輪整副再翻。<br><b>基礎牌</b>：二十位共用同一套十張——攻擊、重擊、格擋、回復、連打、破防、格擋反擊、力量提升、大回復、終結。<br><b>跟完整規則差在哪</b>：血量力量照角色，但專屬牌、被動、核心機制不開（沒有鐘響、拍賣、商店、骰子、羽毛、菇、料理、怒氣主動、擂台效果）。羈絆照常，格擋成功 +1，滿 3 換位。<br><b>誰決定</b>：房主在這裡選，全房照這個設定打，客人畫面會同步顯示。</div>':'')
+     +'<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">1–4 人：1 人單人對 AI，2–4 人自動進四人連線組隊。選兩位鬥士組牌，單人只能放頭尾。'+(gs.basic?'目前：基礎規則。':'目前：完整規則。')+'</div></div>';
    if(gid==='qiang')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">單人：你＋3 位 AI 反應搶燈，房間只能 1 人開始。燈亮搶同圖案，搶對 +2、搶錯 −1，先到 30 分贏。</div>';
    if(gid==='qiangda')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px;line-height:1.7">單人：你＋AI 小燈搶答，房間只能 1 人開始。60 題點 A/B/C/D，越快分越高、按錯扣 50，比總分。</div>';
   if(gid!=='escape'&&gid!=='tag'&&gid!=='qiang'&&gid!=='qiangda'){var _gm=GAMES.filter(function(x){return x.id===gid})[0],_mm=/–(\d+) 人/.exec((_gm&&_gm.info)||''),_maxAi=Math.max(1,(_mm?parseInt(_mm[1],10):8)-1),_aiOpts=[]; /* AI 人數照遊戲上限補滿（異界8人→7位） */
@@ -915,14 +918,14 @@ function renderGameSettings(){
     +(gs.aiOn?seg('AI 人數',_aiOpts,'aiCount')
       +((gid==='diceking'||gid==='yuanan')?'':seg('AI 難度',[['weak','弱'],['normal','中'],['strong','強']],'aiDiff')):'');}
   else if(gid==='escape')body+='<div style="font-size:12px;color:#8a6a3a;margin-top:6px">合作逃脫，真人一起進場，不加 AI。</div>';
-  var _sum=gid==='tag'?'1–4 人':gid==='qiang'?'單人＋3 AI':gid==='qiangda'?'單人＋AI 小燈':gid==='escape'?'真人合作':(gs.aiOn?('加 AI '+Math.min(gs.aiCount||1,7)+' 位'+((gid==='diceking'||gid==='yuanan')?'':'・'+({weak:'弱',normal:'中',strong:'強'}[gs.aiDiff]||'中'))):'不加 AI');
+  var _sum=gid==='tag'?('1–4 人・'+(gs.basic?'基礎規則':'完整規則')):gid==='qiang'?'單人＋3 AI':gid==='qiangda'?'單人＋AI 小燈':gid==='escape'?'真人合作':(gs.aiOn?('加 AI '+Math.min(gs.aiCount||1,7)+' 位'+((gid==='diceking'||gid==='yuanan')?'':'・'+({weak:'弱',normal:'中',strong:'強'}[gs.aiDiff]||'中'))):'不加 AI');
   el.innerHTML='<div style="background:#fff8ea;border:1px solid #e3c98f;border-radius:14px;padding:8px 12px;margin:8px 0">'
     +'<button id="gsToggle" aria-expanded="'+gsOpen+'" style="width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;padding:6px 0;cursor:pointer;text-align:left;color:#5a3d1e;font:inherit"><span style="font-weight:900">'+(pickMode==='vote'?'遊戲設定（揭曉後套用）':GAME_SET_LABEL[gid]+'遊戲設定')+(isHost?'':'（房主設定）')+'</span><span style="flex:1;font-size:12.5px;font-weight:700;color:#8a6a3a">'+_sum+'</span><span style="font-size:15px;font-weight:900">'+(gsOpen?'▾ 收起':'▸ 設定')+'</span></button>'
     +(gsOpen?('<div class="gsBody">'+body+'<div style="font-size:12px;color:#8a6a3a;margin-top:6px">按開始直接進遊戲，不會再跳第二個房間。</div></div>'):'')+'</div>';
-  var _gt=$('gsToggle');if(_gt)_gt.onclick=function(){gsOpen=!gsOpen;renderGameSettings()};
+  var _gt=$('gsToggle');if(_gt)_gt.onclick=function(){gsOpen=!gsOpen;renderGameSettings()};var _gb=$('gsBasicInfo');if(_gb)_gb.onclick=function(){gsBasicInfo=!gsBasicInfo;renderGameSettings()};
   Array.prototype.forEach.call(el.querySelectorAll('[data-gs]'),function(b){
     b.onclick=function(){if(!isHost)return;var k=b.dataset.gs,v=b.dataset.v;
-      gameSettings[k]=(v==='true')?true:(v==='false')?false:(k==='aiCount'?parseInt(v,10):v);
+      gameSettings[k]=(v==='true')?true:(v==='false')?false:(k==='aiCount'?parseInt(v,10):v);if(k==='basic'){try{localStorage.setItem('shuangxing-basic',gameSettings.basic?'1':'0')}catch(e){}}
       broadcast({type:'gameSettings',settings:gameSettings});renderGameSettings();};
   });
 }
@@ -930,7 +933,7 @@ function settingsQS(gameId){
   if(!SINGLE_GAMES[gameId]||!curSettings)return '';
   var gs=curSettings;
   return '&single=1&humans='+Math.max(1,curHumans||1)+'&bp='+(gs.bp?1:0)+'&team='+((gs.team==='2'||gs.team===2)?2:(gs.team?1:0))
-    +'&ai='+(gs.aiOn?1:0)+'&ain='+(gs.aiCount||1)+'&aidiff='+encodeURIComponent(gs.aiDiff||'normal');
+    +'&ai='+(gs.aiOn?1:0)+'&ain='+(gs.aiCount||1)+'&aidiff='+encodeURIComponent(gs.aiDiff||'normal')+'&basic='+(gs.basic?1:0);
 }
 function notReadyList(){return roster.filter(function(r){return !r.host&&!r.ready})}
 function allReady(){return roster.length>0&&notReadyList().length===0}
