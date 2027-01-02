@@ -1,53 +1,55 @@
-<!doctype html><meta charset="utf-8"><title>搶答祭</title>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>搶答祭</title>
 <style>body{font-family:sans-serif;text-align:center;background:#1a1430;color:#fff}button{font-size:28px;margin:10px;padding:20px 40px;border-radius:16px}</style>
-<h1>搶答祭</h1><div id="teachBox"><p id="teachStep">教學第1步：看描述想答案，旁邊圖案只是夜祭裝飾</p><button onclick="nextTeach()">下一步</button><button onclick="skipTeach()">跳過教學</button></div>
+<div style="text-align:left"><button onclick="location.href='index.html'" style="font-size:17px;padding:10px 16px;border:1.5px solid #a87f3f;border-radius:12px;background:transparent;color:#f0d49a;font-weight:800;cursor:pointer">‹ 返回大廳</button> <span id="coinNote" style="color:#ffe9a8"></span></div><h1>搶答祭</h1><div id="teachBox"><p id="teachStep">教學第1步：看描述想答案，旁邊圖案只是夜祭裝飾</p><button onclick="nextTeach()">下一步</button><button onclick="skipTeach()">跳過教學</button></div>
 <div id="readyBox" style="display:none"><p style="font-size:36px">準備好了嗎？</p><button onclick="startCountdown()">開始搶答</button></div><div id="countBox" style="display:none;font-size:96px"></div><div id="q" style="font-size:64px"></div><div id="opts"></div><p id="total" style="position:fixed;top:10px;right:20px;font-size:32px">總分 0</p><div id="pop" style="display:none;position:fixed;inset:30% 20%;background:#fff;color:#000;font-size:40px;border-radius:20px;padding:40px"></div><p id="score"></p><button id="againBtn" style="display:none" onclick="replay()">再玩一次</button>
 <script>
 const QS=[
-{q:'🎐 紅色的是？',o:['蘋果','香蕉','葡萄','橘子'],a:0},{q:'🎐 會汪汪叫的是？',o:['貓','狗','鳥','魚'],a:1},
-{q:'🎏 晚上天上的是？',o:['太陽','月亮','雲','雨'],a:1},{q:'🏮 在路上跑的是？',o:['船','飛機','汽車','火車'],a:2},
+{q:'🎐 樹上紅通通、酸甜的是？',o:['蘋果','香蕉','檸檬','梨'],a:0},{q:'🎐 會汪汪叫的是？',o:['貓','狗','鳥','魚'],a:1},
+{q:'🎏 夜晚圓圓發亮的是？',o:['太陽','月亮','雲','雨'],a:1},{q:'🏮 在路上跑的是？',o:['船','飛機','汽車','火車'],a:2},
 {q:'✨ 在水裡游的是？',o:['鳥','魚','狗','貓'],a:1},{q:'🎏 黃色彎彎的是？',o:['蘋果','香蕉','西瓜','葡萄'],a:1},
-{q:'✨ 冷冷白白的是？',o:['火','雪','沙','土'],a:1},{q:'🎏 粉紅色的花是？',o:['櫻花','向日葵','玫瑰','菊花'],a:0},
-{q:'✨ 用腳踢的是？',o:['籃球','足球','棒球','網球'],a:1},{q:'🏮 彈的是？',o:['鋼琴','吉他','鼓','笛'],a:1},
+{q:'✨ 冷冷白白的是？',o:['火','雪','沙','土'],a:1},{q:'🎏 會結網捕蟲的是？',o:['蜘蛛','螞蟻','蜜蜂','蝴蝶'],a:0},
+{q:'✨ 踢進球門得分的是？',o:['籃球','足球','棒球','網球'],a:1},{q:'🏮 六弦、用撥片彈的是？',o:['鋼琴','吉他','鼓','笛'],a:1},
 {q:'🏮 紫色一串的是？',o:['葡萄','蘋果','梨','桃'],a:0},{q:'🏮 會喵喵叫的是？',o:['狗','貓','牛','羊'],a:1},
 {q:'🏮 白天發光的是？',o:['月亮','太陽','星星','燈'],a:1},{q:'🏮 在天上飛的是？',o:['船','車','飛機','腳踏車'],a:2},
 {q:'🎐 綠皮紅肉的是？',o:['西瓜','蘋果','香蕉','橘子'],a:0},{q:'🎏 長耳朵的是？',o:['貓','狗','兔子','豬'],a:2},
-{q:'🏮 天上掉水是？',o:['雪','雨','風','雲'],a:1},{q:'🎏 生日吃的是？',o:['麵包','蛋糕','餅乾','糖'],a:1},
-{q:'✨ 在海上的是？',o:['車','船','飛機','火車'],a:1},{q:'✨ 紅色小小的是？',o:['草莓','西瓜','蘋果','梨'],a:0},
+{q:'🏮 天上掉下液態水的是？',o:['雪','雨','風','雲'],a:1},{q:'🎏 生日吃的是？',o:['麵包','蛋糕','餅乾','糖'],a:1},
+{q:'✨ 在海上的是？',o:['車','船','飛機','火車'],a:1},{q:'✨ 紅色、表面有小籽的是？',o:['草莓','西瓜','蘋果','梨'],a:0},
 {q:'✨ 百獸之王是？',o:['老虎','獅子','豹','狼'],a:1},{q:'🎏 向著太陽的是？',o:['玫瑰','向日葵','櫻花','荷花'],a:1},
 {q:'🎏 黑白鍵的是？',o:['吉他','鋼琴','小提琴','鼓'],a:1},{q:'🎏 橙色的是？',o:['蘋果','橘子','葡萄','香蕉'],a:1},
-{q:'✨ 長鼻子的是？',o:['河馬','大象','犀牛','長頸鹿'],a:1},{q:'✨ 夜空閃閃的是？',o:['太陽','星星','雲','月亮'],a:1},
+{q:'✨ 長鼻子的是？',o:['河馬','大象','犀牛','長頸鹿'],a:1},{q:'✨ 夜空一閃一閃的小點是？',o:['太陽','星星','雲','月亮'],a:1},
 {q:'✨ 兩個輪子的是？',o:['汽車','腳踏車','火車','船'],a:1},{q:'✨ 黃色刺刺的是？',o:['鳳梨','蘋果','西瓜','桃'],a:0},
-{q:'🏮 綠色跳跳的是？',o:['蛇','青蛙','魚','鳥'],a:1},{q:'🎏 會飄上天的是？',o:['石頭','氣球','書','鞋'],a:1},{q:'🎏 彩色翅膀的是？',o:['蝴蝶','蜜蜂','螞蟻','蜘蛛'],a:0},{q:'🏮 冰冰甜甜的是？',o:['蛋糕','冰淇淋','麵包','餅乾'],a:1},
+{q:'🏮 綠色跳跳的是？',o:['蛇','青蛙','魚','鳥'],a:1},{q:'🎏 會飄上天的是？',o:['石頭','氣球','書','鞋'],a:1},
+{q:'🎏 彩色翅膀的是？',o:['蝴蝶','蜜蜂','螞蟻','蜘蛛'],a:0},{q:'🏮 冰冰甜甜的是？',o:['蛋糕','冰淇淋','麵包','餅乾'],a:1},
 {q:'🎏 飛去太空的是？',o:['飛機','火箭','船','車'],a:1},{q:'🎐 慢慢爬的是？',o:['兔子','烏龜','馬','狗'],a:1},
 {q:'🎐 雨後天上的是？',o:['彩虹','雲','星星','月亮'],a:0},{q:'🎐 包起來送人的是？',o:['書','禮物','鞋','帽'],a:1},
-{q:'🎐 黃色酸酸的是？',o:['檸檬','蘋果','葡萄','梨'],a:0},{q:'🏮 南極的是？',o:['企鵝','北極熊','海豹','鯨魚'],a:0},
-{q:'✨ 住人的是？',o:['房子','車','船','帳篷'],a:0},{q:'🎐 畫畫用的是？',o:['筆','顏料','紙','尺'],a:1},
-{q:'🏮 早餐吃的是？',o:['麵包','蛋糕','餅乾','糖'],a:0},{q:'🎏 夜晚活動的是？',o:['貓頭鷹','雞','鴨','鵝'],a:0},
-{q:'🏮 海邊的是？',o:['山','海浪','沙漠','森林'],a:1},{q:'🎏 唱歌用的是？',o:['麥克風','喇叭','耳機','音響'],a:0},
-{q:'🎏 紅色小果是？',o:['櫻桃','蘋果','葡萄','草莓'],a:0},{q:'🎐 跑得快的是？',o:['牛','馬','羊','豬'],a:1},
-{q:'🎐 紅色形狀是？',o:['星星','愛心','圓形','方形'],a:1},{q:'✨ 聖誕節的是？',o:['松樹','聖誕樹','櫻花','竹子'],a:1},
-{q:'🎏 漢堡裡有？',o:['肉排','魚','蛋','菜'],a:0},{q:'🎐 長脖子的是？',o:['大象','長頸鹿','河馬','犀牛'],a:1},
-{q:'🏮 月亮形狀像？',o:['圓','彎彎','方','三角'],a:1},{q:'✨ 拉的是？',o:['小提琴','吉他','鋼琴','鼓'],a:0},
-{q:'🏮 粉紅色的是？',o:['桃子','蘋果','梨','葡萄'],a:0},{q:'🎐 採蜜的是？',o:['蝴蝶','蜜蜂','螞蟻','蚊子'],a:1},
-{q:'🎐 投籃的是？',o:['足球','籃球','棒球','網球'],a:1},{q:'🏮 紅色大花是？',o:['扶桑','玫瑰','櫻花','荷花'],a:0},
-{q:'✨ 軌道上的是？',o:['火車','汽車','船','飛機'],a:0},{q:'🎐 脆脆的是？',o:['餅乾','蛋糕','麵包','糖'],a:0},
+{q:'🎐 黃色酸酸的是？',o:['檸檬','蘋果','葡萄','梨'],a:0},{q:'🏮 不會飛、在南極游泳的鳥是？',o:['企鵝','北極熊','海豹','鯨魚'],a:0},
+{q:'✨ 磚瓦蓋成、長住的是？',o:['房子','車','船','帳篷'],a:0},{q:'🎐 塗顏色用的蠟製筆是？',o:['蠟筆','顏料','紙','尺'],a:0},
+{q:'🏮 烤得金黃、切片抹醬的是？',o:['吐司','蛋糕','餅乾','糖'],a:0},{q:'🎏 夜晚活動的是？',o:['貓頭鷹','雞','鴨','鵝'],a:0},
+{q:'🏮 海邊的是？',o:['山','海浪','沙漠','森林'],a:1},{q:'🎏 對著它說話、聲音變大的是？',o:['麥克風','喇叭','耳機','音響'],a:0},
+{q:'🎏 兩顆連著同一梗的紅果是？',o:['櫻桃','蘋果','葡萄','草莓'],a:0},{q:'🎐 跑得快的是？',o:['牛','馬','羊','豬'],a:1},
+{q:'🎐 紅色愛心形狀通常代表？',o:['愛','冷','餓','累'],a:0},{q:'✨ 十二月裝飾、掛彩球的是？',o:['松樹','聖誕樹','櫻花','竹子'],a:1},
+{q:'🎏 兩片麵包夾肉排的是？',o:['漢堡','魚','蛋','菜'],a:0},{q:'🎐 長脖子的是？',o:['大象','長頸鹿','河馬','犀牛'],a:1},
+{q:'🏮 上弦月形狀像？',o:['圓','彎彎','方','三角'],a:1},{q:'✨ 用弓拉弦演奏的是？',o:['小提琴','吉他','鋼琴','鼓'],a:0},
+{q:'🏮 粉紅、果皮毛茸茸的是？',o:['桃子','蘋果','梨','葡萄'],a:0},{q:'🎐 採蜜的是？',o:['蝴蝶','蜜蜂','螞蟻','蚊子'],a:1},
+{q:'🎐 投籃的是？',o:['足球','籃球','棒球','網球'],a:1},{q:'🎐 紅色大花瓣、花蕊長長突出的是？',o:['扶桑','玫瑰','櫻花','荷花'],a:0},
+{q:'✨ 軌道上的是？',o:['火車','汽車','船','飛機'],a:0},{q:'🎐 圓形酥脆、配牛奶吃的是？',o:['餅乾','蛋糕','麵包','糖'],a:0},
 {q:'🎐 狡猾的是？',o:['狐狸','狼','狗','貓'],a:0},{q:'✨ 馬戲團的是？',o:['帳篷','房子','學校','醫院'],a:0}];
-let i=0,score=0,t0=0;
-function show(){if(i>=QS.length){document.getElementById('score').textContent='結局 總分 '+score+' 小燈分數 '+aiScore+' '+(score>aiScore?'你贏了':score<aiScore?'小燈贏了':'平手');document.getElementById('againBtn').style.display='inline-block';return}
+function awardCoins(amount){try{var k='leyou-coins-awards-qiangda',today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()),rec=JSON.parse(localStorage.getItem(k)||'null');if(!rec||rec.date!==today)rec={date:today,count:0};var amt=rec.count>=6?Math.min(amount,10):amount; /* 每款每天(台北日期)前6局全額,第7局起每局最多10 */rec.count++;localStorage.setItem(k,JSON.stringify(rec));var cur=parseInt(localStorage.getItem('leyou-coins')||'300',10);if(isNaN(cur))cur=300;localStorage.setItem('leyou-coins',String(cur+amt));return amt;}catch(e){return 0}}
+let i=0,score=0,t0=0,_awarded=false;
+function show(){if(i>=QS.length){if(!_awarded){_awarded=true;const amt=awardCoins(score>aiScore?60:20); /* 定版:贏1位對手60,沒贏(含平手)打完20;離開/教學不發,只在結算發一次 */document.getElementById('coinNote').textContent='🪙 +'+amt+' 樂幣';}document.getElementById('score').textContent='結局 總分 '+score+' 小燈分數 '+aiScore+' '+(score>aiScore?'你贏了':score<aiScore?'小燈贏了':'平手');document.getElementById('againBtn').style.display='inline-block';return}
 document.getElementById('q').textContent=QS[i].q;t0=Date.now();
-document.getElementById('opts').innerHTML=QS[i].o.map((o,j)=>`<button onclick="ans(${j})">${'ABCD'[j]} ${o}</button>`).join('')}
-function ans(j){if(window._answered)return;window._answered=true;clearTimeout(timer);const dt=(Date.now()-t0)/1000;let add=-50;if(j===QS[i].a){add=dt<=0.5?150:dt<=1?130:dt<=1.5?115:dt<=2?100:dt<=3?85:dt<=5?70:50}score+=add;const pop=document.getElementById('pop');pop.style.display='block';pop.textContent=dt.toFixed(1)+' 秒 '+(add>=0?'+':'')+add+' 總分 '+score;document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore;setTimeout(()=>{pop.style.display='none';i++;show()},1200)}
+window._perm=[0,1,2,3];for(let k=3;k>0;k--){const r=Math.floor(Math.random()*(k+1));[window._perm[k],window._perm[r]]=[window._perm[r],window._perm[k]]}document.getElementById('opts').innerHTML=window._perm.map((oi,j)=>`<button onclick="ans(${j})">${'ABCD'[j]} ${QS[i].o[oi]}</button>`).join('')}
+function ans(j){if(window._answered)return;window._answered=true;clearTimeout(timer);const dt=(Date.now()-t0)/1000;let add=-50;if((window._perm?window._perm[j]:j)===QS[i].a){add=dt<=0.5?150:dt<=1?130:dt<=1.5?115:dt<=2?100:dt<=3?85:dt<=5?70:50}score+=add;const pop=document.getElementById('pop');pop.style.display='block';pop.textContent=dt.toFixed(1)+' 秒 '+(add>=0?'+':'')+add+' 總分 '+score;document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore;setTimeout(()=>{pop.style.display='none';i++;show()},1200)}
 
 let ts=0;const TS=['教學第1步：看描述想答案，旁邊圖案只是夜祭裝飾','教學第2步：點按 A/B/C/D','教學第3步：越快分越高，2秒線100分，按錯扣50','教學第4步：彈窗顯示秒數加減分，右上常駐總分'];
 function nextTeach(){ts++;if(ts>=TS.length){skipTeach()}else{document.getElementById('teachStep').textContent=TS[ts]}}
 function skipTeach(){document.getElementById('teachBox').style.display='none';document.getElementById('readyBox').style.display='block'}
 let counting=false;
 function startCountdown(){if(counting)return;counting=true;document.getElementById('readyBox').style.display='none';const c=document.getElementById('countBox');c.style.display='block';let n=3;c.textContent=n;const tick=()=>{n--;if(n>0){c.textContent=n;setTimeout(tick,1000)}else{c.style.display='none';counting=false;show()}};setTimeout(tick,1000)}
-function replay(){i=0;score=0;aiScore=0;window._answered=false;clearTimeout(timer);document.getElementById('score').textContent='';document.getElementById('q').textContent='';document.getElementById('opts').innerHTML='';document.getElementById('pop').style.display='none';document.getElementById('againBtn').style.display='none';document.getElementById('total').textContent='總分 0 小燈分數 0';document.getElementById('readyBox').style.display='block'}
+function replay(){i=0;score=0;aiScore=0;_awarded=false;window._answered=false;clearTimeout(timer);document.getElementById('score').textContent='';document.getElementById('q').textContent='';document.getElementById('opts').innerHTML='';document.getElementById('pop').style.display='none';document.getElementById('againBtn').style.display='none';document.getElementById('total').textContent='總分 0 小燈分數 0';document.getElementById('readyBox').style.display='block'}
 // AI對手與逾時10秒0分
 let aiScore=0;const aiName='小燈';let timer=null;
 const _show=show;show=function(){window._answered=false;if(i<QS.length){const _i=i;setTimeout(()=>{if(i===_i&&!window._answered){aiScore+=(Math.random()<0.7?50+Math.floor(Math.random()*80):-50);document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore}},1000+Math.random()*2000)};_show();document.getElementById('total').textContent='總分 '+score+' 小燈分數 '+aiScore;clearTimeout(timer);timer=setTimeout(()=>{if(i<QS.length){i++;show()}},10000)};
-document.getElementById('total').textContent='小燈分數 0';
+document.getElementById('total').textContent='總分 0 小燈分數 0';
 </script>
-<script src="rulebook.js"></script>
+<script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script><script src="rulebook.js?v=20270102w6"></script>

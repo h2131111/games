@@ -26,7 +26,7 @@
 <meta name="color-scheme" content="dark">
 <title>合作逃脫・《鐘樓公館》</title>
 <script src="peerjs.min.js?v=20261230"></script>
-<script src="save-slots.js"></script>
+<script src="save-slots.js?v=20270102w6"></script>
 <style>
 :root{
   --bg:#0d0c12; --bg2:#15131d; --panel:#1b1826; --panel2:#221e31;
@@ -2771,7 +2771,7 @@ function setupPeerEvents(){
     }
     if(err&&err.type==="peer-unavailable"){
       if(!me.isHost&&(S||ui.screen==="game"||ui.screen==="lobby")){scheduleGuestReconnect(me.roomCode);return;}
-      ui.joining=false;ui.err=SINGLE?"還在等房主準備，自動重試中…":"找不到這個房號，確認房主已建房、號碼沒打錯。";render();
+      ui.joining=false;ui.err=SINGLE?"還在等房主準備，自動重試中…":"房號不存在，確認房主已建房、號碼沒打錯，或房主已離開。";if(window.LeJoinFail)LeJoinFail.note("notfound");render();
     }
   });
 }
@@ -2890,7 +2890,7 @@ function scheduleGuestReconnect(code){
     joinRoom(code,_guestReTries);
   },_guestReTries>=6?8000:Math.min(1500*_guestReTries,6000));
 }
-function joinRoom(code,attempt){
+function joinRoom(code,attempt){if(window.LeJoinFail&&!attempt)LeJoinFail.arm("escape",function(){joinRoom(code)});
   if(typeof Peer==="undefined"){ui.err="連線元件載入失敗，檢查網路後重新整理。";render();return;}
   if(!attempt)_guestReTries=0;
   window.__escapeLeave=false;
@@ -2911,7 +2911,7 @@ function joinRoom(code,attempt){
       if(gen!==window.__escapeJoinGen||window.__escapeLeave)return;
       if(ui.joining){ui.err="連線逾時，自動重試中…";scheduleGuestReconnect(code);}
     },12000);
-    hostConn.on("open",function(){
+    hostConn.on("open",function(){if(window.LeJoinFail)LeJoinFail.clear();
       hostConn.send({type:"hello",seat:window.__seatToken("escape",code),acct:window.LeSlots?LeSlots.accountId():null,name:me.name,role:me.role,skin:skinSel(me.role),skins:unlockedSkins()});
     });
     hostConn.on("data",function(msg){
@@ -4031,10 +4031,10 @@ setInterval(function(){
 },250);
 render();
 </script>
-<script src="fullscreen.js"></script>
-<script src="moba-select.js"></script>
-<script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script><script src="private-chat.js" defer></script>
-<script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="bottomnav.js" defer></script>
+<script src="fullscreen.js?v=20270102w6"></script>
+<script src="moba-select.js?v=20270102w6"></script>
+<script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script><script src="friends.js?v=20270102w6" defer></script><script src="private-chat.js?v=20270102w6" defer></script>
+<script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="bottomnav.js?v=20270102w6" defer></script>
 <script>/*lobby-room-param*/
 (function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
 if(!/^\d{4}$/.test(room||""))return;window.__lobbyRoom=room;
@@ -4075,7 +4075,7 @@ addBtn();
 if(window.MutationObserver)new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="rulebook.js"></script>
+<script src="rulebook.js?v=20270102w6"></script>
 <script id="art-bright-js">(()=>{let t;const fix=()=>{document.querySelectorAll('body *').forEach(e=>{if(e.dataset.ab)return;const c=getComputedStyle(e).backgroundColor;const m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);if(!m)return;const[r,g,b,a]=[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]];if(a>0.55&&(r+g+b)/3<62){e.dataset.ab=1;e.style.setProperty('background-color','rgba(22,30,54,.94)','important');}})};const run=()=>{clearTimeout(t);t=setTimeout(fix,120)};new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();setInterval(fix,2500);})();</script><script src="art-ui.js?v=7"></script><style id="color-icon-fix-2026-12-18">
 /* 鐘樓公館跑掉修補（color-icon-audit a）：素黑標題孤字／難度下拉裁字／背景條壓暗／已選亮紫膠囊。午夜藍黑＋古金。 */
 /* 1) 標題區：素黑 → 午夜藍漸層＋金線，標題一整行不孤字 */
@@ -4244,5 +4244,5 @@ input,select{max-width:100%}
  .diffbtn{white-space:normal}
 }
 </style>
-</body>
+<script src="join-fail.js?v=20270102w6"></script></body>
 </html>

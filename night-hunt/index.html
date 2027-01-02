@@ -75,9 +75,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <section class="sheet" id="home"></section><section class="sheet" id="over" hidden></section>
 <section class="sheet" id="rules" hidden><h2>怎麼打</h2><ol>
 <li>大獏有三幕血。把三幕都推到 0 就贏；天亮前沒打完就輸。</li>
-<li>每回合四人各行動一次，順序由你決定。傷害多少，血就往前推幾格。</li>
+<li>1–2 人玩：每回合每位獵人各行動一次（1 人操控 3 位、2 人各操控 2 位），順序由你決定。傷害多少，血就往前推幾格。</li>
 <li>停在哪一格，就受那一格的反擊：藍格 2 顆骰，紅格 4 顆骰，金格 0 顆且燈火 +1。反擊骰是 0、0、0、1、1、2。</li>
-<li>橘框是打斷區。四人都行動完時，血停在橘框內，大招就取消，燈火 +1。</li>
+<li>橘框是打斷區。全隊都行動完時，血停在橘框內，大招就取消，燈火 +1。</li>
 <li>停在紅格，會讓這回合出招的部位多一道裂痕。滿三道就破壞：這回合大招取消，之後那招減半。</li>
 <li>每位獵人有一招技能，出手前可用，不佔行動。代價是咒印：下次挨反擊多 2 顆骰，挨過就消失，帶著咒印不能再用技能。</li>
 <li>第二回合起，每回合有一件祭典事件。第二幕橘框會退，第三幕橘框變窄但打斷會再砍 6 血。</li>
@@ -190,7 +190,11 @@ const $=i=>document.getElementById(i),K=HK,P=K.PARTS,CN=['一','二','三'];
 const mask=i=>`<img src="f${i}.webp" alt="" draggable="false">`,body=i=>`<img src="b${i}.webp" alt="" draggable="false">`;
 [0,1,2,3,4,5].forEach(i=>{new Image().src=`b${i}.webp`});
 const DIF={easy:{l:'新手',c:{hp:[46,50,54],H:13,lives:3,dawn:16}},mid:{l:'普通',c:{hp:[54,60,66],H:12,lives:3,dawn:15}},std:{l:'標準',c:{hp:[63,70,77]}}};
-let opt={me:0,dif:'easy',all:0,fast:0},S=null,sel=0,gen=0,phase='home',pl=null;
+const MID_HP={1:[55,61,68],2:[70,78,86]}; // 普通王血依人數:1人操控3獵人約×1.025(72.5%)、2人各操控2位×1.30(65.5%),第三波模擬各200場;不再模擬,下一步真人試玩
+const STD_HP={1:[63,70,77],2:[82,91,100]}; // 標準(比普通難)王血依人數:1人原[63,70,77]三幕皆高於新普通[55,61,68]不動;2人原[63,70,77]三幕皆低於新普通[70,78,86],原血×1.30逐幕四捨五入(Math.round:81.9→82、91→91、100.1→100);2人[82,91,100]未驗證(勝率沒測過,不跑模擬)
+// 真人試玩太難時退回數字(備查勿刪):普通1人[54,60,66](84.5%)、2人[68,75,83](80.5%);只退普通時標準2人維持[82,91,100];標準2人自己太難時才退[75,83,91];[63,70,77]不再當2人退回值(標準1人維持[63,70,77]不改)
+// 人數定版:1-2人(1人操控3位/2人各操控2位同機輪流),無3-6人模式,大廳/規則書一律寫1-2人不可寫1-6人
+let opt={me:0,dif:'easy',all:1,fast:0,humans:1},S=null,sel=0,gen=0,phase='home',pl=null;
 try{opt={...opt,...JSON.parse(localStorage.getItem('yj.opt')||'{}')}}catch(e){}
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 $('stalls').innerHTML=[-40,20,300,360,430].map((x,k)=>`<path d="M${x} 214h44v26h-44Z" fill="#33265c"/><path d="M${x-5} 214l8-14h38l8 14Z" fill="${k%2?'#8f3e62':'#a8513f'}"/>`).join('')+[...Array(14)].map((_,k)=>{const x=-60+k*40,y=18+Math.sin(k*.8)*7;return`<ellipse cx="${x}" cy="${y}" rx="7" ry="9" fill="#ff8a4a" opacity=".85"/>`}).join('');
@@ -199,7 +203,8 @@ const say=t=>$('msg').textContent=t;
 async function pop(t,ms=900){const p=$('pop');p.textContent=t;p.classList.remove('on');void p.offsetWidth;p.classList.add('on');await wait(ms);p.classList.remove('on')}
 const kick=(e,c)=>{e.classList.remove(c);if(e.id==='beast')e.classList.remove('hit','atk');void e.getBoundingClientRect();e.classList.add(c)};
 const hn=i=>K.HUNTERS[S.team[i]].n;
-const ctl=i=>opt.all||i===0;
+const owner=i=>opt.humans===2?(i<2?1:2):1;
+const ctl=i=>true; // 1人操控3位獵人；2人各操控2位、同一支手機輪流操作
 const nm=h=>({R:'紅',B:'藍',G:'金'})[K.cell(S.act,h)];
 function moveText(){const b=K.bigHits(S),m=P[S.big].m,x=K.mult(S)>1?'（加倍）':'';let d;
  if(S.big===0)d=`${hn(S.tgt)}受 ${b.h[S.tgt]} 傷`;else if(S.big===1)d=`全隊各受 ${b.h[0]} 傷`;else if(S.big===2)d=`血最多的人受 ${Math.max(...b.h)} 傷`;else d=`吃掉 ${b.e} 點燈火`;
@@ -212,7 +217,7 @@ function draw(){
  P.forEach((p,i)=>{const e=$('p'+i);e.classList.toggle('off',S.cr[i]>=S.cfg.need);e.classList.toggle('aim',S.big===i)});
  $('tags').innerHTML=P.map((p,i)=>{const[x,y]=TAG[i],off=S.cr[i]>=S.cfg.need;return`<text x="${x}" y="${y}" font-size="14" font-weight="700" fill="#fff4e4" stroke="#1b1636" stroke-width="4" paint-order="stroke">${p.n}${off?' 已破':''}</text>`+(off?'':[0,1,2].map(k=>`<rect x="${x+34+k*11}" y="${y-10}" width="8" height="10" rx="2" fill="${k<S.cr[i]?'#ff5a5a':'#1b1636'}" stroke="#fff4e4"/>`).join(''))}).join('');
  track();hero();
- $('team').innerHTML=S.team.map((t,i)=>`<button class="h${i===sel&&phase==='pick'?' sel':''}${S.used[i]?' used':''}${S.big===0&&S.tgt===i?' tgt':''}" data-i="${i}" ${phase!=='pick'||S.used[i]?'disabled':''}>${mask(t)}${S.cu[i]?'<span class="cu">咒</span>':''}<b class="${i===0?'me':''}">${K.HUNTERS[t].n}</b><br>血 ${Math.max(0,S.H[i])}<div class="bar"><i style="width:${Math.min(100,Math.max(0,S.H[i])/S.cfg.H*100)}%"></i></div></button>`).join('');
+ $('team').innerHTML=S.team.map((t,i)=>`<button class="h${i===sel&&phase==='pick'?' sel':''}${S.used[i]?' used':''}${S.big===0&&S.tgt===i?' tgt':''}" data-i="${i}" ${phase!=='pick'||S.used[i]?'disabled':''}>${mask(t)}${S.cu[i]?'<span class="cu">咒</span>':''}<b class="${i===0?'me':''}">${K.HUNTERS[t].n}</b> 玩家${owner(i)}<br>血 ${Math.max(0,S.H[i])}<div class="bar"><i style="width:${Math.min(100,Math.max(0,S.H[i])/S.cfg.H*100)}%"></i></div></button>`).join('');
  $('res').innerHTML=`<span>燈火 ${[...Array(S.cfg.cap)].map((_,k)=>`<i class="fl${k<S.E?' on':''}"></i>`).join('')}</span><span>命燈 ${[...Array(S.cfg.lives)].map((_,k)=>`<i class="lf${k<S.lives?' on':''}"></i>`).join('')}</span>`}
 let hk='';function hero(){const e=$('hero'),k=phase==='pick'?S.team[sel]:hk;e.style.opacity=1;if(k!==hk&&k!==''){hk=k;e.innerHTML=body(k);kick(e,'in')}}
 function track(){let b=S.start;while(b-S.hp>15)b-=8;let r0=[],r1=[];
@@ -225,9 +230,9 @@ const ask=(h,my)=>new Promise(r=>{btns(h);$('do').onclick=e=>{const b=e.target.c
 const AN=['輕打','重打','收刀'];
 function rng(i,a){const d=K.ddist(S.team[i],a,K.bonus(S,i,a)).map(x=>x[0]);const l=Math.min(...d),h=Math.max(...d);return l===h?`${l}`:`${l}–${h}`}
 function pickUI(){const i=sel,h=K.HUNTERS[S.team[i]];$('sk').innerHTML=`<button ${K.canSkill(S,i)?'':'disabled'}>${S.cu[i]?`<b>${h.s}</b> ${S.tw===i?'已準備，這一刀擲兩次':'帶著咒印，挨過反擊才能再用'}`:`<b>${h.s}</b> ${h.sd}（代價：咒印）`}</button>`;
- if(ctl(i)){say(`傷害骰 ${h.d.join("、")}。圓點是可能停的格。`);
+ if(ctl(i)){say(`玩家${owner(i)}操作${h.n}：傷害骰 ${h.d.join('、')}。圓點是可能停的格。`);
   const q=(S.cu[i]?2:0)-(K.has(S,i,1)?1:0)-S.thr,x0=q>0?' +'+q:q<0?' −'+-q:'';btns(`<button class="b" data-a="0"><strong>● 輕打</strong>攻 ${rng(i,0)}<br>${S.guard?'不受反擊':'反擊照格子'+x0}</button><button class="b" data-a="1"><strong>○ 重打</strong>攻 ${rng(i,1)}<br>${S.guard?'不受反擊':S.ev===3?'反擊照格子'+x0:'反擊再 +2 骰'}</button><button class="b q" data-a="2"><strong>收刀</strong>攻 0，不受反擊<br>${S.sh?'本回合燈火已領':'燈火 +1'}</button>`)}
- else{const a=pl.best(i)[2];say(`${h.n}的傷害骰：${h.d.join('、')}。也可以先點別人。`);btns(`<button class="b" data-a="${a}"><strong>讓${h.n}行動</strong>打算${AN[a]}${a<2?`，攻 ${rng(i,a)}`:'，不受反擊'}</button>`)}}
+ else{const a=pl.best(i)[2];say(`玩家${owner(i)}操作${h.n}：傷害骰${h.d.join('、')}。也可以先點別人。`);btns(`<button class="b" data-a="${a}"><strong>讓${h.n}行動</strong>打算${AN[a]}${a<2?`，攻 ${rng(i,a)}`:'，不受反擊'}</button>`)}}
 function pick(my){return new Promise(r=>{phase='pick';
  $('sk').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||my!==gen)return;$('sk').onclick=$('do').onclick=$('team').onclick=null;phase='run';r([sel,3])};if(S.used[sel])sel=S.used.indexOf(0);pl=K.plan(S);draw();pickUI();
  $('team').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||my!==gen)return;sel=+b.dataset.i;draw();pickUI()};
@@ -282,12 +287,12 @@ async function act(i,a,my){const t=S.team[i],h=K.HUNTERS[t];draw();
  if(d&&!S.over){SFX.boom();flash('#d93a4a');await pop(`${h.n}倒下，用掉一盞命燈`,1500)}else await wait(550)}
 async function loop(resume){const my=++gen;$('home').hidden=$('over').hidden=true;
  for(;;){
-  if(!resume){K.newRound(S,R);sel=0;phase='run';btns('');draw();$('team').onclick=null;kick($('beast'),'atk');$('sk').innerHTML='';SFX.roar();say('四人都行動完，血停在橘框內就能打斷大招。');await pop(S.ar===S.cfg.rage?'大獏發狂，大招加倍':S.ev?`祭典・${K.EV[S.ev].n}`:`${P[S.big].m}預告`,1100);if(my!==gen)return}
+  if(!resume){K.newRound(S,R);sel=0;phase='run';btns('');draw();$('team').onclick=null;kick($('beast'),'atk');$('sk').innerHTML='';SFX.roar();say('全隊都行動完，血停在橘框內就能打斷大招。');await pop(S.ar===S.cfg.rage?'大獏發狂，大招加倍':S.ev?`祭典・${K.EV[S.ev].n}`:`${P[S.big].m}預告`,1100);if(my!==gen)return}
   resume=0;let kill=0;
   while(S.used.includes(0)&&!S.over){keep();const[i,a]=await pick(my);const r=await act(i,a,my);if(my!==gen)return;if(r==='kill'){kill=1;break}}
   phase='run';if(S.over)return end();
   if(!kill){await wait(300);const m=P[S.big].m,o=K.endRound(S);
-   if(o.int){SFX.bell();SFX.boom();vib([30,30,120]);flash('#ffd25e');shake(3);burst(50,['#ffd25e','#ff9d4d','#fff'],230);[0,1,2,3].forEach(k=>setTimeout(()=>slash(S.team[k],10),k*90));if(S.act===2)num('−6','#ffd25e');draw();await pop('打斷成功！燈火 +1',1800);if(o.kill)kill=1}
+   if(o.int){SFX.bell();SFX.boom();vib([30,30,120]);flash('#ffd25e');shake(3);burst(50,['#ffd25e','#ff9d4d','#fff'],230);S.team.forEach((t,k)=>setTimeout(()=>slash(t,10),k*90));if(S.act===2)num('−6','#ffd25e');draw();await pop('打斷成功！燈火 +1',1800);if(o.kill)kill=1}
    else if(o.broke){say('部位剛被打破，大招沒放出來。');await wait(900)}
    else{SFX.roar();kick($('beast'),'atk');await wait(350);SFX.boom();shake(3);flash('#d93a4a');vib(120);draw();o.hits.forEach((d,i)=>d&&kick($('team').children[i],'hurt'));const w=o.hits.map((d,i)=>d?`${hn(i)} −${d}`:'').filter(Boolean).join('、');say(S.big===3?`燈火被吃掉 ${o.e} 點。`:w+' 血。');await pop(`${m}！`,1500);if(o.down.some(Boolean)&&!S.over)await pop(`${o.down.map((d,i)=>d?hn(i):'').filter(Boolean).join('、')}倒下`,1300)}
    if(my!==gen)return;draw();if(S.over)return end(o.dawn)}
@@ -304,13 +309,13 @@ function end(dawn){phase='end';try{localStorage.removeItem('yj.save2')}catch(e){
 const keep=()=>store('yj.save2',{S,opt});
 function home(){gen++;phase='home';let sv=null;try{sv=JSON.parse(localStorage.getItem('yj.save2'))}catch(e){}
  const e=$('home');e.hidden=false;$('over').hidden=true;
- const f=()=>{const h=K.HUNTERS[opt.me];e.innerHTML=`<h1>夜祭獵團</h1><p>噬燈大獏闖進了夜祭。選一位獵人，天亮前把牠趕走。</p><div class="pick">${K.HUNTERS.map((h,i)=>`<button class="h${i===opt.me?' sel':''}" data-me="${i}">${mask(i)}<b>${h.n}</b>${h.s}</button>`).join('')}</div><p style="min-height:3em;font-size:15px">${h.n}：傷害骰${h.t}。<br>技能${h.s}：${h.sd}。</p>
- <div class="seg"><button data-all="0" class="${opt.all?'':'on'}">隊友自己出招</button><button data-all="1" class="${opt.all?'on':''}">四人都由我指揮</button></div>
+ const f=()=>{const h=K.HUNTERS[opt.me];e.innerHTML=`<h1>夜祭獵團</h1><p>噬燈大獏闖進了夜祭。選一位獵人，天亮前把牠趕走。1–2 人：1 人操控 3 位獵人；2 人各操控 2 位，同一支手機輪流操作。</p><div class="pick">${K.HUNTERS.map((h,i)=>`<button class="h${i===opt.me?' sel':''}" data-me="${i}">${mask(i)}<b>${h.n}</b>${h.s}</button>`).join('')}</div><p style="min-height:3em;font-size:15px">${h.n}：傷害骰${h.t}。<br>技能${h.s}：${h.sd}。</p>
+ <div class="seg"><button data-humans="1" class="${opt.humans===1?'on':''}">1 人操控 3 位獵人</button><button data-humans="2" class="${opt.humans===2?'on':''}">2 人各操控 2 位</button></div>
  <div class="seg">${Object.keys(DIF).map(k=>`<button data-dif="${k}" class="${opt.dif===k?'on':''}">${DIF[k].l}</button>`).join('')}</div>
  ${sv?'<button class="b q" data-go="2" style="min-height:48px;font-size:16px;flex:none">繼續上一場</button>':''}<button class="go" data-go="1">開始狩獵</button>`};f();
- e.onclick=x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;if(d.me)opt.me=+d.me;if(d.all)opt.all=+d.all;if(d.dif)opt.dif=d.dif;store('yj.opt',opt);
+ e.onclick=x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;if(d.me)opt.me=+d.me;if(d.humans)opt.humans=+d.humans;opt.all=1;if(d.dif)opt.dif=d.dif;store('yj.opt',opt);
   if(d.go){if(d.go==='2'){S=sv.S;opt={...sv.opt,fast:opt.fast,mute:opt.mute};sel=Math.max(0,S.used.indexOf(0));return loop(1)}
-   const o=[0,1,4,3,2,5].filter(k=>k!==opt.me).slice(0,3);S=K.make([opt.me,...o],{...K.CFG,...DIF[opt.dif].c});let first;try{first=!localStorage.getItem('yj.seen2')}catch(e){first=1}if(first){$('rules').hidden=false;store('yj.seen2',1)}return loop()}f()}}
+   const need=opt.humans===2?3:2;const o=[0,1,4,3,2,5].filter(k=>k!==opt.me).slice(0,need);const cfg={...K.CFG,...DIF[opt.dif].c};if(opt.dif==='mid')cfg.hp=MID_HP[opt.humans===2?2:1].slice();if(opt.dif==='std')cfg.hp=STD_HP[opt.humans===2?2:1].slice();S=K.make([opt.me,...o],cfg);let first;try{first=!localStorage.getItem('yj.seen2')}catch(e){first=1}if(first){$('rules').hidden=false;store('yj.seen2',1)}return loop()}f()}}
 $('help').onclick=()=>$('rules').hidden=false;$('rx').onclick=()=>$('rules').hidden=true;
 $('spd').onclick=()=>{opt.fast=opt.fast?0:1;store('yj.opt',opt);$('spd').textContent=opt.fast?'快速':'慢速'};
 const sn=()=>$('snd').textContent=opt.mute?'靜音':'有聲';sn();$('snd').onclick=()=>{opt.mute=opt.mute?0:1;store('yj.opt',opt);sn()};

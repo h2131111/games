@@ -332,7 +332,7 @@ body.compact .dcard .fx{min-height:44px;flex:none}
 body.compact .dcard .who{white-space:nowrap;font-size:10.5px}
 body.compact:has(.activebtn+.activebtn) .dcard{height:200px}
 body.compact:has(.activebtn+.activebtn) .dcard img.cardart{height:72px!important}
-</style><script src="coins-sync.js"></script><script src="save-sync.js"></script></head><body><div class="wrap">
+</style><script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script></head><body><div class="wrap">
 <h1>雙星之契</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
 <div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
 <div id="autotest-result" class="note"></div>
@@ -817,7 +817,7 @@ function renderSelect(){
 window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{ if(phase!=='select')return;if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
 window.confirmSel=()=>{ if(sel.length!==2||document.querySelector('.modal'))return; window.LeSfx&&LeSfx.play('confirm'); const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" id="confirmGo">確認，就這兩位</button><button class="btn ghost" id="confirmBack">返回重選</button></div>`;document.body.appendChild(m);m.querySelector('#confirmGo').onclick=e=>{e.target.disabled=true;m.remove();startMatch();};m.querySelector('#confirmBack').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();}; };
 let _starting=false;
-window.startMatch=()=>{ if(_starting||phase==='battle'||phase==='build'||phase==='result')return; _starting=true;
+window.startMatch=()=>{ if(_starting||phase==='battle'||phase==='build'||phase==='result')return; _starting=true; _soloAwarded=false; /* 新局重置發幣旗標(重新選角路徑);同局只發一次靠renderResult的旗標 */
  const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id).filter(id=>!sel.includes(id)),rng).slice(0,2);
  state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
@@ -883,6 +883,8 @@ window.setSpeed=m=>{ if(!SPEED_MS[m])return 0; speedMode=m;
 window.togglePause=()=>{ if(koLocked||phase!=='battle')return paused; paused=!paused;
  if(paused)clearTimeout(battleTimer); else scheduleNext(600);
  if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
+/* 背景定版:單機切到背景自動暫停戰鬥,回來停在暫停畫面按「繼續」才續打,不偷跑步數 */
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&phase==='battle'&&!paused&&!koLocked)togglePause(); });
 window.advanceNow=()=>{ if(phase!=='battle')return; if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} clearTimeout(battleTimer); nextStep(); };
 function startBattle(){
  koLocked=null;
@@ -1007,19 +1009,23 @@ window.insertCard=headTail=>{ if(phase!=='build'||chosen===null||!drawn||!drawn[
  logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
  state.round++; startBattle();
 };
+function awardCoins(amount){try{var k='leyou-coins-awards-shuangxing-solo',today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()),rec=JSON.parse(localStorage.getItem(k)||'null');if(!rec||rec.date!==today)rec={date:today,count:0};var amt=rec.count>=6?Math.min(amount,10):amount; /* 每款每天(台北日期)前6局全額,第7局起每局最多10 */rec.count++;localStorage.setItem(k,JSON.stringify(rec));var cur=parseInt(localStorage.getItem('leyou-coins')||'300',10);if(isNaN(cur))cur=300;localStorage.setItem('leyou-coins',String(cur+amt));return amt;}catch(e){return 0}}
+let _soloAwarded=false;
 function renderResult(w){ document.body.classList.remove('battle-mode'); document.body.classList.add('compact'); koLocked=w; window.LeSfx&&LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
  phase='result'; clearTimeout(battleTimer);
  const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
+ const _amt=(_soloAwarded||qs.get('shot')||qs.get('autotest'))?0:(_soloAwarded=true,awardCoins(w==='A'?60:20)); /* 定版:雙星算1位對手,贏60,沒贏(含平局)打完20;離開/教學/截圖測試不發,同局只發一次 */
  $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
- <div class="note">共打了 ${state.round} 輪・擂台「${state.arena.name}」</div></div>
+ <div class="note">共打了 ${state.round} 輪・擂台「${state.arena.name}」${_amt?'・🪙 +'+_amt+' 樂幣':''}</div></div>
  ${teamBox(1,'對手隊伍')}${teamBox(0,'我的隊伍')}
  <div class="log resultlog" id="resultLog">${(()=>{let i=logLines.length-1;while(i>0&&!/^第\d+步：/.test(logLines[i]))i--;const lines=logLines.slice(Math.max(0,i));return lines.filter((l,j)=>j===0||/造成 \d+ 傷害|KO/.test(l)).join('\n');})()}</div>
  <button class="btn" onclick="rematch()">再來一場（同隊伍）</button>
  <button class="btn ghost" onclick="sel=[];renderSelect()">重新選角</button>
+ <button class="btn ghost" onclick="location.href='index.html'">‹ 返回大廳</button>
  ${deckZone()}`;
  const rl=document.getElementById('resultLog'); if(rl)rl.scrollTop=rl.scrollHeight; // 致勝一擊在最後，捲到底看得到
 }
-window.rematch=()=>{ if(phase!=='result')return; const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
+window.rematch=()=>{ if(phase!=='result')return; _soloAwarded=false; const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
  state=C.newMatch(idsA,idsB,Math.floor(rng()*3),rng);
  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`]; sel=idsA; renderOrder(); };
 // ---- 試跑/截圖模式 ----

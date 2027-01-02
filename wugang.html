@@ -420,7 +420,7 @@ body.emb #bidbox{padding-left:20px!important}
 <details class="card"><summary>規則/紀錄</summary><div id="log"></div></details>
 </div>
 <div class="modal" id="bigmodal"><div class="bigcard" id="bigcard"></div></div>
-<script src="peerjs.min.js"></script>
+<script src="peerjs.min.js?v=20270102w6"></script>
 <script src="wugang-auctioneer.js?v=20261229online16"></script><script src="wugang-img1.js?v=20261230online29"></script><script src="wugang-img2.js?v=20261230online29"></script><script>const IMGS=window.WG_IMGS||{};
 const schools=['潮汐','夜鴉','霧獸','沉船','燈塔','市集'],icons=['🌊','🐦‍⬛','🦑','⚓','🗼','⚖️'];
 const CURSE_NAMES={drain:'蝕心',lockSchool:'封派',discard:'噬藏',doublePay:'倍償',blind:'盲霧',noSet:'孤品',feeDouble:'看戲債'};
@@ -688,7 +688,7 @@ function waitState(){S={phase:'wait',round:0,players:joinedHumans.map((h,i)=>({i
 let netMsg='',netBtn=null,toastTimer=null,sawNet=false,guestGen=0,lostSince=0,newerTries=0;
 function readSS(k){try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}}
 function toast26(t){let e=$('toast26');if(!e){e=document.createElement('div');e.id='toast26';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),6000)}
-function setNet(t,btnText,fn){netMsg=t||'';let b=$('netbar');if(!b)return;b.textContent=netMsg;if(netMsg&&!view){let g=$('scr-game');if(g)g.classList.remove('hidden')}b.style.display=netMsg?'block':'none';if(netMsg&&btnText){let x=document.createElement('button');x.className='btn';x.textContent=btnText;x.onclick=fn;b.appendChild(x)}}
+function setNet(t,btnText,fn){netMsg=t||'';if(!netMsg&&window.LeJoinFail)LeJoinFail.clear();let b=$('netbar');if(!b)return;b.textContent=netMsg;if(netMsg&&!view){let g=$('scr-game');if(g)g.classList.remove('hidden')}b.style.display=netMsg?'block':'none';if(netMsg&&btnText){let x=document.createElement('button');x.className='btn';x.textContent=btnText;x.onclick=fn;b.appendChild(x)}}
 function shortName(s,d){return Array.from(String(s||d)).slice(0,8).join('')||d}
 function saveRole(){if(!ROOM||IS_SPEC)return;try{sessionStorage.setItem('wugang-role-'+ROOM,JSON.stringify({ts:Date.now(),mode,hostVer,ph:view?view.phase:'wait'}))}catch(e){}}
 function myCurseReport(){let own=null,me=meView();if(me)own=me.own;else{let sv=readSS('wugang-backup-'+ROOM),p=sv&&sv.backup&&sv.backup.S&&sv.backup.S.players.find(x=>x.id===clientId);if(p)own=p.own}
@@ -776,7 +776,7 @@ function adopt(g){let c=g.c,p=g.p,op=peer;peer=p;hostConn=c;if(op&&op!==p)try{op
  applyState(g.m,true)}
 // 房主從大廳重開了新的一局：放下舊局，直接進新局
 function forgetOld(){view=null;lastBackup=null;migrating=false;hostVer=1;shownRevealRound=-1;ackSent=false;['backup','role','host'].forEach(k=>{try{sessionStorage.removeItem('wugang-'+k+'-'+ROOM)}catch(e){}});$('bigmodal').classList.remove('show');connectGuest(0)}
-function connectGuest(attempt=0){let gen=++guestGen,first=!view&&!lastBackup&&hostVer===1,vs=[...new Set([hostVer,hostVer+1,hostVer+2,1,2,3])];
+function connectGuest(attempt=0){if(window.LeJoinFail&&!view)LeJoinFail.arm('wugang',function(){connectGuest(0)});let gen=++guestGen,first=!view&&!lastBackup&&hostVer===1,vs=[...new Set([hostVer,hostVer+1,hostVer+2,1,2,3])];
  dial(vs,first?7000+Math.min(attempt,3)*4000:7000,r=>{if(gen!==guestGen||mode!=='guest'){if(r.ok)try{r.p.destroy()}catch(e){}return}
   if(r.ok){adopt(r);return}
   if(r.fresh){forgetOld();return}
@@ -787,7 +787,7 @@ function connectGuest(attempt=0){let gen=++guestGen,first=!view&&!lastBackup&&ho
    $('topbar').textContent=r.err.msg;setNet(r.err.msg,r.err.code==='started'?'改到觀眾席看':'再試一次',()=>{if(r.err.code==='started'){let u=new URL(location.href);u.searchParams.delete('host');u.searchParams.set('spectate','1');location.href=u}else{setNet('');connectGuest(0)}});return}
   if(!r.net)setNet('⚠️ 連不上網路，恢復後會自動進房，不用重開。');
   else if(!view&&IS_HOST)setNet('原本的局已經找不到了。','重新開房',()=>{try{sessionStorage.removeItem('wugang-role-'+ROOM)}catch(e){}location.reload()});
-  else if(!view)setNet('找不到房間 '+ROOM+'。請確認房號；房主開房後會自動進入。');
+  else if(!view)setNet('房號不存在 '+ROOM+'，或房主還沒開好／已離開。請確認房號；房主開房後會自動進入。','重試',function(){if(window.LeJoinFail)LeJoinFail.clear();connectGuest(0)});
   else if(attempt>0)setNet('⚠️ 房主還沒回來，正在等待。也可以回平台換一間房。');
   again(2500)},null,first)}
 function guestLostHost(){if(migrating||mode==='host'||!view)return;migrating=true;let gen=++guestGen;setNet('⚠️ 跟房主斷線，正在接回…');tickLeft();
@@ -967,4 +967,4 @@ function tickLeft(){const t=$('tleft');if(!t||!view)return;const d=view.phase===
 setInterval(()=>{tickLeft();if(view&&view.phase==='lift'&&view.liftDeadline){let el=$('auctioneer');if(el)el.textContent='結算前最後機會：'+(meView()&&liftCostOf(meView())===0?'燈塔成套，免費解除詛咒':'花2格行動解除一件詛咒')+'，不解每剩1輪扣2分。解完按完成結算。剩 '+Math.max(0,Math.ceil((view.liftDeadline-Date.now())/1000))+' 秒，逾時自動結算。'}if(view&&view.phase==='bid'&&view.bidDeadline){let me=meView();$('auctioneer').textContent=(me&&me.submitted?'信封都收齊了嗎？已送出就等其他人送出開標，看不到別人的出價。':'兩件遺物同時出價，一次送出。看好品相氣息，別被霧騙了。')+' 剩 '+Math.max(0,Math.ceil((view.bidDeadline-Date.now())/1000))+' 秒，逾時以0／0送出。'}},1000);
 showSpot();
 
-</script><script src="coins-sync.js"></script><script src="save-sync.js"></script></body></html>
+</script><script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script><script src="join-fail.js?v=20270102w6"></script></body></html>

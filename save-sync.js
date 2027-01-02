@@ -19,6 +19,7 @@ var KEYS=[
  'leyou-card-hero-stats','leyou-card-streak','leyou-card-ai-diff',
  /* 每日登入/遊玩/獎勵去重（防換裝置重領） */
  'leyou-daily','leyou-coins-daily-v1','leyou-plays','leyou-coins-awarded','leyou-coins-awards-hezuo','leyou-coins-awards-shop',
+ 'leyou-coins-awards-qiangdeng','leyou-coins-awards-qiangda','leyou-coins-awards-shuangxing-solo',
  'leyou-coins-awards-wugang','leyou-coins-awards-dice','leyou-coins-awards-chenzhong','leyou-coins-awards-planner','leyou-card-daily-coins','leyou-shuangxing-last-award','leyou-shuangxing-unlock',
  /* 五儲存格（四款團名/時間/成員ID/快照）＋遠岸存檔 */
  'leyou-slots-v1','leyou-yuanan-save-v1','leyou-yuanan-unlock','leyou-yuanan-skins','leyou-yuanan-skin-sel',

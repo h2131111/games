@@ -1879,7 +1879,9 @@ $("rest").onclick=()=>{const u=S.selHero;if(!u||isAI(u))return;
  document.querySelectorAll("[data-long-lost]").forEach(b=>b.onclick=()=>{
   applyLongRest(u,u.discard[+b.dataset.longLost]);done();});};
 $("confirm").onclick=()=>{
+ if(!S||S.over||S.phase!=="pick")return; // 防重入：自動確認後／連點時 phase 已離開 pick，picked 索引已失效，再跑會讀到 undefined.loss
  aiPickAll();
+ if(heroes().some(u=>u.alive&&!u.rested&&(u.picked.length!==2||u.picked.some(i=>!u.hand[i]))))return; // 選牌未齊／索引失效時整批不動，避免半套結算
  S.order=[];
  heroes().filter(u=>u.alive).forEach(u=>{
   if(u.rested){u.played=[];S.order.push({u,init:99,second:99});return;}

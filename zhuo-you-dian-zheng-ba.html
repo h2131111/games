@@ -11,15 +11,15 @@
 <meta name="twitter:image" content="https://h2131111.github.io/games/og-image-v3.svg">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="shop-img-1.js"></script>
-<script src="save-slots.js"></script>
-<script src="coins-sync.js"></script>
-<script src="save-sync.js"></script>
-<script src="friends.js" defer></script>
-<script src="sound.js"></script>
-<script src="music.js"></script>
-<script src="bottomnav.js" defer></script>
-<script src="fullscreen.js"></script>
-<script src="rulebook.js"></script>
+<script src="save-slots.js?v=20270102w6"></script>
+<script src="coins-sync.js?v=20270102w6"></script>
+<script src="save-sync.js?v=20270102w6"></script>
+<script src="friends.js?v=20270102w6" defer></script>
+<script src="sound.js?v=20270102w6"></script>
+<script src="music.js?v=20270102w6"></script>
+<script src="bottomnav.js?v=20270102w6" defer></script>
+<script src="fullscreen.js?v=20270102w6"></script>
+<script src="rulebook.js?v=20270102w6"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#121118;--panel:#1d1b28;--panel2:#262236;--line:#4a3f78;--pur:#8b6cff;--pur2:#5b3df0;--tx:#eceaf2;--mut:#a49ec0;--good:#5fd68a;--bad:#ff7a8a}
@@ -558,7 +558,7 @@ window.__shopSim={simulate:simulate,CFG:CFG};
 /* ---------- 樂幣 ---------- */
 function getCoins(){var v=parseInt(localStorage.getItem("leyou-coins")||"300",10);return isNaN(v)?300:v}
 function awardCoins(won,opps,gameKey){
- var key="leyou-coins-awards-shop",today=new Date().toISOString().slice(0,10),rec={date:today,count:0,keys:[]};
+ var key="leyou-coins-awards-shop",today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei"}).format(new Date()),rec={date:today,count:0,keys:[]}; /* 每日以台北日期計(原UTC);金額不動 */
  try{var r=JSON.parse(localStorage.getItem(key)||"null");if(r&&r.date===today)rec=r}catch(e){}
  if(gameKey&&rec.keys.indexOf(gameKey)>=0)return{amount:0,note:"（本局已領過）"};
  var base=won?[60,90,120][Math.min(2,Math.max(0,opps-1))]:20;
@@ -1147,8 +1147,8 @@ else setTimeout(go,400);})();
 if(window.LeRulebook)LeRulebook.register("zhuo-you-dian-zheng-ba",{title:"桌遊店爭霸戰",sub:"👥 2–4 人　⏱ 8 週　完整規則書",pages:[
  {t:"🎯目標",rows:[["🏪","2–4 人各開一家桌遊店，秘密派店員搶客人、搶首發、辦活動、匿名陷害猜兇手"],["💰","先達 💰135 或 ⭐人氣 40 進入達標組；8 週沒人達標全員比總分"],["🧮","總分＝💰＋⭐×3＋📦首發×4，同分比金錢"],["👑","金錢領先會被集火，別太早露鋒芒"]]},
  {t:"🧩配件",rows:[["🎭","店長 ×8：緋野小鈴／灰尾阿圓／墨墨／森森／白凜／汐汐／梟教授／夜夜，純外觀先不用造型"],["🧑‍🤝‍🧑","店員：開局 3 名，每名每週 1 個行動；被挖角減少、挖到人增加（2～4 名）"],["💰","開局 💰40、⭐5。💰是本局貨幣，樂幣是平台幣打完才領"],["🪑","客人桌：新手／派對／策略／包廂，每週出價浮動"],["📦","熱門首發：每週一款限量新遊戲，搶到有客人加成"]]},
- {t:"🛠設置",rows:[["💾","選儲存格（5 格，不同團分開）→ 選店長 → 輸入名字"],["🤖","單人：選人數 2／3／4 人、AI 弱／中／強，按「單人開店」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2～4 人按「開始營業」"],["🏁","全員 💰40 ⭐5 店員 3，從第 1 週開始共 8 週"]]},
- {t:"🖥界面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員・搶客人→猜兇手→結算）、目標 💰135／⭐40、離開"],["2️⃣","左區玩家：各店 💰 ⭐ 店員，紫框＝你，👑＝領先者，🤖＝AI"],["3️⃣","中區客人桌：大圖示＋桌名＋出價，點一下派店員，再點切換加價 +2／+4／取消，卡右上標「店員／店員+2／+4」"],["4️⃣","右區行動：進貨首發、辦活動、匿名陷害，圓圖示＋名稱＋短值，點一下派人再點取消"],["5️⃣","底欄：本週首發《遊戲》限量與進貨價、店員格（點格移除該名派出）、已派 x／y，派滿按大顆「確認派出」"],["📱","直屏改上下排：玩家橫列→客人桌→行動→底欄，一屏看完"]]},
+ {t:"🛠設定",rows:[["💾","選儲存格（5 格，不同團分開）→ 選店長 → 輸入名字"],["🤖","單人：選人數 2／3／4 人、AI 弱／中／強，按「單人開店」"],["👥","連線：房主建房給 4 位房號，朋友輸入加入；房主可加／移除 AI，2～4 人按「開始營業」"],["🏁","全員 💰40 ⭐5 店員 3，從第 1 週開始共 8 週"]]},
+ {t:"🖥介面",rows:[["1️⃣","上方列：第幾週／8、階段（派店員・搶客人→猜兇手→結算）、目標 💰135／⭐40、離開"],["2️⃣","左區玩家：各店 💰 ⭐ 店員，紫框＝你，👑＝領先者，🤖＝AI"],["3️⃣","中區客人桌：大圖示＋桌名＋出價，點一下派店員，再點切換加價 +2／+4／取消，卡右上標「店員／店員+2／+4」"],["4️⃣","右區行動：進貨首發、辦活動、匿名陷害，圓圖示＋名稱＋短值，點一下派人再點取消"],["5️⃣","底欄：本週首發《遊戲》限量與進貨價、店員格（點格移除該名派出）、已派 x／y，派滿按大顆「確認派出」"],["📱","直屏改上下排：玩家橫列→客人桌→行動→底欄，一屏看完"]]},
  {t:"🔄流程",rows:[["①","看市場：客人出價＋本週首發"],["②","秘密派店員：必須派滿全部店員才能確認；同桌／首發／陷害各最多 1 名，活動每週限辦 1 種"],["③","確認派出，等全員；大家同時秘密派出，沒有先後"],["④","一起結算，順序固定：活動→首發→客人桌→陷害→猜兇手→結算清單"],["⑤","房主按下一週；達標或第 8 週結束看結果"],["⚠️","活動先結算：本週衝高的人氣立刻影響搶首發與搶桌"]]},
  {t:"🪑客人桌",rows:[["🌱","新手桌 💰5～8，接下拿出價"],["🎉","派對桌 💰6～11，接下拿出價＋⭐1"],["🧠","策略桌 💰8～14，接下拿出價"],["👑","包廂 💰11～19，接下拿出價＋⭐1"],["🪑","桌數：2 人各 1 桌共 4；3 人新手 2 共 5；4 人新手 2 派對 2 共 6"],["⚔️","撞桌比：加價×0.4＋人氣×0.2＋首發權重 1＋少量運氣，最高接下"],["👆","加價再點同桌切換 +0／+2／+4；只有贏的人付加價，輸的不付也沒收入"],["🚶","沒人派的桌客人走了；領先者接桌收入打八折再扣加價"]]},
  {t:"📦首發活動",rows:[["📦","首發進貨 💰9～15，限量 2～3 人局 1～2 盒、4 人局 2～3 盒"],["⚔️","多家搶比人氣＋少量運氣，限量內且錢夠才買到；錢不夠名額照樣佔掉"],["🔥","搶到付進貨價、⭐+1，熱潮 2 週（本週＋下週）每接一桌額外 +💰2"],["📦","加成不疊加，多盒每桌仍 +2；每盒計分 4 分，熱潮結束下架"],["🏆","比賽之夜：花 💰5，⭐+5"],["📖","教學日：免費，⭐+2、💰+3"],["💜","新手友善週：花 💰2，⭐+4"],["🎪","每週限辦 1 種活動（派 1 名），結算最先執行；想換活動先點掉已選的"]]},

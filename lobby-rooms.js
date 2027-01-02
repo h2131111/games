@@ -19,6 +19,8 @@ var GAMES={dnd:{name:'異界冒險團',icon:'🐉',max:8,coverIdx:0},
   nextstation:{name:'觀光路線規劃師',icon:'🚇',max:6,coverIdx:6},
   diceking:{name:'骰王爭霸',icon:'👑',max:6,coverIdx:7},
   tag:{name:'雙星之契',icon:'⭐',max:1,coverIdx:8},
+  tag4:{name:'雙星之契・四人連線',icon:'⭐',max:4,coverIdx:9},
+  qiangda:{name:'搶答祭',icon:'🔔',max:1,coverIdx:12},
   wugang:{name:'霧港拍賣夜',icon:'🔨',max:8,coverIdx:10},
   qiang:{name:'搶燈祭',icon:'🏮',max:1,coverIdx:11}};
 var rooms={};        /* code -> {code,host,game,players,max,status,locked,seen,src} */
@@ -32,7 +34,9 @@ function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function norm(r,src){
   if(!r||!/^\d{4}$/.test(String(r.code||'')))return null;
-  var g=GAMES[r.game]?r.game:'dnd';
+  var g=r.game;
+  if(g==='tag'&&(+r.players>1||+r.max>1))g='tag4'; /* 雙星四人共用 tag id，靠人數分 */
+  if(!GAMES[g])return null; /* 未知遊戲不顯示，絕不冒充異界冒險團 */
   return {code:String(r.code),host:String(r.host||'玩家').slice(0,12),game:g,
     players:Math.max(1,Math.min(8,+r.players||1)),max:GAMES[g].max,
     status:r.status==='playing'?'playing':'waiting',locked:!!r.locked,
@@ -160,9 +164,10 @@ function myRoomState(){
     var s=window.__roomTest();
     if(!s.isHost||!/^\d{4}$/.test(s.roomCode||'')||!(s.roster&&s.roster.length))return null;
     if(window.roomPublic===false)return null;
-    var game=s.curGame||s.pickedGame||'dnd';
+    var game=s.curGame||s.pickedGame||null;
+    if(!game)return null; /* 還沒選遊戲不登記公開房，不冒充異界冒險團 */
     return {code:s.roomCode,host:(s.roster&&s.roster[0])||'玩家',game:game,
-      players:(s.roster||[]).length||1,status:s.curGame?'playing':'waiting',
+      players:(s.roster||[]).length||1,max:s.curHumans||undefined,status:s.curGame?'playing':'waiting',
       locked:!!window.roomPw,updated:Date.now()};
   }catch(e){return null}
 }

@@ -2367,7 +2367,7 @@ return{level:1,xp:0,gold:h.gold,items:[],wins:0,bag:gd.bag,equip:gd.equip,alloc:
 /* ================= 劇本中途存檔 + 完成次數（localStorage） =================
    每個場景結束自動存檔：劇本、完整場景清單與順序、接續場景、隊伍血量、
    每位玩家的角色/等級/金幣/物品/裝備/技能點。房主與訪客本機各存一份，
-   下次誰當房主都能從連線頁「繼續上次進度」。完成過的劇本只記次數，永遠可重玩。 */
+   下次誰當房主都能從連線頁「繼續上次冒險」。完成過的劇本只記次數，永遠可重玩。 */
 var CAMPAIGN_KEY="dczpt_campaign_v1";
 var CLEARED_KEY="dczpt_cleared_v1";
 var hostResume=null; var createArmSlot=0; /* 房主本次要接續的存檔（只存房主本機，不廣播全文） */
@@ -2380,33 +2380,24 @@ function storeCampaignSlot(slot,snap){try{var n=normSlot(slot),slots=loadCampaig
 function clearCampaignSave(slot){var n=normSlot(slot||currentSlot());try{var slots=loadCampaignSlots();delete slots[String(n)];localStorage.setItem(CAMPAIGN_SLOTS_KEY,JSON.stringify(slots));if(n===1)localStorage.removeItem(CAMPAIGN_KEY);}catch(e){}renderSaveBox();}
 function fmtSaveTime(ts){var d=new Date(ts||Date.now());function p(n){return (n<10?"0":"")+n;}
 return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
-function renderSaveBox(){ var box=$("saveBox");if(!box)return; var slots=loadCampaignSlots(),sel=activeSlot();
- var html='<div class="save-title">💾 儲存槽</div><div class="slot-list">';
- for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;var hs=heroSlotSummary(i);var mt=slotMeta(i);
-  var last=(sv&&sv.savedAt)||mt.lastPlayed||0;
-  var team=slotTeamName(i,sv);
-  var title=sv?(team||sv.advName||"冒險"):(hs.count?(team?team+"（英雄 Lv."+hs.maxLevel+" 保留）":"新團（英雄 Lv."+hs.maxLevel+" 保留）"):(team||"新團"));
-  var sub=sv?("場景 "+(sv.resumeIdx+1)+"/"+sv.scenes.length+(last?" · 上次 "+fmtSaveTime(last):""))
-        :("開新團"+(last?" · 上次 "+fmtSaveTime(last):""));
-  html+='<button type="button" class="slot-row'+(i===sel?" sel":"")+'" data-slot="'+i+'" aria-label="儲存槽第 '+i+' 格">'
-   +'<span class="slot-no">'+i+'</span><span class="slot-main"><b>'+esc(title)+'</b><small>'+sub+'</small></span>'
-   +'<span class="slot-tag">'+(i===sel?"✓":"")+'</span></button>';}
- html+='</div>';
- var cur=loadCampaignSave(sel);
- html+='<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:0 0 auto;opacity:.85">✎ 團名</span><input id="teamNameInput" maxlength="16" placeholder="選填" value="'+esc(slotTeamName(sel,cur))+'" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid #554a7a;background:rgba(20,16,34,.45);color:inherit;font:inherit"></div>';
- if(cur){html+='<div class="slot-actions"><button class="btn" id="btnContinue">▶ 繼續第 '+sel+' 格</button>'
-  +'<button class="btn secondary" id="btnDeleteSave">🗑 刪除第 '+sel+' 格</button></div>';}
- box.innerHTML=html;box.classList.remove("hidden");
- var bc=$("btnCreate");if(bc)bc.textContent=cur?("🎲 用第 "+sel+" 格開新團（覆蓋）"):("🎲 用第 "+sel+" 格建立房間");
- box.querySelectorAll("[data-slot]").forEach(function(b){b.onclick=function(){setActiveSlot(b.getAttribute("data-slot"));createArmSlot=0;showErr("homeErr","");renderSaveBox();};});
- var tn=$("teamNameInput");if(tn)tn.onchange=function(){var v=tn.value.trim().slice(0,16);setSlotMeta(sel,{teamName:v});
-  var sv2=loadCampaignSave(sel);if(sv2){sv2.teamName=v;storeCampaignSlot(sel,sv2);}toast(v?("團名："+v):"團名已清除");renderSaveBox();};
- if(cur){$("btnContinue").onclick=function(){continueCampaign(sel);};
-  var delArm=false;$("btnDeleteSave").onclick=function(){
-   if(!delArm){delArm=true;this.textContent="⚠️ 再按一次刪除";var b=this;
-    setTimeout(function(){delArm=false;if(b&&b.isConnected)b.textContent="🗑 刪除第 "+sel+" 格";},3000);return;}
-   clearCampaignSave(sel);toast("第 "+sel+" 格已刪除");};}
-}
+/* 存檔格UI已拿掉(定版):只留「繼續上次冒險」,無進度不顯示。
+   內部仍用原存檔資料(dczpt_* 五格不刪);「上次」=最近存檔的那一筆,繼續時切到該筆接續。
+   較舊的進度資料保留在本機/雲端,只是不再有選格畫面。 */
+function latestCampaignSave(){var slots=loadCampaignSlots(),best=null;
+ for(var i=1;i<=SLOT_COUNT;i++){var sv=validCampaignSave(slots[String(i)])?slots[String(i)]:null;if(!sv)continue;
+  var t=Math.max(sv.savedAt||0,slotMeta(i).lastPlayed||0);
+  if(!best||t>best.t)best={slot:i,sv:sv,t:t};}
+ return best;}
+function renderSaveBox(){ var box=$("saveBox");if(!box)return;
+ var latest=latestCampaignSave();
+ var bc=$("btnCreate");if(bc)bc.textContent="🎲 建立房間（當房主）";
+ if(!latest){box.innerHTML="";box.classList.add("hidden");return;}
+ var sv=latest.sv;
+ box.innerHTML='<button class="btn" id="btnContinue">▶ 繼續上次冒險</button>'
+  +'<p class="small" style="margin:6px 0 0">「'+esc(sv.advName||"冒險")+'」場景 '+(sv.resumeIdx+1)+' / '+sv.scenes.length
+  +(sv.savedAt?' · 上次 '+fmtSaveTime(sv.savedAt):'')+'</p>';
+ box.classList.remove("hidden");
+ $("btnContinue").onclick=function(){continueCampaign(latest.slot);};}
 function saveCampaignSnapshot(resumeIdx){
 if(!G||!G.scenes||!G.scenes.length)return;
 if(resumeIdx>=G.scenes.length){clearCampaignSave();return;}
@@ -2452,7 +2443,7 @@ recalcMaxHp(p);p.hp=Math.max(1,Math.min(p.maxHp,sv.hp!=null?sv.hp:p.maxHp));
 function continueCampaign(slot){touchSlotPlayed(slot||activeSlot());
 myName=$("nameInput").value.trim();showErr("homeErr","");
 if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要把哪個角色還給你。");return;}
-var slotN=normSlot(slot||activeSlot());setActiveSlot(slotN);var sv=loadCampaignSave(slotN); if(!sv){renderSaveBox();toast("第 "+slotN+" 格存檔不見了，請開新劇本");return;} sv.slot=slotN;
+var slotN=normSlot(slot||activeSlot());setActiveSlot(slotN);var sv=loadCampaignSave(slotN); if(!sv){renderSaveBox();toast("上次冒險進度不見了，請開新劇本");return;} sv.slot=slotN;
 try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();sfx("pop");
 createRoom(sv);
@@ -2761,12 +2752,21 @@ return "連線發生問題（"+t+"）。請檢查網路後再試一次。";
 }
 var pendingPick=null;
 $("btnCreate").onclick=function(){ myName=$("nameInput").value.trim();showErr("homeErr",""); if(!myName){showErr("homeErr","先輸入你的名字，DM 才知道要怎麼叫你（跟嘴砲你）。");return;}
- var _slot=activeSlot(),_sv=loadCampaignSave(_slot);
- if(_sv&&createArmSlot!==_slot){createArmSlot=_slot;showErr("homeErr","第 "+_slot+" 格已有「"+(_sv.advName||"冒險")+"」進度，開新團會覆蓋這格。想保留這一團請選空格開 B 團；確定覆蓋就再按一次建立房間。");return;}
+ var _slot=activeSlot(),_sv=loadCampaignSave(_slot),_latest=latestCampaignSave();
+ /* 開新冒險定版:「繼續上次冒險」讀最近一份(latestCampaignSave,見renderSaveBox/平台房直進);舊資料不刪。
+    新團進度寫回目前位置(_slot),會蓋掉該筆時先問一次(確認框),取消就不開新團、什麼都不動。
+    若最近一份不在目前位置,開新團不會蓋掉最近那份(仍保留,繼續上次照樣讀它),確認框會講明。 */
+ if(_sv){
+  var _isLatest=!!(_latest&&_latest.slot===_slot);
+  var _msg="已有「"+(_sv.advName||"冒險")+"」進度（場景 "+(_sv.resumeIdx+1)+" / "+_sv.scenes.length+"），開新冒險會蓋掉這份進度。"
+   +(_isLatest?"這也是「繼續上次冒險」會讀的最近一份。":"「繼續上次冒險」的最近一份是「"+((_latest&&_latest.sv.advName)||"冒險")+"」，不在這份裡，開新冒險不會蓋掉它，舊資料也不會刪。")
+   +"\n\n確定開新冒險嗎？想保留請按取消，再按「繼續上次冒險」。";
+  if(!window.confirm(_msg)){showErr("homeErr","已取消開新冒險，進度保留。想接著玩請按「繼續上次冒險」。");return;}
+ }
  createArmSlot=0; try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 ensureAudio();unlockAllAudio();sfx("pop");
 hostResume=null;pickState.repick=false;renderPick();showScreen("scrPick");
-if(SINGLE&&!peer)createRoom(); /* 單房間：先把房開好，朋友直接進來等選劇本，不用等房主選完才連得上 */
+if(!peer)createRoom(); /* C組：建房立刻產生房號，選劇本期間朋友就能輸入房號加入 */
 };
 function destroyPeerQuietly(){clearJoinTimer();connToken++;try{if(peer)peer.destroy();}catch(e){}peer=null;}
 function createRoom(resumeSave,opts){
@@ -2780,7 +2780,7 @@ if(resumeSave||opts.restore)singlePickDone=true;
 pendingPick=(opts.restore&&opts.restore.G&&opts.restore.G.pick)?opts.restore.G.pick:(resumeSave?Object.assign({},resumeSave.pick,{name:resumeSave.advName}):currentPick());
 if(SINGLE&&!singlePickDone&&!resumeSave&&!opts.restore)pendingPick={advId:"pending",genre:"all",len:pickState.len,name:"等房主選劇本…",genreName:"",tag:"房主正在選劇本，選好大家一起選英雄。"};
 roomCode=opts.code||window.__lobbyRoom||genCode();
-setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…":"建立房間中…");
+setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…房號 "+roomCode:"建立房間中…房號 "+roomCode+"（先把房號給朋友）");
 var token=++connToken;
 try{peer=new Peer(PREFIX+roomCode);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
 setupPeerVoice(peer);
@@ -2790,8 +2790,8 @@ joinTimer=setTimeout(function(){
  if(token!==connToken||intentionalLeave)return;
  joinTimer=null;destroyPeerQuietly();
  setConn("off","建房逾時");hostResume=null;showScreen("scrHome");renderRejoinBox();
- showErr("homeErr","建立房間逾時：連線服務沒有回應，請確認網路後再試一次。");
-},12000);
+ showErr("homeErr","等候逾時：等了 15 秒連線服務沒有回應，請確認網路後再試一次。");
+},15000);
 peer.on("open",function(id){
  if(token!==connToken)return;
  clearJoinTimer();
@@ -2799,7 +2799,7 @@ peer.on("open",function(id){
  if(opts.restore&&opts.restore.G&&opts.restore.G.players)restoreHostState(opts.restore);
  else initHostState();
  lastSessionSave=0;saveSessionSnapshot();
- setConn("on","房主 · 已連線");requestWakeLock();showScreen(SINGLE&&!singlePickDone?"scrPick":"scrLobby");renderAll();if(SINGLE)maybeSingleStart(false);startHostPingWatcher();maybeAutoVoice();unlockAllAudio();
+ setConn("on","房主 · 已連線");requestWakeLock();showScreen(!singlePickDone&&!pickState.repick?"scrPick":"scrLobby");renderAll();if(SINGLE)maybeSingleStart(false);startHostPingWatcher();maybeAutoVoice();unlockAllAudio();
   toast(opts.restore?"房間已用同房號 "+roomCode+" 重建，朋友會自動接回來":(SINGLE?(singlePickDone?"進來了，選你的英雄，全員選好自動出發":"先選劇本，朋友會自己進來"):"房間建立成功！房號 "+roomCode));
 });
 peer.on("connection",function(c){if(token===connToken)hostOnConn(c);});
@@ -3221,7 +3221,7 @@ if(myHero)recalcMaxHp(G.players[0]);
 var hostSv=resumeSavedPlayer(myName,accountId());
 if(hostSv&&hostSv.hero){myHero=hostSv.hero;applyResumeToPlayer(G.players[0],hostSv);}
 log("🏰 房間建立！房主 "+myName+" 正在等大家進來嘴砲。");
-log("💾 本房間進度存第 "+G.saveSlot+" 格。"); if(hostResume)log("💾 本房間將接續第 "+G.saveSlot+" 格進度："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友進房依帳號 ID 接回角色（改名也沒關係）。");
+log("💾 本房間進度會自動存檔，下次可繼續上次冒險。"); if(hostResume)log("💾 本房間將繼續上次冒險："+hostResume.advName+"，場景 "+(hostResume.resumeIdx+1)+"/"+hostResume.scenes.length+"。朋友進房依帳號 ID 接回角色（改名也沒關係）。");
 }
 function log(txt){if(!G)return;G.log.push(txt);if(G.log.length>180)G.log.shift();}
 /* 金幣帳本：每次廣播前比對每位玩家金幣變化，依當下場景/動作標來源，
@@ -4003,7 +4003,7 @@ var VERBS=[
 ["seduce","魅惑",["魅惑","誘惑","色誘","勾引","調情","壁咚","拋媚眼","送秋波","撒嬌","裝可愛","公主抱","告白","約會","親一下","接吻","耳邊吹氣","摸頭殺","撩他","撩她","撩它","抱住他","抱住她"]],
 ["confront","交涉",["討價還價","對質","談判","交涉","質問","攤牌","辯論","講道理","據理力爭","討價","還價"]],
 ["talk","打聽情報",["打聽","探聽","偷偷問","偷問","詢問","問問","套話","偷聽","交談","聊天","說話","問他","問她","問它","聊","問","喊"]],
-["search","搜查",["搜查","搜索","翻找","檢查","偷看","尋找","找找","查看","觀察","偵查","找"]],
+["search","搜查",["搜查","搜尋","翻找","檢查","偷看","尋找","找找","查看","觀察","偵查","找"]],
 ["persuade","說服",["說服","勸說","商量","殺價","求情","拜託","勸"]],
 ["heal","治療",["治療","包紮","回復","餵藥","救治","療傷"]],
 ["cast","施法",["施法","唸咒","放火","火球","法術","魔法","電擊","咒語"]],
@@ -5672,7 +5672,7 @@ players:G.players.map(function(p){var _bag=(p.bag||[]).length,_eq=equipList(p).l
 return{name:p.name,hero:p.hero,level:p.level,gold:p.gold,xp:p.xp,items:(p.items||[]).slice(),bagCount:_bag,equipCount:_eq,collectCount:_col,itemTotal:_bag+_eq+_col,
 goldStart:(p.goldStart!=null?p.goldStart:p.gold),goldLedger:(p.goldLedger||[]).map(function(e){return{src:e.src,amt:e.amt};})};})};
 if(_coins.amount>0)log("🪙 通關獎勵：樂幣 +"+_coins.amount+"（"+_coins.detail+"），已發到每位玩家的樂幣錢包。");
-log(completed?"🏁 冒險完成！所有進度已存檔。這本劇本隨時可以重玩，每次抽取和遭遇都重新隨機。":"🏁 房主提早結束冒險，劇本進度已存檔，下次從連線頁「繼續上次進度」接著玩。");
+log(completed?"🏁 冒險完成！所有進度已存檔。這本劇本隨時可以重玩，每次抽取和遭遇都重新隨機。":"🏁 房主提早結束冒險，劇本進度已存檔，下次從連線頁「繼續上次冒險」接著玩。");
 broadcastState();
 }
 
@@ -5981,7 +5981,7 @@ var origShow=showScreen;showScreen=function(n){curScreen=n;origShow(n);if(typeof
 var _lobbySig="",_latShown={};
 function updateLatencyPill(pid,ms){var now=Date.now();if(_latShown[pid]&&now-_latShown[pid]<1500)return;_latShown[pid]=now;
  var el=document.querySelector('[data-lat="'+CSS.escape(String(pid))+'"]');if(el)el.textContent=num(ms)+" ms";}
-function renderLobby(){ if(!G)return; setHtml("lobbyPhaseBanner",phaseBannerHtml()); setText("slotInfo","💾 第 "+normSlot(G.saveSlot||activeSlot())+" 格"+(G.teamName?"「"+G.teamName+"」":"")); setText("roomCodeBig",roomCode||"----");
+function renderLobby(){ if(!G)return; setHtml("lobbyPhaseBanner",phaseBannerHtml()); setText("slotInfo",G.teamName?"💾「"+G.teamName+"」":""); /* 存檔格UI已拿掉,不顯示第幾格 */ setText("roomCodeBig",roomCode||"----");
 setText("pcount",G.players.filter(function(p){return p.connected;}).length);
 /* 結構簽名不含延遲：ping 回報只改數字，不重建玩家列表（頭像不重解碼） */
 var sig=G.players.map(function(p){return [p.id,p.name,p.hero,p.outfit||0,p.level,p.connected?1:0,p.voice,p.muted?1:0,p.isAI?1:0].join("|");}).join(";")
@@ -6006,7 +6006,7 @@ refreshVoiceBadges();
 }
 var pick=G.pick||{name:"尚未選劇本",genreName:"",tag:"",len:"short"};
 var clearedN=clearedCount((G.resumeInfo&&G.resumeInfo.advId)||pick.advId);
-var resumeHtml=G.resumeInfo?'<div class="save-box" style="margin:10px 0 0">💾 <b>繼續上次進度</b>：場景 '+(G.resumeInfo.resumeIdx+1)+' / '+G.resumeInfo.sceneTotal+' · 存檔 '+fmtSaveTime(G.resumeInfo.savedAt)+'<br><span class="small">上次隊伍：'+G.resumeInfo.players.map(function(p){return esc(p.name);}).join("、")+'。用同一個名字進房會自動接回角色、血量與進度；沒回來的人不影響開場。</span></div>':"";
+var resumeHtml=G.resumeInfo?'<div class="save-box" style="margin:10px 0 0">💾 <b>繼續上次冒險</b>：場景 '+(G.resumeInfo.resumeIdx+1)+' / '+G.resumeInfo.sceneTotal+' · 存檔 '+fmtSaveTime(G.resumeInfo.savedAt)+'<br><span class="small">上次隊伍：'+G.resumeInfo.players.map(function(p){return esc(p.name);}).join("、")+'。用同一個名字進房會自動接回角色、血量與進度；沒回來的人不影響開場。</span></div>':"";
 setHtml("scriptInfo",'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="cat-name" style="font-size:1.35rem">'+esc(pick.name)+'</span>'
 +'<span class="gpill">'+esc(pick.genreName)+'</span><span class="pill">'+(pick.len==="long"?"🐉 完整版 · 17–19 場景起":"⚡ 短路線 · 9 場景起")+"</span>"
 +(clearedN?'<span class="pill" style="background:#3a3350;color:#d9cffb;border:1px solid #6b5b95">🏆 已完成 ×'+clearedN+' · 可重玩</span>':"")+"</div>"
@@ -6118,7 +6118,7 @@ function renderSingleLobby(){
  else if(noHero.length)state="等 "+noHero.map(function(p){return p.name;}).join("、")+" 選英雄，全員選好自動出發。";
  else state="全員選好，馬上出發…";
  var aiTxt=cfg.ai&&cfg.ain?("AI 隊友 "+ais.length+" / "+cfg.ain+" 位（"+({weak:"弱",normal:"中",strong:"強"}[cfg.aidiff]||"中")+"）"):"不加 AI";
- var html='<div class="single-status-main">👥 真人 '+humans.length+" / "+cfg.humans+" 已進來 · "+aiTxt+" · 💾 存檔第 "+normSlot((G&&G.saveSlot)||activeSlot())+" 格</div>"
+ var html='<div class="single-status-main">👥 真人 '+humans.length+" / "+cfg.humans+" 已進來 · "+aiTxt+"</div>"
   +'<div class="single-status-sub">'+esc(state)+"</div>";
  if(isHost&&ready&&G&&G.phase==="lobby")html+='<button class="btn" id="btnSingleForce" style="margin-top:10px">'+(G.endData?"▶ 再來一場，直接開始":"不等了，直接開始")+"</button>";
  if(setHtml("singleStatus",html)){
@@ -6133,7 +6133,7 @@ function updateSinglePickStatus(){
  var cfg=singleCfg()||SINGLE,humans=G?singleHumans().length:1;
  setHtml("singlePickStatus",'<div class="single-status-main">👥 真人 '+humans+" / "+cfg.humans+" 已進來"
   +(cfg.ai&&cfg.ain?" · AI 隊友 "+cfg.ain+" 位（真人到齊後加入）":" · 不加 AI")
-  +" · 💾 存檔第 "+normSlot(activeSlot())+" 格</div>"
+  +"</div>"
   +'<div class="single-status-sub">選好劇本就直接選英雄，全員選好自動出發，不用再開第二個房間。</div>');
 }
 var SINGLE_AI_NAMES=["阿鍋","小滿","老薑","阿粿","小葵","阿炭","米漿","阿圓","小椒","阿麥"];
@@ -6342,7 +6342,7 @@ var TUT_STEPS=[
  {t:"看圖讀故事，自己打字",x:"每個地點全員同時行動：看場景圖、讀故事，自己想、自己打字（想查哪裡就打哪裡）。行動內容先保密，全員到齊一起揭曉結算。"},
  {t:"擲骰判定與信念",x:"行動擲 d20 加屬性修正，跟難度 DC 比大小。開局還會抽 3 張信念選 1 張：照著做、或故意違背，都有經驗，選你想演的那種人。"},
  {t:"戰鬥選一張牌",x:"先看怪物的意圖，再從手牌選一張：打、擋、嘴砲、治療都可以。弱點要自己對照卡牌屬性，DM 不標答案；隊友倒下記得拉他起來。"},
- {t:"岔路、戰利品與存檔",x:"岔路選一條，另一條這場就錯過；戰利品每人三選一。進度會自動存在存檔格，中途離開下次從同一格接續，英雄等級金幣裝備都留著。"}];
+ {t:"岔路、戰利品與存檔",x:"岔路選一條，另一條這場就錯過；戰利品每人三選一。進度會自動存檔，中途離開下次按「繼續上次冒險」接續，英雄等級金幣裝備都留著。"}];
 var _tutIdx=0;
 function tutSeen(){try{return localStorage.getItem(TUT_KEY)==="1";}catch(e){return false;}}
 function tutMarkSeen(){try{localStorage.setItem(TUT_KEY,"1");}catch(e){}}
@@ -6972,7 +6972,7 @@ setText("endCap",_endCap);
 var _ending=G.endData.ending;
 setText("endTitle",_ending?("🎭 "+_ending.title):(G.endData.completed?"冒險完成！全隊凱旋 🎉":"冒險提早結束（進度已存檔）"));
 var _nl=String.fromCharCode(10);
-setText("endText",(_ending?_ending.txt:(G.endData.completed?"你們活著回來了，還帶著滿口袋的金幣和一堆可以吹一輩子的故事。":"房主喊了收工。沒打完沒關係，劇本進度、隊伍血量、等級金幣物品都存好了，下次從連線頁按「繼續上次進度」接著玩。"))
+setText("endText",(_ending?_ending.txt:(G.endData.completed?"你們活著回來了，還帶著滿口袋的金幣和一堆可以吹一輩子的故事。":"房主喊了收工。沒打完沒關係，劇本進度、隊伍血量、等級金幣物品都存好了，下次從連線頁按「繼續上次冒險」接著玩。"))
  +(G.endData.attribution?_nl+_nl+"🧭 "+G.endData.attribution:""));
 setText("endDm",G.endData.dm);
 var _rc=G.endData.recap;
@@ -8201,7 +8201,7 @@ $("btnPickConfirm").onclick=function(){
   hostResume=null;G.resumeInfo=null;G.endData=null;singlePickDone=true;if(G.single)G.single.pickDone=true;
   G.pick=currentPick();log("📚 房主換了劇本："+G.pick.name+"（"+G.pick.genreName+"）");
   broadcastState();showScreen("scrLobby");toast("劇本已換成 "+G.pick.name);
- }else if(SINGLE){
+ }else if(SINGLE||peer||G){
   singlePickDone=true;pendingPick=currentPick();
   if(G){G.pick=pendingPick;if(G.single)G.single.pickDone=true;log("📚 劇本決定："+G.pick.name+"（"+G.pick.genreName+"），大家選英雄！");broadcastState();}
   showScreen("scrLobby");renderAll();toast("劇本決定了，選你的英雄");
@@ -9476,9 +9476,9 @@ document.addEventListener("click",function(e){
 
 </script>
 <button id="btnLatest" class="hidden" aria-label="回到最新內容">⬇ 最新</button><div id="fxFlash"></div>
-<script src="fullscreen.js"></script>
-<script src="moba-select.js"></script>
-<script src="gemini-dm.js"></script><script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="friends.js" defer></script><script src="private-chat.js" defer></script>
+<script src="fullscreen.js?v=20270102w6"></script>
+<script src="moba-select.js?v=20270102w6"></script>
+<script src="gemini-dm.js"></script><script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script><script src="friends.js?v=20270102w6" defer></script><script src="private-chat.js?v=20270102w6" defer></script>
 <script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script>if(window.LeMusic)LeMusic.play('lobby');</script><script src="bottomnav.js?v=4" defer></script>
 <script>/*lobby-room-param*/
 (function(){var q=new URLSearchParams(location.search),room=q.get("room"),name=(q.get("name")||"").slice(0,8),host=q.get("host");
@@ -9492,8 +9492,9 @@ function go(){var ni=document.getElementById("nameInput");if(ni&&name)ni.value=n
    if(_s&&_s.code===room&&(Date.now()-(_s.ts||0))<2*3600000&&typeof rejoinFromSession==="function"
       &&((host==="1"&&_s.role==="host"&&_s.G&&_s.G.players)||(host!=="1"&&_s.role==="guest"))){
     rejoinFromSession();return;}}catch(e){}
- if(host==="1"){/* 平台房間已選存檔格：有存檔直接繼續該格進房，不再跳建立房間；空格才選劇本 */
-  if(typeof loadCampaignSave==="function"&&typeof activeSlot==="function"&&loadCampaignSave(activeSlot())&&typeof continueCampaign==="function")continueCampaign(activeSlot());
+ if(host==="1"){/* 平台房間：有上次冒險進度直接繼續進房，不再跳建立房間；無進度才選劇本 */
+  var _latest=(typeof latestCampaignSave==="function")?latestCampaignSave():null;
+  if(_latest&&typeof continueCampaign==="function")continueCampaign(_latest.slot);
   else{var b=document.getElementById("btnCreate");if(b)b.click();}}
  else if(typeof joinRoom==="function"){joinRoom(room,{auto:true});}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,300)});
@@ -9524,7 +9525,7 @@ addBtn();
 if(window.MutationObserver)new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<script src="rulebook.js"></script>
+<script src="rulebook.js?v=20270102w6"></script>
 <script id="art-bright-js">(()=>{let t;const fix=()=>{document.querySelectorAll('body *').forEach(e=>{if(e.dataset.ab)return;const c=getComputedStyle(e).backgroundColor;const m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);if(!m)return;const[r,g,b,a]=[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]];if(a>0.55&&(r+g+b)/3<62){e.dataset.ab=1;e.style.setProperty('background-color','rgba(52,33,27,.94)','important');}})};const run=()=>{clearTimeout(t);t=setTimeout(fix,120)};new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();setInterval(fix,2500);})();</script><script src="art-ui.js?v=7"></script><style id="color-icon-fix-2026-12-18">
 /* 異界冒險團跑掉修補（color-icon-audit a）：標題列方角硬切／規則書側籤遮擋彈窗。 */
 /* 1) 標題列：圓角深棕底板＋細金邊，不再方角矩形硬切露背景條 */

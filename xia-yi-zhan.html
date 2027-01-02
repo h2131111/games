@@ -1810,7 +1810,7 @@ function attachHostConn(conn){conn.on("data",msg=>hostMsg(conn,msg));conn.on("cl
    const gp=G&&G.players.find(x=>x.id===p.id);
    if(gp){gp.isAI=true;if(G.phase==="play"&&!G.acted[gp.id])aiAct(G,gp);checkAll(G)}
    toast(p.name+" 斷線逾時，AI 接手");broadcast();render()},30000)})}
-function guestData(msg){
+function guestData(msg){if(window.LeJoinFail&&(msg.t==="welcome"||msg.t==="state"))LeJoinFail.clear();
    if(msg.t==="pong"){lastPong=Date.now();return}
    if(msg.t==="ping"){lastPong=Date.now();if(hostConn&&hostConn.open)hostConn.send({t:"pong"});return}
    if(msg.t==="hostAlive")return;
@@ -1902,7 +1902,9 @@ function joinRoom(code,opts){opts=opts||{};
  if(!opts.reclaim||!lobby||lobby.code!==code)
   lobby={code:code,single:SINGLE||null,players:[],
    mapPick:SINGLE?{mode:"vote",gameMode:"standard",votes:pendingVote?{[myId]:pendingVote}:{},hostPick:"wuhe",hostPicked:false,special:false}:null};
- if(SINGLE&&!(G&&opts.reclaim)){show("scr-maps");renderMaps()}else if(!G){show("scr-lobby");renderLobby()}
+ /* C組：沒連上不能進房——收到房主 welcome/state 前不切房間畫面 */
+ if(window.LeJoinFail&&!opts.reclaim)LeJoinFail.arm("planner-"+code,function(){joinRoom(code,opts)});
+ $("lobbyMsg").textContent="連線進房中…房號 "+code+"（連上才進房）";if(SINGLE)toast("連線進房中…房號 "+code);
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";if(SINGLE)toast("連線元件載入失敗");return}
  if(peer)try{peer.destroy()}catch(e){}
  peer=new Peer();
@@ -1919,7 +1921,7 @@ function joinRoom(code,opts){opts=opts||{};
     mode="host";createTries=0;
     if(lobby)lobby.players.forEach(p=>{p.host=p.id===myId;if(p.id===myId){p.isAI=false;p.disconnected=false}});
     toast("沒人接手，恢復當房主");createHostPeer()}
-   else{$("lobbyMsg").textContent="連線錯誤："+e.type;if(SINGLE)toast("連線錯誤："+e.type)}})}
+   else{$("lobbyMsg").textContent="連線失敗："+e.type;if(window.LeJoinFail)LeJoinFail.note(e.type==="peer-unavailable"?"notfound":"network");if(SINGLE)toast("連線失敗："+e.type)}})}
 function hostMsg(conn,msg){
  if(msg.t==="ping"){conn._lastSeen=Date.now();if(conn.open)conn.send({t:"pong"});return}
  if(msg.t==="pong"){conn._lastSeen=Date.now();return}
@@ -2043,7 +2045,7 @@ const RULES_COMMON=
 
 const RULES_DETAIL=RULES_COMMON+
 '<h3>霧河</h3><p>配件：51 個觀景點、109 段可建路線、8 區（老城區／商圈／文教區／河濱綠地區／河心橋區／市場區／住宅區／港埠區）。S 型霧河只有西／中／東 3 座橋過河，橋站是休息站；上下綠色同為河濱綠地區（紅框）。6 座觀景亭、4 座必接。</p><p>目標池——'+goalPoolText(GOAL_POOL)+'（完整版門檻以目標卡為準）。</p>'+
-'<h3>花都</h3><p>配件：49 個觀景點、96 段可建路線、8 區（花園區／北區／東北區／西區／中央廣場／東區／西南區／南區）。放射大道＋環路，四角必接，中央廣場小區；西北與東南同為花園區（紅框）。城門與廣場是休息站。</p><p>目標池——'+goalPoolText(HUADU_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
+'<h3>花都</h3><p>配件：49 個觀景點、96 段可建路線、8 區（花園區／北區／東北區／西區／中央廣場／東區／西南區／南區）。放射大道＋環路，四角必接，中央廣場社區；西北與東南同為花園區（紅框）。城門與廣場是休息站。</p><p>目標池——'+goalPoolText(HUADU_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
 '<h3>寶島</h3><p>配件：48 個觀景點、94 段可建路線、9 區（北部／桃竹苗／中部／雲嘉南／南部／宜蘭／山區／花東／離島）。台灣島形，中央山脈只有北隘口／中橫／南隘口可穿越；馬祖／金門／澎湖／蘭嶼各有兩座拉遠的港口，船線繞外海。隘口與離島是休息站。花東難走但分高。</p><p>目標池——'+goalPoolText(BAODAO_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
 '<h3>港灣</h3><p>配件：42 個觀景點、92 段可建路線、7 區（漁港區／北岸西／山頂區／北岸東／南岸西／碼頭區／南岸東）。海峽兩岸 4 條跨海航線，港口是休息站；北岸山頂 +6。北岸西端與南岸東端同為漁港區（紅框）。</p><p>目標池——'+goalPoolText(GANGWAN_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
 '<h3>水鄉</h3><p>配件：49 個觀景點、86 段可建路線、8 區（水巷區／北鎮／東北鎮／西鎮／中鎮／東鎮／西南鎮／南鎮）。九水鎮、三運河，橋頭是休息站；西北與東南同為水巷區（紅框）。</p><p>目標池——'+goalPoolText(SHUIXIANG_GOALS)+'（完整版門檻以目標卡為準）。</p>'+
@@ -2091,5 +2093,5 @@ if(new URLSearchParams(location.search).get("auto")==="1"){
  mode="solo";myId="host";
  const r=window.__wuheTest.autoGame(2,new URLSearchParams(location.search).get("map")||"wuhe");G=r.g;view=G;show("scr-game");render();
  window.__autoResult=r.scores.map(s=>s.total)}
-</script><script src="refresh-guard.js?v=1"></script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="sfx.js?v=3"></script><script src="coins-sync.js"></script><script src="save-sync.js"></script><script src="rulebook.js"></script><script>if(window.LeRulebook&&LeRulebook.data["guan-guang-lu-xian"])LeRulebook.register("xia-yi-zhan",LeRulebook.data["guan-guang-lu-xian"]);</script>
-</body></html>
+</script><script src="refresh-guard.js?v=1"></script><script src="sound.js?v=2"></script><script src="music.js?v=5"></script><script src="sfx.js?v=3"></script><script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script><script src="rulebook.js?v=20270102w6"></script><script>if(window.LeRulebook&&LeRulebook.data["guan-guang-lu-xian"])LeRulebook.register("xia-yi-zhan",LeRulebook.data["guan-guang-lu-xian"]);</script>
+<script src="join-fail.js?v=20270102w6"></script></body></html>
