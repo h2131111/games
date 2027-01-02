@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>鐘樓公館・3D室內證明</title>
 <style>
- html,body{margin:0;height:100%;overflow:hidden;background:#0a0d18;font-family:"Noto Serif TC",serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
- #c{position:fixed;inset:0;touch-action:none}
+ html,body{margin:0;height:100%;overflow:hidden;background:#0a0d18;font-family:"Noto Serif TC",serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+ #c{position:fixed;inset:0;touch-action:none;display:block}
  #hud{position:fixed;top:0;left:0;right:0;padding:10px 14px;color:#f3e2b8;pointer-events:none;text-shadow:0 2px 8px #000}
  #hud h1{font-size:19px;margin:0;letter-spacing:.35em}
  #hud p{font-size:12px;margin:3px 0 0;opacity:.85}
- #joy{position:fixed;left:18px;bottom:22px;width:104px;height:104px;border:2px solid rgba(243,226,184,.45);border-radius:50%;background:rgba(10,10,20,.28);display:none}
+ #joy{position:fixed;left:18px;bottom:22px;width:104px;height:104px;border:2px solid rgba(243,226,184,.45);border-radius:50%;background:rgba(10,10,20,.28);display:none;touch-action:none;z-index:5}
  #knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(243,226,184,.55)}
  #err{position:fixed;left:8px;bottom:8px;color:#ff9a9a;font-size:12px;max-width:90vw}
 </style>
@@ -2275,12 +2275,17 @@ function furnRugRect(x,z,w,d,ry=0){
   new THREE.MeshPhysicalMaterial({map:furnRugTex,color:0xb08a72,roughness:.96,
    sheen:.8,sheenRoughness:.55,sheenColor:new THREE.Color(0xff6a52)}));
  m.receiveShadow=true;g.add(m);
- const fringe=[],nf=Math.floor(w/.11);
- [-1,1].forEach(sd=>{for(let i=0;i<=nf;i++)fringe.push({
-  p:new THREE.Vector3(-w/2+i*(w/nf),0,sd*(d/2+.07)),
-  r:[Math.PI/2,0,0],s:[.016,.15,.016]});});
- inst(furnGeoCyl,new THREE.MeshStandardMaterial({color:0xa68f66,roughness:1}),
-  fringe,g).castShadow=false;
+ /* 白色粗流蘇拿掉，改細緻包邊：深紅絨邊+一線暗金 */
+ const edgeM=new THREE.MeshStandardMaterial({color:0x3d0a14,roughness:1});
+ const trimM=new THREE.MeshStandardMaterial({color:0x8a6a34,roughness:.85});
+ [[0,-d/2-.012,w+.05,.035],[0,d/2+.012,w+.05,.035],
+  [-w/2-.012,0,.035,d+.05],[w/2+.012,0,.035,d+.05]].forEach(([ex,ez,ew,ed])=>{
+  const e=new THREE.Mesh(new THREE.BoxGeometry(ew,.02,ed),edgeM);
+  e.position.set(ex,-.002,ez);e.receiveShadow=true;g.add(e);});
+ [[0,-d/2+.03,w-.02,.012],[0,d/2-.03,w-.02,.012],
+  [-w/2+.03,0,.012,d-.02],[w/2-.03,0,.012,d-.02]].forEach(([ex,ez,ew,ed])=>{
+  const e=new THREE.Mesh(new THREE.BoxGeometry(ew,.028,ed),trimM);
+  e.position.set(ex,.001,ez);g.add(e);});
  return g;}
 function furnRugRound(x,z,r){
  const top=new THREE.MeshPhysicalMaterial({map:furnRugTex,color:0xb08a72,
@@ -2578,7 +2583,7 @@ function groundY(x,z){
  if(x>=-7.85&&x<=-5.8&&z>=-2.65&&z<=-1.45&&player.y>2.1)return stair.top; // 頂端轉角平台
  if(x>=-8&&x<-5.35&&z<-2.25&&z>=-6&&player.y>1.6)return stair.top;
  return 0;}
-const player={x:6.2,z:5.3,y:0,yaw:0.68,pitch:0.06};
+const player={x:5.0,z:4.55,y:0,yaw:0.68,pitch:0}; /* 預設平視；出生點避開燭台碰撞盒（原6.2,5.3被卡死走不動） */
 const q=new URLSearchParams(location.search);
 if(q.get('shot')==='2'){player.x=-3.2;player.z=4.9;player.yaw=0.52;player.pitch=.1;}
 if(q.get('shot')==='3'){player.x=-6.8;player.z=-3.6;player.y=stair.top;player.yaw=-2.05;player.pitch=-.18;}
@@ -2586,7 +2591,7 @@ if(q.get('shot')==='1'){player.x=5.2;player.z=3.6;player.yaw=0.55;player.pitch=0
 if(q.get('shot')==='4'){player.x=5.7;player.z=5.35;player.yaw=0.70;player.pitch=0.04;camera.fov=88;}
 if(q.get('shot')==='5'){player.x=1.15;player.z=5.45;player.yaw=0.80;player.pitch=0.10;camera.fov=78;}
 if(q.get('shot')==='6'){player.x=-5.74;player.z=1.61;player.y=0.96;player.yaw=0.55;player.pitch=-0.02;camera.fov=72;}
-if(q.get('shot')==='7'){player.x=-5.15;player.z=-2.75;player.yaw=Math.PI/2;player.pitch=0.08;camera.fov=72;} /* 貼窗看星空近景 */
+if(q.get('shot')==='7'){player.x=-5.15;player.z=-2.75;player.yaw=Math.PI/2;player.pitch=0;camera.fov=72;} /* 貼窗看星空近景 */
 if(q.get('shot'))document.getElementById('hud').style.display='none';
 window.__shotGate=q.get('shot')?240000:25000;
 document.querySelector('#hud p').textContent='載入高模家具中…（約92MB）';
@@ -2610,22 +2615,32 @@ function collide(nx,nz){
 /* ---------- 操作 ---------- */
 const keys={};addEventListener('keydown',e=>keys[e.code]=true);
 addEventListener('keyup',e=>keys[e.code]=false);
-let drag=null;
-canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
-addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
- player.yaw-=(e.clientX-drag.x)*.0042;player.pitch-=(e.clientY-drag.y)*.0034;
- player.pitch=THREE.MathUtils.clamp(player.pitch,-1.1,1.1);drag.x=e.clientX;drag.y=e.clientY;});
-addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-let joyVec={x:0,y:0},joyId=null;
-if(matchMedia('(pointer:coarse)').matches)joy.style.display='block';
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);e.stopPropagation();});
-joy.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;
- const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+52),dy=e.clientY-(r.top+52);
+let joyVec={x:0,y:0},joyId=null,drag=null;
+if(matchMedia('(pointer:coarse)').matches||'ontouchstart'in window)joy.style.display='block';
+function joyMove(e){const r=joy.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
  const len=Math.hypot(dx,dy);if(len>36){dx*=36/len;dy*=36/len;}
- knob.style.left=(32+dx)+'px';knob.style.top=(32+dy)+'px';joyVec={x:dx/36,y:dy/36};});
-const joyEnd=()=>{joyId=null;joyVec={x:0,y:0};knob.style.left='32px';knob.style.top='32px';};
-joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+ knob.style.left=(32+dx)+'px';knob.style.top=(32+dy)+'px';
+ joyVec={x:dx/36,y:dy/36};}
+function joyEnd(id){if(id!==undefined&&id!==joyId)return;
+ joyId=null;joyVec={x:0,y:0};knob.style.left='32px';knob.style.top='32px';}
+/* 搖桿與轉頭分指追蹤，可同時操作；move/up 綁 window 防手指滑出元素就斷。
+   touch-action:none（CSS）是關鍵：沒有它瀏覽器搶走手勢發 pointercancel，搖桿歸零。 */
+addEventListener('pointerdown',e=>{
+ if(e.target===joy||joy.contains(e.target)){
+  if(joyId!==null)return;joyId=e.pointerId;joyMove(e);e.preventDefault();return;}
+ if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};e.preventDefault();},{passive:false});
+addEventListener('pointermove',e=>{
+ if(e.pointerId===joyId){joyMove(e);e.preventDefault();return;}
+ if(!drag||e.pointerId!==drag.id)return;
+ player.yaw-=(e.clientX-drag.x)*.005;player.pitch-=(e.clientY-drag.y)*.004;
+ player.pitch=THREE.MathUtils.clamp(player.pitch,-1.1,1.1);
+ drag.x=e.clientX;drag.y=e.clientY;e.preventDefault();},{passive:false});
+const ptrEnd=e=>{joyEnd(e.pointerId);
+ if(drag&&e.pointerId===drag.id)drag=null;};
+addEventListener('pointerup',ptrEnd);addEventListener('pointercancel',ptrEnd);
+window.__joyVec=()=>joyVec;window.__drag=()=>drag;
 
 /* 後製零件（parts/lighting.js installPost）：油畫筆觸+冷暖分離+低 bloom/噪點 */
 lighting.tameAdditivePools(scene);
@@ -2639,17 +2654,10 @@ addEventListener('resize',resize);resize();
 
 const clock=new THREE.Clock();let t=0;const loadStart=performance.now();
 if(q.get('shot'))renderer.setPixelRatio(1);
-function animate(){if(window.__freeze)return;
+function animate(){
  requestAnimationFrame(animate);window.__frames=(window.__frames||0)+1;
  const dt=Math.min(clock.getDelta(),.05);t+=dt;
- if(!window.__hudDone){const n=window.__loaded||0;
-  if(n>=20){window.__hudDone=true;
-   document.querySelector('#hud p').textContent='WASD 走動・拖曳看四周・手機左下搖桿';}
-  else{if(window.__hudN!==n){window.__hudN=n;
-    document.querySelector('#hud p').textContent='載入高模家具中… '+n+'/20（約92MB）';}
-   if(performance.now()-loadStart<(window.__shotGate||25000)){renderer.setClearColor(0x0a0d18);
-    renderer.clear();return;}}}
- // 移動
+ // 移動（載入中也要能走能轉頭，不被載入閘門擋）
  let mx=joyVec.x,mz=joyVec.y;
  if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;
  if(keys.KeyA||keys.ArrowLeft)mx-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;
@@ -2666,6 +2674,13 @@ function animate(){if(window.__freeze)return;
  const bobY=len>.01?Math.sin(t*9)*.028:0;
  camera.position.set(player.x,player.y+1.62+bobY,player.z);
  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ if(!window.__hudDone){const n=window.__loaded||0;
+  if(n>=20){window.__hudDone=true;
+   document.querySelector('#hud p').textContent='WASD 走動・拖曳看四周・手機左下搖桿';}
+  else{if(window.__hudN!==n){window.__hudN=n;
+    document.querySelector('#hud p').textContent='載入高模家具中… '+n+'/20（約92MB）';}
+   if(performance.now()-loadStart<(window.__shotGate||25000)){renderer.setClearColor(0x0a0d18);
+    renderer.clear();return;}}}
  // 動畫：齒輪/鐘擺/指針/火焰
  gears.forEach(({g,sp})=>g.rotation.z+=dt*sp*.55);
  pend.rotation.z=Math.sin(t*1.9)*.3;
@@ -2678,8 +2693,8 @@ function animate(){if(window.__freeze)return;
  furnTickers.forEach(f=>f(t,dt));
  vines.update(t);layerCandle.update(t);
  lighting.update(t);post.update(t);composer.render();
- if(q.get('shot')&&window.__hudDone&&(window.__shotFrames=(window.__shotFrames||0)+1)>2)
-  window.__freeze=true;}
+ if(q.get('shot')&&window.__hudDone)window.__shotFrames=(window.__shotFrames||0)+1;
+ /* 不凍結：shot 只是起始機位，使用者仍可拖曳轉頭驗收 */}
 animate();
 window.__ready=true;window.__player=player;window.__loader=loader;window.__keys=keys;window.__frames=0;
 window.__groundY=groundY;window.__collide=collide;window.__stair=stair;window.__onStair=onStair;
