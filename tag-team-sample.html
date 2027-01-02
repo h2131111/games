@@ -1,1317 +1,184 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雙星之契（範例）</title><!-- v2026-12-28-kofix4-local（未上传：連點/取消/40輪逾時判勝負/邊界防呆）： Claude試玩必修（KO鎖定勝負/結算一屏/勝負條件明寫/怒氣主動效果可見/對面防拆行/頭像胸像統一）；卡圖定案，yuu08/yuu10小圖提亮。上一版 cardsfix2: Claude複評小修11張卡圖（detective05暗器/yuu07吸魂/yuu08夢魘/yuu10附身/zero07修復/zero10冷卻/bell07修甲/cat06紫電/light03聚光/light10長明/rin09緋月斬睜眼）；重擊效果文+2點傷害綁行；怒氣pool一致性；200張雙框逐張裁切驗+焦點微調 -->
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>雙星之契：橫版對戰</title>
+<meta name="claude:search" content="手機橫版卡牌對戰遊戲《雙星之契》二十位角色：格羅賭命、凜拔刀、零式顧熱量、幽附身、潮浪看潮汐、燈塔護搭檔、市集買賣、夜鴉插羽引爆、沉鐘算鐘響、鍛骰擲骰、導遊帶搭檔、偵探猜牌、貓耳連擊、旅人走旅程、拍賣師競標、影戲抄牌、占星排星位、鼓手踩強拍、德魯伊種菇、廚師做料理。選兩位組隊和電腦對打，每輪抽三張選一張放牌序最前或最後，再一步一步看戰鬥。格鬥遊戲式深色擂台。也可稱自動戰鬥卡牌、auto battler。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#f2e9d8;
- background:radial-gradient(120% 90% at 50% 0%,#3a2c4a 0%,#241a33 45%,#140f1e 100%);min-height:100dvh}
-.wrap{max-width:560px;margin:0 auto;padding:14px 14px 28px}
-h1{font-size:26px;letter-spacing:.35em;text-align:center;margin:10px 0 2px;color:#e8c87a;text-shadow:0 2px 14px rgba(232,200,122,.35)}
-.sub{text-align:center;color:#b9a8cf;font-size:13px;margin-bottom:14px}
-.arena-banner{text-align:center;border:1px solid #8a6d3b;background:linear-gradient(180deg,rgba(138,109,59,.25),rgba(138,109,59,.08));
- border-radius:12px;padding:8px 10px;margin:10px 0;font-size:14px}
-.arena-banner b{color:#e8c87a;letter-spacing:.2em}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fcard{border:2px solid #4a3a63;border-radius:16px;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.25));
- cursor:pointer;transition:.15s;text-align:center}
-.fcard.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.35),0 8px 24px rgba(0,0,0,.45);transform:translateY(-2px)}
-.fcard svg{width:92px;height:92px}
-.fname{font-size:17px;font-weight:700;margin-top:4px}
-.fmeta{font-size:12px;color:#cbb8e6;margin:2px 0}
-.fdesc{font-size:12.5px;color:#d8cdb4;line-height:1.5;min-height:38px}
-.btn{display:block;width:100%;margin:14px 0 0;padding:14px;border:0;border-radius:14px;font-size:17px;font-weight:700;letter-spacing:.2em;
- background:linear-gradient(180deg,#e8c87a,#c49a45);color:#2a1e08;cursor:pointer}
-.btn:disabled{opacity:.35}
-.btn.ghost{background:transparent;border:1px solid #8a6d3b;color:#e8c87a}
-.teambox{border:1px solid #4a3a63;border-radius:16px;padding:10px 12px;margin:10px 0;background:rgba(0,0,0,.28)}
-.teamhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#cbb8e6;margin-bottom:8px}
-.bond{letter-spacing:.15em}.bond .pip{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #e8c87a;margin-left:4px;vertical-align:-1px}
-.bond .pip.on{background:#e8c87a;box-shadow:0 0 8px rgba(232,200,122,.8)}
-.fighters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fighter{display:flex;gap:8px;align-items:center;border-radius:12px;padding:6px 8px;background:rgba(255,255,255,.05);border:1px solid transparent}
-.fighter.active{border-color:#e8c87a;background:rgba(232,200,122,.12)}
-.fighter svg{width:46px;height:46px;flex:none}
-.fighter .nm{font-size:14px;font-weight:700}
-.hpbar{height:8px;border-radius:4px;background:#3a2c4a;overflow:hidden;margin:3px 0}
-.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#b8432f,#e07a4a);transition:width .5s}
-.stat{font-size:12px;color:#d8cdb4}
-.deckrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.chip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid;color:#fff;background:rgba(0,0,0,.35)}
-.chip.done{opacity:.32}.chip.now{outline:2px solid #e8c87a}
-.stage{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0;min-height:150px}
-.playcard{border-radius:14px;padding:14px 10px;text-align:center;border:2px solid;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.35));
- min-height:132px;display:flex;flex-direction:column;justify-content:center;animation:flip .45s ease}
-@keyframes flip{from{transform:rotateY(90deg) scale(.92);opacity:.2}to{transform:none;opacity:1}}
-.playcard .who{font-size:12px;color:#cbb8e6}.playcard .cn{font-size:19px;font-weight:800;margin:6px 0}
-.playcard .fx{font-size:13px;color:#e8dcc0;line-height:1.5}
-.vs{font-size:20px;font-weight:800;color:#e8c87a;letter-spacing:.1em}
-.log{border:1px solid #4a3a63;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.35);font-size:13.5px;line-height:1.65;
- max-height:190px;overflow-y:auto;white-space:pre-wrap}
-.drawgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
-.dcard{border:2px solid #4a3a63;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;background:rgba(255,255,255,.05)}
-.dcard.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.35)}
-.dcard .cn{font-weight:800;font-size:15px;margin:4px 0}.dcard .who{font-size:11.5px;color:#cbb8e6}.dcard .fx{font-size:12px;color:#e8dcc0;line-height:1.5}
-.headtail{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.headtail button{padding:16px 8px;border-radius:14px;border:1px solid #8a6d3b;background:rgba(138,109,59,.15);color:#f2e9d8;
- font-size:16px;font-weight:700;cursor:pointer;line-height:1.5}
-.headtail button small{display:block;font-size:12px;color:#cbb8e6;font-weight:400}
-.note{font-size:13px;color:#cbb8e6;line-height:1.7}
-.swappanel{border:1px solid #8a6d3b;border-radius:14px;padding:10px 12px;margin:12px 0;background:rgba(138,109,59,.10)}
-.swappanel .note{text-align:center;margin-bottom:6px}
-.swaprow{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #4a3a63;border-radius:10px;background:rgba(0,0,0,.30);font-size:14px}
-.swaprow .no{color:#cbb8e6;font-size:12px;width:34px;flex:none}
-.swaprow .cn{font-weight:700;flex:none;width:74px}.swaprow .who{font-size:11.5px;color:#cbb8e6}
-.swapbtn{display:block;width:100%;padding:9px;margin:4px 0;border-radius:10px;border:1px dashed #8a6d3b;
- background:rgba(232,200,122,.08);color:#e8c87a;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.15em}
-.swapbtn:active{background:rgba(232,200,122,.25)}
-.result{text-align:center;padding:26px 10px}.result .big{font-size:34px;font-weight:900;letter-spacing:.25em;color:#e8c87a}
-.speedrow{display:flex;gap:8px;margin:10px 0}
-.speedrow button{flex:1;padding:11px 4px;border-radius:12px;border:1px solid #4a3a63;background:rgba(255,255,255,.05);
- color:#d8cdb4;font-size:14px;font-weight:700;cursor:pointer}
-.speedrow button.on{border-color:#e8c87a;color:#e8c87a;background:rgba(232,200,122,.12)}
-.fxbox{border:1px solid #8a6d3b;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(138,109,59,.14);
- font-size:15px;line-height:1.7;min-height:52px}
-.fxbox b{color:#e8c87a}
-.chip{cursor:pointer}
-.infobtn{margin-top:8px;padding:6px 14px;border-radius:999px;border:1px solid #8a6d3b;background:transparent;color:#e8c87a;font-size:12.5px;cursor:pointer}
-.modal{position:fixed;inset:0;background:rgba(10,6,18,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
-.modalbox{max-width:420px;width:100%;border:2px solid #8a6d3b;border-radius:18px;padding:20px;background:linear-gradient(180deg,#2c213f,#1a1228)}
-.modalbox .cn{font-size:22px;font-weight:900;color:#e8c87a;margin:4px 0}
-.modalbox .who{font-size:13px;color:#cbb8e6}
-.modalbox .fx{font-size:16px;line-height:1.75;margin:10px 0}
-.modalbox .ex{font-size:14px;line-height:1.7;color:#d8cdb4;border-top:1px solid #4a3a63;padding-top:10px}
-.side0{--fac:#3a7bd5}.side1{--fac:#e05a4e}
-.teambox.side0{border-color:#3a7bd5;box-shadow:inset 0 0 0 1px rgba(58,123,213,.35)}
-.teambox.side1{border-color:#e05a4e;box-shadow:inset 0 0 0 1px rgba(224,90,78,.35)}
-.factag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.15em;color:#10131a}
-.side0 .factag{background:#3a7bd5}.side1 .factag{background:#e05a4e}
-.side0 .hpbar i{background:linear-gradient(90deg,#1d4e89,#5aa2e8)}
-.side1 .hpbar i{background:linear-gradient(90deg,#b8432f,#e07a4a)}
-.fighter{border-left:5px solid var(--fac,#4a3a63)}
-.chip{border-width:2px}
-.playcard{position:relative}
-.playcard .facbanner{position:absolute;top:0;left:0;right:0;padding:4px;border-radius:12px 12px 0 0;
- font-size:13px;font-weight:900;letter-spacing:.3em;color:#10131a}
-.playcard.side0{border-color:#3a7bd5!important;background:linear-gradient(180deg,rgba(58,123,213,.22),rgba(0,0,0,.35))}
-.playcard.side1{border-color:#e05a4e!important;background:linear-gradient(180deg,rgba(224,90,78,.22),rgba(0,0,0,.35))}
-.playcard.side0 .facbanner{background:#3a7bd5}.playcard.side1 .facbanner{background:#e05a4e}
-.deckzone{position:relative;z-index:1;/*2026-12-30 把手不黏底浮蓋確認/頭尾鈕,排在按鈕下方*/margin:12px -14px -28px;padding:6px 14px 12px;
- background:linear-gradient(180deg,rgba(20,15,30,.94),#140f1e 30%);border-top:1px solid #4a3a63}
-.deckzone.closed{padding:6px 14px}
-.deckhandle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;
- padding:10px 14px;border-radius:12px;border:1px solid #8a6d3b;background:rgba(232,200,122,.10);
- color:#e8c87a;font-size:16px;font-weight:800;letter-spacing:.2em;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.deckhandle:active{background:rgba(232,200,122,.28)}
-.deckhandle .arrow{font-size:20px;line-height:1}
-.deckhandle small{font-size:12px;font-weight:400;letter-spacing:.05em;color:#cbb8e6}
-.deckzone .dzlabel{font-size:12px;color:#cbb8e6;margin:4px 0 4px;display:flex;justify-content:space-between}
-.deckstrip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-.minicard{flex:none;width:96px;border:2px solid;border-radius:10px;padding:6px 7px;background:rgba(0,0,0,.45);cursor:pointer;position:relative}
-.minicard .no{font-size:10.5px;color:#cbb8e6}
-.minicard .cn{font-size:13.5px;font-weight:800;line-height:1.35;margin:2px 0}
-.minicard .fx{font-size:10.5px;color:#e8dcc0;line-height:1.45}
-.minicard.done{opacity:.35}
-.minicard.now{outline:3px solid #e8c87a;box-shadow:0 0 14px rgba(232,200,122,.55)}
-.minicard .ht{position:absolute;top:-8px;right:4px;background:#e8c87a;color:#2a1e08;font-size:10px;font-weight:900;
- padding:1px 7px;border-radius:999px}
-.stripswap{flex:none;align-self:center;width:40px;height:64px;border-radius:10px;border:1px dashed #8a6d3b;
- background:rgba(232,200,122,.12);color:#e8c87a;font-size:17px;font-weight:900;cursor:pointer}
-.passive{font-size:11px;color:#e8c87a;line-height:1.45;margin-top:2px}
-.rage{font-size:11px;color:#f0a35e;margin-top:2px}
-.rage .pip{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #f0a35e;margin-left:3px;vertical-align:-1px}
-.rage .pip.on{background:#f0a35e;box-shadow:0 0 7px rgba(240,163,94,.85)}
-.armedtag{display:inline-block;background:#f0a35e;color:#2a1e08;font-size:10.5px;font-weight:900;padding:1px 8px;border-radius:999px;margin-left:5px}
-.activepanel{border:1px solid #f0a35e;border-radius:14px;padding:10px 12px;margin:12px 0;background:rgba(240,163,94,.10)}
-.activebtn{display:block;width:100%;padding:12px;margin:8px 0 0;border-radius:12px;border:1px solid #f0a35e;
- background:rgba(240,163,94,.16);color:#f2e9d8;font-size:15px;font-weight:700;cursor:pointer;line-height:1.55;text-align:left}
-.activebtn small{display:block;font-size:12.5px;color:#e8dcc0;font-weight:400}
-.hidden{display:none!important}
-@media (orientation:landscape) and (max-height:500px){.wrap{max-width:820px}.stage{min-height:110px}.log{max-height:120px}}
-
-/* 四人模式：每位玩家各一色（P1藍 P2紅 P3紫 P4琥珀），隊友不共用藍紅 */
-.p1{--fac:#3a7bd5}.p2{--fac:#e05a4e}.p3{--fac:#9a6ae0}.p4{--fac:#e0a23a}
-.teambox.p1,.playcard.p1{border-color:#3a7bd5}.teambox.p2,.playcard.p2{border-color:#e05a4e}
-.teambox.p3,.playcard.p3{border-color:#9a6ae0}.teambox.p4,.playcard.p4{border-color:#e0a23a}
-.p1 .factag,.playcard.p1 .facbanner{background:#3a7bd5}.p2 .factag,.playcard.p2 .facbanner{background:#e05a4e}
-.p3 .factag,.playcard.p3 .facbanner{background:#9a6ae0}.p4 .factag,.playcard.p4 .facbanner{background:#e0a23a}
-
-/* === 版面樣品 2026-12-28：選角一屏 / 戰鬥一屏 / 頭像裁切 === */
-.wrap{padding:8px 12px 16px}
-h1{font-size:21px;margin:2px 0 0}.sub{font-size:11.5px;margin-bottom:6px}
-.sel-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
-.sel-slot{border:2px solid #4a3a63;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.3);min-height:196px}
-.sel-slot.filled{border-color:#e8c87a}
-.sel-slot img{width:100%;height:118px;object-fit:cover;object-position:center 18%;display:block}
-.sel-slot .info{padding:5px 8px 7px}
-.sel-slot .nm{font-size:15px;font-weight:800}
-.sel-slot .meta{font-size:11px;color:#cbb8e6}
-.sel-slot .sk{font-size:11px;line-height:1.45;color:#e8dcc0}
-.sel-empty{display:flex;align-items:center;justify-content:center;height:196px;color:#b9a8cf;font-size:13px;text-align:center;padding:10px}
-.headgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
-.headcell{border:2px solid #4a3a63;border-radius:10px;overflow:hidden;cursor:pointer;background:rgba(0,0,0,.3);text-align:center;padding:0}
-.headcell img{width:100%;height:56px;object-fit:cover;object-position:center 15%;display:block}
-.headcell .hn{font-size:10.5px;font-weight:700;padding:2px 0 3px;white-space:nowrap;overflow:hidden}
-.headcell.sel{border-color:#e8c87a;box-shadow:0 0 0 2px rgba(232,200,122,.4)}
-.headcell .ord{position:absolute}
-.sel-note{font-size:11.5px;color:#b9a8cf;text-align:center;line-height:1.5;padding:0 8px;box-sizing:border-box}
-.wrap{padding-bottom:96px!important}
-.btn{padding:11px;margin-top:8px;font-size:15.5px}
-body.compact h1,body.compact .sub{display:none}
-body.compact .wrap{padding:6px 10px 10px}
-body.compact .arena-banner{padding:4px 8px;margin:4px 0;font-size:12.5px}
-body.compact .teambox{padding:6px 8px!important;margin:6px 0!important}
-body.compact .teamhead{margin-bottom:4px;font-size:12px}
-body.compact .fighters{gap:6px}
-body.compact .fighter{padding:4px 6px;gap:6px}
-body.compact .fighter img.face{width:56px;height:56px;object-fit:cover;object-position:center 12%;border-radius:10px;flex:none}
-body.compact .fighter .nm{font-size:13.5px;white-space:nowrap}
-body.compact .stat{font-size:11px}
-body.compact .passive,body.compact .rage{font-size:10.5px}
-body.compact .stage{margin:6px 0;min-height:0}
-body.compact .playcard{min-height:0;padding:18px 8px 8px}
-body.compact .playcard img{height:86px!important;object-fit:cover!important;object-position:center 20%}
-body.compact .playcard .cn{font-size:16px;margin:3px 0}
-body.compact .playcard .fx{font-size:11.5px;line-height:1.4}
-body.compact .fxbox{margin:6px 0;padding:6px 10px;font-size:12.5px;min-height:0;line-height:1.5}
-body.compact .speedrow{margin:6px 0;gap:6px}
-body.compact .speedrow button{padding:7px 2px;font-size:12.5px}
-body.compact .log{max-height:58px;font-size:11.5px;padding:6px 10px;line-height:1.5}
-body.compact .deckzone{margin:6px -10px -10px;padding:4px 10px 8px}
-body.compact .deckhandle{min-height:40px;padding:6px 10px;font-size:14px}
-body.compact .btn.ghost{padding:8px;margin-top:6px;font-size:13.5px}
-.dmgrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
-.dmgchip{background:#e05a4e;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
-.healchip{background:#3aa66a;color:#fff;font-weight:900;font-size:12.5px;padding:1px 9px;border-radius:999px}
-
-/* layout2 第二輪看圖修正 */
-.stat,.sel-slot .meta,.teamhead,.fighter .nm{white-space:nowrap}
-.fighter .nm{overflow:hidden;text-overflow:ellipsis}
-.headcell .hcrop{height:60px;overflow:hidden}
-.headcell img{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
-body.compact .fighter .facewrap{width:50px;height:50px;border-radius:10px;overflow:hidden;flex:none}
-body.compact .fighter img.face{width:100%;height:100%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
-body.compact .passive{white-space:nowrap;overflow:hidden}
-body.compact .log{height:64px;max-height:64px;box-sizing:border-box;padding:6px 10px;line-height:17px;overflow-y:auto}
-body.compact .playcard img.cardart{height:76px!important}
-body.compact .arena-banner{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.compact .stage{margin:4px 0}
-.fighters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.fighter{min-width:0;overflow:hidden}
-body.compact .fxbox{padding:5px 10px}
-.dmgrow{justify-content:space-between;align-items:center}
-.dmgcol{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.dmgcol.right{justify-content:flex-end;margin-left:auto}
-.dmgchip{display:inline-flex;align-items:center;gap:4px}
-.dmgchip img{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:var(--ox,50%) var(--oy,20%);transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
-.dmgchip.foe{background:#e05a4e}.dmgchip.mine{background:#3a7bd5}
-.vsfacewrap{position:relative;display:inline-block;width:34px;height:34px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:5px;border:2px solid rgba(255,255,255,.5)}
-body.compact .playcard img.vsface{position:absolute;inset:0;display:block;width:34px!important;height:34px!important;object-fit:cover!important;object-position:var(--ox,50%) var(--oy,20%)!important;transform:scale(var(--z,2.2));transform-origin:var(--tx,50%) var(--ty,20%)}
-.fighter>div:last-child{flex:1;min-width:0;overflow:hidden}
-.hpbar{width:100%}
-.dmgchip .chipface{display:inline-block;width:18px;height:18px;border-radius:50%;overflow:hidden;flex:none}
-.dmgchip img{width:100%;height:100%}
-body.compact .playcard .who{white-space:nowrap;overflow:hidden}
-
-/* layout3 */
-.headcell .hcrop{height:82px}
-.sel-slot img{height:96px}
-.sel-slot{min-height:0}
-.sel-slot .sk{font-size:10.5px;line-height:1.4}
-.sel-slot img{height:42px;object-position:center 20%}
-.fighter{position:relative}
-.hit-chip{position:absolute;bottom:4px;left:4px;z-index:3;background:#e05a4e;color:#fff;font-weight:900;font-size:13px;padding:2px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.hit-chip.heal{background:#3aa66a}
-body.compact .drawgrid{gap:7px;margin:6px 0}
-body.compact .dcard{border-color:#3a7bd5;padding:7px 6px;height:196px;position:relative;display:flex;flex-direction:column}
-body.compact .dcard.sel{border-color:#e8c87a}
-body.compact .dcard.sel::after{content:'✓';position:absolute;top:4px;right:6px;background:#e8c87a;color:#2a1e08;font-weight:900;width:22px;height:22px;border-radius:50%;line-height:22px}
-body.compact .dcard img{height:70px!important;width:100%;object-fit:cover!important;border-radius:8px}
-body.compact .dcard .cn{font-size:14.5px;white-space:nowrap}
-body.compact .dcard .fx{font-size:10.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-body.compact .dcard .fx{margin-bottom:8px}
-body.compact .dcard .infobtn{margin-top:auto;padding:4px 12px}
-body.compact .activepanel{padding:7px 10px;margin:6px 0}
-body.compact .activebtn{padding:8px 10px;margin:5px 0 0;font-size:13.5px}
-body.compact .activebtn small{display:block;font-size:11px;line-height:1.45;color:#e8dcc0;font-weight:400;margin-top:2px}
-body.compact .headtail button{padding:9px 6px;font-size:15px}
-body.compact .btn{padding:10px;margin-top:6px}
-
-/* layout6 Claude第四輪 */
-.sel-slot img{height:76px;object-position:center 50%}
-.headcell .hcrop{height:70px}
-.headgrid{gap:5px;margin:5px 0}
-.sel-note{line-height:1.35}
-#startBtn{margin-top:6px;margin-bottom:10px;padding:10px}
-body.compact .dcard{height:204px;padding:6px 6px 8px}
-body.compact .dcard img{height:56px!important;object-position:center 18%}
-body.compact .dcard .fx{-webkit-line-clamp:3;min-height:45px;margin-bottom:8px}
-body.compact .dcard .infobtn{margin-top:0;padding:2px 10px;font-size:12px}
-body.compact .headtail{gap:8px;margin-top:8px}
-body.compact .headtail button{padding:8px 6px}
-body.compact .activepanel{padding:5px 10px;margin:5px 0}
-body.compact .btn{margin-bottom:8px}
-body.compact .deckhandle{min-height:34px;padding:4px 10px}
-body.compact .teambox{margin:4px 0!important}
-.sk,.fx{overflow-wrap:anywhere}
-.nowrap{white-space:nowrap}
-
-/* layout8 戰鬥感：只在戰鬥屏，選角/構築不動 */
-body.battle-mode{background:radial-gradient(90% 55% at 50% 38%,#4a2438 0%,#241222 42%,#0d0817 100%);overflow-x:hidden}
-body.battle-mode .arena-banner{background:linear-gradient(180deg,rgba(224,90,78,.28),rgba(0,0,0,.45));border-color:#e05a4e;box-shadow:0 0 18px rgba(224,90,78,.35)}
-body.battle-mode .teambox{box-shadow:0 6px 22px rgba(0,0,0,.55)}
-body.battle-mode .stage{position:relative;isolation:isolate}
-body.battle-mode .stage::before{content:'';position:absolute;inset:-6px -10px;z-index:-1;border-radius:18px;
- background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.055) 14px 16px,transparent 16px 30px),
- radial-gradient(60% 90% at 50% 50%,rgba(255,190,90,.20),transparent 70%)}
-body.battle-mode .stage::after{content:'';position:absolute;left:8%;right:8%;top:46%;height:5px;z-index:4;pointer-events:none;border-radius:99px;
- background:linear-gradient(90deg,transparent,#fff 30%,#ffd76a 50%,#fff 70%,transparent);filter:drop-shadow(0 0 8px #ffb347);
- transform:rotate(-9deg) scaleX(0);animation:slashfx .55s .12s ease-out both}
-@keyframes slashfx{0%{transform:rotate(-9deg) scaleX(0);opacity:0}35%{opacity:1}100%{transform:rotate(-9deg) scaleX(1);opacity:0}}
-body.battle-mode .playcard.side1{animation:clashL .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 22px rgba(224,90,78,.45)}
-body.battle-mode .playcard.side0{animation:clashR .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 22px rgba(58,123,213,.45)}
-@keyframes clashL{from{transform:translateX(-46px) rotate(-4deg)}60%{transform:translateX(5px) rotate(1.5deg)}to{transform:none}}
-@keyframes clashR{from{transform:translateX(46px) rotate(4deg)}60%{transform:translateX(-5px) rotate(-1.5deg)}to{transform:none}}
-body.battle-mode .vs{position:relative;z-index:5;font-size:24px;font-style:italic;color:#fff;text-shadow:0 0 6px #ffb347,0 2px 0 #b8432f;animation:vspop .5s .1s cubic-bezier(.2,2,.4,1) both}
-body.battle-mode .vs::before{content:'';position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);z-index:-1;
- background:radial-gradient(circle,#fff8d6 0 12%,#ffd76a 26%,rgba(255,140,40,.55) 45%,transparent 68%);
- clip-path:polygon(50% 0,60% 34%,94% 18%,68% 44%,100% 50%,68% 58%,92% 84%,60% 68%,50% 100%,40% 68%,8% 84%,32% 58%,0 50%,32% 44%,6% 18%,40% 34%)}
-@keyframes vspop{from{transform:scale(.3) rotate(-14deg)}to{transform:scale(1) rotate(-6deg)}}
-body.battle-mode .fighter.hit{animation:hitshake .5s ease both}
-body.battle-mode .fighter.hit::after{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;
- background:linear-gradient(115deg,transparent 35%,rgba(255,60,40,.28) 50%,transparent 65%);animation:hitflash .5s ease both}
-@keyframes hitshake{0%{transform:none}20%{transform:translateX(-4px) rotate(-1.2deg)}45%{transform:translateX(3px)}70%{transform:translateX(-4px)}100%{transform:none}}
-@keyframes hitflash{from{opacity:1}to{opacity:0}}
-body.battle-mode .fighter.healed{animation:healpop .5s ease both}
-@keyframes healpop{40%{transform:translateY(-3px);box-shadow:0 0 16px rgba(58,166,106,.7)}}
-body.battle-mode .hit-chip{font-size:16px;padding:1px 9px;bottom:auto;top:2px;left:2px;right:auto;z-index:6;
- text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 3px 10px rgba(0,0,0,.55);animation:dmgpop .65s cubic-bezier(.2,2.2,.4,1) both}
-@keyframes dmgpop{0%{transform:scale(.3) translateY(8px);opacity:0}45%{transform:scale(1.35) translateY(-4px);opacity:1}100%{transform:scale(1) translateY(0)}}
-body.battle-mode .hpbar i{transition:width .45s ease}
-.playcard.flip .cardart{transform:scaleX(-1)}
-@media (prefers-reduced-motion:reduce){body.battle-mode *{animation:none!important}}
-
-/* layout9 cardsfix 2026-12-28：卡圖加高（構築56->84、VS76->108）+焦點由inline object-position(data-focus)決定；省回 fx/log/間距維持一屏 */
-body.compact .dcard{height:212px}
-body.compact .dcard img.cardart{flex:none;height:84px!important;width:100%;object-fit:cover!important;border-radius:8px;display:block}
-body.compact .dcard .fx{-webkit-line-clamp:3;min-height:44px;margin-bottom:5px;overflow-wrap:break-word;line-break:strict}
-body.compact .wrap{padding-top:6px}
-body.compact .arena-banner{margin:2px 0}
-body.compact .teambox{margin:2px 0!important;padding:5px 8px!important}
-body.compact .activepanel{margin:2px 0;padding:4px 10px}
-body.compact .btn{padding:8px}
-body.compact .playcard img.cardart{height:108px!important;width:100%;object-fit:cover!important;border-radius:8px;display:block}
-body.compact .playcard .fx{overflow-wrap:break-word;line-break:strict}
-body.compact .playcard .who{margin-top:14px!important}
-body.compact .log{height:76px;max-height:76px;line-height:16px}
-body.compact .wrap{padding-bottom:6px}
-body.compact .speedrow button{padding:6px 2px}
-body.compact .drawgrid{margin:4px 0}
-body.compact .headtail{margin-top:6px}
-body.compact .headtail button{padding:5px 6px}
-.fx .nowrap{white-space:nowrap}
-.minicard img.cardart{width:100%;height:84px;object-fit:cover;border-radius:8px;display:block}
-body.compact .result{padding:10px 10px 4px}
-body.compact .result .big{font-size:36px}
-body.compact .resultlog{height:112px;max-height:112px;overflow-y:auto;font-size:11px;line-height:1.5;padding:6px 10px;margin:6px 0}
-.speedrow button:disabled{opacity:.35}
-.konote{text-align:center;font-weight:900;color:#e8c87a;font-size:15px;margin:4px 0}
-/* layout10 Claude第四輪：兩位怒氣滿+羈絆滿構築壓回一屏844 */
-body.compact .activepanel{padding:3px 8px;margin:3px 0}
-body.compact .activepanel .note{font-size:11px}
-body.compact .activebtn{padding:5px 8px;margin:3px 0 0;font-size:12.5px;line-height:1.3}
-body.compact .activebtn small{font-size:10.5px;line-height:1.3;margin-top:1px}
-body.compact .bondbtn{padding:6px;margin-top:4px;font-size:13px}
-body.compact .dcard{height:204px}
-body.compact .dcard .fx{min-height:40px}
-body.compact .headtail button{padding:4px 6px}
-body.compact .headtail small{font-size:10px}
-/* layout11 Claude第五輪：平常恢復212三行字不切、德魯伊支援標示同一行；雙怒氣滿才縮卡圖 */
-body.compact .dcard{height:212px}
-body.compact .dcard .fx{min-height:44px;flex:none}
-body.compact .dcard .who{white-space:nowrap;font-size:10.5px}
-body.compact:has(.activebtn+.activebtn) .dcard{height:200px}
-body.compact:has(.activebtn+.activebtn) .dcard img.cardart{height:72px!important}
-</style><script src="coins-sync.js?v=20270102w6"></script><script src="save-sync.js?v=20270102w6"></script></head><body><div class="wrap">
-<h1>雙星之契</h1><div class="sub">搭檔構築・自動戰鬥（原創範例）</div>
-<div id="detail" style="position:fixed;right:0;top:20%;width:min(320px,85vw);max-height:60vh;overflow:auto;background:#241a3d;padding:12px;border-radius:12px 0 0 12px;z-index:99;transform:translateX(105%);transition:.25s"></div><div id="app"></div>
-<div id="autotest-result" class="note"></div>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0a12;color-scheme:dark}
+body{font:500 13px/1.45 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff6e4}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#g{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden}
+#g,#g *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#g input,#g textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.me{--c:#2f86e8;--d:#0c2a55}.op{--c:#e8483c;--d:#54120f}
+.btn{height:44px;padding:0 14px;border-radius:10px;background:#241f33;font-weight:700;font-size:14px;white-space:nowrap}
+.btn.go{background:#ffcf4a;color:#251600;font-weight:900;font-size:16px}.btn:disabled{opacity:.35}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="g">
+<style>
+#home{position:absolute;inset:0;display:grid;grid-template-rows:44px 1fr 56px;gap:8px;padding:8px 12px;background:linear-gradient(115deg,#0c2a55 0 50%,#54120f 50.2%)}
+#home header,#home footer{display:flex;align-items:center;gap:10px}#home h1{margin:0;font-size:22px;font-weight:900;flex:1;white-space:nowrap}#home h1 small{font-size:13px;font-weight:500;margin-left:8px}
+#five{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:1fr 1fr;gap:6px}
+.hero{position:relative;border-radius:9px;overflow:hidden;border:2px solid #0b0a12;text-align:center;background:#0b0a12}.hero.foc{border-color:#fff6e4}.hero.on{border-color:#ffcf4a;box-shadow:0 0 0 2px #ffcf4a}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero span{position:absolute;inset:auto 0 0;padding:22px 2px 4px;background:linear-gradient(transparent,#0b0a12d9 45%,#0b0a12);line-height:1.2}.hero b{display:block;font-size:16px;font-weight:900}.hero small{font-size:12px;white-space:nowrap;color:#ffe9b0}
+.hero em{position:absolute;left:0;top:0;background:#ffcf4a;color:#251600;font:900 15px/24px system-ui;width:24px;border-radius:0 0 9px 0}
+#home footer p{margin:0;flex:1;font-size:13.5px;line-height:1.45}#home footer strong{color:#ffcf4a;font-size:15px}
+#first{position:absolute;inset:0;display:grid;grid-template-rows:44px 1fr 48px;gap:10px;padding:8px 12px;background:#0c2a55}
+#first header,#first footer{display:flex;align-items:center;gap:12px}#first h1{margin:0;flex:1;font-size:22px;font-weight:900;white-space:nowrap}#first h1 small{font-size:13px;font-weight:500;margin-left:8px}#first footer p{margin:0;flex:1;font-size:13.5px;text-align:center}
+.vsf{display:flex;align-items:center;gap:8px;font-size:13px}.vsf button{display:flex;align-items:center;gap:5px;height:44px}.vsf img{width:36px;height:36px;border-radius:8px;border:2px solid #e8483c}
+.duo{display:grid;grid-template-columns:1fr 76px 1fr;gap:12px;align-items:center}.duo>.btn{height:76px;padding:0;line-height:1.3}
+.st{position:relative;height:100%;border-radius:14px;overflow:hidden;border:3px solid #2f86e8;text-align:left}.st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.st em{position:absolute;left:0;top:0;background:#ffcf4a;color:#251600;font:900 17px/34px system-ui;padding:0 14px;border-radius:0 0 12px 0}.st span{position:absolute;inset:auto 0 0;padding:44px 12px 10px;background:linear-gradient(transparent,#0b0a12d9 40%,#0b0a12);font-size:14px;line-height:1.4}.st small{font-size:12.5px;color:#bcd8ff}.st b{display:block;font-size:22px;font-weight:900;line-height:1.2}
+</style>
+<section id="home"><header><h1>選兩位上場<small>任一人倒下就輸</small></h1><button class="btn" data-go="resume" id="resume" hidden>繼續上一場</button><button class="btn" data-go="rules">怎麼玩</button><button class="btn" data-go="sound" id="snd"></button></header><div id="five"></div><footer id="lineup"></footer></section><section id="first" hidden></section>
+<style>
+.half{position:absolute;top:0;bottom:0;width:56%;background:var(--d);overflow:hidden}
+.half.me{left:0;clip-path:polygon(0 0,100% 0,79% 100%,0 100%)}.half.op{right:0;clip-path:polygon(21% 0,100% 0,100% 100%,0 100%)}
+.half img{position:absolute;top:6%;height:96%;width:100%;object-fit:cover;object-position:50% 25%}.half.off img{filter:grayscale(1) brightness(.5)}
+.half.op img{transform:scaleX(-1)}
+.half::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b0a12 2%,transparent 30%,transparent 48%,#0b0a12e0 76%,#0b0a12 100%)}
+.half.in img{animation:in .28s ease-out}@keyframes in{from{opacity:0;translate:-26px 0}}.half.op.in img{animation-name:in2}@keyframes in2{from{opacity:0;translate:26px 0}}
+#cut{position:absolute;inset:0;background:#ffcf4a;clip-path:polygon(55.7% 0,56.3% 0,48% 69%,47.4% 69%)}
+.team{position:absolute;top:8px;width:39%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.team.me{left:12px}.team.op{right:12px}
+.f{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:center;text-align:left;height:46px}
+.f img{width:40px;height:40px;border-radius:8px;border:2px solid var(--c);object-fit:cover}.f.on img{border-color:#ffcf4a;box-shadow:0 0 0 2px #ffcf4a}
+.f b{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:13px;line-height:17px;height:17px;white-space:nowrap}.f>span>i{display:block;height:9px;background:#000a;border-radius:3px;overflow:hidden;margin:1px 0}
+.f>span>i span{display:block;height:100%;background:var(--c)}.f small{font-size:12px;line-height:1.2;color:#e5dcc8;display:block;white-space:nowrap}
+.f u{text-decoration:none;font-size:12px;color:#ffcf4a;display:flex;gap:2px}.f u.bad{color:#ff9d8d}.f u.gone{color:#a79fb5;text-decoration:line-through}
+.dv{width:15px;height:15px;display:block}
+@media(orientation:landscape) and (max-width:620px),(orientation:portrait) and (max-height:620px){.f{grid-template-columns:28px 1fr;gap:4px}.f img{width:28px;height:28px}.f small{letter-spacing:-.4px}.team{gap:5px}.dv{width:12px}}
+#mid{position:absolute;top:6px;left:50%;translate:-50% 0;text-align:center;width:20%}
+.bell{position:relative;width:54px;margin:auto}.bell svg{display:block;width:54px}.bell b{position:absolute;inset:14px 0 auto;font-weight:900;font-size:23px;line-height:1;color:#3a2000}
+.bell.none{height:50px;display:grid;place-content:center;font-weight:900;font-size:27px;color:#ffcf4a}
+#mid p{display:table;margin:2px auto 0;padding:1px 8px;border-radius:9px;background:#0b0a12d0;white-space:nowrap;font-size:12px;line-height:1.3;color:#ffe9b0}.bell.near{animation:sw .7s ease-in-out infinite}@keyframes sw{0%,100%{rotate:-9deg}50%{rotate:9deg}}
+.play{position:absolute;bottom:80px;width:35%}.play.me{left:16px}.play.op{right:16px;text-align:right}
+.play h2{margin:0;font-weight:900;font-size:27px;line-height:1.15;text-shadow:0 2px 0 #000}.play p{margin:2px 0 0;font-size:13.5px;line-height:1.4;text-shadow:0 1px 3px #000}
+.play .cp{display:inline-flex;align-items:center;gap:6px;margin-bottom:3px;font-weight:700;font-size:13.5px;background:#0b0a12d9;border-radius:8px;padding:3px 9px 3px 3px;color:#d9c6ff}.play .cp img{width:32px;height:32px;border-radius:6px;object-fit:cover}
+.hit{position:absolute;top:43%;font-weight:900;font-size:46px;line-height:1;-webkit-text-stroke:6px #0b0a12;paint-order:stroke fill;animation:pop .35s cubic-bezier(.2,2,.4,1)}@keyframes pop{from{scale:.3}}
+.hit.me{right:52.5%;text-align:right}.hit.op{left:52.5%}.hit.d{color:#ff6a55}.hit.h{color:#7be08c}.hit.s{color:#ffe9b0;font-size:25px}.hit small{display:block;font-size:16px;line-height:1.3;color:#ffe9b0;-webkit-text-stroke-width:4px}
+#calc{position:absolute;bottom:84px;left:50%;translate:-50% 0;text-align:center;font-weight:700;font-size:13px;line-height:1.4;background:#0b0a12d9;border-radius:9px;padding:3px 9px;width:max-content;max-width:23%}
+#bar{position:absolute;left:0;right:0;bottom:0;height:74px;padding:0 12px 8px;display:flex;align-items:flex-end;gap:8px}
+.row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:9px}.row::-webkit-scrollbar{display:none}#bar .row{flex:1 1 0}#bar .row.op{justify-content:safe flex-end}
+.c{position:relative;flex:none;width:38px;height:52px;border-radius:6px;overflow:hidden;border:2px solid var(--c);background:var(--d)}
+.c img{width:100%;height:100%;object-fit:cover;display:block}.c.past{opacity:.45}.c.now{border-color:#ffcf4a;translate:0 -7px}
+.c em{position:absolute;left:0;bottom:0;padding:0 4px;background:#0b0a12;font:700 12px/16px system-ui;border-radius:0 5px 0 0}
+.c.x{display:grid;place-items:center;font-weight:900;font-size:18px;color:#ffb3a8}.op .c img{transform:scaleX(-1)}
+.ctl{display:flex;gap:6px;flex:none}.ctl .btn{padding:0 11px}
+#undy{position:absolute;top:80px;left:50%;translate:-50% 0;background:#c4281b;border-radius:9px;padding:3px 12px;font-weight:900;font-size:14px;white-space:nowrap}
+</style>
+<section id="fight" hidden></section>
+<style>
+#pick{position:absolute;inset:0;background:linear-gradient(115deg,#0c2a55 0 47%,#1a1430 47.2%);padding:62px 12px 8px;display:grid;grid-template-rows:1fr 38px 70px;gap:7px}
+#pick #mid p{display:none}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.k{position:relative;border-radius:12px;overflow:hidden;background:#0b0a12;border:3px solid #2f86e8}.k>button:first-child{position:absolute;inset:0;width:100%;text-align:left}
+.k img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}.k.sel{border-color:#ffcf4a;box-shadow:0 0 0 3px #ffcf4a}
+.k span{position:absolute;inset:auto 0 0;display:block;padding:34px 10px 7px;background:linear-gradient(transparent,#0b0a12d9 34%,#0b0a12)}.k small{font-size:12px;color:#bcd8ff}.k b{display:block;font-weight:900;font-size:20px;line-height:1.2}.k q{quotes:none;display:block;font-size:13px;line-height:1.4}
+.k .info{position:absolute;right:0;top:0;height:44px;padding:0 0 14px 16px}.k .info i{display:block;font-style:normal;font-weight:700;font-size:13px;line-height:28px;padding:0 11px;background:#0b0a12d9;border-radius:0 0 0 10px}
+#tool{display:flex;align-items:center;gap:6px}#say{flex:1;font-size:13px;line-height:1.35}#say b{color:#ffcf4a}
+.t{flex:none;height:38px;padding:0 10px;border-radius:9px;background:#2c2540;font-weight:700;font-size:13px;white-space:nowrap}.t:disabled{opacity:.4}.t.on{background:#ffcf4a;color:#251600}
+.dd{flex:none;width:38px;height:38px;border-radius:9px;padding:3px}.dd .dv{width:32px;height:32px}.dd.on{background:#ffcf4a}.purse{flex:none;font-weight:900;font-size:14px;color:#ffcf4a;white-space:nowrap}.purse.bad{color:#ff9d8d}
+#line{display:flex;gap:8px;align-items:center}#line .row{flex:1;padding:2px}#line .c{width:48px;height:64px}#line .c>svg{position:absolute;right:1px;top:1px;width:20px}
+#line .c.new,#line .c.want{border-color:#ffcf4a}#line .c.dim{opacity:.35}#line .c em{right:0;padding:0 2px;text-align:center;border-radius:0;font-size:12px;white-space:nowrap}#line .c em .dv{margin:1px auto}
+.slot{flex:none;width:52px;height:64px;border-radius:10px;border:2px dashed #ffcf4a;color:#ffcf4a;font-weight:900;font-size:15px;line-height:1.25}
+.slot:disabled{opacity:.4}.slot.sel{border-style:solid;background:#ffcf4a;color:#251600}
+#panel{position:absolute;right:0;top:0;bottom:0;width:50%;background:#191428;border-left:3px solid #ffcf4a;padding:14px 16px;overflow-y:auto;font-size:14px;line-height:1.55;z-index:3}
+#panel h2{margin:0 60px 6px 0;font-size:21px;font-weight:900}#panel p{margin:0 0 8px}#panel>.btn{position:absolute;right:12px;top:10px}#panel strong,#sheet strong{color:#ffcf4a}
+#tip{position:absolute;inset:0;background:#0b0a12a8;z-index:1}#bar.coach{z-index:2;pointer-events:none}.coach [data-go=mode]{position:relative;overflow:visible;box-shadow:0 0 0 4px #fff}
+.coach [data-go=mode]::after{content:attr(data-tip);position:absolute;bottom:62px;left:50%;translate:-50% 0;padding:10px 16px;border-radius:12px;background:#fff6e4;color:#120e1e;font-weight:900;font-size:16px;line-height:1.5;white-space:pre;text-align:center}
+.coach [data-go=mode]::before{content:"";position:absolute;bottom:50px;left:50%;translate:-50% 0;border:9px solid transparent;border-top:13px solid #fff6e4;border-bottom:0}
+#sheet{position:absolute;inset:0;background:#120e1e;padding:12px 16px;overflow-y:auto;z-index:4}#sheet h2{margin:0;font-size:21px;font-weight:900;line-height:44px}
+#sheet>.top{position:sticky;float:right;top:0;z-index:2;margin-left:12px;display:flex;gap:8px}
+.ask{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}.ask h2{font-size:25px!important;line-height:1.2!important}.ask p{margin:0;color:#e5dcc8;font-size:14px}
+.sp{display:flex;gap:8px}.sp .btn{min-width:84px;height:48px;font-size:17px}.sp .on{background:#fff6e4;color:#120e1e}.two{display:flex;gap:12px;margin-top:6px}.two .btn{min-width:150px;height:58px;font-size:18px}
+.vs{display:grid;gap:4px 8px;align-items:center;height:calc(100% - 52px);grid-template-rows:1fr 20px 1fr;overflow-x:auto}
+.vs>b{font-size:14px;font-weight:900}.vs>span{text-align:center;font-size:12.5px;font-weight:700;color:#ffe9b0}.vs>.nil{height:100%;border:2px dashed #4a4260;border-radius:9px;display:grid;place-content:center}
+.big{position:relative;height:100%;border-radius:9px;overflow:hidden;border:2px solid var(--c)}.big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}.big.op img{transform:scaleX(-1)}
+.big span{position:absolute;inset:auto 0 0;padding:16px 4px 4px;font-weight:900;font-size:14px;background:linear-gradient(transparent,#0b0a12 60%)}
+.one{display:grid;grid-template-columns:auto 1fr;gap:20px;min-height:100%;align-items:center}.one>img{height:min(calc(100vmin - 26px),350px);aspect-ratio:1;object-fit:cover;border-radius:12px;border:3px solid var(--c)}
+.one h2{font-size:30px!important;line-height:1.2!important}.one p{margin:6px 0 0;font-size:16px;line-height:1.5}.one small{font-size:13px;color:#e5dcc8}.one .sp{margin-top:8px;flex-wrap:wrap}.one .sp .btn{min-width:64px;height:44px;font-size:15px}.one .res{font-size:14px}
+.who{display:grid;grid-template-columns:150px 1fr;gap:4px 18px}.who>img{width:150px;height:150px;border-radius:12px;border:3px solid var(--c);object-fit:cover}.who h2{line-height:1.3!important}.who h3,#sheet>h3{margin:8px 0 2px;font-size:15px;font-weight:900;color:#ffcf4a}.who p,.who ul{margin:0;font-size:14.5px;line-height:1.55}.who ul{padding-left:1.2em}
+.now5{display:flex;flex-wrap:wrap;gap:6px}.now5 span{background:#2c2540;border-radius:8px;padding:4px 11px;font-size:14px;font-weight:700;display:flex;gap:5px;align-items:center}
+.ten{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:4px}.ten button{text-align:left;background:#1f1930;border-radius:10px;overflow:hidden;border:2px solid transparent;display:flex;flex-direction:column}.ten button.has{border-color:var(--c)}
+.ten img{width:100%;aspect-ratio:1.6;object-fit:cover;object-position:50% 28%}.ten span{padding:5px 8px 8px;font-size:12.5px;line-height:1.4}.ten b{display:block;font-size:15px}.ten em{font-style:normal;color:#9fc8ff;font-weight:700}.op .ten em{color:#ffb3a8}
+#over{position:absolute;inset:0;background:linear-gradient(115deg,#0c2a55 0 50%,#54120f 50.2%)}#over img{position:absolute;bottom:0;height:100%;width:50%;object-fit:cover;object-position:50% 25%;opacity:.55}#over img:nth-child(1){left:0}#over img:nth-child(2){right:0;transform:scaleX(-1)}
+#over div.o{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;background:radial-gradient(#0b0a12e6 25%,#0b0a1200 70%)}#over h2{margin:0;font-size:56px;line-height:1.1;font-weight:900;color:#ffcf4a}#over p{margin:0;font-size:15px}
+/* 二十位：記號、開場、決定 */
+.f{position:relative}.f s,.c s,.big s{position:absolute;text-decoration:none;font:700 11px/15px system-ui;white-space:nowrap}.f s{left:0;bottom:0;background:#1b2a8a;color:#fff;border-radius:0 5px 0 5px;padding:0 4px}
+.c s{left:0;top:0;padding:0 3px;border-radius:0 0 5px 0;color:#120e1e}.sh{background:#8fe36a}.li{background:#ffe27a}.dr{background:#ff8fb0}.po{background:#c79bff;color:#120e1e}.big s{left:0;top:0;padding:1px 5px;border-radius:0 0 6px 0;font-size:12px}
+.f u.dimx{color:#a9c4e8}
+#intro{position:absolute;inset:0;z-index:2;background:#0b0a12e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;padding:10px 40px}#intro h2{margin:0 0 4px;font-size:24px;font-weight:900;color:#ffcf4a}#intro p{margin:0;font-size:15.5px;line-height:1.4}#intro .btn{margin-top:10px;min-width:150px;height:48px}
+.t.ord{box-shadow:inset 0 0 0 2px #ffcf4a}.t.ord.todo{background:#5a4510}
+.dec p{margin:2px 0 12px;font-size:15px;line-height:1.5}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts.lots{grid-template-columns:repeat(4,1fr)}.opts button{min-height:64px;border-radius:12px;background:#2c2540;padding:8px 14px;text-align:left;border:3px solid transparent}.opts .on{border-color:#ffcf4a}.opts b{display:block;font-size:19px;font-weight:900}.opts span{font-size:13.5px;line-height:1.4;color:#e5dcc8}
+/* 誰打誰 */
+.f mark{position:absolute;left:0;top:-5px;width:40px;background:#e0261a;color:#fff;font:900 14px/17px system-ui;text-align:center;border-radius:6px;z-index:1}.f.hurt img{border-color:#ff4a35;box-shadow:0 0 0 2px #ff4a35}.f.dead img{filter:grayscale(1) brightness(.6)}.f.dead small{color:#ff9d8d;font-weight:900}
+#calc{max-width:none;display:grid;gap:3px;padding:4px 7px}.ln{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;line-height:22px}.ln img{width:22px;height:22px;border-radius:5px;object-fit:cover}.ln svg{width:20px;height:13px;flex:none}.ln b{font-size:16px;font-weight:900;color:#fff}.ln small{font-size:12px;color:#e5dcc8}.ln.me{color:#7db8ff}.ln.op{color:#ff8d7d}.ln.op svg{transform:scaleX(-1)}
+.bell.none{white-space:nowrap}#pick .bell.none{font-size:20px}.fi{width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin:0 2px;object-fit:cover}.big s.r{left:auto;right:0;border-radius:0 0 0 6px;color:#120e1e}
+/* 中等寬度：提示自己一行，不跟按鈕擠 */
+@media(orientation:landscape) and (max-width:760px),(orientation:portrait) and (max-height:760px){.ln small{display:none}#pick{grid-template-rows:1fr auto 70px}#tool{flex-wrap:wrap;gap:4px 6px;justify-content:flex-end}#tool.many #say{flex:1 0 100%}}
+#pick:has(.tight){grid-template-rows:1fr auto 70px}#tool.tight{flex-wrap:wrap;gap:4px 6px;justify-content:flex-end}#tool.tight #say{flex:1 0 100%}
+/* 很矮的畫面：牌名和效果優先 */
+@media(orientation:landscape) and (max-height:350px),(orientation:portrait) and (max-width:350px){.k small{display:none}.k span{padding-top:18px}.k b{font-size:17px}}
+/* 矮的手機：傷害訊息往上移，留位置給招式說明 */
+@media(orientation:landscape) and (max-height:400px),(orientation:portrait) and (max-width:400px){.hit{top:33%}.hit small{font-size:14px;line-height:1.25}}
+/* 最小的手機 */
+@media(orientation:landscape) and (max-width:620px),(orientation:portrait) and (max-height:620px){.hero b{font-size:14px}.hero small{display:none}#five{gap:4px}#home{padding:6px 8px;gap:5px}#home footer p{font-size:12px}.opts.lots{grid-template-columns:repeat(3,1fr)}#intro p{font-size:14px}.hit{font-size:38px;top:31%}.hit.s{font-size:20px}.hit small{font-size:13px;line-height:1.2}
+.play{width:34%;bottom:76px}.play.me{left:10px}.play.op{right:10px}.play h2{font-size:22px}.play p{font-size:12.5px;line-height:1.35}#calc{font-size:12px;padding:3px 6px}.f mark{width:28px;font-size:12px;line-height:14px}#pick .bell.none{font-size:16px}
+#pick{padding:56px 10px 6px;gap:5px;grid-template-rows:1fr auto 64px}#cards{gap:7px}.k span{padding:18px 8px 5px}.k b{font-size:16px}.k q{font-size:12px;line-height:1.3}.k small{display:none}
+#tool{flex-wrap:wrap;gap:4px 6px;justify-content:flex-end}#tool.many #say{flex:1 0 100%}#say{font-size:12.5px;line-height:1.3}.t{height:32px}.dd{width:32px;height:32px}.dd .dv{width:26px;height:26px}}
+</style>
+<section id="pick" hidden></section><section id="over" hidden></section><aside id="panel" hidden></aside><section id="sheet" hidden></section>
 </div>
-
-<script src="bust-thumbs.js?v=20261228h"></script><script>// 《雙星之契》範例核心邏輯（原創角色/卡名；機制借鑒+原創改動，見 REPORT.md）
-// UMD: browser window.TagCore / node module.exports
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TagCore = factory(); })(typeof self !== 'undefined' ? self : this, function () {
-'use strict';
-// kind: atk(傷害=力量) heavy(傷害=力量+val) direct(固定傷害不可擋) block(擋atk/heavy,bonus) power(力量+val) heal drain(對手力量-val) cancel(取消對手本張)
-const FIGHTERS = [
- { id:'goro', name:'獠牙・格羅', race:'獸人拳手', route:'快攻', hp:26, power:3, color:'#c2543a', color2:'#7a2e1d', desc:'拳拳到肉，力量天生高，但幾乎不防守。', passive:{name:'血怒',desc:'血量低於一半時，力量 +2'}, active:{name:'狂亂連拳',desc:'怒氣滿時在構築階段發動蓄勢：下一次攻擊打中時，連打兩次（被格擋不消耗）'},
-   cards:[
-    {n:'開場重拳',k:'atk',start:1},{n:'連環直拳',k:'atk'},{n:'野性咆哮',k:'power',v:1},{n:'勾拳破防',k:'direct',v:2},
-    {n:'猛撲',k:'heavy',v:1},{n:'獸血沸騰',k:'power',v:2},{n:'雙拳連打',k:'atk'},{n:'咬碎',k:'direct',v:3},
-    {n:'狂暴終結',k:'heavy',v:2},{n:'喘口氣',k:'heal',v:3}]},
- { id:'rin', name:'緋羽・凜', race:'精靈劍士', route:'防反', hp:35, power:2, color:'#3a7ca5', color2:'#1d4257', desc:'格擋後反擊，擋得越準，劍越快。', passive:{name:'鏡心',desc:'格擋成功時，羈絆額外 +1（一次共 +2）'}, active:{name:'燕返・極',desc:'怒氣滿時在構築階段發動蓄勢：下一次格擋成功時，額外反擊等於對手目前力量 +2 的傷害'},
-   cards:[
-    {n:'起手式・燕返',k:'block',b:'direct2',start:1},{n:'緋羽斬',k:'atk'},{n:'鏡水格擋',k:'block',b:'power2'},
-    {n:'挑劍',k:'direct',v:2},{n:'流羽步',k:'power',v:2},{n:'千羽散華',k:'heavy',v:2},{n:'回風劍',k:'block',b:'heal2'},
-    {n:'刺心',k:'direct',v:3},{n:'緋月斬',k:'heavy',v:2},{n:'靜心調息',k:'heal',v:5}]},
- { id:'zero', name:'鐵心・零式', race:'機器人', route:'蓄力', hp:21, power:2, color:'#8a6d3b', color2:'#4a3a1d', desc:'血厚、越蓄力越恐怖，怕被打斷節奏。', passive:{name:'裝甲',desc:'每輪受到的第一下傷害 -2（最低 0）'}, active:{name:'過載炮',desc:'怒氣滿時在構築階段發動蓄勢：下一輪戰鬥開始時，造成目前力量兩倍的傷害（最多 6），之後自己力量歸零'},
-   cards:[
-    {n:'系統啟動',k:'power',v:1,start:1},{n:'液壓重擊',k:'atk'},{n:'過載充能',k:'power',v:2},{n:'裝甲展開',k:'block',b:'power1'},
-    {n:'電磁脈衝',k:'drain',v:1},{n:'鐵拳',k:'heavy',v:1},{n:'自我修復',k:'heal',v:4},{n:'超頻',k:'power',v:1},
-    {n:'殲滅炮',k:'heavy',v:2},{n:'冷卻液',k:'heal',v:3}]},
- { id:'yuu', name:'霧隱・幽', race:'幽靈', route:'干擾', hp:26, power:2, color:'#6b5b95', color2:'#372e52', desc:'取消、削力量、穿透傷害，專門弄亂對手節奏。', passive:{name:'虛影',desc:'受到的直接傷害（穿透與反擊）減半，向下取整'}, active:{name:'奪魂',desc:'怒氣滿時在構築階段發動蓄勢：下一輪戰鬥開始時，偷對手上場鬥士 2 點力量給自己'},
-   cards:[
-    {n:'霧中現身',k:'direct',v:2,start:1},{n:'幻影爪',k:'atk'},{n:'奪魂低語',k:'drain',v:2},{n:'虛化',k:'block',b:'drain1'},
-    {n:'詛咒之觸',k:'direct',v:2},{n:'霧散',k:'cancel'},{n:'吸魂',k:'heal',v:3},{n:'夢魘',k:'drain',v:1},
-    {n:'幽冥一擊',k:'heavy',v:2},{n:'附身',k:'power',v:2}]},
-];
-FIGHTERS.push({id:'wave',name:'潮浪拳手',race:'人類',route:'連段',hp:28,power:3,color:'#2e8fd5',color2:'#222',desc:'連段型，獨有機制：浪勢。',passive:{name:'浪勢',desc:'搭檔上一張打中時，自己攻擊 +1（浪勢連段）'},active:{name:'巨浪連拳',desc:'怒氣滿蓄勢：下一輪開始時對對面上場鬥士穿透 2，自己力量 +1'},cards:[{n:'起浪拳',k:'atk',start:1},{n:'疊浪',k:'power',v:1},{n:'浪花拳',k:'atk'},{n:'退潮勾',k:'direct',v:2},{n:'拍岸',k:'heavy',v:1},{n:'水牆',k:'block',b:'power1'},{n:'深呼吸',k:'heal',v:3},{n:'捲浪',k:'drain',v:1},{n:'海嘯拳',k:'heavy',v:3},{n:'回潮',k:'heal',v:5}]});
-FIGHTERS.push({id:'light',name:'燈塔守衛',race:'人類',route:'守護',hp:34,power:2,color:'#e0a23a',color2:'#222',desc:'守護型，獨有機制：光盾。',passive:{name:'光盾',desc:'格擋成功時，搭檔回復 2'},active:{name:'燈塔全照',desc:'怒氣滿蓄勢：下一輪開始時我方全隊各回復 3 生命'},cards:[{n:'守燈',k:'block',b:'heal2',start:1},{n:'光矛',k:'direct',v:2},{n:'聚光',k:'power',v:2},{n:'盾擊',k:'atk'},{n:'霧中燈',k:'heal',v:4},{n:'光牆',k:'block',b:'power2'},{n:'照破',k:'direct',v:3},{n:'守夜',k:'heal',v:3},{n:'晨光炮',k:'heavy',v:3},{n:'長明',k:'power',v:1}]});
-FIGHTERS.push({id:'market',name:'市集商人',race:'人類',route:'資源',hp:24,power:2,color:'#d55a3a',color2:'#222',desc:'資源型，獨有機制：算盤。',passive:{name:'算盤',desc:'金幣累積：力量提升金幣+1並回復1，金幣滿3自動穿透2並回復1'},active:{name:'全場清倉',desc:'怒氣滿蓄勢：下一輪開始時自己金幣 +3，並立即觸發滿 3 穿透 2 打對面上場鬥士'},cards:[{n:'開攤',k:'power',v:1,start:1},{n:'算盤珠',k:'direct',v:2},{n:'討價',k:'drain',v:2},{n:'貨箱盾',k:'block',b:'power1'},{n:'招財拳',k:'atk'},{n:'進貨',k:'heal',v:4},{n:'抬價',k:'power',v:2},{n:'暗器銅錢',k:'direct',v:3},{n:'砸攤',k:'heavy',v:2},{n:'收攤休息',k:'heal',v:5}]});
-FIGHTERS.push({id:'crow',name:'夜鴉刺客',race:'夜鴉族',route:'穿透',hp:30,power:3,color:'#3a3a5a',color2:'#222',desc:'穿透型，獨有機制：黑羽。',passive:{name:'黑羽',desc:'穿透傷害 +1；對手本步格擋時不加傷，改我方羈絆 +1（黑羽被擋壓住）'},active:{name:'百羽夜襲',desc:'怒氣滿蓄勢：下一輪開始時對對面上場鬥士穿透 2，我方羈絆 +1'},cards:[{n:'羽刃',k:'direct',v:2,start:1},{n:'夜襲',k:'atk'},{n:'黑羽遁',k:'block',b:'drain1'},{n:'啄眼',k:'direct',v:2},{n:'蓄羽',k:'power',v:1},{n:'鴉爪',k:'heavy',v:1},{n:'飲血',k:'heal',v:3},{n:'奪羽',k:'drain',v:2},{n:'千羽殺',k:'heavy',v:3},{n:'歸巢',k:'heal',v:4}]});
-FIGHTERS.push({id:'bell',name:'沉鐘騎士',race:'人類',route:'重裝',hp:25,power:2,color:'#8a7a3a',color2:'#222',desc:'重裝型，獨有機制：鐘甲。',passive:{name:'鐘甲',desc:'每輪第一下傷害 -1（鐘甲）'},active:{name:'沉鐘轟鳴',desc:'怒氣滿蓄勢：下一輪開始時自己回復 4 生命，鐘甲重置'},cards:[{n:'鐘盾',k:'block',b:'power1',start:1},{n:'重劍',k:'heavy',v:1},{n:'敲鐘',k:'power',v:1},{n:'鐘聲震',k:'direct',v:2},{n:'騎士衝鋒',k:'atk'},{n:'鐵壁',k:'block',b:'heal2'},{n:'修甲',k:'heal',v:4},{n:'破甲斬',k:'heavy',v:2},{n:'末鐘',k:'heavy',v:3},{n:'祈禱',k:'heal',v:5}]});
-FIGHTERS.push({id:'dice',name:'鍛骰矮人',race:'矮人',route:'爆發',hp:31,power:2,color:'#a05a2e',color2:'#222',desc:'爆發型，獨有機制：鍛造。',passive:{name:'鍛造',desc:'力量提升額外 +1（鍛造）'},active:{name:'六面全開',desc:'怒氣滿蓄勢：下一輪開始時自己力量 +3'},cards:[{n:'擲骰',k:'direct',v:2,start:1},{n:'鍛打',k:'power',v:2},{n:'鐵錘',k:'atk'},{n:'骰盾',k:'block',b:'power1'},{n:'重鍛',k:'power',v:1},{n:'爆骰',k:'heavy',v:2},{n:'喝酒',k:'heal',v:4},{n:'碎骰片',k:'direct',v:3},{n:'滿點一擊',k:'heavy',v:3},{n:'爐邊休息',k:'heal',v:4}]});
-FIGHTERS.push({id:'guide',name:'觀光導遊',race:'人類',route:'支援',hp:26,power:2,color:'#3aa66a',color2:'#222',desc:'支援型，獨有機制：帶路。',passive:{name:'帶路',desc:'回復時搭檔也回復 2（帶路補給）'},active:{name:'全團集合',desc:'怒氣滿蓄勢：下一輪開始時搭檔回復 5 生命'},cards:[{n:'舉旗',k:'power',v:1,start:1},{n:'導覽拳',k:'atk'},{n:'抄近路',k:'direct',v:2},{n:'雨傘盾',k:'block',b:'heal2'},{n:'拍照閃光',k:'drain',v:1},{n:'補給',k:'heal',v:5},{n:'喊集合',k:'power',v:2},{n:'地圖拍',k:'direct',v:2},{n:'全團衝刺',k:'heavy',v:2},{n:'休息站',k:'heal',v:4}]});
-FIGHTERS.push({id:'detective',name:'鐘樓偵探',race:'人類',route:'干擾',hp:20,power:2,color:'#5a4a8a',color2:'#222',desc:'干擾型，獨有機制：線索。',passive:{name:'線索',desc:'埋伏計謀：削力量時羈絆+1並埋計謀，下輪開始穿透2'},active:{name:'真相揭曉',desc:'怒氣滿蓄勢：下一輪開始時對面上場鬥士力量 -2，自己埋計謀並立即穿透 2'},cards:[{n:'觀察',k:'drain',v:1,start:1},{n:'手杖擊',k:'atk'},{n:'煙霧彈',k:'block',b:'drain1'},{n:'推理',k:'power',v:2},{n:'暗器',k:'direct',v:2},{n:'取消不在場',k:'cancel'},{n:'喝咖啡',k:'heal',v:4},{n:'揭穿',k:'direct',v:3},{n:'真相一擊',k:'heavy',v:3},{n:'整理線索',k:'heal',v:3}]});
-FIGHTERS.push({id:'cat',name:'貓耳雙匕',race:'貓人',route:'連打',hp:28,power:3,color:'#8a3ad5',color2:'#222',desc:'連打型，獨有機制：咒寶石。',passive:{name:'咒寶石',desc:'雙面：血量低於一半翻面成咒貓型，力量 +2'},active:{name:'燃血連斬',desc:'怒氣滿蓄勢：下一輪開始時對對面上場鬥士穿透 2（自己血量低於一半時穿透 3），我方羈絆 +1'},cards:[{n:'雙匕起手',k:'atk',start:1},{n:'貓爪',k:'direct',v:2},{n:'燃血',k:'power',v:2},{n:'閃身',k:'block',b:'power1'},{n:'連斬',k:'atk'},{n:'紫電',k:'direct',v:3},{n:'舔傷',k:'heal',v:3},{n:'奪勢',k:'drain',v:1},{n:'咒刃終結',k:'heavy',v:3},{n:'打盹',k:'heal',v:4}]});
-FIGHTERS.push({id:'traveler',name:'遠岸旅人',race:'旅人',route:'均衡',hp:33,power:2,color:'#3a8a8a',color2:'#222',desc:'均衡型，獨有機制：斗篷。',passive:{name:'斗篷',desc:'回復量 +2（斗篷遠行）'},active:{name:'遠岸之門',desc:'怒氣滿蓄勢：下一輪開始時自己回復 6 生命'},cards:[{n:'旅人杖',k:'atk',start:1},{n:'斗篷護身',k:'block',b:'heal2'},{n:'遠望',k:'power',v:1},{n:'渡船撞',k:'heavy',v:1},{n:'舊票',k:'direct',v:2},{n:'紮營',k:'heal',v:5},{n:'順風',k:'power',v:2},{n:'岸邊石',k:'direct',v:2},{n:'歸途斬',k:'heavy',v:3},{n:'吃飯',k:'heal',v:4}]});
-FIGHTERS.push({id:'auction',name:'霧港拍賣師',race:'人類',route:'心理',hp:18,power:2,color:'#6a3a2e',color2:'#222',desc:'心理型，獨有機制：落槌。',passive:{name:'落槌',desc:'削力量改偷力量（落槌壓價）'},active:{name:'一槌定音',desc:'怒氣滿蓄勢：下一輪開始時偷對面上場鬥士最多 3 點力量給自己'},cards:[{n:'喊價',k:'drain',v:1,start:1},{n:'槌擊',k:'atk'},{n:'抬價陷阱',k:'power',v:2},{n:'展示櫃盾',k:'block',b:'power1'},{n:'暗標飛牌',k:'direct',v:3},{n:'落槌',k:'heavy',v:2},{n:'喝茶',k:'heal',v:4},{n:'壓價',k:'drain',v:2},{n:'天價成交',k:'heavy',v:3},{n:'收槌',k:'heal',v:4}]});
-FIGHTERS.push({id:'shadow',name:'影戲燈守',race:'影族',route:'幻影',hp:26,power:2,color:'#4a2e6a',color2:'#222',desc:'幻影型，獨有機制：影子。',passive:{name:'影子',desc:'多重影子：取消追加穿透 2，每輪開始影子追加穿透 1'},active:{name:'百影戲',desc:'怒氣滿蓄勢：下一輪開始時對對面上場鬥士穿透 2，我方羈絆 +1'},cards:[{n:'影拳',k:'direct',v:2,start:1},{n:'燈影',k:'block',b:'drain1'},{n:'操影',k:'power',v:2},{n:'影刃',k:'atk'},{n:'換影',k:'cancel'},{n:'影縫',k:'drain',v:2},{n:'燈下休息',k:'heal',v:4},{n:'影刺',k:'direct',v:3},{n:'巨影壓',k:'heavy',v:3},{n:'熄燈',k:'heal',v:4}]});
-FIGHTERS.push({id:'star',name:'星圖占星師',race:'精靈',route:'預判',hp:36,power:3,color:'#2e4ad5',color2:'#222',desc:'預判型，獨有機制：星象。',passive:{name:'星象',desc:'預判：力量提升若羈絆>=1額外+1，格擋成功羈絆額外+1'},active:{name:'星圖全開',desc:'怒氣滿蓄勢：下一輪開始時我方羈絆 +2，自己力量 +1'},cards:[{n:'星塵',k:'direct',v:2,start:1},{n:'觀星',k:'power',v:2},{n:'星盾',k:'block',b:'power2'},{n:'隕石小',k:'heavy',v:1},{n:'逆位',k:'drain',v:2},{n:'占卜回復',k:'heal',v:4},{n:'連星',k:'atk'},{n:'彗星',k:'direct',v:3},{n:'超新星',k:'heavy',v:3},{n:'冥想',k:'heal',v:4}]});
-FIGHTERS.push({id:'drum',name:'夜市鼓手',race:'人類',route:'節奏',hp:30,power:3,color:'#d53a6a',color2:'#222',desc:'節奏型，獨有機制：鼓點。',passive:{name:'鼓點',desc:'力量>=5時攻擊+1（鼓點沸騰）'},active:{name:'全場沸騰',desc:'怒氣滿蓄勢：下一輪開始時我方全隊各力量 +1'},cards:[{n:'開鼓',k:'atk',start:1},{n:'鼓點加速',k:'power',v:1},{n:'鼓棒飛',k:'direct',v:2},{n:'鼓面盾',k:'block',b:'power1'},{n:'連打鼓',k:'atk'},{n:'重鼓',k:'heavy',v:2},{n:'喝珍奶',k:'heal',v:4},{n:'亂拍',k:'drain',v:1},{n:'沸騰終曲',k:'heavy',v:3},{n:'鼓邊休息',k:'heal',v:4}]});
-FIGHTERS.push({id:'druid',name:'菇傘老德魯伊',race:'德魯伊',route:'回復',hp:16,power:2,color:'#5a8a3a',color2:'#222',desc:'回復型，獨有機制：孢子。',passive:{name:'孢子',desc:'召喚菇傘小弟：每輪開始追加穿透 1，回復時搭檔回復 2'},active:{name:'菇林復甦',desc:'怒氣滿蓄勢：下一輪開始時我方全隊各回復 2 生命，並對對面上場鬥士穿透 1'},cards:[{n:'孢子粉',k:'drain',v:1,start:1},{n:'菇傘盾',k:'block',b:'heal2'},{n:'生長',k:'power',v:1},{n:'木杖',k:'atk'},{n:'毒菇',k:'direct',v:3},{n:'大回復菇',k:'heal',v:5},{n:'根鬚纏',k:'drain',v:2},{n:'菇爆',k:'heavy',v:2},{n:'古樹拳',k:'heavy',v:3},{n:'午睡',k:'heal',v:4}]});
-FIGHTERS.push({id:'chef',name:'食堂廚師',race:'人類',route:'回復',hp:18,power:2,color:'#d57a2e',color2:'#222',desc:'回復型，獨有機制：鍋氣。',passive:{name:'鍋氣',desc:'回復時力量 +1（鍋氣）'},active:{name:'深夜全席',desc:'怒氣滿蓄勢：下一輪開始時自己回復 4 生命，力量 +1'},cards:[{n:'炒鍋拍',k:'atk',start:1},{n:'試吃',k:'heal',v:3},{n:'辣椒粉',k:'direct',v:2},{n:'鍋蓋盾',k:'block',b:'heal2'},{n:'大火',k:'power',v:2},{n:'上菜衝刺',k:'heavy',v:1},{n:'補湯',k:'heal',v:5},{n:'油煙',k:'drain',v:1},{n:'滿漢全席',k:'heavy',v:3},{n:'收店',k:'heal',v:4}]});
-const SUPPORT = [
- {n:'支援・遞水',k:'heal',v:3,support:1},{n:'支援・喊聲',k:'power',v:2,support:1},{n:'支援・絆倒',k:'direct',v:2,support:1},
-];
-const ARENAS = [
- {id:'heat',name:'熱浪擂台',desc:'力量增益效果 +1（雙方）'},
- {id:'wet',name:'濕滑地板',desc:'防禦成功時，防禦者額外回復 2 生命'},
- {id:'crowd',name:'觀眾起鬨',desc:'連段命中（連續兩步造成傷害）時，傷害 +1'},
-];
-function mulberry(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function makeTeam(fighterIds, orderFirst, rng){
-  const fighters = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);return{id:f.id,name:f.name,hp:f.hp,maxhp:f.hp,power:f.power,rage:0,ragePool:0,armed:false,armorUsed:false};});
-  const startCards = fighterIds.map(id=>{const f=FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,idx:f.cards.indexOf(c)};});
-  if(orderFirst===1) startCards.reverse();
-  let pool=[]; fighterIds.forEach(id=>{const f=FIGHTERS.find(x=>x.id===id);f.cards.filter(c=>!c.start).forEach(c=>pool.push({...c,owner:id,idx:f.cards.indexOf(c)}));});
-  return {fighters, deck:startCards, pool:shuffle(pool,rng), bond:0, lastHitOwner:null};
+<style>
+/* 直屏版面：不旋轉，角色牆 4×5、戰鬥上下分、選牌直列 */
+@media(orientation:portrait){
+#home{grid-template-rows:auto 1fr auto;padding:8px;gap:6px;background:linear-gradient(180deg,#0c2a55 0 50%,#54120f 50.2%)}
+#home header{flex-wrap:wrap}#home h1{font-size:20px;flex:1 1 auto}#home h1 small{display:block;margin:0;font-size:12px}
+#five{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:5px}
+.hero b{font-size:15px}.hero small{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#home footer{flex-wrap:wrap}#home footer p{flex:1 0 100%;font-size:13px}
+#first{grid-template-rows:auto 1fr auto;padding:8px;gap:8px}
+#first header{flex-wrap:wrap}#first h1{font-size:20px;flex:1 1 100%}#first h1 small{display:block;margin:0;font-size:12px}
+.duo{grid-template-columns:1fr 1fr;grid-template-rows:1fr 52px;gap:8px}
+.duo>.st:last-child{grid-column:2;grid-row:1}.duo>.btn{grid-column:1/-1;grid-row:2;height:52px}
+.st b{font-size:19px}.st span{font-size:13px;padding:30px 9px 8px}
+#first footer{flex-wrap:wrap}#first footer p{flex:1 0 100%;order:2}
+.half{width:100%;height:50%;left:0;right:0}
+.half.me{top:0;bottom:auto;clip-path:none}.half.op{top:50%;bottom:0;clip-path:none}
+.half img{top:0;height:100%}
+#cut{display:none}
+.team{width:calc(50% - 18px);top:6px}.team.me{left:8px}.team.op{right:8px}
+.f{grid-template-columns:32px 1fr;gap:4px;height:42px}.f img{width:32px;height:32px}.f small{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#mid{width:30%;top:52px}
+.play{width:46%;bottom:182px}.play.me{left:10px}.play.op{right:10px}
+.coach [data-go=mode]::after{bottom:118px}.coach [data-go=mode]::before{bottom:106px}
+.play h2{font-size:21px}.play p{font-size:12.5px;line-height:1.35}
+.hit{top:44%;font-size:38px}.hit.me{right:53%}.hit.op{left:53%}
+#calc{bottom:196px;max-width:72%;font-size:12px}
+#bar{height:auto;min-height:104px;flex-wrap:wrap;padding:4px 8px 8px;align-content:flex-end}
+#bar .row{flex:1 1 42%}.c{width:34px;height:47px}
+.ctl{flex:1 0 100%;justify-content:flex-end}
+#pick{padding:104px 8px 8px;grid-template-rows:1fr auto auto;background:linear-gradient(180deg,#0c2a55 0 47%,#1a1430 47.2%)}
+#cards{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:7px}
+.k span{padding:22px 10px 6px}.k b{font-size:18px}.k q{font-size:12.5px}
+#tool{flex-wrap:wrap}#say{flex:1 0 100%}
+#line{flex-wrap:wrap}#line .row{flex:1 1 100%;order:2}
+#panel{width:100%;border-left:0;border-top:3px solid #ffcf4a}
+#sheet{padding:10px 12px}
+.one{grid-template-columns:1fr;gap:10px;align-content:start}.one>img{height:min(52vw,240px);width:100%;aspect-ratio:auto}
+.who{grid-template-columns:110px 1fr;gap:4px 12px}.who>img{width:110px;height:110px}
+.ten{grid-template-columns:repeat(2,1fr)}
+.opts,.opts.lots{grid-template-columns:1fr 1fr}
+#intro{padding:16px}#intro p{font-size:14.5px}
+#over h2{font-size:42px}.two{flex-wrap:wrap;justify-content:center}.two .btn{min-width:132px}
+.ask{padding:8px}
+.team{width:calc(50% - 10px);top:4px}.team.me{left:6px}.team.op{right:6px}
+.f{height:40px;grid-template-columns:28px 1fr;gap:3px}.f img{width:28px;height:28px}.f b{font-size:12px;white-space:nowrap;overflow:hidden}.f mark{left:26px;top:-4px;width:30px;font-size:12px}.f small{font-size:10.5px}
+.coach [data-go=mode]::after{left:auto;right:0;translate:0;white-space:normal;width:230px;bottom:118px}
+.coach [data-go=mode]::before{bottom:106px}
+#calc{max-width:88%}
 }
-function activeOf(team, card, idx){
-  if(card.owner) return team.fighters.find(f=>f.id===card.owner);
-  // 支援牌：標示誰就是誰執行（supportOwner=第二位鬥士，構築畫面寫「X・支援」），放頭放尾都一樣
-  if(card.supportOwner) return team.fighters.find(f=>f.id===card.supportOwner)||team.fighters[1]||team.fighters[0];
-  return team.fighters[1]||team.fighters[0];
-}
-const isAtk = c => c.k==='atk'||c.k==='heavy';
-const fighterDef = id => FIGHTERS.find(f=>f.id===id);
-// 有效力量：格羅被動「血怒」血量低於一半時 +2
-function effPower(f){ return f.power + (f.id==='goro'&&f.hp*2<f.maxhp?2:0) + (f.id==='cat'&&f.hp*2<f.maxhp?2:0) + (f.id==='drum'&&f.power>=5?1:0); }
-function startRound(state){ state.teams.forEach(t=>{ t.lastHitOwner=null; t.fighters.forEach(f=>f.armorUsed=false); }); state.roundActivesDone=false; }
-// 統一傷害結算：被動減傷（零式裝甲/幽虛影）＋受傷累積怒氣（每受 3 點 +1，上限 3，餘數保留）
-function dealDamage(state,srcTeam,srcF,dstTeam,dstF,raw,kind,ev,verb){
-  const nm=(t,f)=>`${t.label||''}的${f.name}`;
-  let dmg=raw; const notes=[];
-  if(kind==='direct'||kind==='counter'){ if(dstF.id==='yuu'&&dmg>0){ dmg=Math.floor(dmg/2); notes.push('被動「虛影」直接傷害減半'); } }
-  if(dstF.id==='zero'&&!dstF.armorUsed&&raw>0){ dstF.armorUsed=true; dmg=Math.max(0,dmg-2); notes.push('被動「裝甲」本輪第一下傷害 -2'); }
-  if(dstF.id==='bell'&&!dstF.armorUsed&&raw>0){ dstF.armorUsed=true; dmg=Math.max(0,dmg-1); notes.push('被動「鐘甲」本輪第一下傷害 -1'); }
-  dstF.hp-=dmg;
-  ev.push(`${nm(srcTeam,srcF)} ${verb} ${nm(dstTeam,dstF)}，造成 ${dmg} 傷害（${nm(dstTeam,dstF)} 剩 ${Math.max(0,dstF.hp)}）${notes.length?'（'+notes.join('；')+'）':''}`);
-  if(dmg>0){ const before=dstF.rage||0;
-    dstF.ragePool=Math.min(9,Math.max(dstF.ragePool||0,(dstF.rage||0)*3)+dmg); dstF.rage=Math.floor(dstF.ragePool/3);
-    if(dstF.rage>before) ev.push(`${nm(dstTeam,dstF)} 受傷累積怒氣 +${dstF.rage-before}（${dstF.rage}/3）${dstF.rage>=3?'，怒氣滿了，構築階段可發動主動「'+fighterDef(dstF.id).active.name+'」':''}`);
-  }
-  return dmg;
-}
-// 怒氣主動：構築階段發動蓄勢（花掉怒氣 3），效果在下一輪戰鬥觸發（零式/幽在戰鬥開始、格羅/凜在下一次攻擊打中/格擋成功時，蓄勢保留到觸發為止）
-function armActive(team,idx){ if(!Number.isInteger(idx))return false; const f=team.fighters[idx]; if(!f||f.armed||(f.rage||0)<3) return false;
-  f.rage=0; f.ragePool=0; f.armed=true; return true; }
-// 結算一步（雙方同時翻牌）。回傳事件陣列（字串），直接改 state。
-function resolveStep(state, idx){
-  const [A,B]=state.teams, arena=state.arena.id, ev=[];
-  const ca=A.deck[idx], cb=B.deck[idx];
-  if(!ca&&!cb) return ev;
-  const fa=ca?activeOf(A,ca,idx):null, fb=cb?activeOf(B,cb,idx):null;
-  const nm=(t,f)=>`${t.label||''}的${f.name}`;
-  const effSnap=f=>f.power+(f.id==='goro'&&f.hp*2<f.maxhp?2:0)+(f.id==='cat'&&f.hp*2<f.maxhp?2:0)+(f.id==='drum'&&f.power>=5?1:0);
-  ev.push(`第${idx+1}步：${ca?nm(A,fa)+'「'+ca.n+'」':'（無牌）'} 對 ${cb?nm(B,fb)+'「'+cb.n+'」':'（無牌）'}`);
-  // 同時結算原則：同一步雙方傷害先同時算完→判KO→才處理回血/增減力量。
-  // 被打到0的人同一步的回血救不回來；削力量也不會讓對方同一步攻擊變弱，先後手公平。
-  function applyDamageIntents(intents){
-    let dealtBySide=[0,0];
-    intents.forEach(x=>{ if(x.preEv)ev.push(...x.preEv);
-      const d=dealDamage(state,x.team,x.f,x.foe,x.target,x.raw,x.kind,ev,x.verb);
-      dealtBySide[x.side]+=d; if(x.after)x.after(d); });
-    return dealtBySide;
-  }
-  if(idx===0&&!state.roundActivesDone){ state.roundActivesDone=true;
-    const fires=[], dmgIntents=[], otherOps=[];
-    state.teams.forEach((t,side)=>{ const foe=state.teams[1-side], foeActive=side===0?fb:fa;
-      const target=foeActive||foe.fighters[0];
-      t.fighters.forEach(f=>{ if(!f.armed||['goro','rin'].includes(f.id))return; f.armed=false;
-        const act=fighterDef(f.id).active.name;
-        if(f.id==='zero'){ dmgIntents.push({side,team:t,foe,f,target,raw:Math.min(6,effSnap(f)*2),kind:'active',verb:'主動「過載炮」轟擊'});
-          otherOps.push(()=>{f.power=0;ev.push(`${nm(t,f)} 過載後力量歸零`);}); }
-        else if(f.id==='yuu'){ const steal=Math.min(2,target.power);
-          otherOps.push(()=>{target.power-=steal;f.power+=steal;
-            ev.push(`${nm(t,f)} 主動「奪魂」偷走 ${nm(foe,target)} ${steal} 點力量（${nm(t,f)} 力量 ${f.power}、${nm(foe,target)} 力量 ${target.power}）`);}); }
-        else if(f.id==='wave'){ dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「巨浪連拳」穿透'});
-          otherOps.push(()=>{f.power+=1;ev.push(`${nm(t,f)} 主動「巨浪連拳」力量 +1`);}); }
-        else if(f.id==='market'){ const coinBefore=f.coin||0;
-          dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「全場清倉」金幣 +3 後滿3立即穿透',preEv:[`${nm(t,f)} 主動「全場清倉」金幣 +3（${coinBefore+3}/3），穿透扣 3 剩 ${coinBefore}`],after:()=>{f.coin=coinBefore+3-3;}}); }
-        else if(f.id==='crow'){ dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「百羽夜襲」穿透'}); otherOps.push(()=>{t.bond=Math.min(3,t.bond+1);ev.push(`${nm(t,f)} 主動「百羽夜襲」羈絆 +1`);}); }
-        else if(f.id==='cat'){ dmgIntents.push({side,team:t,foe,f,target,raw:f.hp*2<f.maxhp?3:2,kind:'direct',verb:'主動「燃血連斬」穿透'}); otherOps.push(()=>{t.bond=Math.min(3,t.bond+1);ev.push(`${nm(t,f)} 主動「燃血連斬」羈絆 +1`);}); }
-        else if(f.id==='shadow'){ dmgIntents.push({side,team:t,foe,f,target,raw:2,kind:'direct',verb:'主動「百影戲」穿透'});
-          otherOps.push(()=>{t.bond=Math.min(3,t.bond+1);ev.push(`${nm(t,f)} 主動「百影戲」羈絆 +1`);}); }
-        else if(f.id==='druid'){ dmgIntents.push({side,team:t,foe,f,target,raw:1,kind:'direct',verb:'主動「菇林復甦」穿透'});
-          otherOps.push(()=>{t.fighters.forEach(y=>y.hp=Math.min(y.maxhp,y.hp+2));ev.push(`${nm(t,f)} 主動「菇林復甦」全隊回復 2`);}); }
-        else otherOps.push(()=>{
-          if(f.id==='light'){t.fighters.forEach(y=>y.hp=Math.min(y.maxhp,y.hp+3));ev.push(`${nm(t,f)} 主動「燈塔全照」全隊回復 3`);}
-          else if(f.id==='bell'){f.armorUsed=false;f.hp=Math.min(f.maxhp,f.hp+4);ev.push(`${nm(t,f)} 主動「沉鐘轟鳴」回復 4，鐘甲重置`);}
-          else if(f.id==='dice'){f.power+=3;ev.push(`${nm(t,f)} 主動「六面全開」力量 +3`);}
-          else if(f.id==='guide'){const m=t.fighters.find(y=>y!==f);if(m)m.hp=Math.min(m.maxhp,m.hp+5);ev.push(`${nm(t,f)} 主動「全團集合」搭檔回復 5`);}
-          else if(f.id==='detective'){target.power=Math.max(0,target.power-2);f.scheme=true;ev.push(`${nm(t,f)} 主動「真相揭曉」${nm(foe,target)} 力量 -2，埋計謀並立即穿透 2`);}
-          else if(f.id==='traveler'){f.hp=Math.min(f.maxhp,f.hp+6);ev.push(`${nm(t,f)} 主動「遠岸之門」回復 6`);}
-          else if(f.id==='auction'){const st=Math.min(3,target.power);target.power-=st;f.power+=st;ev.push(`${nm(t,f)} 主動「一槌定音」偷力量 ${st}`);}
-          else if(f.id==='star'){t.bond=Math.min(3,t.bond+2);f.power+=1;ev.push(`${nm(t,f)} 主動「星圖全開」羈絆 +2，力量 +1`);}
-          else if(f.id==='drum'){t.fighters.forEach(y=>y.power+=1);ev.push(`${nm(t,f)} 主動「全場沸騰」全隊力量 +1`);}
-          else if(f.id==='chef'){f.hp=Math.min(f.maxhp,f.hp+4);f.power+=1;ev.push(`${nm(t,f)} 主動「深夜全席」回復 4，力量 +1`);}
-        });
-      }); });
-    applyDamageIntents(dmgIntents);
-    if(koCheck(state)) return ev; // 輪初主動傷害後判KO，回血救不回
-    otherOps.forEach(op=>op());
-  }
-  if(idx===0){
-    const intents=[];
-    state.teams.forEach((t,side)=>{const foe=state.teams[1-side];const tgt=side===0?fb:fa;
-      t.fighters.forEach(f=>{
-        if(f.id==='druid'&&tgt)intents.push({side,team:t,foe,f,target:tgt,raw:1,kind:'direct',verb:'召喚菇傘小弟攻擊'});
-        if(f.id==='shadow'&&tgt)intents.push({side,team:t,foe,f,target:tgt,raw:1,kind:'direct',verb:'多重影子攻擊'});
-        if(f.scheme&&tgt){f.scheme=false;intents.push({side,team:t,foe,f,target:tgt,raw:2,kind:'direct',verb:'計謀發動穿透'});}
-      }); });
-    applyDamageIntents(intents);
-    if(koCheck(state)) return ev; // 影子/小弟/計謀傷害後判KO
-    state.teams.forEach(t=>t.fighters.forEach(f=>{
-      if(f.id==='cat'&&f.hp*2<f.maxhp&&!f.flipped){f.flipped=true;ev.push(nm(t,f)+' 翻面成咒貓型，力量 +2');} }));
-  }
-  let cancelA=false,cancelB=false;
-  const cancelIntents=[];
-  if(ca&&ca.k==='cancel'&&cb){cancelB=true;ev.push(`${nm(A,fa)} 取消了${nm(B,fb)}的「${cb.n}」`);
-    if(fa.id==='shadow')cancelIntents.push({side:0,team:A,foe:B,f:fa,target:fb,raw:2,kind:'direct',verb:'被動「影子」追加穿透'});}
-  if(cb&&cb.k==='cancel'&&ca){cancelA=true;ev.push(`${nm(B,fb)} 取消了${nm(A,fa)}的「${ca.n}」`);
-    if(fb.id==='shadow')cancelIntents.push({side:1,team:B,foe:A,f:fb,target:fa,raw:2,kind:'direct',verb:'被動「影子」追加穿透'});}
-  applyDamageIntents(cancelIntents);
-  if(koCheck(state)) return ev;
-  const blockA = ca&&ca.k==='block'&&!cancelA, blockB = cb&&cb.k==='block'&&!cancelB;
-  const sides=[
-    {side:0,team:A,foe:B,card:ca,f:fa,foeCard:cb,foeF:fb,foeBlocked:blockB,cancelled:cancelA},
-    {side:1,team:B,foe:A,card:cb,f:fb,foeCard:ca,foeF:fa,foeBlocked:blockA,cancelled:cancelB},
-  ];
-  // 第一階段：雙方傷害同時計算（力量/血量用本步開始時快照，削力量不影響本步攻擊）
-  const dmgIntents=[];
-  sides.forEach(x=>{ const {team,foe,card,f,foeCard,foeF,foeBlocked,cancelled}=x;
-    if(!card||cancelled||!f) return;
-    const combo = team.lastHitOwner && team.lastHitOwner!==f.id;
-    if(isAtk(card)){
-      if(foeBlocked) ev.push(`${nm(foe,foeF)} 擋下了${nm(team,f)}的「${card.n}」${f.id==='goro'&&f.armed?'（主動「狂亂連拳」蓄勢保留）':''}`);
-      else if(foeF){ let dmg=effSnap(f)+(card.k==='heavy'?card.v:0); const pre=[];
-        if(f.id==='goro'&&f.hp*2<f.maxhp)pre.push(`${nm(team,f)} 被動「血怒」發動，力量 +2（有效力量 ${effSnap(f)}）`);
-        if(combo&&arena==='crowd'){dmg+=1;pre.push('觀眾起鬨！連段傷害 +1');}
-        if(f.id==='wave'&&combo){dmg+=1;pre.push('被動「浪勢」連段傷害 +1');}
-        dmgIntents.push({side:x.side,team,foe,f,target:foeF,raw:dmg,kind:'atk',verb:'攻擊',preEv:pre});
-        if(f.id==='goro'&&f.armed){ f.armed=false;
-          dmgIntents.push({side:x.side,team,foe,f,target:foeF,raw:dmg,kind:'atk',verb:'主動「狂亂連拳」第二拳攻擊'}); } }
-    } else if(card.k==='direct'&&foeF){ let dmg=card.v+((f.id==='crow'&&!foeBlocked)?1:0); const pre=[];
-      if(f.id==='crow'){pre.push(foeBlocked?'被動「黑羽」被格擋壓住，不加傷，羈絆 +1':'被動「黑羽」穿透 +1'); if(foeBlocked)team.bond=Math.min(3,team.bond+1);}
-      if(combo&&arena==='crowd'){dmg+=1;pre.push('觀眾起鬨！連段傷害 +1');}
-      dmgIntents.push({side:x.side,team,foe,f,target:foeF,raw:dmg,kind:'direct',verb:'穿透攻擊',preEv:pre});
-    } else if(card.k==='block'&&foeCard&&isAtk(foeCard)&&!cancelled){
-      if(card.b==='direct2'&&foeF)dmgIntents.push({side:x.side,team,foe,f,target:foeF,raw:2,kind:'counter',verb:'反擊'});
-      if(f.id==='rin'&&f.armed&&foeF){ f.armed=false;
-        dmgIntents.push({side:x.side,team,foe,f,target:foeF,raw:effSnap(foeF)+2,kind:'counter',verb:'主動「燕返・極」反擊'}); }
-    }
-  });
-  const dealtBySide=applyDamageIntents(dmgIntents);
-  sides.forEach(x=>{ if(!x.card||x.cancelled)return;
-    if(dealtBySide[x.side]>0)x.team.lastHitOwner=x.f.id;
-    else if(isAtk(x.card)||x.card.k==='direct')x.team.lastHitOwner=null; });
-  if(koCheck(state)) return ev; // 判KO後同一步回血/增減力量都不處理，倒下救不回
-  // 第二階段：蓄力/金幣先結算→金幣穿透傷害→判KO→才回血/其他（同一步被穿透打到0，回血救不回）
-  const ops=[], preOps=[], coinIntents=[];
-  sides.forEach(x=>{ const {team,foe,card,f,foeCard,foeF,cancelled}=x;
-    if(!card||cancelled||!f) return;
-    if(card.k==='block'){
-      if(foeCard&&isAtk(foeCard)){ const bg=(f.id==='rin'||f.id==='star')?2:1;
-        ops.push(()=>{ team.bond=Math.min(3,team.bond+bg);
-          ev.push(`${nm(team,f)} 格擋成功，${team.label||''}羈絆 +${bg}（${team.bond}/3）${f.id==='rin'?'（被動「鏡心」額外 +1）':''}`);
-          if(arena==='wet'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`濕滑地板：${nm(team,f)} 回復 2 生命`);}
-          if(card.b==='power1'||card.b==='power2'){const pv=card.b==='power2'?2:1;f.power+=pv;ev.push(`${nm(team,f)} 力量 +${pv}（${f.power}）`);}
-          if(card.b==='heal2'){f.hp=Math.min(f.maxhp,f.hp+2);ev.push(`${nm(team,f)} 回復 2 生命`);}
-          if(card.b==='drain1'&&foeF){foeF.power=Math.max(0,foeF.power-1);ev.push(`${nm(foe,foeF)} 力量 -1（${foeF.power}）`);}
-          if(f.id==='light'||f.id==='bell'){const pt=team.fighters.find(y=>y!==f);
-            if(pt){pt.hp=Math.min(pt.maxhp,pt.hp+2);ev.push(`被動「${f.id==='light'?'光盾':'鐘甲'}」搭檔回復 2`);}}
-        });
-      } else ev.push(`${nm(team,f)} 防禦落空`);
-    } else if(card.k==='power'){ const v=card.v+(arena==='heat'?1:0)+(f.id==='dice'?1:0)+(f.id==='star'&&team.bond>=1?1:0);
-      preOps.push(()=>{ f.power+=v; ev.push(`${nm(team,f)} 力量 +${v}（${f.power}）${arena==='heat'?'（熱浪擂台 +1）':''}`);
-        if(f.id==='market'){f.coin=(f.coin||0)+1;
-          ev.push('被動「算盤」金幣 '+f.coin+'/3');
-          if(f.coin>=3&&foeF){f.coin-=3;f.hp=Math.min(f.maxhp,f.hp+1);ev.push('被動「算盤」清倉回復 1');coinIntents.push({side:x.side,team,foe,f,target:foeF,raw:2,kind:'direct',verb:'金幣滿3清倉穿透'});}} });
-      if(f.id==='market')ops.push(()=>{f.hp=Math.min(f.maxhp,f.hp+1);ev.push('被動「算盤」回復 1');});
-    } else if(card.k==='heal'){ const hv=card.v+(f.id==='traveler'?2:0);
-      ops.push(()=>{ f.hp=Math.min(f.maxhp,f.hp+hv); ev.push(`${nm(team,f)} 回復 ${hv} 生命（${f.hp}）`);
-        if(f.id==='guide'||f.id==='druid'){const pt=team.fighters.find(y=>y!==f);
-          if(pt){pt.hp=Math.min(pt.maxhp,pt.hp+2);ev.push('被動搭檔回復 2');}}
-        if(f.id==='chef'){f.power+=1;ev.push('被動「鍋氣」力量 +1');} });
-    } else if(card.k==='drain'&&foeF){ const dv=Math.min(card.v,foeF.power);
-      ops.push(()=>{ foeF.power=Math.max(0,foeF.power-dv); if(f.id==='auction')f.power+=dv;
-        if(f.id==='detective'){team.bond=Math.min(3,team.bond+1);f.scheme=true;}
-        ev.push(`${nm(foe,foeF)} 力量 -${dv}（${foeF.power}）${f.id==='auction'?'，被動「落槌」偷到力量':''}${f.id==='detective'?'，被動「線索」羈絆 +1':''}`); });
-    }
-  });
-  preOps.forEach(op=>op());
-  if(coinIntents.length){ applyDamageIntents(coinIntents);
-    if(koCheck(state)) return ev; // 金幣穿透判KO後，同一步回血救不回
-  }
-  ops.forEach(op=>op());
-  return ev;
-}
-function koCheck(state){ // 回傳 'A'|'B'|'draw'|null
-  const a=state.teams[0].fighters.some(f=>f.hp<=0), b=state.teams[1].fighters.some(f=>f.hp<=0);
-  if(a&&b)return'draw'; if(a)return'B'; if(b)return'A'; return null;
-}
-function runBattle(state){ // 整輪自動戰鬥，回傳 {events, winner}
-  const events=[]; startRound(state);
-  const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
-  for(let i=0;i<len;i++){ events.push(...resolveStep(state,i)); const w=koCheck(state); if(w)return{events,winner:w}; }
-  return{events,winner:null};
-}
-function drawBuild(team,rng){ // 抽3：每張有 18% 機率換成中立支援牌
-  const out=[];
-  for(let i=0;i<3;i++){ if(rng()<0.18||!team.pool.length){ out.push({...SUPPORT[Math.floor(rng()*SUPPORT.length)],supportOwner:(team.fighters[1]||team.fighters[0]).id}); }
-    else { out.push(team.pool.shift()); } }
-  return out;
-}
-function returnBuild(team,drawn,chosenIdx){ drawn.forEach((c,i)=>{ if(i!==chosenIdx&&!c.support) team.pool.push(c); }); }
-function bondSwap(team, idx){ // 羈絆換位（使用者設計）：選任意一組相鄰兩張牌互換位置，精準修正中段
-  if(team.bond<3) return false;
-  if(!Number.isInteger(idx)||idx<0||idx>=team.deck.length-1) return false;
-  const tmp=team.deck[idx]; team.deck[idx]=team.deck[idx+1]; team.deck[idx+1]=tmp;
-  team.bond=0; return true;
-}
-function cloneState(state){ return JSON.parse(JSON.stringify(state)); }
-// AI 構築：枚舉 抽到的牌 × 頭/尾，模擬下一輪（對手牌序公開、假設對手不新增），選預期血量差最佳；
-// 羈絆滿時再枚舉所有相鄰換位位置（可不換），換位要扣羈絆價值，沒明確好處不換
-function aiBuild(state, side, drawn, rng){
-  const foe=1-side; let best=null;
-  function score(st){ const r=runBattle(st); let s=0;
-    st.teams[side].fighters.forEach(f=>{s+=Math.max(0,f.hp)+(f.rage||0)*0.35+(f.armed?1.1:0);});
-    st.teams[foe].fighters.forEach(f=>{s-=Math.max(0,f.hp)+(f.rage||0)*0.35+(f.armed?1.1:0);});
-    if(r.winner===(side===0?'A':'B'))s+=100; if(r.winner===(side===0?'B':'A'))s-=100; return s; }
-  const base=score(cloneState(state));
-  const swapOptions=[null];
-  if(state.teams[side].bond>=3) for(let i=0;i<state.teams[side].deck.length-1;i++) swapOptions.push(i);
-  // 怒氣主動發動選項：怒氣滿且未蓄勢的鬥士子集（模擬下一輪收益評估，非一滿就放）
-  const fullIdx=state.teams[side].fighters.map((f,i)=>((f.rage||0)>=3&&!f.armed)?i:-1).filter(i=>i>=0);
-  const actOptions=[[]];
-  fullIdx.forEach(i=>actOptions.push([i]));
-  if(fullIdx.length===2) actOptions.push(fullIdx.slice());
-  for(const swapIdx of swapOptions){ for(const act of actOptions){
-    drawn.forEach((card,ci)=>{ for(const pos of [0,state.teams[side].deck.length]){
-      const st=cloneState(state);
-      if(swapIdx!==null) bondSwap(st.teams[side],swapIdx);
-      act.forEach(i=>armActive(st.teams[side],i));
-      st.teams[side].deck.splice(pos,0,card);
-      const s=score(st)+(rng?rng()*0.6:0)-(swapIdx!==null?0.7:0);
-      if(!best||s>best.s) best={s,ci,pos,swapIdx,act};
-    }});
-  }}
-  return {...best,base};
-}
-function newMatch(idsA,idsB,arenaIdx,rng){
-  const teams=[makeTeam(idsA,rng()<0.5?0:1,rng),makeTeam(idsB,rng()<0.5?0:1,rng)];
-  teams[0].label='我方'; teams[1].label='對方'; // 陣營標記：同角色對局也分得清誰打誰
-  const ai=((arenaIdx%ARENAS.length)+ARENAS.length)%ARENAS.length;
-  return {teams, arena:ARENAS[ai], round:1, roundActivesDone:false};
-}
-function timeoutWinner(state){ const hp=t=>t.fighters.reduce((x,f)=>x+Math.max(0,f.hp),0);
-  const ha=hp(state.teams[0]),hb=hp(state.teams[1]); return ha===hb?'draw':(ha>hb?'A':'B'); }
-// AI 對 AI 整場（模擬用）
-function simMatch(idsA,idsB,arenaIdx,rng){
-  const state=newMatch(idsA,idsB,arenaIdx,rng);
-  const swapStat={count:0,leading:0,trailing:0,tied:0}; // 羈絆換位觸發統計（觸發時以雙方總生命判領先/落後）
-  const activeStat={count:0,byId:{}}; // 怒氣主動發動統計
-  const hpSum=t=>t.fighters.reduce((s,f)=>s+Math.max(0,f.hp),0);
-  for(let round=0;round<40;round++){ state.round=round+1;
-    const r=runBattle(state); if(r.winner)return{winner:r.winner,rounds:round+1,swapStat,activeStat};
-    // 雙方構築（同時決定，互看舊牌序）
-    const draws=[drawBuild(state.teams[0],rng),drawBuild(state.teams[1],rng)];
-    const picks=[aiBuild(state,0,draws[0],rng),aiBuild(state,1,draws[1],rng)];
-    picks.forEach((p,side)=>{ if(p.swapIdx!==null&&p.swapIdx!==undefined){
-        const mine=hpSum(state.teams[side]), foe=hpSum(state.teams[1-side]);
-        if(bondSwap(state.teams[side],p.swapIdx)){ swapStat.count++;
-          if(mine>foe)swapStat.leading++; else if(mine<foe)swapStat.trailing++; else swapStat.tied++; } }
-      (p.act||[]).forEach(i=>{ if(armActive(state.teams[side],i)){ activeStat.count++;
-        const id=state.teams[side].fighters[i].id; activeStat.byId[id]=(activeStat.byId[id]||0)+1; } });
-      state.teams[side].deck.splice(p.pos,0,draws[side][p.ci]); returnBuild(state.teams[side],draws[side],p.ci); });
-    if(!state.teams[0].pool.length&&!state.teams[1].pool.length&&round>20){
-      const ha=hpSum(state.teams[0]), hb=hpSum(state.teams[1]);
-      return{winner:ha===hb?'draw':(ha>hb?'A':'B'),rounds:round+1,swapStat,activeStat};
-    }
-  }
-  return{winner:timeoutWinner(state),rounds:40,swapStat,activeStat};
-}
-return {FIGHTERS,SUPPORT,ARENAS,mulberry,shuffle,makeTeam,activeOf,resolveStep,koCheck,runBattle,drawBuild,returnBuild,bondSwap,aiBuild,newMatch,simMatch,cloneState,effPower,armActive,startRound,fighterDef,timeoutWinner};
-});
-</script>
-<script>
-const C=window.TagCore, $=s=>document.querySelector(s);
-/* D3 懶載入：選角只載胸像縮圖(bust-thumbs)；卡圖等選完角只載本場4位鬥士的 card-art，其餘不載 */
-const CARD_ART_VER={goro:'20261228d',rin:'20261228f',yuu:'20261228g',zero:'20261228f',crow:'20261228d',light:'20261228f',market:'20261228d',wave:'20261228d',bell:'20261228f',detective:'20261228f',dice:'20261228d',guide:'20261228d',auction:'20261228d',cat:'20261228f',shadow:'20261228d',traveler:'20261228d',chef:'20261228d',druid:'20261228d',drum:'20261228d',star:'20261228d'};
-const _artLoaded=new Set(), _artLoading={};
-function loadCardArt(ids){
- const need=[...new Set(ids)].filter(id=>id&&!_artLoaded.has(id));
- if(!need.length)return Promise.resolve();
- return Promise.all(need.map(id=>_artLoading[id]||(_artLoading[id]=new Promise((res,rej)=>{
-   const sc=document.createElement('script');
-   sc.src='card-art-'+id+'.js?v='+(CARD_ART_VER[id]||'20261228h');
-   sc.onload=()=>{_artLoaded.add(id);res();};
-   sc.onerror=()=>{delete _artLoading[id];sc.remove();rej(new Error('card-art-'+id+' 載入失敗'));};
-   document.head.appendChild(sc);
- }))));
-}
-function artReady(ids){return [...new Set(ids)].every(id=>_artLoaded.has(id));}
-
-const qs=new URLSearchParams(location.search);
-let _seed=parseInt(qs.get('seed'),10); let rng=C.mulberry(isNaN(_seed)?Date.now()%100000000:_seed);
-let deckOpen=false; // 牌序區預設收合，使用者點把手才展開；戰鬥結算絕不自動展開
-let sel=[], state=null, phase='select', drawn=null, chosen=null, pendingPos=null, aiPick=null, aiDrawn=null, logLines=[], battleTimer=null, stepIdx=0, swappedThisBuild=false, swapMode=false;
-const SPEED_MS={slow:1800,normal:1300,fast:700};
-let speedMode='slow', paused=false, lastEvents=[], lastCards=[null,null];
-let koLocked=null; // KO一出現立即鎖定勝負：下一步/快轉/暫停都不能再推進戰鬥
-try{ const sv=localStorage.getItem('tagSpeed'); if(sv&&SPEED_MS[sv])speedMode=sv; }catch(e){}
-const _detailReg={}; let _detailSeq=0;
-function regCard(c){ if(_detailSeq>600){for(const k in _detailReg)delete _detailReg[k];_detailSeq=0;} const k='d'+(++_detailSeq); _detailReg[k]=c; return k; }
-const BONUS_TXT={direct2:'<span class=nowrap>反擊對手</span> <span class=nowrap>2 點傷害</span>',power1:'自己<span class=nowrap>力量 +1</span>',power2:'自己<span class=nowrap>力量 +2</span>',heal2:'自己回復 <span class=nowrap>2 點生命</span>',drain1:'<span class=nowrap>對手</span><span class=nowrap>力量 -1</span>'};
-function fxTxt(c){
- switch(c.k){
-  case 'atk': return '<span class=nowrap>攻擊</span>：造成<span class=nowrap>目前力量</span>的<span class=nowrap>傷害</span>，打<span class=nowrap>對面上場的人</span>';
-  case 'heavy': return `<span class=nowrap>重擊</span>：<span class=nowrap>目前力量 +${c.v} 點傷害</span>`;
-  case 'direct': return `<span class=nowrap>穿透</span>：直接造成 <span class=nowrap>${c.v} 點傷害</span>，<span class=nowrap>無視格擋</span>`;
-  case 'block': return `<span class=nowrap>格擋</span>：擋下<span class=nowrap>攻擊</span>，<span class=nowrap>羈絆 +1</span>；<span class=nowrap>成功後</span>${BONUS_TXT[c.b]||''}`;
-  case 'power': return `<span class=nowrap>蓄力</span>：<span class=nowrap>力量 +${c.v}</span>，之後<span class=nowrap>攻擊</span>更痛`;
-  case 'heal': return `<span class=nowrap>回復</span><span class=nowrap>自己</span> <span class=nowrap>${c.v} 點生命</span>`;
-  case 'drain': return `<span class=nowrap>對手</span><span class=nowrap>力量 -${c.v}</span>，之後<span class=nowrap>攻擊</span>變弱`;
-  case 'cancel': return '<span class=nowrap>取消</span><span class=nowrap>對手</span>這一步牌，效果不發動';
-  default: return '';
- }
-}
-const KIND_EXAMPLE={atk:'例：你力量 3，這張就打 3 傷害；先蓄力再打更痛。',
- heavy:'例：你力量 3、重擊 +2，這張打 5 傷害。',
- direct:'例：對手這一步格擋也沒用，無視格擋照樣扣血。',
- block:'例：對手這一步攻擊，你擋下不受傷，羈絆 +1 還觸發獎勵；對手沒攻擊就落空。',
- power:'例：力量從 2 變 4，之後每張攻擊牌都多打 2。',
- heal:'例：生命快見底時放尾巴，撐過這一輪再回血。',
- drain:'例：對手力量被削到 0，攻擊牌就打不出傷害。',
- cancel:'例：對手這一步的重擊或蓄力直接作廢。'};
-window.showDetail=key=>{ const c=_detailReg[key]; if(!c)return;
- const old=document.querySelector('.modal'); if(old)old.remove();
- const m=document.createElement('div'); m.className='modal'; m.id='cardModal';
- m.innerHTML=`<div class="modalbox"><div class="who">${c.support?fname(c.supportOwner)+'的支援牌（由'+fname(c.supportOwner)+'執行）':fname(c.owner)+'的牌'}</div>
- <img class="cardart-full" data-focus="${cardKey(c)}" src="${cardImg(c)}" style="width:100%;height:190px;object-fit:contain;border-radius:8px" onerror="this.style.display='none'"><div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
- <div class="ex">${KIND_EXAMPLE[c.k]||''}</div>
- <button class="btn" onclick="document.querySelector('.modal').remove()">知道了</button></div>`;
- m.onclick=e=>{ if(e.target===m)m.remove(); };
- document.body.appendChild(m); };
-
-/* 支援卡不用舊卡圖：維持搭檔胸像特寫（cardImg 依 supportOwner/第二位鬥士） */
-const TART=()=>window.TEMPLATE_ART||{};
-const BLANK_IMG='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-const validFighterId=id=>typeof id==='string'&&C.FIGHTERS.some(f=>f.id===id);
-const splashSrc=id=>!validFighterId(id)?BLANK_IMG:((TART()[id]&&TART()[id].splash)||('https://h2131111.github.io/games-shuangxing/splash/'+id+'.webp'));
-const bustSrc=id=>!validFighterId(id)?BLANK_IMG:((TART()[id]&&TART()[id].bust)||((window.CARD_ART||{})[id]&&(window.CARD_ART||{})[id][0])||splashSrc(id));
-function cardImg(c){if(!c||c.hidden)return BLANK_IMG;if(c.support||!c.owner)return bustSrc(c.supportOwner||sel[1]||sel[0]||'rin');let idx=(typeof c.idx==='number')?c.idx:-1;if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}const a=(window.CARD_ART||{})[c.owner];return (a&&idx>=0&&a[idx])||splashSrc(c.owner);}
-/* 逐卡焦點 data-focus：key=<owner><卡序01-10>（rin01=起手式・燕返）。預設偏上 50% 30%；
-   owner 層依構圖（臉上、道具中下）微調，特殊卡再覆寫：rin01 劍在下半要入框、drum 鼓/chef 鍋盤在下方不可消失。 */
-const CARD_FOCUS_OWNER={goro:'50% 38%',rin:'50% 40%',zero:'50% 40%',yuu:'50% 35%',wave:'50% 35%',light:'50% 38%',market:'50% 42%',crow:'50% 38%',bell:'50% 45%',dice:'50% 45%',guide:'50% 40%',detective:'50% 38%',cat:'50% 38%',traveler:'50% 38%',auction:'50% 40%',shadow:'50% 42%',star:'50% 35%',drum:'50% 58%',druid:'50% 42%',chef:'50% 52%'};
-const CARD_FOCUS={rin01:'55% 45%',rin02:'50% 38%',rin03:'50% 35%',rin04:'50% 35%',rin05:'55% 42%',
- drum04:'50% 45%',drum06:'50% 50%',chef06:'45% 45%',chef07:'50% 50%',chef09:'50% 55%',chef10:'50% 50%',
- bell03:'50% 38%',bell09:'50% 40%',dice03:'50% 38%',dice04:'50% 38%',dice09:'50% 38%',dice10:'50% 50%',
- light03:'50% 30%',light10:'50% 20%',cat09:'50% 20%',rin09:'45% 35%',
- light08:'50% 30%',wave10:'50% 30%',guide09:'50% 35%',auction09:'50% 35%',shadow07:'50% 35%',star10:'50% 28%',druid02:'50% 35%'};
-function cardKey(c){ if(!c||c.support||!c.owner)return 'support'; let idx=(typeof c.idx==='number')?c.idx:-1;
- if(idx<0){const f=C.FIGHTERS.find(x=>x.id===c.owner);idx=f?f.cards.findIndex(x=>x.n===c.n):-1;}
- return idx>=0?c.owner+String(idx+1).padStart(2,'0'):c.owner; }
-function cardFocus(c){ if(!c||c.support||!c.owner)return '50% 38%'; const k=cardKey(c); return CARD_FOCUS[k]||CARD_FOCUS_OWNER[c.owner]||'50% 30%'; }
-function cardArtImg(c,src){ const s=src||cardImg(c); return `<img class="cardart" data-focus="${cardKey(c)}" src="${s}" style="object-position:${cardFocus(c)}" onerror="this.style.display='none'">`; }
-const fname=id=>{const f=id&&C.FIGHTERS.find(x=>x.id===id);return f?f.name:'搭檔支援';};
-const FACE_CROP={goro:[48,22,2.5],rin:[50,18,2.6],zero:[60,36,2.7],yuu:[52,20,3.0],wave:[52,16,2.4],light:[48,28,2.8],market:[42,27,2],crow:[52,25,2.7],bell:[42,34,2.9],dice:[55,30,2],guide:[42,32,2.3],detective:[50,30,2.4],cat:[50,20,2.6],traveler:[50,34,3.1],auction:[55,28,2.8],shadow:[40,38,3.6],star:[50,27,2.4],drum:[50,28,2],druid:[50,40,3.0],chef:[55,18,2.4]};
-const faceVars=id=>{if(TART()[id])return 'object-position:50% 28%;--ox:50%;--oy:28%;--z:1.12;--tx:50%;--ty:28%';if((window.CARD_ART||{})[id])return 'object-position:50% 32%;--ox:50%;--oy:32%;--z:1.25;--tx:50%;--ty:32%';const c=FACE_CROP[id]||[50,20,2.2],z=c[2]||2.2,tx=((z*c[0]-50)/(z-1)).toFixed(1),ty=((z*c[1]-40)/(z-1)).toFixed(1);return `object-position:${c[0]}% ${c[1]}%;--ox:${c[0]}%;--oy:${c[1]}%;--z:${z};--tx:${tx}%;--ty:${ty}%`+((id==='crow'||id==='bell'||id==='traveler'||id==='yuu')?';filter:brightness(1.6) contrast(.9)':'')};
-const fcolor=id=>{const f=id&&C.FIGHTERS.find(x=>x.id===id);return f?f.color:'#8a6d3b'};
-function portrait(id){return `<img src="${splashSrc(id)}" style="width:100%;height:150px;object-fit:cover;object-position:center 50%;border-radius:10px" onerror="this.style.display='none'">`;}
-function arenaBanner(){return `<div class="arena-banner">擂台：<b>${state.arena.name}</b>　${state.arena.desc}</div>`;}
-function deckStrip(side){
- const t=state.teams[side], fac=side===0?'#3a7bd5':'#e05a4e', lab=side===0?'我方':'對方';
- const cards=t.deck.map((c,i)=>{
-  const ht=i===0?'<span class="ht">頭</span>':(i===t.deck.length-1?'<span class="ht">尾</span>':'');
-  const cls=phase==='battle'?(i<stepIdx-1?' done':(i===stepIdx-1?' now':'')):'';
-  const swapBtn=(side===0&&phase==='build'&&swapMode&&t.bond>=3&&i<t.deck.length-1)
-    ?`<button class="stripswap" onclick="doBondSwap(${i})" title="相鄰換位">⇄</button>`:'';
-  if(side===1&&phase==='battle'&&i>=stepIdx)return `<div class="minicard" data-strip="1" data-i="${i}" style="border-color:${fac};opacity:.6"><div class="no">對方 第${i+1}張</div><div class="cn">未揭曉</div><div class="fx">只知數量，防報牌</div></div>`;
-  return `<div class="minicard${cls}" data-strip="${side}" data-i="${i}" style="border-color:${fac}" onclick="showDetail('${regCard(c)}')">
-   ${ht}<div class="no">${lab} 第${i+1}張・${c.support?fname(c.supportOwner).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>${swapBtn}`;
- }).join('');
- return `<div class="dzlabel"><span><span class="factag" style="background:${fac}">${lab}牌序</span> 左右滑看・點牌看說明</span>
- <span>${phase==='battle'&&stepIdx>0?`進行到第 ${Math.min(stepIdx,t.deck.length)} 張`:''}</span></div>
- <div class="deckstrip" id="strip-${side}">${cards}</div>`;
-}
-window.toggleDeck=()=>{ deckOpen=!deckOpen;
- const z=document.querySelector('.deckzone'), b=document.getElementById('deckBody'), h=document.getElementById('deckHandle');
- if(z)z.classList.toggle('closed',!deckOpen);
- if(b)b.classList.toggle('hidden',!deckOpen);
- if(h){h.setAttribute('aria-expanded',deckOpen?'true':'false');
-  h.innerHTML=deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看牌序（對方未揭曉不公開）</small>';}
- if(deckOpen)scrollStripsToCurrent();
- return deckOpen; };
-function deckZone(){ return `<div class="deckzone${deckOpen?'':' closed'}">
- <button class="deckhandle" id="deckHandle" aria-expanded="${deckOpen}" onclick="toggleDeck()">${deckOpen?'<span class="arrow">▼</span> 收合牌序 <small>往下縮，不擋畫面</small>':'<span class="arrow">▲</span> 牌序 <small>點此展開看雙方牌序</small>'}</button>
- <div id="deckBody" class="${deckOpen?'':'hidden'}">${deckStrip(1)}${deckStrip(0)}</div></div>`; }
-function scrollStripsToCurrent(){
- [0,1].forEach(side=>{ const el=document.getElementById('strip-'+side); if(!el)return;
-  const now=el.querySelector('.minicard.now');
-  if(now) el.scrollLeft=Math.max(0,now.offsetLeft-el.clientWidth/2+50); });
-}
-/* 英雄解鎖：開局5隻，其餘樂幣買（與四人版共用 leyou-shuangxing-unlock） */
-const STARTER=['goro','rin','light','guide','chef'];
-const HERO_PRICE={wave:300,cat:300,drum:300,bell:300,market:500,crow:500,dice:500,detective:500,traveler:500,zero:800,shadow:800,druid:800,yuu:1200,auction:1200,star:1200};
-function isOwnerAll(){try{const p=JSON.parse(localStorage.getItem('leyou-profile')||'null');if(!p)return false;const id=String(p.id||p.uid||'').toLowerCase(),nm=String(p.name||'').trim().toLowerCase();return id.indexOf('24174eae')===0||nm==='h2131111';}catch(e){return false;}} /* 平台主全開 */
-function myUnlocked(){if(isOwnerAll())return C.FIGHTERS.map(f=>f.id);try{const a=JSON.parse(localStorage.getItem('leyou-shuangxing-unlock')||'[]');
- return [...new Set([...STARTER,...(Array.isArray(a)?a:[]).filter(id=>HERO_PRICE[id])])];}catch(e){return STARTER.slice();}}
-function myCoins(){const v=parseInt(localStorage.getItem('leyou-coins')||'300',10);return isNaN(v)?300:v;}
-function buyHero(id){const price=HERO_PRICE[id];if(!price||myUnlocked().includes(id))return;
- const f=C.FIGHTERS.find(x=>x.id===id);
- if(myCoins()<price){alert('樂幣不足：'+f.name+' 要 '+price+' 樂幣，你有 '+myCoins()+'。玩遊戲、每天登入可賺樂幣。');return;}
- if(!confirm('用 '+price+' 樂幣解鎖 '+f.name+'？（你有 '+myCoins()+' 樂幣）'))return;
- localStorage.setItem('leyou-coins',String(myCoins()-price));
- const owned=myUnlocked().filter(x=>!STARTER.includes(x));owned.push(id);
- localStorage.setItem('leyou-shuangxing-unlock',JSON.stringify(owned));renderSelect();}
-function renderSelect(){
- document.body.classList.remove('battle-mode');
- phase='select'; document.body.classList.add('compact'); typeof tagBgm==='function'&&tagBgm('tag-select.mp3');
- const slot=i=>{const id=sel[i]; if(!id)return `<div class="sel-slot"><div class="sel-empty">第 ${i+1} 位<br>點下方大頭選鬥士</div></div>`;
-  const f=C.FIGHTERS.find(x=>x.id===id);
-  return `<div class="sel-slot filled" onclick="toggleSel('${f.id}')"><img src="${bustSrc(f.id)}" onerror="this.style.display='none'">
-  <div class="info"><div class="nm">${i+1}. ${f.name}</div><div class="meta">${f.race}・${f.route}・命 ${f.hp}・力 ${f.power}</div>
-  <div class="sk">被動「${f.passive.name}」${f.passive.desc.replace(/力量 \+(\d)/g,'<span class=nowrap>力量 +$1</span>')}<br>主動「${f.active.name}」${f.active.desc}</div></div></div>`;};
- $('#app').innerHTML=`<div class="sel-note">選 2 位鬥士組隊（點大頭選/取消，再點上方大圖也可取消）<br>${isOwnerAll()?'主人帳號・20 位全開':('你已解鎖 '+myUnlocked().length+'/20 位・樂幣 '+myCoins()+'（開局 5 隻，灰色未解鎖點了可用樂幣買）')}</div>
- <div class="sel-top">${slot(0)}${slot(1)}</div>
- <div class="headgrid">${C.FIGHTERS.map(f=>`
-  <div class="headcell${sel.includes(f.id)?' sel':''}" ${myUnlocked().includes(f.id)?'':`style="opacity:.45;filter:grayscale(.9)"`} onclick="toggleSel('${f.id}')">
-  <div class="hcrop"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" onerror="this.style.display='none'"></div>
-  <div class="hn">${f.name.split('・').pop()}${myUnlocked().includes(f.id)?'':'<br>'+HERO_PRICE[f.id]+' 樂幣'}</div></div>`).join('')}</div>
- <div class="sel-note"><a href="tag-team-4p.html?dex=1" style="color:#e8c87a">英雄圖鑑</a>・<a href="tag-team-4p.html" style="color:#e8c87a">四人連線/觀戰</a><br>新卡只放頭或尾；格擋累羈絆，滿 3 可換位<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
- <button class="btn" id="startBtn" ${sel.length===2?'':'disabled'} onclick="confirmSel()">組隊完成，進擂台（${sel.length}/2）</button>`;
-}
-window.showFighter=id=>{let f=C.FIGHTERS.find(x=>x.id===id);let d=document.getElementById('detail');d.style.transform='translateX(0)';d.innerHTML='<b>'+f.name+'</b> '+f.race+'・'+f.route+'<br>被動「'+f.passive.name+'」：'+f.passive.desc+'<br>主動「'+f.active.name+'」：'+f.active.desc+'<br>'+'玩法：'+f.desc+'<br><button onclick="this.parentNode.style.transform=\'translateX(105%)\'">› 收起</button>'};window.toggleSel=id=>{ if(phase!=='select')return;if(!myUnlocked().includes(id)){buyHero(id);return;} window.LeSfx&&LeSfx.play('card'); if(sel.includes(id))sel=sel.filter(x=>x!==id); else if(sel.length<2)sel.push(id); renderSelect(); };
-window.confirmSel=()=>{ if(sel.length!==2||document.querySelector('.modal'))return; window.LeSfx&&LeSfx.play('confirm'); const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="modalbox"><div class="cn">確認選角</div><div class="fx">${sel.map(id=>fname(id)).join(' ＋ ')}</div><div class="ex">確認後進擂台決定起始順序，選錯可以返回重選。</div><button class="btn" id="confirmGo">確認，就這兩位</button><button class="btn ghost" id="confirmBack">返回重選</button></div>`;document.body.appendChild(m);m.querySelector('#confirmGo').onclick=e=>{e.target.disabled=true;m.remove();startMatch();};m.querySelector('#confirmBack').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();}; };
-let _starting=false;
-window.startMatch=()=>{ if(_starting||phase==='battle'||phase==='build'||phase==='result')return; _starting=true; _soloAwarded=false; /* 新局重置發幣旗標(重新選角路徑);同局只發一次靠renderResult的旗標 */
- const aiIds=C.shuffle(C.FIGHTERS.map(f=>f.id).filter(id=>!sel.includes(id)),rng).slice(0,2);
- state=C.newMatch(sel,aiIds,Math.floor(rng()*3),rng);
- logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
- const ids=[...sel,...aiIds];
- if(artReady(ids)){_starting=false;renderOrder();return Promise.resolve();}
- $('#app').innerHTML='<div class="note" style="text-align:center;padding:40px 0">載入本場卡圖中…<br><small>只載這場 4 位鬥士的卡圖</small></div>';
- return loadCardArt(ids).then(()=>{_starting=false;renderOrder();}).catch(e=>{_starting=false;
-   $('#app').innerHTML='<div class="note" style="text-align:center;padding:40px 0">卡圖載入失敗，請檢查網路後重試<br><button class="btn" onclick="startMatch()">重新載入</button></div>';});
-};
-
-function hitChips(side,name){
- if(phase!=='battle'||!lastEvents.length)return '';
- const lab=side===0?'我方':'對方'; let out='';
- lastEvents.forEach(ev=>{
-  let m=ev.match(/ (我方|對方)的([^ ]+?)，造成 (\d+) 傷害/);
-  if(m&&m[1]===lab&&m[2]===name&&+m[3]>0)out+=`<span class="hit-chip">-${m[3]}</span>`;
-  m=ev.match(/(我方|對方)的([^ ]+?) 回復 (\d+)/);
-  if(m&&m[1]===lab&&m[2]===name)out+=`<span class="hit-chip heal">+${m[3]}</span>`;
- });
- return out;
-}
-function teamBox(side,title){
- const t=state.teams[side], lab=side===0?'我方':'對方';
- const bond=[0,1,2].map(i=>`<span class="pip${t.bond>i?' on':''}"></span>`).join('');
- const fs=t.fighters.map(f=>{const d=C.fighterDef(f.id);const pct=Math.max(0,Math.round(f.hp/f.maxhp*100));
-  const rage=[0,1,2].map(i=>`<span class="pip${(f.rage||0)>i?' on':''}"></span>`).join('');
-  const hc=hitChips(side,f.name); return `<div class="fighter side${side}${hc.includes('hit-chip heal')?' healed':hc?' hit':''}">${hc}<div class="facewrap"><img style="${faceVars(f.id)}" src="${bustSrc(f.id)}" class="face" onerror="this.style.display='none'"></div>
-  <div style="min-width:0"><div class="nm">${f.name}${f.armed?'<span class="armedtag">蓄勢</span>':''}</div>
-  <div class="hpbar"><i style="width:${pct}%"></i></div>
-  <div class="stat">命 ${Math.max(0,f.hp)}/${f.maxhp}・力 ${C.effPower(f)}</div>
-  <div class="passive">${d.passive.name}・怒氣${f.rage||0}/3</div></div></div>`;}).join('');
- return `<div class="teambox side${side}" style="border:2px solid;border-radius:14px;padding:10px;margin:10px 0;background:linear-gradient(180deg,${side===0?'rgba(58,123,213,.16)':'rgba(224,90,78,.16)'},rgba(0,0,0,.25))">
- <div class="teamhead"><span><span class="factag">${lab}</span></span><span class="bond">羈絆 ${bond} ${t.bond}/3</span></div>
- <div class="fighters">${fs}</div></div>`;
-}
-let orderFirst=0;
-function renderOrder(){
- document.body.classList.remove('battle-mode'); document.body.classList.add('compact');
- phase='order'; orderFirst=0;
- const starts=sel.map(id=>{const f=C.FIGHTERS.find(x=>x.id===id);const c=f.cards.find(x=>x.start);return{...c,owner:id,idx:f.cards.indexOf(c)};});
- // 重建我方牌庫起始順序由 orderFirst 決定（確認時套用）
- $('#app').innerHTML=`${arenaBanner()}<div class="note">決定兩張起始牌的順序（之後每輪都照這個牌序自動戰鬥）：<br><b>勝負：任一位鬥士生命歸零倒下，該隊立即落敗；打滿 40 輪沒人倒下，比兩隊總生命</b></div>
- <div class="drawgrid" style="grid-template-columns:1fr 1fr" id="orderGrid"></div>
- <button class="btn ghost" onclick="orderFirst=1-orderFirst;drawOrder()">交換順序</button>
- <button class="btn" onclick="confirmOrder()">就這樣，開打</button>
- <button class="btn ghost" onclick="clearTimeout(battleTimer);renderSelect()">返回重選鬥士</button>
- ${teamBox(1,'對手隊伍（未揭曉牌序不公開）')}`;
- window._starts=starts; drawOrder();
-}
-window.drawOrder=()=>{ const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
- $('#orderGrid').innerHTML=s.map((c,i)=>`<div class="dcard" style="border-color:${fcolor(c.owner)}">
- <div class="who">第 ${i+1} 張・${fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`).join(''); };
-window.confirmOrder=()=>{ if(phase!=='order')return; const s=orderFirst?[window._starts[1],window._starts[0]]:window._starts;
- state.teams[0].deck=s.map(c=>({...c})); startBattle(); };
-function stepDelay(ev){ let ms=SPEED_MS[speedMode];
- const txt=(ev||[]).join('');
- if(/羈絆|格擋成功|取消|觀眾起鬨|濕滑|熱浪|主動|被動|怒氣滿/.test(txt)) ms+=speedMode==='fast'?250:550;
- return ms; }
-function scheduleNext(ms){ clearTimeout(battleTimer); if(!paused&&!koLocked&&phase==='battle') battleTimer=setTimeout(nextStep,ms); }
-window.setSpeed=m=>{ if(!SPEED_MS[m])return 0; speedMode=m;
- try{localStorage.setItem('tagSpeed',m);}catch(e){}
- if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return SPEED_MS[m]; };
-window.togglePause=()=>{ if(koLocked||phase!=='battle')return paused; paused=!paused;
- if(paused)clearTimeout(battleTimer); else scheduleNext(600);
- if(phase==='battle')renderBattle(lastCards[0],lastCards[1]); return paused; };
-/* 背景定版:單機切到背景自動暫停戰鬥,回來停在暫停畫面按「繼續」才續打,不偷跑步數 */
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&phase==='battle'&&!paused&&!koLocked)togglePause(); });
-window.advanceNow=()=>{ if(phase!=='battle')return; if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} clearTimeout(battleTimer); nextStep(); };
-function startBattle(){
- koLocked=null;
- phase='battle'; typeof tagBgm==='function'&&tagBgm('tag-battle.mp3'); stepIdx=0; paused=false; lastEvents=[]; lastCards=[null,null];
- C.startRound(state);
- renderBattle(null,null);
- scheduleNext(700);
-}
-function fxBoxHtml(){
- const other=lastEvents.filter(ev=>!/^第\d+步|造成 \d+ 傷害|回復 \d+|受傷累積怒氣/.test(ev))
-   .map(ev=>ev.replace(/（[^）]*）/g,'').replace(/我方的/g,'我方').replace(/對方的/g,'對方')).slice(0,2).join('；');
- return other?`<div class="fxbox">${other}</div>`:'';
-}
-/* 戰鬥紀錄顯示：永遠以「當前步」為準——第一行固定是 lastEvents 的第N步標頭（與中央VS兩張卡同一步），
-   再接該步最後一行結果。舊版 slice(-2) 在事件>2行時會把標頭擠掉、只剩傷害行，看起來像紀錄跟中央卡對不上。 */
-function battleLogLines(ca,cb){
- if(ca||cb){ const head=lastEvents.find(ev=>/^第\d+步：/.test(ev));
-  if(head){const rest=lastEvents.filter(ev=>ev!==head);return rest.length?[head,rest[rest.length-1]]:[head];}
-  return [`第${Math.max(1,stepIdx)}步：${ca?fname(ca.owner||ca.supportOwner)+'「'+ca.n+'」':'（無牌）'} 對 ${cb?fname(cb.owner||cb.supportOwner)+'「'+cb.n+'」':'（無牌）'}`]; }
- return logLines.slice(-2);
-}
-function renderBattle(ca,cb){
- document.body.classList.add('compact','battle-mode');
- lastCards=[ca,cb];
- const cardHtml=(c,side)=>c?`<div class="playcard side${side}${side===1&&ca&&cb&&ca.n===cb.n?' flip':''}" onclick="showDetail('${regCard(c)}')">
-   <div class="facbanner">${side===0?'我 方':'對 方'}</div>
-   <div class="who" style="margin-top:16px">${(c.owner||c.supportOwner)?`<span class="vsfacewrap"><img class="vsface" style="${faceVars(c.owner||c.supportOwner)}" src="${bustSrc(c.owner||c.supportOwner)}" onerror="this.style.display='none'"></span>`:''}${c.support?fname(c.supportOwner).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c)}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div></div>`
-  :`<div class="playcard" style="border-color:#4a3a63"><div class="who">—</div><div class="cn">…</div><div class="fx"></div></div>`;
- $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪・自動戰鬥</div>
- ${teamBox(1,'對手隊伍')}
- <div class="stage">${cardHtml(cb,1)}<div class="vs">VS</div>${cardHtml(ca,0)}</div>
- ${koLocked?'<div class="konote">KO！勝負已定</div>':''}
- ${lastEvents.length?fxBoxHtml():''}
- ${teamBox(0,'我的隊伍')}
- <div class="speedrow">
-  <button class="${speedMode==='slow'?'on':''}" onclick="setSpeed('slow')">慢</button>
-  <button class="${speedMode==='normal'?'on':''}" onclick="setSpeed('normal')">正常</button>
-  <button class="${speedMode==='fast'?'on':''}" onclick="setSpeed('fast')">快</button>
-  <button ${koLocked?'disabled':''} onclick="togglePause()">${paused?'▶ 繼續':'⏸ 暫停'}</button>
-  <button ${koLocked?'disabled':''} onclick="advanceNow()">下一步</button>
- </div>
- <div class="log" id="log">${battleLogLines(ca,cb).join('\n')}</div>
- <button class="btn ghost" ${koLocked?'disabled style="opacity:.35"':''} onclick="skipBattle()">快轉到本輪結束</button>
- ${deckZone()}`;
- const lg=$('#log'); if(lg)lg.scrollTop=0; // 當前步標頭在第一行，不可捲到底把標頭捲出框外
- scrollStripsToCurrent();
-}
-function nextStep(){
- if(koLocked||phase!=='battle')return;
- const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
- if(stepIdx>=len){endBattle();return;}
- const ca=state.teams[0].deck[stepIdx], cb=state.teams[1].deck[stepIdx];
- const ev=C.resolveStep(state,stepIdx); stepIdx++; {const t=ev.join(''); const mx=Math.max(0,...[...t.matchAll(/造成 (\d+) 傷害/g)].map(m=>+m[1])); window.LeSfx&&LeSfx.play(/剩 0/.test(t)?'ko':/穿透/.test(t)&&/傷害/.test(t)?'pierce':mx>=6?'heavy':/格擋成功/.test(t)?'shield':/取消了/.test(t)?'cancel':/回復/.test(t)&&!/傷害/.test(t)?'heal':/傷害/.test(t)?'hit':'card');}
- lastEvents=ev;
- logLines.push(...ev);
- renderBattle(ca,cb);
- const w=C.koCheck(state);
- if(w){koLocked=w;renderBattle(ca,cb);clearTimeout(battleTimer);battleTimer=setTimeout(()=>renderResult(w),stepDelay(ev)+400);}
- else if(stepIdx>=len){clearTimeout(battleTimer);battleTimer=setTimeout(endBattle,stepDelay(ev));}
- else scheduleNext(stepDelay(ev));
-}
-window.skipBattle=()=>{ if(koLocked){clearTimeout(battleTimer);renderResult(koLocked);return;} if(phase!=='battle')return; clearTimeout(battleTimer); paused=false;
- const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
- while(stepIdx<len){ const ca=state.teams[0].deck[stepIdx],cb=state.teams[1].deck[stepIdx];
-   lastEvents=C.resolveStep(state,stepIdx); logLines.push(...lastEvents); stepIdx++;
-   const w=C.koCheck(state); if(w){koLocked=w;renderBattle(ca,cb);setTimeout(()=>renderResult(w),400);return;} }
- endBattle(); };
-function endBattle(){
- if(koLocked){renderResult(koLocked);return;}
- if(C.koCheck(state)){koLocked=C.koCheck(state);renderResult(koLocked);return;}
- if(state.round>=40){const w=C.timeoutWinner(state);logLines.push('打滿 40 輪沒人倒下，比兩隊總生命判勝負');renderResult(w);return;}
- phase='build'; chosen=null; pendingPos=null; swappedThisBuild=false; swapMode=false;
- drawn=C.drawBuild(state.teams[0],rng);
- aiDrawn=C.drawBuild(state.teams[1],rng);
- aiPick=C.aiBuild(state,1,aiDrawn,rng); // AI 依我方公開牌序預測，只選頭/尾
- renderBuild();
-}
-function renderBuild(){
- document.body.classList.remove('battle-mode');
- document.body.classList.add('compact');
- const t=state.teams[0];
- $('#app').innerHTML=`${arenaBanner()}<div class="note" style="text-align:center">第 ${state.round} 輪構築：抽3選1放<b>頭</b>或<b>尾</b>・任一人倒下就輸</div>
- ${teamBox(1,'對手隊伍')}
- <div class="drawgrid">${drawn.map((c,i)=>`<div class="dcard${chosen===i?' sel':''}" style="border-color:${fcolor(c.owner)}" onclick="chosen=chosen===${i}?null:${i};if(chosen===null)pendingPos=null;renderBuild()">
-   <div class="who">${c.support?fname(sel[1]).split('・').pop()+'・支援':fname(c.owner)}</div>${cardArtImg(c,c.support&&sel[1]?bustSrc(sel[1]):cardImg(c))}<div class="cn">${c.n}</div><div class="fx">${fxTxt(c)}</div>
-   <button class="infobtn" onclick="event.stopPropagation();showDetail('${regCard(c)}')">看說明</button></div>`).join('')}</div>
- ${t.fighters.some(f=>(f.rage||0)>=3&&!f.armed)?`<div class="activepanel"><div class="note" style="text-align:center">怒氣滿了！發動後不能反悔（也可先留著）</div>
-  ${t.fighters.map((f,i)=>(f.rage||0)>=3&&!f.armed?`<button class="activebtn" onclick="armFighter(${i})">發動我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」<small>效果：${C.fighterDef(f.id).active.desc.replace(/^怒氣滿[^：]*：/,'')}</small></button>`:'').join('')}</div>`:''}
- ${t.fighters.some(f=>f.armed)?`<div class="note" style="text-align:center">${t.fighters.filter(f=>f.armed).map(f=>`我方・${f.name} 主動「${C.fighterDef(f.id).active.name}」蓄勢中`).join('；')}</div>`:''}
- ${t.bond>=3&&!swapMode?`<button class="btn bondbtn" onclick="swapMode=true;deckOpen=true;renderBuild()">羈絆滿了：相鄰兩張換位（展開牌序）</button>`:''}
- ${t.bond>=3&&swapMode?`<div class="note" style="text-align:center">在下方<b>我方牌序條</b>點相鄰兩張之間的 ⇄ 換位（用掉羈絆 3）
-  <button class="infobtn" onclick="swapMode=false;renderBuild()">取消，不換</button></div>`:''}
- <div class="headtail">
-  <button ${chosen===null?'disabled style="opacity:.35"':''} class="${pendingPos===0?'sel':''}" onclick="pendingPos=0;renderBuild()">放最前面（頭）<small>下一輪第一步就執行</small></button>
-  <button ${chosen===null?'disabled style="opacity:.35"':''} class="${pendingPos===1?'sel':''}" onclick="pendingPos=1;renderBuild()">放最後面（尾）<small>下一輪最後一步執行</small></button>
- </div>
- <button class="btn" ${chosen===null||pendingPos===null?'disabled style="opacity:.35"':''} onclick="insertCard(pendingPos)">${chosen!==null&&pendingPos!==null?'確認：把「'+drawn[chosen].n+'」放'+(pendingPos===0?'頭':'尾'):chosen!==null?'已選「'+drawn[chosen].n+'」，再選放頭或放尾':'先選一張牌，再選放頭或放尾'}</button>
- ${teamBox(0,'我的隊伍')}
- ${deckZone()}`;
-}
-window.armFighter=i=>{ if(phase!=='build')return; const f=state.teams[0].fighters[i];
- if(C.armActive(state.teams[0],i)){ logLines.push(`我方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); renderBuild(); } };
-window.doBondSwap=idx=>{ if(phase!=='build'||!swapMode)return; const d=state.teams[0].deck;
- if(C.bondSwap(state.teams[0],idx)){swappedThisBuild=true;swapMode=false;
-  logLines.push(`我方羈絆換位：第${idx+1}張「${d[idx].n}」⇄ 第${idx+2}張「${d[idx+1].n}」`);renderBuild();} };
-window.insertCard=headTail=>{ if(phase!=='build'||chosen===null||!drawn||!drawn[chosen]||!aiPick||!aiDrawn)return;
- window.LeSfx&&LeSfx.play('connect'); phase='inserting';
- const card=drawn[chosen]; const _chosen=chosen; chosen=null; pendingPos=null;
- if(card.support)card.supportOwner=sel[1]||sel[0];
- const pos=headTail===0?0:state.teams[0].deck.length;
- state.teams[0].deck.splice(pos,0,card);
- C.returnBuild(state.teams[0],drawn,_chosen);
- logLines.push(`我方構築：「${card.n}」放${headTail===0?'頭':'尾'}`);
- // AI 同步構築
- (aiPick.act||[]).forEach(i=>{ const f=state.teams[1].fighters[i];
-  if(C.armActive(state.teams[1],i))logLines.push(`對方・${f.name} 怒氣滿，發動主動「${C.fighterDef(f.id).active.name}」蓄勢（下一輪戰鬥觸發）`); });
- if(aiPick.swapIdx!==null&&aiPick.swapIdx!==undefined){const d=state.teams[1].deck;
-  if(C.bondSwap(state.teams[1],aiPick.swapIdx))logLines.push(`對方羈絆換位：第${aiPick.swapIdx+1}張「${d[aiPick.swapIdx].n}」⇄ 第${aiPick.swapIdx+2}張「${d[aiPick.swapIdx+1].n}」`);}
- const aiCard=aiDrawn[aiPick.ci]; if(aiCard.support)aiCard.supportOwner=state.teams[1].fighters[1].id;
- state.teams[1].deck.splice(aiPick.pos,0,aiCard);
- C.returnBuild(state.teams[1],aiDrawn,aiPick.ci);
- logLines.push(`對方構築：「${aiCard.n}」放${aiPick.pos===0?'頭':'尾'}`);
- state.round++; startBattle();
-};
-function awardCoins(amount){try{var k='leyou-coins-awards-shuangxing-solo',today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()),rec=JSON.parse(localStorage.getItem(k)||'null');if(!rec||rec.date!==today)rec={date:today,count:0};var amt=rec.count>=6?Math.min(amount,10):amount; /* 每款每天(台北日期)前6局全額,第7局起每局最多10 */rec.count++;localStorage.setItem(k,JSON.stringify(rec));var cur=parseInt(localStorage.getItem('leyou-coins')||'300',10);if(isNaN(cur))cur=300;localStorage.setItem('leyou-coins',String(cur+amt));return amt;}catch(e){return 0}}
-let _soloAwarded=false;
-function renderResult(w){ document.body.classList.remove('battle-mode'); document.body.classList.add('compact'); koLocked=w; window.LeSfx&&LeSfx.play(w==='A'?'victory':w==='draw'?'bell':'fail');
- phase='result'; clearTimeout(battleTimer);
- const txt=w==='draw'?'平局':(w==='A'?'勝利':'敗北');
- const _amt=(_soloAwarded||qs.get('shot')||qs.get('autotest'))?0:(_soloAwarded=true,awardCoins(w==='A'?60:20)); /* 定版:雙星算1位對手,贏60,沒贏(含平局)打完20;離開/教學/截圖測試不發,同局只發一次 */
- $('#app').innerHTML=`${arenaBanner()}<div class="result"><div class="big">${txt}</div>
- <div class="note">共打了 ${state.round} 輪・擂台「${state.arena.name}」${_amt?'・🪙 +'+_amt+' 樂幣':''}</div></div>
- ${teamBox(1,'對手隊伍')}${teamBox(0,'我的隊伍')}
- <div class="log resultlog" id="resultLog">${(()=>{let i=logLines.length-1;while(i>0&&!/^第\d+步：/.test(logLines[i]))i--;const lines=logLines.slice(Math.max(0,i));return lines.filter((l,j)=>j===0||/造成 \d+ 傷害|KO/.test(l)).join('\n');})()}</div>
- <button class="btn" onclick="rematch()">再來一場（同隊伍）</button>
- <button class="btn ghost" onclick="sel=[];renderSelect()">重新選角</button>
- <button class="btn ghost" onclick="location.href='index.html'">‹ 返回大廳</button>
- ${deckZone()}`;
- const rl=document.getElementById('resultLog'); if(rl)rl.scrollTop=rl.scrollHeight; // 致勝一擊在最後，捲到底看得到
-}
-window.rematch=()=>{ if(phase!=='result')return; _soloAwarded=false; const idsA=state.teams[0].fighters.map(f=>f.id), idsB=state.teams[1].fighters.map(f=>f.id);
- state=C.newMatch(idsA,idsB,Math.floor(rng()*3),rng);
- logLines=[`擂台：${state.arena.name}——${state.arena.desc}`]; sel=idsA; renderOrder(); };
-// ---- 試跑/截圖模式 ----
-function autotest(){
- const out=[]; const ok=(name,cond)=>out.push((cond?'PASS ':'FAIL ')+name);
- // 擂台效果：熱浪力量+1
- let st=C.newMatch(['zero','goro'],['rin','yuu'],0,C.mulberry(1));
- st.teams[0].deck=[{n:'系統啟動',k:'power',v:1,owner:'zero'}]; st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
- const ev=C.resolveStep(st,0); ok('擂台熱浪觸發',ev.join('').includes('熱浪')&&st.teams[0].fighters[0].power===4);
- // 羈絆換位：相鄰兩張互換（選中段）
- st.teams[0].deck=[{n:'a',k:'atk',owner:'zero'},{n:'b',k:'atk',owner:'goro'},{n:'c',k:'atk',owner:'zero'},{n:'d',k:'atk',owner:'goro'}];
- st.teams[0].bond=3;
- ok('羈絆相鄰換位（中段）',C.bondSwap(st.teams[0],1)&&st.teams[0].deck.map(c=>c.n).join(',')==='a,c,b,d'&&st.teams[0].bond===0);
- st.teams[0].bond=3;
- ok('羈絆換位拒絕越界',!C.bondSwap(st.teams[0],3)&&st.teams[0].bond===3);
- // 頭尾插入 + AI 只選頭尾
- st=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(7));
- const dr=C.drawBuild(st.teams[1],C.mulberry(3)); const pick=C.aiBuild(st,1,dr,C.mulberry(3));
- ok('AI 只選頭/尾',pick.pos===0||pick.pos===st.teams[1].deck.length);
- // 被動/怒氣/主動
- let st2=C.newMatch(['zero','yuu'],['goro','rin'],2,C.mulberry(1));
- st2.teams[0].fighters.forEach(f=>{f.rage=3;f.ragePool=9;});
- ok('怒氣滿可發動蓄勢',C.armActive(st2.teams[0],0)&&C.armActive(st2.teams[0],1));
- st2.teams[0].fighters[0].power=4;
- st2.teams[0].deck=[{n:'鐵拳',k:'heavy',v:1,owner:'zero'}];
- st2.teams[1].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
- C.startRound(st2); const ev2=C.resolveStep(st2,0).join(' ');
- ok('過載炮兩倍上限6+力量歸零',ev2.includes('過載炮')&&ev2.includes('造成 6 傷害')&&st2.teams[0].fighters[0].power===0);
- ok('奪魂偷力量2',ev2.includes('奪魂')&&st2.teams[0].fighters[1].power===4);
- let st3=C.newMatch(['rin','goro'],['zero','yuu'],2,C.mulberry(1));
- st3.teams[0].fighters[0].armed=true; st3.teams[1].fighters[0].power=5;
- st3.teams[0].deck=[{n:'鏡水格擋',k:'block',b:'power2',owner:'rin'}];
- st3.teams[1].deck=[{n:'液壓重擊',k:'atk',owner:'zero'}];
- C.startRound(st3); const ev3=C.resolveStep(st3,0).join(' ');
- ok('鏡心羈絆+2+燕返・極反擊',st3.teams[0].bond===2&&ev3.includes('燕返・極'));
- let st4=C.newMatch(['goro','rin'],['yuu','zero'],2,C.mulberry(1));
- st4.teams[0].fighters[0].hp=10; st4.teams[0].fighters[0].armed=true;
- st4.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
- st4.teams[1].deck=[{n:'霧中現身',k:'direct',v:2,owner:'yuu'}];
- C.startRound(st4); const ev4=C.resolveStep(st4,0).join(' ');
- ok('血怒+狂亂連拳兩拳',ev4.includes('血怒')&&ev4.includes('狂亂連拳')&&st4.teams[1].fighters[0].hp===26-5-5);
- // 完整一場 AI 對 AI 到 KO
- const r=C.simMatch(['goro','rin'],['zero','yuu'],1,C.mulberry(42));
- ok('完整一場到結局 winner='+r.winner+' rounds='+r.rounds,!!r.winner);
- $('#autotest-result').textContent='AUTOTEST\n'+out.join('\n');
- document.title='AUTOTEST '+(out.every(x=>x.startsWith('PASS'))?'ALL PASS':'FAIL');
-}
-const shot=qs.get('shot');
-if(qs.get('playtest')){ (async()=>{ await loadCardArt(C.FIGHTERS.map(f=>f.id));
- const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
- sel=['goro','rin']; renderSelect(); ok('選角畫面',document.body.innerHTML.includes('獠牙・格羅'));
- startMatch(); ok('起始順序畫面+擂台明示',document.body.innerHTML.includes('決定兩張起始牌')&&document.body.innerHTML.includes(state.arena.name));
- orderFirst=1; drawOrder(); confirmOrder(); clearTimeout(battleTimer);
- ok('進入自動戰鬥',phase==='battle');
- ok('預設慢速',speedMode==='slow'&&SPEED_MS.slow>=1600);
- ok('速度可切換',setSpeed('fast')===700&&speedMode==='fast'&&setSpeed('slow')===1800);
- ok('暫停可切換',togglePause()===true&&togglePause()===false); clearTimeout(battleTimer);
- const _k=regCard(state.teams[0].deck[0]); showDetail(_k);
- ok('點牌看說明',!!document.querySelector('#cardModal')&&document.querySelector('#cardModal').innerHTML.includes('例：'));
- document.querySelector('#cardModal').remove();
- ok('效果白話文字',fxTxt({k:'block',b:'direct2'}).includes('羈絆 +1'));
- const _same=C.newMatch(['goro','rin'],['goro','rin'],2,C.mulberry(3));
- _same.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
- _same.teams[1].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
- const _ev=C.resolveStep(_same,0).join(' ');
- ok('同角色紀錄分我方/對方',_ev.includes('我方的獠牙・格羅 攻擊 對方的獠牙・格羅'));
- advanceNow(); clearTimeout(battleTimer);
- const _cn=[...document.querySelectorAll('.playcard .cn')].map(e=>e.textContent);
- const _log=document.getElementById('log').textContent;
- ok('中央VS卡與戰鬥紀錄同一步（'+_cn.join('/')+'）',_cn.length===2&&_cn.every(n=>_log.includes('「'+n+'」'))&&/^第\d+步：/m.test(_log));
- ok('VS卡圖加高+data-focus',[...document.querySelectorAll('.playcard img.cardart')].every(i=>i.getBoundingClientRect().height>=100&&i.dataset.focus));
- ok('逐卡焦點 rin01劍/drum鼓/chef鍋/預設',cardFocus({owner:'rin',idx:0})==='55% 45%'&&cardFocus({owner:'drum',idx:0})==='50% 58%'&&cardFocus({owner:'chef',idx:0})==='50% 52%'&&cardFocus({support:1})==='50% 38%'&&cardFocus({owner:'light',idx:9})==='50% 20%'&&cardFocus({owner:'cat',idx:8})==='50% 20%');
- ok('重擊效果文+2點傷害綁同一行',fxTxt({k:'heavy',v:2}).includes('<span class=nowrap>目前力量 +2 點傷害</span>'));
- { const _r=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(5)); const _rin=_r.teams[0].fighters[1]; _rin.rage=2; _rin.ragePool=6;
-   _r.teams[0].deck=[{n:'起手式・燕返',k:'block',b:'direct2',owner:'rin'}]; _r.teams[1].deck=[{n:'霧中現身',k:'direct',v:2,owner:'yuu'}];
-   C.startRound(_r); C.resolveStep(_r,0);
-   ok('同一局怒氣一致（凜2/3受2傷仍2/3不歸零）',_rin.hp===33&&_rin.rage===2&&_rin.ragePool===8,'hp='+_rin.hp+' rage='+_rin.rage+' pool='+_rin.ragePool); }
- ok('穿透效果文=無視格擋',fxTxt({k:'direct',v:2}).replace(/<[^>]+>/g,'')==='穿透：直接造成 2 點傷害，無視格擋');
- ok('牌序區預設收合（戰鬥結算不自動展開）',deckOpen===false&&document.getElementById('deckBody').classList.contains('hidden')&&!!document.getElementById('deckHandle'));
- ok('箭頭可展開/收合牌序',toggleDeck()===true&&!document.getElementById('deckBody').classList.contains('hidden')&&toggleDeck()===false&&document.getElementById('deckBody').classList.contains('hidden'));
- ok('牌序條目前位置標記',!!document.querySelector('.minicard.now'));
- let guard=0, didHead=false, didTail=false, didSwap=false;
- while(phase!=='result'&&guard++<60){
-   if(phase==='battle'){ skipBattle(); }
-   else if(phase==='build'){
-     if(!window._didActive){ window._didActive=true;
-       state.teams[0].fighters[0].rage=3; state.teams[0].fighters[0].ragePool=9; renderBuild();
-       ok('構築卡圖加高+data-focus',[...document.querySelectorAll('.dcard img.cardart')].length===3&&[...document.querySelectorAll('.dcard img.cardart')].every(i=>i.getBoundingClientRect().height>=80&&i.dataset.focus&&i.style.objectPosition));
-       ok('怒氣滿出現主動按鈕',document.body.innerHTML.includes('發動我方')&&document.body.innerHTML.includes('狂亂連拳'));
-       ok('被動小字顯示',document.body.innerHTML.includes('被動「血怒」'));
-       ok('怒氣主動按鈕效果可見',(()=>{const b=document.querySelector('.activebtn small');return b&&getComputedStyle(b).display!=='none'&&b.textContent.includes('連打兩次');})());
-       armFighter(0);
-       ok('主動蓄勢實際發動',state.teams[0].fighters[0].armed===true&&state.teams[0].fighters[0].rage===0);
-     }
-     chosen=0;
-     if(!didHead){ insertCard(0); didHead=true; }
-     else if(!didTail){ insertCard(1); didTail=true; }
-     else if(!didSwap){ // 牌庫已有 4 張，選中段相鄰兩張（第2、3張）換位
-       state.teams[0].bond=3; swapMode=true; renderBuild();
-       ok('換位面板顯示',document.body.innerHTML.includes('相鄰兩張'));
- ok('牌序條橫捲區',!!document.querySelector('#strip-0')&&!!document.querySelector('#strip-1')&&document.querySelectorAll('.minicard').length>=8);
- ok('牌序條換位鈕',document.querySelectorAll('.stripswap').length===state.teams[0].deck.length-1);
-       const before=state.teams[0].deck.map(c=>c.n);
-       doBondSwap(1);
-       const after=state.teams[0].deck.map(c=>c.n);
-       didSwap=after[1]===before[2]&&after[2]===before[1]&&after[0]===before[0]&&after[3]===before[3]&&state.teams[0].bond===0;
-       insertCard(1);
-     }
-     else insertCard(guard%2);
-     clearTimeout(battleTimer);
-   }
- }
- ok('打到結局 phase='+phase+' rounds='+state.round,phase==='result');
- ok('頭插入實際操作',didHead); ok('尾插入實際操作',didTail); ok('羈絆相鄰換位實際觸發（中段）',didSwap);
- ok('擂台效果有紀錄',logLines.join('').includes('擂台'));
- { // KO鎖定重現測試：下一步/快轉/暫停都不能推進，倒下不可回血、勝負不變
-   sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(11));
-   state.teams[1].fighters[0].hp=2; state.teams[0].fighters[0].power=5;
-   state.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'},{n:'靜心調息',k:'heal',v:5,owner:'rin'}];
-   state.teams[1].deck=[{n:'液壓重擊',k:'atk',owner:'zero'},{n:'自我修復',k:'heal',v:5,owner:'zero'}];
-   phase='battle'; stepIdx=0; paused=false; koLocked=null; C.startRound(state); renderBattle(null,null);
-   advanceNow(); clearTimeout(battleTimer); // 第1步 KO zero
-   const _hp=state.teams[1].fighters.map(f=>f.hp).join(','), _step=stepIdx;
-   ok('KO立即鎖定勝負 koLocked='+koLocked,koLocked==='A'&&state.teams[1].fighters[0].hp<=0);
-   ok('KO後按鈕disabled',[...document.querySelectorAll('.speedrow button')].slice(3).every(b=>b.disabled));
-   togglePause(); skipBattle(); // skip應直接進結算而非推進
-   ok('KO後暫停/快轉不能推進（step不變、零式不回血）',stepIdx===_step&&state.teams[1].fighters.map(f=>f.hp).join(',')===_hp&&phase==='result');
-   advanceNow();
-   ok('KO後下一步不能推進',stepIdx===_step&&state.teams[1].fighters.map(f=>f.hp).join(',')===_hp);
-   ok('結算一屏（scrollH='+document.documentElement.scrollHeight+'）',document.documentElement.scrollHeight<=844&&document.body.classList.contains('compact'));
-   ok('結算再來一場按鈕在一屏內',(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('再來一場'));return b&&b.getBoundingClientRect().bottom<=844;})());
-   ok('結算頭像正常尺寸',[...document.querySelectorAll('.fighter img.face')].every(i=>i.getBoundingClientRect().width<=64));
- }
- ok('勝負條件明寫（選角）',(()=>{renderSelect();return document.body.innerHTML.includes('任一位鬥士生命歸零倒下，該隊立即落敗');})());
- ok('對面防拆行 fxTxt',fxTxt({k:'atk'}).includes('<span class=nowrap>對面上場的人</span>'));
-
- { // D1 同一步KO後不能復活：2血出回復同一步被打3，敵我對調結果一致
-   const trial=swap=>{ const st=C.newMatch(['rin','goro'],['goro','rin'],2,C.mulberry(1));
-     const healT=st.teams[swap?1:0], atkT=st.teams[swap?0:1];
-     healT.fighters.find(f=>f.id==='rin').hp=2;
-     healT.deck=[{n:'靜心調息',k:'heal',v:5,owner:'rin'}];
-     atkT.deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
-     C.startRound(st); C.resolveStep(st,0);
-     return {hp:healT.fighters.find(f=>f.id==='rin').hp,ko:C.koCheck(st)}; };
-   const t1=trial(false), t2=trial(true);
-   ok('D1同一步KO回血救不回（我方）hp='+t1.hp+' ko='+t1.ko,t1.hp<=0&&t1.ko==='B');
-   ok('D1同一步KO回血救不回（對調）hp='+t2.hp+' ko='+t2.ko,t2.hp<=0&&t2.ko==='A');
-   // 削力量同一步不影響攻擊（同時結算公平）
-   const st=C.newMatch(['yuu','rin'],['goro','rin'],2,C.mulberry(1));
-   st.teams[0].deck=[{n:'奪魂低語',k:'drain',v:2,owner:'yuu'}];
-   st.teams[1].deck=[{n:'開場重拳',k:'atk',owner:'goro'}];
-   C.startRound(st); C.resolveStep(st,0);
-   ok('D1削力量同一步攻擊照打3',st.teams[0].fighters[0].hp===23&&st.teams[1].fighters[0].power===1);
- }
- { // D2 支援卡標誰就是誰：放頭/放尾都由標示者執行受益
-   const trial=pos=>{ const st=C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(1));
-     st.teams[0].fighters.forEach(f=>f.hp=20);
-     const sup={n:'支援・遞水',k:'heal',v:3,support:1,supportOwner:'rin'};
-     st.teams[0].deck=pos===0?[sup,{n:'連環直拳',k:'atk',owner:'goro'}]:[{n:'連環直拳',k:'atk',owner:'goro'},sup];
-     st.teams[1].deck=[{n:'系統啟動',k:'power',v:1,owner:'zero'},{n:'系統啟動',k:'power',v:1,owner:'zero'}];
-     C.startRound(st); C.resolveStep(st,pos);
-     return st.teams[0].fighters.map(f=>f.hp).join(','); };
-   ok('D2支援放頭標示者受益（格羅,凜='+trial(0)+'）',trial(0)==='20,23');
-   ok('D2支援放尾標示者受益（格羅,凜='+trial(1)+'）',trial(1)==='20,23');
-   const dr=C.drawBuild(C.newMatch(['goro','rin'],['zero','yuu'],2,C.mulberry(1)).teams[0],C.mulberry(2));
-   ok('D2抽到支援卡有supportOwner',dr.every(c=>!c.support||c.supportOwner==='rin'));
- }
- ok('D3懶載入函式與版本表',typeof loadCardArt==='function'&&Object.keys(CARD_ART_VER).length===20);
- ok('燕返成功後nowrap',fxTxt({k:'block',b:'direct2'}).includes('<span class=nowrap>成功後</span>'));
-
- { // Claude第四輪3 市集清倉：先加金幣再穿透扣3，不重複穿透
-   const trial=coin=>{ const st=C.newMatch(['market','rin'],['goro','rin'],2,C.mulberry(1));
-     const m=st.teams[0].fighters[0]; m.coin=coin; m.armed=true;
-     st.teams[0].deck=[{n:'開攤',k:'power',v:1,owner:'market'}];
-     st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
-     C.startRound(st); const ev=C.resolveStep(st,0).join(' ');
-     return {coin:m.coin,foeHp:st.teams[1].fighters[1].hp,ev}; };
-   const a=trial(2); // 2+3-3=2，穿透2一次；開攤被動金幣2+1=3再穿透2扣到0
-   ok('清倉金幣2先加後扣+被動再滿3 coin='+a.coin+' foeHp='+a.foeHp,a.coin===0&&a.foeHp===35-2-2);
-   const b=trial(0); // 0+3-3=0，開攤金幣1，不重複穿透
-   ok('清倉金幣0不重複穿透 coin='+b.coin+' foeHp='+b.foeHp,b.coin===1&&b.foeHp===35-2);
- }
- { // Claude第四輪4 市集被動復活漏洞：金幣穿透判KO前，同一步回血救不回，敵我對調一致
-   const trial=swap=>{ const st=C.newMatch(['market','rin'],['light','rin'],2,C.mulberry(1));
-     const mT=st.teams[swap?1:0], lT=st.teams[swap?0:1];
-     // 對調時把市集/燈塔換隊：直接改fighters id不換牌庫owner會亂，改用兩組newMatch
-     return null; };
-   const run=(mSide)=>{ const st=mSide===0?C.newMatch(['market','rin'],['light','rin'],2,C.mulberry(1))
-                                           :C.newMatch(['light','rin'],['market','rin'],2,C.mulberry(1));
-     const mT=st.teams[mSide], lT=st.teams[1-mSide];
-     mT.fighters[0].coin=2; lT.fighters[0].hp=2;
-     mT.deck=[{n:'開攤',k:'power',v:1,owner:'market'}];
-     lT.deck=[{n:'霧中燈',k:'heal',v:4,owner:'light'}];
-     C.startRound(st); C.resolveStep(st,0);
-     return {hp:lT.fighters[0].hp,ko:C.koCheck(st),coin:mT.fighters[0].coin}; };
-   const r0=run(0), r1=run(1);
-   ok('市集被動穿透KO回血救不回（市集我方）hp='+r0.hp+' ko='+r0.ko,r0.hp<=0&&r0.ko==='A'&&r0.coin===0);
-   ok('市集被動穿透KO回血救不回（市集對方）hp='+r1.hp+' ko='+r1.ko,r1.hp<=0&&r1.ko==='B'&&r1.coin===0);
- }
- { // Claude第四輪5 偵探計謀立即穿透，文字程式一致
-   const st=C.newMatch(['detective','rin'],['goro','rin'],2,C.mulberry(1));
-   st.teams[0].fighters[0].armed=true;
-   st.teams[0].deck=[{n:'觀察',k:'drain',v:1,owner:'detective'}];
-   st.teams[1].deck=[{n:'緋羽斬',k:'atk',owner:'rin'}];
-   C.startRound(st); const ev=C.resolveStep(st,0).join(' ');
-   ok('偵探真相揭曉立即穿透2 foeHp='+st.teams[1].fighters[1].hp,ev.includes('立即穿透 2')&&st.teams[1].fighters[1].hp===35-2);
-   ok('偵探主動文字=立即穿透',C.fighterDef('detective').active.desc.includes('立即穿透 2'));
- }
- ok('燕返反擊對手nowrap',fxTxt({k:'block',b:'direct2'}).includes('<span class=nowrap>反擊對手</span>'));
- { // 選角上方大圖 center 50%
-   sel=['crow','bell']; renderSelect();
-   const img=document.querySelector('.sel-slot img');
-   ok('選角大圖object-position center50%',img&&getComputedStyle(img).objectPosition.includes('50%'),img?getComputedStyle(img).objectPosition:'');
- }
- { // 兩位怒氣滿+羈絆滿構築一屏
-   sel=['goro','rin']; state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(9));
-   drawn=C.drawBuild(state.teams[0],C.mulberry(4)); aiDrawn=C.drawBuild(state.teams[1],C.mulberry(4));
-   aiPick=C.aiBuild(state,1,aiDrawn,C.mulberry(4)); chosen=null; swapMode=false;
-   state.teams[0].fighters.forEach(f=>{f.rage=3;f.ragePool=9;}); state.teams[0].bond=3;
-   renderBuild();
-   ok('雙怒氣滿+羈絆滿構築一屏 scrollH='+document.documentElement.scrollHeight,document.documentElement.scrollHeight<=844);
- }
- { // 重新載入：失敗紀錄被刪，重試不是同一個失敗Promise
-   const p1=loadCardArt(['__retrytest__']).catch(e=>e.message);
-   const first=_artLoading['__retrytest__'];
-   await p1;
-   const cleared=!_artLoading['__retrytest__'];
-   const p2=loadCardArt(['__retrytest__']).catch(e=>e.message);
-   const second=_artLoading['__retrytest__'];
-   await p2;
-   ok('載入失敗刪紀錄可重試',cleared&&second&&second!==first);
- }
- rematch(); ok('再來一場回到起始順序',phase==='order');
- $('#autotest-result').textContent='PLAYTEST\n'+out.join('\n')+'\nLOG尾段:\n'+logLines.slice(-6).join('\n');
- document.title='PLAYTEST '+(out.every(x=>x.startsWith('PASS'))?'ALL PASS':'FAIL');
- })(); }
-else if(qs.get('autotest')){ sel=['goro','rin']; startMatch(); autotest(); }
-else if(shot==='same'){
- sel=['goro','rin']; state=C.newMatch(sel,['goro','rin'],2,C.mulberry(5));
- state.teams[0].deck=[{n:'開場重拳',k:'atk',owner:'goro'},{n:'起手式・燕返',k:'block',b:'direct2',owner:'rin'}];
- state.teams[1].deck=[{n:'開場重拳',k:'atk',owner:'goro'},{n:'緋羽斬',k:'atk',owner:'rin'}];
- lastEvents=C.resolveStep(state,0); phase='battle'; stepIdx=1; logLines=[...lastEvents];
- renderBattle(state.teams[0].deck[0],state.teams[1].deck[0]);
-}
-else if(shot==='battle'||shot==='build'||shot==='result'||shot==='order'){
- // 實戰截圖：用固定種子真的打，不擺拍（非滿血/怒氣全滿）
- (async()=>{ sel=['goro','rin'];
-  state=C.newMatch(sel,['zero','yuu'],2,C.mulberry(20261228));
-  await loadCardArt(['goro','rin','zero','yuu']);
-  logLines=[`擂台：${state.arena.name}——${state.arena.desc}`];
-  const rngS=C.mulberry(777);
-  let guard=0;
-  while(guard++<30){
-    const len=Math.max(state.teams[0].deck.length,state.teams[1].deck.length);
-    C.startRound(state); let w=null;
-    for(let i=0;i<len;i++){ const ev=C.resolveStep(state,i); logLines.push(...ev);
-      if(shot==='battle'&&state.round===3&&i===1){ phase='battle'; stepIdx=i+1; lastEvents=ev;
-        renderBattle(state.teams[0].deck[i],state.teams[1].deck[i]); return; }
-      w=C.koCheck(state); if(w)break; }
-    if(w){ if(shot==='result'){renderResult(w);} else {phase='result';renderResult(w);} return; }
-    if(shot==='build'&&state.round===2){ phase='build';
-      drawn=C.drawBuild(state.teams[0],rngS); aiDrawn=C.drawBuild(state.teams[1],rngS);
-      aiPick=C.aiBuild(state,1,aiDrawn,rngS); chosen=null; swapMode=false; renderBuild(); return; }
-    if(shot==='order'){ renderOrder(); return; }
-    const draws=[C.drawBuild(state.teams[0],rngS),C.drawBuild(state.teams[1],rngS)];
-    const picks=[C.aiBuild(state,0,draws[0],rngS),C.aiBuild(state,1,draws[1],rngS)];
-    picks.forEach((pk,side)=>{ (pk.act||[]).forEach(i=>C.armActive(state.teams[side],i));
-      if(pk.swapIdx!==null&&pk.swapIdx!==undefined)C.bondSwap(state.teams[side],pk.swapIdx);
-      const card=draws[side][pk.ci];
-      state.teams[side].deck.splice(pk.pos,0,card); C.returnBuild(state.teams[side],draws[side],pk.ci); });
-    state.round++;
-  }
- })();
-} else if(shot==='select'){sel=['goro','rin'];renderSelect();} else renderSelect();
-</script><script src="tag-sfx.js?v=20261230"></script><script>let _bgm=null,_bgmSrc='',_bgmWant='';
-function _bgmPlay(src,data){try{if(_bgm)_bgm.pause();_bgmSrc=src;_bgm=new Audio(data);_bgm.loop=true;var mv=parseFloat(localStorage.getItem('leyou-music-vol'));_bgm.volume=(mv>=0&&mv<=1)?mv:.15;
- _bgm.play().catch(()=>{document.addEventListener('pointerdown',function h(){if(_bgmWant===src)_bgm&&_bgm.play().catch(()=>{});document.removeEventListener('pointerdown',h)},{once:true})})}catch(e){}}
-function tagBgm(src){try{_bgmWant=src;if(_bgmSrc===src&&_bgm&&!_bgm.paused)return;
- const isSel=src.includes('select'),varName=isSel?'TAG_MUSIC_SELECT':'TAG_MUSIC_BATTLE';
- const start=()=>{if(_bgmWant===src)_bgmPlay(src,window[varName]||src)};
- if(window[varName]){start();return;}
- const load=()=>{if(window[varName]){start();return;}
-   const sc=document.createElement('script');sc.src=(isSel?'music-tag-select.js':'music-tag-battle.js')+'?v=20261228i';
-   sc.onload=start;sc.onerror=()=>_bgmPlay(src,src);document.head.appendChild(sc);};
- // 首屏不載音樂（9.4MB->72秒loop約0.85MB），第一次點擊才載，符合自動播放限制
- if(window._bgmGestured)load();else if(!window._bgmArm){window._bgmArm=true;document.addEventListener('pointerdown',()=>{window._bgmGestured=true;if(_bgmWant)tagBgm(_bgmWant)},{once:true});}
-}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!_bgm)return;if(document.hidden)_bgm.pause();else if(_bgmWant===_bgmSrc)_bgm.play().catch(()=>{})});
-</script></body></html>
+</style><script src="shuangxing/engine.js?v=20270102sx"></script><script src="shuangxing/sfx.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-1.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-2.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-3.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-4.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-5.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-6.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-7.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-8.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-9.js?v=20270102sx" defer></script><script src="shuangxing/imgdata-10.js?v=20270102sx" defer></script><script src="shuangxing/ui.js?v=20270102sx" defer></script></body></html>
