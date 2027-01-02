@@ -26,6 +26,7 @@
 <meta name="color-scheme" content="dark">
 <title>合作逃脫・《鐘樓公館》</title>
 <script src="peerjs.min.js?v=20261230"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <script src="save-slots.js?v=20270102w6"></script>
 <style>
 :root{
@@ -2798,7 +2799,7 @@ function createRoom(retry){
   var code=window.__lobbyRoom||String(Math.floor(1000+Math.random()*9000));
   me.roomCode=code;me.isHost=true;me.solo=false;window.__escapeLeave=false;
   window.__escapeJoinGen=(window.__escapeJoinGen||0)+1;
-  peer=new Peer(PEER_PREFIX+code);
+  peer=new Peer(PEER_PREFIX+code,window.LeTurn?LeTurn.opts():undefined);
   setupPeerEvents();
   peer.on("open",function(id){
     me.id=id;
@@ -2902,7 +2903,7 @@ function joinRoom(code,attempt){if(window.LeJoinFail&&!attempt)LeJoinFail.arm("e
   window.__lastHostMsg=Date.now(); /* 重連寬限，心跳不要立刻再觸發 */
   ui.joining=true;if(!attempt)ui.err="";render();
   me.isHost=false;me.solo=false;me.roomCode=code;
-  peer=new Peer();
+  peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);
   setupPeerEvents();
   peer.on("open",function(id){
     me.id=id;

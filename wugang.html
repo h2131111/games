@@ -421,6 +421,7 @@ body.emb #bidbox{padding-left:20px!important}
 </div>
 <div class="modal" id="bigmodal"><div class="bigcard" id="bigcard"></div></div>
 <script src="peerjs.min.js?v=20270102w6"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <script src="wugang-auctioneer.js?v=20261229online16"></script><script src="wugang-img1.js?v=20261230online29"></script><script src="wugang-img2.js?v=20261230online29"></script><script>const IMGS=window.WG_IMGS||{};
 const schools=['潮汐','夜鴉','霧獸','沉船','燈塔','市集'],icons=['🌊','🐦‍⬛','🦑','⚓','🗼','⚖️'];
 const CURSE_NAMES={drain:'蝕心',lockSchool:'封派',discard:'噬藏',doublePay:'倍償',blind:'盲霧',noSet:'孤品',feeDouble:'看戲債'};
@@ -738,7 +739,7 @@ function hostOnClose(conn){let id=conn.__cid;if(!id)return;if(guestConns[id]&&gu
  if(spectators.some(x=>x.id===id)){spectators=spectators.filter(x=>x.id!==id);if(S)broadcastState();return}
  if(!started){if(joinedHumans.some(h=>h.id===id)){joinedHumans=joinedHumans.filter(h=>h.id!==id);waitState()}return} // 開局前離開：直接移出，不留空座位
  let p=S&&S.players.find(x=>x.id===id);if(!p||p.connected===false)return;armTakeover(p);lostSince=Date.now();newerTries=0;broadcastState()}
-function createHostPeer(retries=0,took=false){let p=new Peer(hostPeerId(),PEER_OPTS);peer=p;window.__hostPeerOpen=false;
+function createHostPeer(retries=0,took=false){let p=new Peer(hostPeerId(),window.LeTurn?LeTurn.opts(PEER_OPTS):PEER_OPTS);peer=p;window.__hostPeerOpen=false;
  p.on('open',()=>{if(peer!==p)return;window.__hostPeerOpen=true;setNet('');if(mode==='host'&&!started){waitState();if(SINGLE&&joinedHumans.length>=expectedHumans)startGame()}if(migrating){migrating=false;broadcastState()}});
  p.on('connection',conn=>{conn.on('data',m=>hostOnData(conn,m));conn.on('close',()=>hostOnClose(conn));conn.on('error',()=>hostOnClose(conn));try{conn.peerConnection&&conn.peerConnection.addEventListener('iceconnectionstatechange',()=>{let st=conn.peerConnection&&conn.peerConnection.iceConnectionState;if(st==='failed'||st==='closed')hostOnClose(conn)})}catch(e){}});
  p.on('disconnected',()=>{setTimeout(()=>{try{if(peer===p&&!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},1500)}); // 只重連配對伺服器，房間不分裂
@@ -755,7 +756,7 @@ function applyState(m,first){let old=view;view=m.view;
 function sendAck(){if(mode==='guest'){if(hostConn&&hostConn.open)hostConn.send({t:'ack',k:view.phase+view.round})}else hostAck(clientId)}
 // 同時詢問多個版號的房主，挑最合適的一個（配對伺服器回報「不存在」要好幾秒，不能一個一個問）
 // 對方已經回應、只是還在接通(人多或網路慢)就再等,最久22秒;沒有回應才照 ms 放棄
-function dial(vs,ms,cb,msgOf,oneFirst){let t0=Date.now(),p=new Peer(undefined,PEER_OPTS),done=false,net=false,fresh=false,got=[],errs=[],conns=[],left=vs.length,pick=null,rest=null,tm=setTimeout(late,ms);
+function dial(vs,ms,cb,msgOf,oneFirst){let t0=Date.now(),p=new Peer(undefined,window.LeTurn?LeTurn.opts(PEER_OPTS):PEER_OPTS),done=false,net=false,fresh=false,got=[],errs=[],conns=[],left=vs.length,pick=null,rest=null,tm=setTimeout(late,ms);
  function late(){if(done)return;if(oneFirst&&!net&&Date.now()-t0<30000){tm=setTimeout(late,1500);return}if(Date.now()-t0<22000&&conns.some(c=>{let q=c.peerConnection;return q&&q.remoteDescription&&!c.__no&&!/failed|closed/.test(q.iceConnectionState)})){tm=setTimeout(late,1500);return}finish()}
  function finish(){if(done)return;done=true;clearTimeout(tm);clearTimeout(pick);
   if(got.length){let r=g=>(g.m.view.phase==='over'?0:100)+g.v;got.sort((a,b)=>r(b)-r(a));let g=got[0];conns.forEach(c=>{if(c!==g.c)try{c.close()}catch(e){}});cb({ok:true,net,p,...g});return}

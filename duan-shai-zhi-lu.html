@@ -10,6 +10,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://h2131111.github.io/games/og-image-v3.svg">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <script src="dice-forge-img.js"></script>
 <script src="dice-smith-img-1.js"></script>
 <script src="dice-smith-img-2.js"></script>
@@ -1871,7 +1872,7 @@ document.addEventListener("visibilitychange",function(){
 });
 window.addEventListener("pagehide",saveSnapshot);
 function probeHostOwnership(){if(probingHost||mode!=="host"||!roomCode||typeof Peer==="undefined")return;probingHost=true;
- var probe;try{probe=new Peer()}catch(e){probingHost=false;return}
+ var probe;try{probe=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined)}catch(e){probingHost=false;return}
  var done=false;function finish(fn){if(done)return;done=true;probingHost=false;fn()}
  function stayHost(){try{probe.destroy()}catch(e){}
   if(mode!=="host")return;
@@ -2093,7 +2094,7 @@ function createRoom(){
 function createHostPeer(){
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";return}
  if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer("le-dice-"+roomCode);
+ peer=new Peer("le-dice-"+roomCode,window.LeTurn?LeTurn.opts():undefined);
  peer.on("open",function(){createTries=0;demoteTried=false;saveSnapshot();
   $("lobbyMsg").textContent="房間開好了，把房號給朋友";
   broadcastLobby();
@@ -2122,7 +2123,7 @@ function guestLostHost(){
   var humans=lobby?lobby.players.filter(function(x){return !x.isAI&&!x.host}):[];
   var rank=0;humans.forEach(function(x,i){if(x.id===myId)rank=i});
   setTimeout(function(){if(!migrating||mode!=="guest")return;
-   var probe;try{probe=new Peer()}catch(e){promoteDuanHost();return}
+   var probe;try{probe=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined)}catch(e){promoteDuanHost();return}
    var done=false;
    probe.on("open",function(){
     var c=probe.connect("le-dice-"+roomCode,{reliable:true});
@@ -2162,7 +2163,7 @@ function promoteDuanHost(){
   if(peer)try{peer.destroy()}catch(e){}
   var tries=0;
   (function mk(){
-    peer=new Peer("le-dice-"+roomCode);
+    peer=new Peer("le-dice-"+roomCode,window.LeTurn?LeTurn.opts():undefined);
     peer.on("open",function(){toast("你已接手當房主，遊戲繼續");
       broadcastLobby();
       if(G){broadcastView();onView();scheduleAI();scheduleRouteTimeout()}
@@ -2187,7 +2188,7 @@ function joinRoom(code,opts){opts=opts||{};if(window.LeJoinFail&&!opts.reclaim)L
  $("lobbyMsg").textContent="加入中…";
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";return}
  if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer();
+ peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);
  peer.on("open",function(){
   hostConn=peer.connect("le-dice-"+code,{reliable:true});
   hostConn.on("open",function(){

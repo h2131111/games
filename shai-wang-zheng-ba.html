@@ -1,5 +1,6 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>骰王爭霸</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#20160d;color:#fff}button{border:0;border-radius:12px;padding:10px 14px;background:#8a6428;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.45}button.ghost{background:#3a2a18}input,select{padding:10px;border-radius:10px;border:1px solid #8a6a3a;background:#2b1e12;color:#fff}
 .wrap{max-width:1180px;margin:auto;padding:12px}.hero{position:relative;border-radius:18px;overflow:hidden;min-height:300px;background:#3a2a18}.hero img{width:100%;height:340px;object-fit:cover;display:block}.hero .t{position:absolute;left:18px;top:16px;text-shadow:0 2px 12px #000}.hero h1{font-size:44px;margin:0}.card{background:#2b1e12;border:1px solid #4a3520;border-radius:16px;padding:14px;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pick{background:#332412;border:2px solid transparent;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0}.pick.sel{border-color:#8fd3ff}.pick img{width:100%;height:150px;object-fit:cover;object-position:center top;display:block;background:#3a2a18 url(dice-img/arena.jpg) center/cover}.pick div{padding:8px}.small{font-size:13px;color:#e8dcc0}
@@ -2556,7 +2557,7 @@ function confirmAbil(hellBlood,convertAmt,burstSpend,supportMode){$("preview").c
 function peerId(code){return "diceking-"+code}
 function lockGuestControls(){["count","mode","aiLv","joinCode","soloBtn","createBtn","joinBtn"].forEach(id=>{let e=$(id);if(e)e.disabled=guestMode});if(guestMode)$("startBtn").classList.add("hidden")}
 function createRoom(code){if(guestMode)return;isHost=true;myIdx=0;seatTokens=[null];roomCode=code||String(1000+Math.floor(Math.random()*9000));lobby=[{name:myName(),heroId:selHero,isAI:false,ready:false,joinedAt:Date.now(),seatHash:dcHash(seatToken())}];
- window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode));peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
+ window.__hostPeerOpen=false;window.roomCode=roomCode;peer=new Peer(peerId(roomCode),window.LeTurn?LeTurn.opts():undefined);peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;if(SINGLE){singleUI()}else{$("roomInfo").textContent="房號 "+roomCode+"，等朋友加入（最多6人），選好英雄按房主開始。AI自動補位到人數。";$("startBtn").classList.remove("hidden")}showLobby()});
  peer.on("connection",c=>hostConnHandler(c));
  peer.on("error",e=>{if(e.type==="unavailable-id"&&!code)createRoom();else $("roomInfo").textContent="連線錯誤："+e.type})}
 
@@ -2626,7 +2627,7 @@ function joinSpectate(){spectating=true;joinRoom()}
 function cheer(txt){if(conn&&conn.open)conn.send({t:"cheer",text:txt})}
 function joinRoom(code,reconnect){if(guestMode&&!reconnect)return;guestMode=true;isHost=false;lockGuestControls();roomCode=code||$("joinCode").value.trim();if(!/^\d{4}$/.test(roomCode)){guestMode=false;isHost=true;lockGuestControls();$("roomInfo").textContent="房號要4位數字";return}
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
- peer=new Peer();peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:spectating?null:seatToken(),rescue:spectating?null:dcMyRescue(),spectate:!!spectating,tourneyUsed:isTourney()?tourneyUsedMine():[]}));
+ peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);peer.on("open",()=>{conn=peer.connect(peerId(roomCode));conn.on("open",()=>conn.send({t:"join",name:myName(),heroId:selHero,token:spectating?null:seatToken(),rescue:spectating?null:dcMyRescue(),spectate:!!spectating,tourneyUsed:isTourney()?tourneyUsedMine():[]}));
   conn.on("close",()=>{dcGuestHostLost();if(intentionalLeave||reconnectTries>=99||(state&&state.over))return;reconnectTries++;$("roomInfo").textContent="斷線，自動重連回原座中…（"+reconnectTries+"）";setTimeout(()=>{if(!intentionalLeave&&!isHost)joinRoom(roomCode,true)},1500)});
   conn.on("data",d=>{if(d.t==="joined"){myIdx=d.idx;reconnectTries=0;if(d.spectate)spectating=true;$("roomInfo").textContent=d.spectate?"觀眾席：看完整對戰與紀錄，看不到未揭曉手牌，可按加油":SINGLE?"已進平台房，選你的英雄":"已加入房間 "+roomCode+"，等房主開始";singleUI();if(SINGLE&&conn&&conn.open)conn.send({t:"pick",heroId:selHero,ready:myReadyDice,tourneyUsed:isTourney()?tourneyUsedMine():[]})}else if(d.t==="lobby"){lobby=d.lobby;showLobby()}else if(d.t==="bp"){bpState=d.bp;if(d.lobby)lobby=d.lobby;renderBP();singleUI()}
    else if(d.t==="full"){reconnectTries=99;if(!SINGLE){guestMode=false;isHost=true;lockGuestControls()}$("roomInfo").textContent="房間已滿或對局進行中，無法加入（原座重連請用同一台裝置）"}
@@ -2866,7 +2867,7 @@ function dcBecomeHost(){if(!state||state.over)return;let old=state.hostIdx||0;
  let oq=state.players[old];if(oq&&oq.wasHuman&&!oq.left){oq.offline=true;oq.offlineSince=oq.offlineSince||Date.now();oq.takeover=true;oq.isAI=true}
  dcRedrawHidden();log("👑 房主斷線逾時，房主轉給在線最久的 "+state.players[myIdx].name+"，舊房主由 AI 接手；他人手牌／牌庫已依張數重抽（原內容不外洩）");
  try{if(peer&&peer.destroy)peer.destroy()}catch(e){}
- let tryPeer=()=>{peer=new Peer(peerId(roomCode));
+ let tryPeer=()=>{peer=new Peer(peerId(roomCode),window.LeTurn?LeTurn.opts():undefined);
   peer.on("open",()=>{window.__hostPeerOpen=true;window.roomCode=roomCode;$("roomInfo").textContent="你已接任房主，房號 "+roomCode;sync();render();maybeAI();if(state.phase==="defense")aiDefenseStep()});
   peer.on("connection",c=>hostConnHandler(c));
   peer.on("error",e=>{if(e.type==="unavailable-id")setTimeout(tryPeer,2000);else $("roomInfo").textContent="連線錯誤："+e.type})};

@@ -34,6 +34,7 @@ var low=m&&(cores<=4||mem<=2);
 window.PERF={mobile:m,low:low,voiceCap:low?10:(m?14:24),sparkles:low?6:(m?8:16)};
 document.documentElement.className+=(m?" perf-mobile":"")+(low?" perf-low":"");})();</script>
 <script src="peerjs.min.js?v=20261230"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <style>
 :root{
 --bg:#eef4f8; --bg2:#e6eff5; --card:#ffffff; --card2:#f0f5f9; --ink:#33404f; --ink2:#68798a;
@@ -2782,7 +2783,7 @@ if(SINGLE&&!singlePickDone&&!resumeSave&&!opts.restore)pendingPick={advId:"pendi
 roomCode=opts.code||window.__lobbyRoom||genCode();
 setConn("wait",opts.attempt?"房號重試中（第 "+opts.attempt+" 次）…房號 "+roomCode:"建立房間中…房號 "+roomCode+"（先把房號給朋友）");
 var token=++connToken;
-try{peer=new Peer(PREFIX+roomCode);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
+try{peer=new Peer(PREFIX+roomCode,window.LeTurn?LeTurn.opts():undefined);}catch(e){showScreen("scrHome");showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
 setupPeerVoice(peer);
 /* 建房逾時：Peer 雲端連不上時不要永遠卡「建立房間中…」 */
 clearJoinTimer();
@@ -2846,7 +2847,7 @@ try{localStorage.setItem("dczpt_name",myName);}catch(e){}
 roomCode=code;reconnectInfo={code:code};
 setConn("wait",opts.attempt?"自動重連中（第 "+opts.attempt+" 次）…":"加入中…");
 var token=++connToken;
-try{peer=new Peer();}catch(e){showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
+try{peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);}catch(e){showErr("homeErr","連線初始化失敗，請重新整理頁面再試。");return;}
 setupPeerVoice(peer);
 /* 加入逾時：房間不存在/已消失時 PeerJS 不一定回錯誤，10 秒沒接上房主就報錯，不要無限卡「加入中」 */
 clearJoinTimer();

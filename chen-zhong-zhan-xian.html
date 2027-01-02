@@ -2360,6 +2360,7 @@ if(new URLSearchParams(location.search).has("auto")){
    }}},30);}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <script>/* 沉鐘房間同步：房主權威，朋友畫面同步＋點選轉送；語音在房間殼左下
    修（2026-12-30）：客人點已選/被佔角色有回饋；連上前點擊排隊重送；
    房主 Peer error（同房號上一局還沒釋放等）自動重試；客人重整保存座位/角色並還原；狀態列即時更新 */
@@ -2511,7 +2512,7 @@ if(new URLSearchParams(location.search).has("auto")){
   function startHost(){
    hostTimer=null;
    var peer,opened=false;
-   try{peer=new Peer("leyou-chen-"+room);}catch(e){scheduleHostRetry();return;}
+   try{peer=new Peer("leyou-chen-"+room,window.LeTurn?LeTurn.opts():undefined);}catch(e){scheduleHostRetry();return;}
    hostPeer=peer;
    peer.on("open",function(){opened=true;hostAttempt=0;barHoldUntil=0;refreshBar();pushSnap();});
    peer.on("connection",function(c){
@@ -2581,7 +2582,7 @@ if(new URLSearchParams(location.search).has("auto")){
    guestTimer=setTimeout(function(){guestTimer=null;startGuest();},delay);}
   function startGuest(){
    var peer;
-   try{peer=new Peer();}catch(e){scheduleGuestRetry();return;}
+   try{peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);}catch(e){scheduleGuestRetry();return;}
    guestPeer=peer;
    peer.on("open",function(){
     var c=peer.connect("leyou-chen-"+room,{reliable:true});conn=c;

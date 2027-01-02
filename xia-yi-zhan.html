@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>觀光路線規劃師</title><!-- v2026-12-21-six-players -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="turn-ice.js?v=20270102w6"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -1394,7 +1395,7 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("pagehide",saveSnapshot);
 window.addEventListener("orientationchange",()=>{setTimeout(()=>{const pn=$("panel");if(pn)pn.scrollTop=0;const mc=$("mapCtl");if(mc)mc.scrollTop=0},60)});
 function probeHostOwnership(){if(probingHost||mode!=="host"||!roomCode||typeof Peer==="undefined")return;probingHost=true;
- let probe;try{probe=new Peer()}catch(e){probingHost=false;return}
+ let probe;try{probe=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined)}catch(e){probingHost=false;return}
  let done=false;const finish=fn=>{if(done)return;done=true;probingHost=false;fn()};
  const stayHost=()=>{try{probe.destroy()}catch(e){}
   if(mode!=="host")return;
@@ -1834,7 +1835,7 @@ function guestLostHost(){
   const rank=Math.max(0,humans.findIndex(x=>x.id===myId));
   setTimeout(()=>{if(!migrating||mode!=="guest")return;
    /* 先試連新房主（或原房主還在） */
-   let probe;try{probe=new Peer()}catch(e){promotePlannerHost();return}
+   let probe;try{probe=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined)}catch(e){promotePlannerHost();return}
    let done=false;
    probe.on("open",()=>{const c=probe.connect("le-nextstation-"+roomCode,{reliable:true});
     c.on("open",()=>c.send({t:"join",id:myId,name:myName,reclaim:true}));
@@ -1851,7 +1852,7 @@ function promotePlannerHost(){
   if(G)G.players.forEach(x=>{const lp=lobby.players.find(y=>y.id===x.id);if(lp)x.isAI=lp.isAI});
   if(peer)try{peer.destroy()}catch(e){}
   let tries=0;
-  const mk=()=>{peer=new Peer("le-nextstation-"+roomCode);
+  const mk=()=>{peer=new Peer("le-nextstation-"+roomCode,window.LeTurn?LeTurn.opts():undefined);
    peer.on("open",()=>{toast("你已接手當房主，遊戲繼續");broadcast();
      if(G){const old=G.players.find(x=>x.isAI&&G.phase==="play"&&!G.acted[x.id]);
        if(old){aiAct(G,old);checkAll(G);broadcast()}render()}
@@ -1881,7 +1882,7 @@ function createRoom(){
 function createHostPeer(){
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗，可先玩單人";if(SINGLE)toast("連線元件載入失敗");return}
  if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer("le-nextstation-"+roomCode);
+ peer=new Peer("le-nextstation-"+roomCode,window.LeTurn?LeTurn.opts():undefined);
  peer.on("open",()=>{createTries=0;demoteTried=false;saveSnapshot();broadcast();
   if(G)render();else if(lobby&&lobby.mapPick)renderMaps();else renderLobby()});
  peer.on("error",e=>{if(e.type==="unavailable-id"){createTries++;
@@ -1907,7 +1908,7 @@ function joinRoom(code,opts){opts=opts||{};
  $("lobbyMsg").textContent="連線進房中…房號 "+code+"（連上才進房）";if(SINGLE)toast("連線進房中…房號 "+code);
  if(typeof Peer==="undefined"){$("lobbyMsg").textContent="連線元件載入失敗";if(SINGLE)toast("連線元件載入失敗");return}
  if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer();
+ peer=new Peer(undefined,window.LeTurn?LeTurn.opts():undefined);
  peer.on("open",()=>{hostConn=peer.connect("le-nextstation-"+code,{reliable:true});
   let joinSent=false;const sendJoin=()=>{if(joinSent)return;joinSent=true;
    hostConn.send({t:"join",id:myId,name:myName,reclaim:!!opts.reclaim})};
